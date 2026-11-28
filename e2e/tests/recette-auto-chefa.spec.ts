@@ -148,8 +148,8 @@ test('E2E-480-r1 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes,
     'Drapeaux',
   ]);
   await expect(tableau.locator('tbody tr')).toHaveCount(2);
-  await expect(tableau.getByRole('link', { name: 'R62', exact: true })).toBeVisible();
-  await expect(tableau.getByRole('link', { name: 'S62', exact: true })).toBeVisible();
+  await expect(tableau.getByRole('link', { name: 'Projet R', exact: true })).toBeVisible();
+  await expect(tableau.getByRole('link', { name: 'Projet S', exact: true })).toBeVisible();
   for (const nom of ['Calculer', 'Tout déplier']) await expect(bouton(page, nom)).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Initiales', exact: true })).toHaveCount(0);
 });

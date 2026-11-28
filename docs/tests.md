@@ -672,7 +672,7 @@ Projet et modèle (POST et PATCH /api/projets, /api/modeles) :
 | code | Code (création, modification) | E2E-54, E2E-55, E2E-56 |
 | nom | Nom (création, modification) | E2E-56 |
 | date_debut | « Pas avant le » pour un projet ordinaire (création, prérempli à la date du jour ; modification), « Date de début » pour un modèle, la copie et la création depuis un modèle (D-078) | E2E-54, E2E-75, E2E-77 |
-| priorite | Priorité (modification seulement ; création : hors écran, défaut 500 de l'API, D-073 5) | E2E-54 |
+| priorite | (modifié par D-289) hors écran : le champ « Priorité » est retiré des dialogues de création et de modification ; l'ordre des projets se règle par le geste d'ordre (rang), la priorité reste lue et écrite par l'API (ORP-10) | E2E-746, E2E-54-r1 |
 | clos | Clos (modification seulement ; sans objet à la création) | E2E-54 |
 | chef_id | Chef de projet (création : facultatif, « Moi (par défaut) » = non envoyé, D-078 ; modification pour l'administrateur sur un projet ordinaire) | E2E-58, E2E-75 |
 | parent_id | « Projet parent » (création et modification d'un projet ordinaire, D-079). Modèles : hors écran en V1, l'écran Modèles n'a pas d'arborescence (D-079 9) ; la copie reste un projet racine | E2E-79, E2E-82, E2E-83, E2E-84-r1 |
@@ -4371,3 +4371,126 @@ Fondés sur SPEC §4, « Absences et charge depuis le taux », sous-section « G
 
 - Tag `tests-absences-grille-r1` (cas (a), `absences.spec.ts`, un seul fichier) : E2E-719 → E2E-719-r1 (chef : plus de sélection de ressource, « Nouvelle absence » avec la liste du dialogue limitée à Alice), E2E-720 → E2E-720-r1 (administrateur et leader : la grille liste Alice et Bob, plus de message « Choisissez une ressource. »), E2E-723 → E2E-723-r1 (parcours complet : la ressource se choisit dans le dialogue « Nouvelle absence »). Même geste métier, mêmes valeurs ; aucune autre attente changée.
 - AGT-5 est vert dès l'écriture (lecture existante de `GET /api/absences`, caractérisation sans code).
+
+## Corrections-1 (D-283, lot corrections-1)
+
+Fondés sur SPEC §4, « Absences et charge depuis le taux », points 1, 4, 5, 8, 26 et 29 (marque « modifié par D-283 »). Valeurs de SPEC.md et de D-283. Domaines des passes ciblées : utilisateurs-equipes-calendriers, feuille-de-temps, validation, vue-ressource, dialogues, projets, gantt, planning-manuel. Tag rouge : `tests-corrections-1` ; révisions `tests-corrections-1-r1`, -r2…
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| COR-1 | SEC-22 : la ligne utilisateur d'Alice est verrouillée par une première connexion (qui y crée ensuite une absence en journée sur un jour de la semaine) ; `ecrireFeuille` de la seconde attend le verrou (requête en attente sur un verrou dans `pg_stat_activity`), puis, le verrou levé, refuse 422 `jour_absence` ; aucune imputation ni feuille écrite | point 5 | corrections-1 | packages/api/test/corrections-1.test.ts |
+| COR-2 | SEC-22, côté absence (caractérisation, vert d'emblée : le verrou existe déjà) : `creerAbsence` et `modifierAbsence` attendent le verrou de la ligne utilisateur tenu par une autre connexion, puis s'exécutent ; la seconde absence voit l'état validé de la première (409 `absence_chevauchement`) | point 4 | corrections-1 | packages/api/test/corrections-1.test.ts |
+| COR-3 | SEC-23 : `modifierAbsence` appelée avec un état fusionné incohérent (fin avant début ; demi-journée sur plusieurs jours) lève un refus métier, jamais une violation de contrainte ; l'absence et l'historique sont inchangés | point 8 | corrections-1 | packages/api/test/corrections-1.test.ts |
+| COR-4 | SEC-23, par la route : verrou tenu par une connexion qui avance `debut` après la lecture du PATCH ; PATCH `{ fin }` incohérent avec l'état fusionné → 400 `Données invalides` (jamais 500), absence et historique inchangés | point 8 | corrections-1 | packages/api/test/corrections-1.test.ts |
+| COR-5 | SEC-24 : la migration 022 pose la contrainte `absence_duree_max` (`NOT VALID`, `convalidated` faux) ; insertion SQL directe de 367 jours (`fin - debut = 366`) refusée (SQLSTATE 23514), 366 jours (`fin - debut = 365`) acceptée ; compte des absences inchangé après le refus | point 1 | corrections-1 | packages/api/test/corrections-1.test.ts |
+| COR-6 | SEC-26 : `GET /api/absences` sans `du`, sans `au`, sans les deux, avec `ressource_id` seul → 400 `Données invalides`, par l'administrateur, le chef et la ressource ; absences et historique inchangés ; avec `du` et `au` → 200 ; 401 sans session | point 8 | corrections-1 | packages/api/test/corrections-1.test.ts |
+| COR-7 | `libelleCaseNonModifiable` : « Alice, 05/01/2027, Congé, matin, non modifiable » ; même contenu que `libelleCase` plus l'indication, pour chaque motif et chaque portion | point 26 | corrections-1 | packages/web/test/corrections-1.test.ts |
+| COR-8 | Contraste WCAG : pour chaque couple jeton de fond et texte blanc employé par la grille (`accent`, `success`, `warning`, lus dans `packages/web/src/index.css`), ratio d'au moins 4,5 | point 26 | corrections-1 | packages/web/test/corrections-1.test.ts |
+| COR-9 | Bornes de lecture des deux écrans de lecture par ressource : la constante `BORNES_LECTURE` vaut `du=2000-01-01&au=2099-12-31` | D-283 (6) (i) | corrections-1 | packages/web/test/corrections-1.test.ts |
+| E2E-737 | Chef (non ressource), ressource hors de sa portée portant une absence : la case se lit par le rôle `img` sous le nom « <Nom>, JJ/MM/AAAA, Congé, journée, non modifiable » ; case non activable (aucun bouton de ce nom, hors de la tabulation) ; une ressource de sa portée : bouton « <Nom>, JJ/MM/AAAA, Congé, journée » inchangé | point 26 | corrections-1 | e2e/tests/corrections-1.spec.ts |
+
+### Couverture des champs, corrections-1
+
+- Aucun champ d'API modifiable nouveau. `du` et `au` de `GET /api/absences` deviennent obligatoires (lecture, COR-6) ; champs de `POST` et `PATCH /api/absences` inchangés (E2E-732).
+
+### Révisions D-031 du lot corrections-1 (D-283 (5))
+
+- `tests-corrections-1-r1` : ASU-1-r1, ASU-2-r1 (`absences-suite.test.ts` : absence héritée de plus de 366 jours insérée contrainte `absence_duree_max` levée puis reposée `NOT VALID`, try/finally, même connexion). Inventaire des tests sous tag qui insèrent en SQL plus de 366 jours : ces deux seuls.
+- `tests-corrections-1-r2` : ABT-7-r1 (bornes `du` et `au`). r3 : E2E-732-r1 (bornes). r4 : E2E-727-r2 (bornes).
+- `tests-corrections-1-r5` : E2E-723-r2 (case vérifiée dans la grille par `?mois=`).
+- `tests-corrections-1-r6` à `-r11` (motif d'interception limité au projet du test) : r6 E2E-124-r2, r7 E2E-84-r2, r8 E2E-213-r2, r9 E2E-169-r1, r10 E2E-175-r1, r11 E2E-281-r2 et E2E-283-r2.
+- Commit de mise en forme seule d'E2E-723-r2 (prettier) : sans tag.
+- SEC-27 : AGT-1 à AGT-5 verts sans révision (résultat de la grille identique).
+
+## Lisibilité (D-285, lot lisibilite)
+
+Fondés sur SPEC §6 « Lisibilité, D-285 » (points 1 à 4), §6 Retouches REX-6 point 7, §7 Plan de charge point 7, §12.5 point 8 et §12.6 point 12 (marque « modifié par D-285 »). Valeurs de SPEC.md et de D-285. Domaines des passes ciblées : accueil, plan-de-charge, utilisateurs-equipes-calendriers, projets, gantt.
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| LIS-1 | Accueil : plus de colonne `code` (défauts, ordre complet Nom, Début, Fin, …, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, menu « Colonnes ») ; WBS gardé dans le Gantt d'un projet | §6 Lisibilité 1 | lisibilite | packages/web/test/lisibilite.test.ts |
+| LIS-2 | Choix enregistré contenant `code` (colonnes et largeurs) : lu sans erreur, `code` ignoré, le reste conservé | §6 Lisibilité 1 | lisibilite | packages/web/test/lisibilite.test.ts |
+| LIS-3 | `libellesProjets` : nom seul, titre = code, code égal au nom ; homonymes « nom (code) » pour ces lignes seulement ; même projet répété non homonyme | §6 Lisibilité 2 | lisibilite | packages/web/test/lisibilite.test.ts |
+| LIS-4 | `formaterCharge1` : 1 décimale, virgule, demi vers le haut en valeur absolue, pas de « -0 » | §6 Lisibilité 3 | lisibilite | packages/web/test/lisibilite.test.ts |
+| LIS-5 | `cellulePlan` : texte à 1 décimale, `title` à 2 décimales, surcharge sur l'écart non arrondi | §6 Lisibilité 3 | lisibilite | packages/web/test/lisibilite.test.ts |
+| LIS-6 | `texteTauxEquipe` : « 400,00 € » en vigueur, « — » hors période ou sans période | §6 Lisibilité 4 | lisibilite | packages/web/test/lisibilite.test.ts |
+| E2E-738 | Accueil : pas d'en-tête « Code », ordre Nom, Début, Fin ; lien de projet en nom seul, `title` = code ; « Replier <nom> » inchangé ; choix enregistré avec `code` lu sans erreur | §6 Lisibilité 1, 2 | lisibilite | e2e/tests/lisibilite.spec.ts |
+| E2E-739 | Accueil : deux projets de même nom : « nom (code) » pour ces lignes seulement | §6 Lisibilité 2 | lisibilite | e2e/tests/lisibilite.spec.ts |
+| E2E-740 | Planning d'une ressource : colonne Projet en nom seul, `title` = code | §6 Lisibilité 2 | lisibilite | e2e/tests/lisibilite.spec.ts |
+| E2E-741 | Plan de charge : ligne de projet en nom seul (`title` = code) ; 1,25 j affiché « 1,3 », 2,5 j « 2,5 » ; `title` de cellule à 2 décimales | §6 Lisibilité 2, 3 | lisibilite | e2e/tests/lisibilite.spec.ts |
+| E2E-742 | Coûts : colonne Projet en nom seul (`title` = code), « Déplier <code> » inchangé, homonymes « nom (code) » | §6 Lisibilité 2 | lisibilite | e2e/tests/lisibilite.spec.ts |
+| E2E-743 | Onglet Équipes : colonne « Taux du jour » après « Membres », « 400,00 € » à la date du jour du navigateur, « — » sans taux | §6 Lisibilité 4 | lisibilite | e2e/tests/lisibilite.spec.ts |
+
+### Couverture des champs, lisibilite
+
+- Aucun champ d'API modifiable nouveau ni modifié : lot de lecture seule (aucune route ajoutée). Écrans modifiés : Accueil, planning d'une ressource, Plan de charge, Coûts, onglet Équipes (hors écran : aucun champ).
+
+### Révisions D-031 / D-271 du lot lisibilite (D-285, D-286)
+
+- `tests-lisibilite-r1` : LIS-6-r1 (espace insécable écrite en `\u00a0`). r2 : E2E-743-r1 (idem). r3 : E2E-741-r1 (ligne de ressource lue par sa position). r20 : E2E-743-r2 (attente du tableau avant lecture des en-têtes).
+- Règle « Code ou ordre de colonnes de l'Accueil » : r4 GCO-5-r1, GCO-6-r4, CRS-4-r1 (`gantt-disposition.test.ts`) ; r6 E2E-86-r5, E2E-87-r3, E2E-90-r2, E2E-91-r4, E2E-92-r11 (`accueil-g2.spec.ts`) ; r7 E2E-93-r6, E2E-95-r2, E2E-96-r2, E2E-100-r9 et r9 E2E-93-r7 (`accueil-g3.spec.ts`, assertion du numéro WBS retirée) ; r8 E2E-109-r8 ; r10 E2E-652-r1 ; r11 E2E-541-r8, E2E-547-r5, E2E-550-r5, E2E-553-r5, E2E-556-r5 (`gantt-colonnes-2.spec.ts`) ; r12 E2E-569-r5 ; r13 E2E-623-r4, E2E-627-r2.
+- Règle « libellé visible de projet » : r16 E2E-378-r2, E2E-379-r2, E2E-381-r4 (`lot6e.spec.ts`) ; r17 E2E-480-r2 ; r15 E2E-370-r2, E2E-374-r2, E2E-376-r5 (`lot6d.spec.ts`) ; r18 E2E-660-r2, E2E-661-r1, E2E-665-r1 (`pilotage-2.spec.ts`) ; r19 E2E-657-r1 (recherche des lignes de l'écran par le nom ; CSV inchangé).
+- Règle « valeur du Plan de charge à 1 décimale » : r5 GEO-45-r1 (libellé de projet), GEO-46-r1 (3,75 → 3,8).
+- Règle « en-tête de l'onglet Équipes » : r14 E2E-335-r2 (ajout de « Taux du jour »).
+
+## Ordre des projets (D-287, lot ordre-projets-1)
+
+Fondés sur SPEC §5.10 « Ordre des projets (ordre-projets, D-287) », §3 « Rang d'un projet », §5.2 et §11.2 (marque « modifié par D-287 »). Valeurs de SPEC.md et de D-287. Cas moteur ORD-1 à ORD-6 : SPEC §5.10 (packages/engine/test/ordre-projets.test.ts). Aucun e2e (écran au lot ordre-projets-2). Domaines des passes ciblées : projets, gantt. Tag rouge : `tests-ordre-projets-1` ; révisions `tests-ordre-projets-1-r1`, -r2…
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| ORP-1 | Migration 023 (base migrée de 001 à 022, projets insérés en SQL, puis 023 appliquée ; énoncé corrigé à la clôture, D-288) : `rang` entier non nul ; dans chaque fratrie (parent, `est_modele`), rangs 1 à n par priorité croissante puis code croissant ; aucune autre colonne ni ligne modifiée | §3 Rang, §5.10 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-2 | `GET /api/projets`, `GET /api/projets/:id`, `GET /api/modeles` renvoient `rang` ; création d'une racine, d'un sous-projet, d'un modèle : fin de sa fratrie ; l'historique de création porte `rang` | §3 Rang, §5.10 point 6 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-3 | `PATCH` du parent vers un autre parent : fin de la fratrie d'arrivée, ligne d'historique `rang` ; PATCH sans changement de parent : rang inchangé ; `PATCH { rang }` → 400, rang et historique inchangés | §3 Rang, D-287 (5) (iii), (iv) | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-4 | Copie : la copie va en fin de la fratrie des racines ; ses sous-projets copiés gardent l'ordre des rangs source | §11.2, §3 Rang | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-5 | `PUT /api/projets/ordre` par l'administrateur, racines puis sous-projets : 200, rangs 1 à n dans l'ordre de `ids`, réponse `[{ id, rang }]` ; une ligne d'historique `rang` par rang changé, aucune pour un rang inchangé | §5.10 point 6 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-6 | `PUT /api/projets/ordre` : 401 sans session ; 403 chef de projet, leader métier, ressource ; rangs et historique inchangés | §5.10 point 6, §2 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-7 | `PUT /api/projets/ordre` : 400 pour corps absent, `parent_id` absent, `ids` absent, non tableau, vide, id non entier ou hors plage, clé en trop ; rangs et historique inchangés | §5.10 point 6 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-8 | `PUT /api/projets/ordre` : 422 pour projet manquant, projet en trop (autre parent), doublon, id inconnu, parent inconnu, modèle parmi les racines ordinaires ; rangs et historique inchangés | §5.10 point 6, D-287 (5) (ii) | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-9 | Calcul par l'API (ORD-1, ORD-2, ORD-4) : P1 rang 1, P2 rang 2 → a1 les 04 et 05/01, a2 les 06 et 07/01 ; après `PUT` de l'ordre inverse → a2 les 04 et 05/01, a1 les 06 et 07/01 ; priorités de projet 900 et 100 sans effet | §5.10 cas | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-10 | `priorite` du projet toujours lue et écrite par `PATCH` (200, valeur relue, historisée) | §5.10 point 3 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+| ORP-11 | SEC-28 : sous-projet supprimé par une autre connexion (transaction ouverte) pendant un `PUT` de sa fratrie ; le `PUT` attend le verrou, puis, la suppression validée, répond 422 ; aucune ligne d'historique écrite par le `PUT` | §5.10 point 6, docs/securite.md SEC-28 | ordre-projets-1 | packages/api/test/ordre-projets.test.ts |
+
+### Couverture des champs, ordre-projets-1
+
+- `rang` (projet) : modifiable seulement par `PUT /api/projets/ordre` ; hors écran dans ce lot (écran au lot ordre-projets-2).
+- `priorite` (projet) : inchangé (champ « Priorité » du dialogue de projet), sans effet sur le calcul.
+
+### Révisions D-031 du lot ordre-projets-1 (D-288)
+
+- `tests-ordre-projets-1-r1` : TRI-1-r1 (`remplissage.test.ts`, cas (a) : ordre de projet [1] et [2] à la place des priorités 100 et 500).
+- `tests-ordre-projets-1-r2` : PROJ-3-r1 (`plafond-projet.test.ts`, Q rang 2 à la place de la priorité 600 ; vert sans révision, révisé sur remarque @reviewer pour suivre la SPEC amendée).
+- `tests-ordre-projets-1-sec28` : ORP-11, test nouveau (rouge) de la correction SEC-28, non une révision.
+
+## Lot ordre-projets-2 (D-289)
+
+Fondés sur SPEC §5.10 points 7 à 10 (marque « modifié par D-289 »). Valeurs de SPEC.md et de D-289. Domaines des passes ciblées : accueil, projets, gantt. Tag rouge : `tests-ordre-projets-2` ; révisions `tests-ordre-projets-2-r1`, -r2…
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| ORD-2-r1 | Révision de ORD-2 (D-031, D-289 (0)) : mêmes valeurs (P2 rang 1, P1 rang 2 → a2 les 04 et 05/01, a1 les 06 et 07/01), identifiants de projet à l'inverse des rangs (P1 = 1, P2 = 2) ; rouge si le moteur ne lit pas le rang | §5.10 ORD-2 | ordre-projets-2 | packages/engine/test/ordre-projets.test.ts |
+| ORP-12 | `DELETE /api/projets/:id` attend le verrou consultatif des rangs tenu par une autre transaction (le `PUT` d'ordre), puis répond 204 une fois le verrou libéré ; avant, le projet existe encore et aucun historique de suppression | §5.10 point 10 | ordre-projets-2 | packages/api/test/ordre-projets.test.ts |
+| ORP-13 | `GET /api/projets/:id/gantt` : `sous_projets` triés par `rang`, identifiants et codes à l'inverse des rangs ; après `PUT` de l'ordre inverse, ordre inverse ; aucune clé nouvelle | §5.10 point 7 | ordre-projets-2 | packages/api/test/ordre-projets.test.ts |
+| ORE-1 | Arbre (écran Projets, Accueil) : racines et sous-projets triés par `rang`, codes et identifiants à l'inverse ; sans `rang` : par code ; ligne sans rang après les lignes à rang | §5.10 point 7 | ordre-projets-2 | packages/web/test/ordre-projets.test.ts |
+| ORE-2 | `deplacer` monter / descendre : frère visible voisin, clos masqués gardant leur place ; premier monter et dernier descendre : sans effet | §5.10 point 8 | ordre-projets-2 | packages/web/test/ordre-projets.test.ts |
+| ORE-3 | `inserer` (glisser) : projet inséré avant la cible venant d'en dessous, après la cible venant d'au-dessus ; autre parent : sans effet | §5.10 point 8 | ordre-projets-2 | packages/web/test/ordre-projets.test.ts |
+| ORE-4 | `corpsOrdre` : `{ parent_id, ids }` de la fratrie complète (clos compris), `parent_id` null pour les racines ordinaires ; les modèles ne sont jamais dans une fratrie ordinaire | §5.10 points 6 et 8 | ordre-projets-2 | packages/web/test/ordre-projets.test.ts |
+| ORE-5 | `limites` : premier et dernier frère visible (boutons désactivés), frère unique : les deux | §5.10 point 8 | ordre-projets-2 | packages/web/test/ordre-projets.test.ts |
+| ORE-6 | L'arbre de l'Accueil (`lignesAccueil`) suit le rang, projets clos masqués, rangs des autres projets conservés | §5.10 point 7 | ordre-projets-2 | packages/web/test/ordre-projets.test.ts |
+| E2E-744 | Parcours de l'administrateur (base « administrateur seul » + données d'ORD-1 posées par l'API) : boutons « Monter » et « Descendre » (bornes désactivées), puis un glisser-déposer, dans Projets ; ordre relu dans l'Accueil et dans Projets ; calcul lancé depuis l'Accueil : dates d'ORD-1 puis d'ORD-2 ; aucun appel API pour l'ordre | §5.10 points 7, 8 ; ORD-1, ORD-2 | ordre-projets-2 | e2e/tests/ordre-projets-2.spec.ts |
+| E2E-745 | Chef de projet : ni poignée ni bouton dans l'Accueil et dans Projets, même ordre affiché que l'administrateur | §5.10 points 7, 8 ; §2 | ordre-projets-2 | e2e/tests/ordre-projets-2.spec.ts |
+| E2E-746 | (preuve de §5.10 point 9, ORE-6 ne la porte pas) Dialogues « Nouveau projet » et « Modifier le projet » sans champ « Priorité » ; création et modification par l'écran, `priorite` du projet inchangée en base (relue par l'API) | §5.10 point 9 | ordre-projets-2 | e2e/tests/ordre-projets-2.spec.ts |
+| E2E-747 | Refus du `PUT` (interception de `**/api/projets/ordre`, 422) : message en `role="alert"`, ordre précédent rétabli à l'écran, rangs inchangés en base | §5.10 point 8 | ordre-projets-2 | e2e/tests/ordre-projets-2.spec.ts |
+| E2E-748 | Accueil : ordre d'un sous-projet dans son parent, projet clos masqué dans la fratrie (« Monter » passe devant le frère visible, le clos garde sa place) ; Gantt d'un projet : sous-projets en ordre de rang | §5.10 points 7, 8 | ordre-projets-2 | e2e/tests/ordre-projets-2.spec.ts |
+
+### Couverture des champs, ordre-projets-2
+
+- `rang` (projet) : modifiable par `PUT /api/projets/ordre` seulement ; écran : poignée et boutons « Monter <nom> » / « Descendre <nom> » de l'Accueil et de l'écran Projets (administrateur), E2E-744, E2E-747, E2E-748.
+- `priorite` (projet) : hors écran (D-289), lue et écrite par l'API (ORP-10) ; E2E-746, E2E-54-r1.
+
+### Révisions D-031 / D-271 du lot ordre-projets-2 (D-289, D-290)
+
+- `tests-ordre-projets-2-r1` : ORD-2-r1 (`ordre-projets.test.ts` du moteur, identifiants de projet à l'inverse des rangs ; mutation d'ORD-2 restée verte, D-289 (0)).
+- `tests-ordre-projets-2-r2` : E2E-744-r1 (test nouveau du lot, ligne de projet repérée par son lien, attente de l'Accueil ; D-271, non D-289 (4)).
+- `tests-ordre-projets-2-r3` : E2E-86-r5 (ordre par rang) et E2E-92-r11 (poignée « Déplacer <nom> » dans la tabulation), `accueil-g2.spec.ts`. r4 : E2E-100-r9, `accueil-g3.spec.ts`. r5 : E2E-109-r8, `accueil-g4.spec.ts`. r6 : E2E-54-r1 (champ Priorité retiré), `rex1.spec.ts`.
+

@@ -103,11 +103,21 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
   const projets = await lire<{
     id: number;
     parent_id: number | null;
-    priorite: number;
     date_debut: string;
-  }>('SELECT id, parent_id, priorite, date_debut FROM projet WHERE id = ANY($1) ORDER BY id', [
-    effectifs,
-  ]);
+  }>('SELECT id, parent_id, date_debut FROM projet WHERE id = ANY($1) ORDER BY id', [effectifs]);
+  // Ordre de projet (D-287, SPEC §5.10 point 5) : rangs depuis la racine, ancêtres non calculés compris.
+  const arbre = new Map(
+    (
+      await lire<{ id: number; parent_id: number | null; rang: number }>(
+        'SELECT id, parent_id, rang FROM projet',
+        [],
+      )
+    ).map((p) => [p.id, p]),
+  );
+  const ordreDe = (id: number): number[] => {
+    const p = arbre.get(id)!;
+    return p.parent_id === null ? [p.rang] : [...ordreDe(p.parent_id), p.rang];
+  };
   const affectations = await lire<{
     projet_id: number;
     ressource_id: number;
@@ -211,7 +221,7 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
     projets: projets.map((p) => ({
       id: p.id,
       parentId: p.parent_id,
-      priorite: p.priorite,
+      ordre: ordreDe(p.id),
       debut: p.date_debut,
       affectations: affectations
         .filter((a) => a.projet_id === p.id)

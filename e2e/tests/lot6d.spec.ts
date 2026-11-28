@@ -158,9 +158,9 @@ test('E2E-370-r1 : tableau « Plan de charge » : colonnes, ligne repliée par d
   await page.getByRole('button', { name: 'Déplier Alice 6D' }).click();
   await expect(page.getByRole('button', { name: 'Replier Alice 6D' })).toBeVisible();
   await expect(lignes(page)).toHaveCount(3);
-  const p1 = ligne(page, 'PDC1 · Projet plan un');
-  const p2 = ligne(page, 'PDC2 · Projet plan deux');
-  await expect(cellules(p1).first()).toHaveText('PDC1 · Projet plan un');
+  const p1 = ligne(page, 'Projet plan un');
+  const p2 = ligne(page, 'Projet plan deux');
+  await expect(cellules(p1).first()).toHaveText('Projet plan un');
   await expect(cellules(p1).nth(1)).toHaveText('4');
   await expect(cellules(p2).nth(1)).toHaveText('2');
   await expect(cellules(p1).nth(2)).toHaveText('0');
@@ -340,9 +340,9 @@ test('E2E-374-r1 : ressource inactive à charge : « (inactif) » ; chef de proj
   await expect(ligne(page, 'Dora 374')).toContainText('Dora 374 (inactif)');
   await expect(ligne(page, 'Eve 374')).not.toContainText('(inactif)');
   await page.getByRole('button', { name: 'Déplier Eve 374' }).click();
-  await expect(ligne(page, 'A374 · Projet visible')).toHaveCount(1);
+  await expect(ligne(page, 'Projet visible')).toHaveCount(1);
   // Révision D-265 (4) : le projet de l'autre chef est présent, nommé ; plus de ligne regroupée.
-  await expect(ligne(page, 'B374 · Projet caché')).toHaveCount(1);
+  await expect(ligne(page, 'Projet caché')).toHaveCount(1);
   await expect(ligne(page, 'Autres projets')).toHaveCount(0);
   await expect(tableauPlan(page).getByRole('link')).toHaveCount(0);
 
@@ -350,7 +350,7 @@ test('E2E-374-r1 : ressource inactive à charge : « (inactif) » ; chef de proj
   await loginAsAdmin(page);
   await page.goto(ADRESSE);
   await page.getByRole('button', { name: 'Déplier Eve 374' }).click();
-  await expect(ligne(page, 'B374 · Projet caché')).toHaveCount(1);
+  await expect(ligne(page, 'Projet caché')).toHaveCount(1);
   await expect(ligne(page, 'Autres projets')).toHaveCount(0);
 });
 
@@ -495,7 +495,7 @@ test('E2E-376-r4 : parcours complet à l’écran (administrateur seul) : équip
   const ligneRessource = ligne(page, RESSOURCE);
   await expect(cellules(ligneRessource).nth(1)).toContainText('4');
   await page.getByRole('button', { name: `Déplier ${RESSOURCE}` }).click();
-  const ligneProjet = ligne(page, '6D · Projet 6D');
+  const ligneProjet = ligne(page, 'Projet 6D');
   await expect(ligneProjet).toHaveCount(1);
   await expect(cellules(ligneProjet).nth(1)).toHaveText('4');
 });

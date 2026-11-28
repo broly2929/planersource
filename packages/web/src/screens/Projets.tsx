@@ -28,6 +28,7 @@ import {
   type ElementArbre,
   type LigneArbre,
 } from '../projets/arbre';
+import { useOrdreProjets } from '../projets/OrdreProjets';
 import { CODE_UTILISE, ONGLET, texteRefusCode } from './projet/commun';
 import { DialogueCopie } from './projet/DialogueCopie';
 import { DialogueModifProjet } from './projet/DialogueModifProjet';
@@ -44,6 +45,7 @@ export interface Projet {
   nom: string;
   chef_id: number;
   parent_id: number | null;
+  rang?: number;
   date_debut: string;
   debut_planifie?: string | null;
   est_modele: boolean;
@@ -241,6 +243,8 @@ export function ListeProjets() {
   const demandes = useRef<Set<number>>(new Set());
   const admin = auth.statut === 'connecte' && auth.user.role === 'administrateur';
   const projets = useMemo(() => (etat.statut === 'ok' ? etat.donnees : []), [etat]);
+  const visiblesOrdre = useMemo(() => new Set(projets.map((p) => p.id)), [projets]);
+  const ordre = useOrdreProjets(projets, visiblesOrdre, charger);
 
   const chargerContenu = useCallback((id: number) => {
     if (demandes.current.has(id)) return;
@@ -325,7 +329,12 @@ export function ListeProjets() {
         const p = l.projet;
         const ouvert = ouverts.has(p.id);
         return (
-          <span className="flex items-center gap-2" style={indentation(l.profondeur)}>
+          <span
+            className="flex items-center gap-2"
+            style={indentation(l.profondeur)}
+            {...ordre.zoneDepot(p.id)}
+          >
+            {ordre.controles(p)}
             <BoutonIcone
               libelle={`${ouvert ? 'Replier' : 'Déplier'} ${p.nom}`}
               icone={ouvert ? ChevronDown : ChevronRight}
@@ -411,6 +420,7 @@ export function ListeProjets() {
         {etat.statut === 'ok' && etat.donnees.length === 0 && (
           <Vide>Aucun projet pour le moment.</Vide>
         )}
+        {ordre.alerte}
         {etat.statut === 'ok' && etat.donnees.length > 0 && (
           <Table
             legende="Liste des projets"

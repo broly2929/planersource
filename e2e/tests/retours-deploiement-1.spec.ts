@@ -31,7 +31,7 @@ const REGIONS: Record<Vue, string> = {
 /** Colonnes par défaut, recopiées de D-227 (B). */
 const DEFAUTS: Record<Vue, string[]> = {
   projet: ['WBS', 'Nom', 'Début', 'Fin', 'Ressources'],
-  accueil: ['Code', 'Nom', 'Début', 'Fin', 'Ressources'],
+  accueil: ['Nom', 'Début', 'Fin', 'Ressources'],
   ressource: ['Projet', 'Activité', 'Début', 'Fin'],
 };
 /** Éléments du menu « Colonnes », dans l'ordre fixe (D-212 (4), D-216 (1), (7)). */
@@ -194,7 +194,7 @@ const CHOIX: Record<Vue, { basculer: string[]; attendu: string[] }> = {
   },
   accueil: {
     basculer: ['Fin', 'Avancement'],
-    attendu: ['Code', 'Nom', 'Début', 'Ressources', 'Avancement'],
+    attendu: ['Nom', 'Début', 'Ressources', 'Avancement'],
   },
   ressource: { basculer: ['Début', 'Reste'], attendu: ['Projet', 'Activité', 'Fin', 'Reste'] },
 };

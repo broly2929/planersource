@@ -327,7 +327,7 @@ function ouvreApres(n: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-test('E2E-723-r1 : parcours complet à l’écran, base « administrateur seul » : ressource, projet, affectation, activité, absence, calcul, planning de la ressource grisé', async ({
+test('E2E-723-r2 : parcours complet à l’écran, base « administrateur seul » : ressource, projet, affectation, activité, absence, calcul, planning de la ressource grisé', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 723';
@@ -384,6 +384,16 @@ test('E2E-723-r1 : parcours complet à l’écran, base « administrateur seul �
   await d.getByLabel('Ressource', { exact: true }).selectOption({ label: RESSOURCE });
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
+  // E2E-723-r2 : la case est vérifiée dans la grille du mois du jour d'absence (`?mois=`), plus de dépendance au
+  // mois courant du navigateur.
+  const [aaaa, mm, jj] = jourAbsence.split('-');
+  await page.goto(`/imputations?onglet=absences&mois=${aaaa}-${mm}`);
+  await expect(
+    page.getByRole('table', { name: /^Absences de / }).getByRole('button', {
+      name: `${RESSOURCE}, ${jj}/${mm}/${aaaa}, Congé, journée`,
+      exact: true,
+    }),
+  ).toBeVisible();
 
   await allerA(page, 'Projets');
   await page.getByRole('link', { name: 'Projet 723' }).click();

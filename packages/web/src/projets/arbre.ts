@@ -7,6 +7,8 @@ export interface ProjetArbre {
   parent_id: number | null;
   peut_ecrire: boolean;
   est_modele: boolean;
+  /** Rang dans la fratrie (SPEC §5.10) ; absent : rangé après les projets à rang, par code. */
+  rang?: number;
 }
 
 export interface ElementArbre {
@@ -23,15 +25,22 @@ export type LigneArbre<P extends ProjetArbre = ProjetArbre, E extends ElementArb
 const parCode = (a: { code: string }, b: { code: string }) =>
   a.code.toLowerCase().localeCompare(b.code.toLowerCase());
 
-/** Racines : sans parent, ou dont le parent n'est pas dans la liste visible. Triées par code, sans casse. */
+/** Ordre des frères (D-289, SPEC §5.10 point 7) : rang croissant, puis code sans casse, puis identifiant. */
+const parRang = (a: ProjetArbre, b: ProjetArbre) => {
+  const ra = a.rang ?? Number.POSITIVE_INFINITY;
+  const rb = b.rang ?? Number.POSITIVE_INFINITY;
+  return ra === rb ? parCode(a, b) || a.id - b.id : ra < rb ? -1 : 1;
+};
+
+/** Racines : sans parent, ou dont le parent n'est pas dans la liste visible. Triées par rang (D-289). */
 export function racines<P extends ProjetArbre>(projets: P[]): P[] {
   const ids = new Set(projets.map((p) => p.id));
-  return projets.filter((p) => p.parent_id === null || !ids.has(p.parent_id)).sort(parCode);
+  return projets.filter((p) => p.parent_id === null || !ids.has(p.parent_id)).sort(parRang);
 }
 
-/** Sous-projets directs d'un projet, triés par code sans tenir compte de la casse. */
+/** Sous-projets directs d'un projet, triés par rang (D-289). */
 export function sousProjets<P extends ProjetArbre>(projets: P[], parentId: number): P[] {
-  return projets.filter((p) => p.parent_id === parentId).sort(parCode);
+  return projets.filter((p) => p.parent_id === parentId).sort(parRang);
 }
 
 /**

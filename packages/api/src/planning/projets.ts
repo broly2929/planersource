@@ -1,6 +1,7 @@
 import type { Db } from '../db/erreurs.js';
 import { roleVoitFinances, type Role } from '../auth/user.js';
 import { enregistrer, verrouiller } from './historique.js';
+import { verrouillerRacines } from './cloture.js';
 
 export interface Acteur {
   id: number;
@@ -19,9 +20,15 @@ export interface Projet {
   clos: boolean;
   /** OTP propre (D-225, SPEC §12.2) ; la valeur héritée est calculée à la lecture (otp.ts). */
   otp: string | null;
+  /**
+   * Rang dans la fratrie (D-287, SPEC §5.10). Posé en base (migration 023, fin de fratrie à la
+   * création et au changement de parent) ; modifié seulement par `ordonnerFratrie`.
+   */
+  rang: number;
 }
 
-const COLONNES = 'id, code, nom, parent_id, est_modele, priorite, chef_id, date_debut, clos, otp';
+const COLONNES =
+  'id, code, nom, parent_id, est_modele, priorite, chef_id, date_debut, clos, otp, rang';
 
 /** Lecture seule (D-078 5) : jamais écrits par une route, jamais historisés, absents de COLONNES. */
 const COLONNES_LECTURE = `${COLONNES}, debut_planifie, fin_planifiee`;
@@ -131,6 +138,7 @@ export async function accesProjet(db: Db, user: Acteur, id: number): Promise<Acc
     date_debut: complet.date_debut,
     clos: complet.clos,
     otp: complet.otp,
+    rang: complet.rang,
   };
   return { projet, peutEcrire };
 }
@@ -205,6 +213,9 @@ export async function modifierProjet(
 
 /** Dans une transaction. Seule l'entrée du projet est écrite, pas celles de ses dépendances. */
 export async function supprimerProjet(db: Db, par: number, id: number): Promise<void> {
+  // D-289 (1) (d), SPEC §5.10 point 10 : même verrou que `ordonnerFratrie` (ligne de la racine, puis rangs).
+  await verrouillerRacines(db, [id]);
+  await db.query("SELECT pg_advisory_xact_lock(hashtext('projet_rang'))");
   const avant = await lireProjet(db, id);
   await db.query('DELETE FROM projet WHERE id = $1', [id]);
   if (avant) {
@@ -226,4 +237,69 @@ export async function chefValide(db: Db, chefId: number): Promise<boolean> {
     [chefId],
   );
   return (rowCount ?? 0) > 0;
+}
+
+/** Refus de `ordonnerFratrie` : `ids` n'est pas exactement la fratrie de `parent_id` (422). */
+export class FratrieInvalide extends Error {
+  constructor() {
+    super('Ordre invalide : la liste doit contenir exactement les projets de la fratrie');
+  }
+}
+
+/**
+ * Ordre complet d'une fratrie (D-287, SPEC §5.10 point 6), dans une transaction. `parentId` null :
+ * les racines ordinaires (les modèles racines forment une autre fratrie, D-287 (5) (ii)). Verrous :
+ * lignes d'abord (racines de l'arbre, par identifiant croissant), puis le verrou consultatif des
+ * rangs, dans le même ordre que le déclencheur `projet_rang_fin`. Une ligne d'historique par rang
+ * réellement changé. Renvoie la fratrie `{ id, rang }` triée par rang.
+ */
+export async function ordonnerFratrie(
+  db: Db,
+  par: number,
+  parentId: number | null,
+  ids: number[],
+): Promise<{ id: number; rang: number }[]> {
+  if (parentId === null) {
+    await db.query(
+      'SELECT id FROM projet WHERE parent_id IS NULL AND NOT est_modele ORDER BY id FOR UPDATE',
+    );
+  } else {
+    const { rowCount } = await db.query('SELECT 1 FROM projet WHERE id = $1', [parentId]);
+    if (!rowCount) throw new FratrieInvalide();
+    await verrouillerRacines(db, [parentId]);
+  }
+  await db.query("SELECT pg_advisory_xact_lock(hashtext('projet_rang'))");
+  const { rows: fratrie } = await db.query<Projet>(
+    parentId === null
+      ? `SELECT ${COLONNES} FROM projet WHERE parent_id IS NULL AND NOT est_modele`
+      : `SELECT ${COLONNES} FROM projet WHERE parent_id = $1`,
+    parentId === null ? [] : [parentId],
+  );
+  const parId = new Map(fratrie.map((p) => [p.id, p]));
+  if (
+    ids.length !== fratrie.length ||
+    new Set(ids).size !== ids.length ||
+    ids.some((id) => !parId.has(id))
+  ) {
+    throw new FratrieInvalide();
+  }
+  for (const [i, id] of ids.entries()) {
+    const avant = parId.get(id)!;
+    if (avant.rang === i + 1) continue;
+    const { rows } = await db.query<Projet>(
+      `UPDATE projet SET rang = $2 WHERE id = $1 RETURNING ${COLONNES}`,
+      [id, i + 1],
+    );
+    // SEC-28 : projet supprimé par une autre transaction pendant l'attente du verrou de ligne.
+    const apres = rows[0];
+    if (!apres) throw new FratrieInvalide();
+    await enregistrer(db, {
+      utilisateurId: par,
+      entite: 'projet',
+      avant,
+      apres,
+      projetId: id,
+    });
+  }
+  return ids.map((id, i) => ({ id, rang: i + 1 }));
 }

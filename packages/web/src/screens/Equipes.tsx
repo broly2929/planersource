@@ -10,6 +10,8 @@ import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
 import { Table, type Colonne } from '../components/Table';
 import { AIDE_TAUX_EQUIPE } from '../aidesTaux';
+import { aujourdhui, type PeriodeTaux } from '../couts';
+import { texteTauxEquipe } from '../tauxEquipe';
 import { DialogueTaux } from './TauxJournaliers';
 import { FormulaireDialogue } from './projet/commun';
 
@@ -26,7 +28,7 @@ const A_DES_TAUX = "Cette équipe a des taux : supprimez-les d'abord.";
 type Liste =
   | { statut: 'chargement' }
   | { statut: 'erreur'; message: string }
-  | { statut: 'ok'; equipes: Equipe[]; membres: Map<number, number> };
+  | { statut: 'ok'; equipes: Equipe[]; membres: Map<number, number>; taux: Map<number, string> };
 
 /** Texte du refus d'une suppression : 409 = équipe portée par au moins un utilisateur. */
 function messageSuppression(err: unknown): string {
@@ -82,13 +84,20 @@ export function OngletEquipes() {
   const [tauxDe, setTauxDe] = useState<Equipe | null>(null);
 
   const charger = useCallback(() => {
+    const jour = aujourdhui();
+    const tauxDe = (e: Equipe) =>
+      api<PeriodeTaux[]>(`/api/equipes/${e.id}/taux`)
+        .then((periodes) => texteTauxEquipe(periodes, jour))
+        .catch(() => '—');
     Promise.all([api<Equipe[]>('/api/equipes'), api<Utilisateur[]>('/api/utilisateurs')])
-      .then(([equipes, utilisateurs]) => {
+      .then(async ([equipes, utilisateurs]) => {
+        const textes = await Promise.all(equipes.map(tauxDe));
+        const taux = new Map(equipes.map((e, i) => [e.id, textes[i]!]));
         const membres = new Map<number, number>();
         for (const u of utilisateurs) {
           if (u.equipe_id !== null) membres.set(u.equipe_id, (membres.get(u.equipe_id) ?? 0) + 1);
         }
-        setListe({ statut: 'ok', equipes, membres });
+        setListe({ statut: 'ok', equipes, membres, taux });
       })
       .catch((err) =>
         setListe({
@@ -104,9 +113,16 @@ export function OngletEquipes() {
   useEffect(charger, [charger]);
 
   const membres = liste.statut === 'ok' ? liste.membres : new Map<number, number>();
+  const tauxDuJour = liste.statut === 'ok' ? liste.taux : new Map<number, string>();
   const colonnes: Colonne<Equipe>[] = [
     { titre: 'Nom', cellule: (e) => e.nom },
     { titre: 'Membres', cellule: (e) => membres.get(e.id) ?? 0 },
+    {
+      titre: 'Taux du jour',
+      classeEntete: 'text-right',
+      classeCellule: 'text-right tabular-nums',
+      cellule: (e) => tauxDuJour.get(e.id) ?? '—',
+    },
     {
       titre: 'Actions',
       cellule: (e) => (
@@ -184,7 +200,7 @@ export function OngletEquipes() {
           aide={AIDE_TAUX_EQUIPE}
           cible="equipe"
           id={tauxDe.id}
-          onFermer={() => setTauxDe(null)}
+          onFermer={apres(() => setTauxDe(null))}
         />
       )}
       {aSupprimer && (

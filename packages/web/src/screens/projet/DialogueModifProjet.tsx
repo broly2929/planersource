@@ -19,7 +19,6 @@ interface ProjetModifiable extends OtpLecture {
   nom: string;
   chef_id: number;
   date_debut: string;
-  priorite: number;
   clos: boolean;
   est_modele: boolean;
   parent_id: number | null;
@@ -44,7 +43,6 @@ function Formulaire({
   const [code, setCode] = useState(p.code);
   const [nom, setNom] = useState(p.nom);
   const [debut, setDebut] = useState(p.date_debut);
-  const [priorite, setPriorite] = useState(String(p.priorite));
   const [clos, setClos] = useState(p.clos);
   const [chef, setChef] = useState(String(p.chef_id));
   const [parent, setParent] = useState(p.parent_id === null ? '' : String(p.parent_id));
@@ -77,7 +75,6 @@ function Formulaire({
     ...(code !== p.code ? { code } : {}),
     ...(nom !== p.nom ? { nom } : {}),
     ...(debut !== p.date_debut ? { date_debut: debut } : {}),
-    ...(Number(priorite) !== p.priorite ? { priorite: Number(priorite) } : {}),
     ...(clos !== p.clos ? { clos } : {}),
     ...(avecChef && chef !== String(p.chef_id) ? { chef_id: Number(chef) } : {}),
     ...(!p.est_modele && parentChange ? { parent_id: parent === '' ? null : Number(parent) } : {}),
@@ -101,16 +98,6 @@ function Formulaire({
         required
         value={debut}
         onChange={(e) => setDebut(e.target.value)}
-      />
-      <Field
-        label="Priorité"
-        type="number"
-        required
-        min="0"
-        max="1000"
-        step="1"
-        value={priorite}
-        onChange={(e) => setPriorite(e.target.value)}
       />
       {avecChef && (
         <Select

@@ -105,7 +105,7 @@ test('E2E-731 : chef, onglet Absences : grille de toutes les ressources sans sé
   }
 });
 
-test('E2E-732 : parcours IHM : chef, clic sur une case vide d’Alice, formation créée, case « F », relue, modifiée puis supprimée à l’écran', async ({
+test('E2E-732-r1 : parcours IHM : chef, clic sur une case vide d’Alice, formation créée, case « F », relue, modifiée puis supprimée à l’écran', async ({
   page,
   request,
 }) => {
@@ -125,7 +125,7 @@ test('E2E-732 : parcours IHM : chef, clic sur une case vide d’Alice, formation
   const f = cellule(page, 'Alice Grille', '2027-01-12').getByRole('button', { name: nom });
   await expect(f).toHaveText('F');
   await expect(f).toHaveAttribute('title', nom);
-  const lues = await (await request.get('/api/absences')).json();
+  const lues = await (await request.get('/api/absences?du=2000-01-01&au=2099-12-31')).json();
   expect(lues).toEqual([
     expect.objectContaining({
       ressource_id: m.alice.id,
@@ -161,7 +161,7 @@ test('E2E-732 : parcours IHM : chef, clic sur une case vide d’Alice, formation
   await expect(cellule(page, 'Alice Grille', '2027-01-12').locator('[data-portion]')).toHaveCount(
     0,
   );
-  expect(await (await request.get('/api/absences')).json()).toEqual([]);
+  expect(await (await request.get('/api/absences?du=2000-01-01&au=2099-12-31')).json()).toEqual([]);
 });
 
 test('E2E-733 : filtre « Équipe » réduit les lignes ; « Ressource » une ligne ; équipe changée, ressource corrigée', async ({

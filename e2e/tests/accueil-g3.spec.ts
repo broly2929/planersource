@@ -62,7 +62,7 @@ const replier = (page: Page, nom: string) =>
 
 /** Noms (colonne Nom) des lignes du tableau, dans l'ordre. */
 async function nomsAffiches(page: Page): Promise<string[]> {
-  return (await zoneTableau(page).locator('tbody tr td:nth-child(2)').allInnerTexts()).map((t) =>
+  return (await zoneTableau(page).locator('tbody tr td:nth-child(1)').allInnerTexts()).map((t) =>
     t.trim(),
   );
 }
@@ -153,20 +153,20 @@ test('E2E-93-r5 dépliage d’un projet calculé : lignes, badge Jalon, barres, 
 
   for (const e of elements) {
     const l = ligne(page, e.nom);
-    await expect(l.getByRole('cell').first()).toHaveText(e.wbs);
+    // Révision D-285 : plus de colonne Code, le numéro WBS n'est plus affiché sur l'Accueil.
     // Révision -r2 (D-031, D-127 (6)) : un seul bouton, le bouton-nom (l'administrateur écrit le projet).
     await expect(l.getByRole('button')).toHaveCount(1);
     await expect(l.getByRole('button')).toHaveAccessibleName(e.nom);
     await expect(l.getByRole('link')).toHaveCount(0);
     if (e.type === 'jalon') {
       const date = e.date_planifiee!;
+      await expect(l.getByRole('cell').nth(1)).toHaveText(jjmmaaaa(date));
       await expect(l.getByRole('cell').nth(2)).toHaveText(jjmmaaaa(date));
-      await expect(l.getByRole('cell').nth(3)).toHaveText(jjmmaaaa(date));
     } else {
-      await expect(l.getByRole('cell').nth(2)).toHaveText(jjmmaaaa(e.debut_planifie!));
-      await expect(l.getByRole('cell').nth(3)).toHaveText(jjmmaaaa(e.fin_planifiee!));
+      await expect(l.getByRole('cell').nth(1)).toHaveText(jjmmaaaa(e.debut_planifie!));
+      await expect(l.getByRole('cell').nth(2)).toHaveText(jjmmaaaa(e.fin_planifiee!));
     }
-    await expect(l.getByRole('cell').nth(4)).toHaveText(e.drapeaux.length ? /\S/ : '');
+    await expect(l.getByRole('cell').nth(3)).toHaveText(e.drapeaux.length ? /\S/ : '');
   }
   await expect(ligne(page, 'Livraison93').getByText('Jalon', { exact: true })).toBeVisible();
   await expect(ligne(page, 'Fille93').getByText('Jalon', { exact: true })).toHaveCount(0);
@@ -389,7 +389,7 @@ test('E2E-99-r1 plage élargie par un élément chargé hors plage initiale, non
   expect(await largeur()).toBe(apres);
 });
 
-test('E2E-100-r8 ordre de tabulation : zoom, « Tout déplier », tableau (bouton Déplier puis lien), calendrier', async ({
+test('E2E-100-r9 ordre de tabulation : zoom, « Tout déplier », tableau (bouton Déplier puis lien), calendrier', async ({
   page,
   request,
 }) => {
@@ -419,7 +419,9 @@ test('E2E-100-r8 ordre de tabulation : zoom, « Tout déplier », tableau (bouto
   // Révision D-213 : le séparateur « Largeur du tableau » précède la zone du calendrier.
   // Révision -r5 (D-216 (3)) : « Colonnes » après « Initiales » ; poignées de largeur des colonnes après la
   // zone du tableau, dans l'ordre des en-têtes, avant le contenu des lignes.
+  // Révision D-289 : la poignée « Déplacer <nom> » précède le bouton « Déplier » (Monter et Descendre désactivés).
   for (let i = 0; i < 18; i++) {
+    // révision D-285 : plus de poignée « Code »
     await page.keyboard.press('Tab');
     ordre.push(await libelle());
   }
@@ -432,12 +434,12 @@ test('E2E-100-r8 ordre de tabulation : zoom, « Tout déplier », tableau (bouto
     'Calculer',
     'Tout déplier',
     'Tableau du Gantt global',
-    'Largeur de la colonne Code',
     'Largeur de la colonne Nom',
     'Largeur de la colonne Début',
     'Largeur de la colonne Fin',
     'Largeur de la colonne Ressources',
     'Largeur de la colonne Drapeaux',
+    'Déplacer Projet100',
     'Déplier Projet100',
     'Projet100',
     'Modifier le projet Projet100',

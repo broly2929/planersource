@@ -199,13 +199,15 @@ test('E2E-212-r1 : annonce de la barre active (↓) : nom accessible + « , jour
   await expect(annonce(page)).toHaveText('');
 });
 
-test('E2E-213-r1 : GET /travail en échec (500) : Gantt affiché, aucun jour rouge, aucune alerte ; témoin : route retirée et rechargement, le jour rouge apparaît', async ({
+test('E2E-213-r2 : GET /travail en échec (500) : Gantt affiché, aucun jour rouge, aucune alerte ; témoin : route retirée et rechargement, le jour rouge apparaît', async ({
   page,
   request,
 }) => {
   const m = await mondeSurcharge(request, 'E2E213');
   let interceptes = 0;
-  await page.route('**/api/projets/*/travail', (route) => {
+  // D-283 : interception limitée au projet du test.
+  const motif = `**/api/projets/${m.projet.id}/travail`;
+  await page.route(motif, (route) => {
     interceptes += 1;
     return route.fulfill({ status: 500, json: { erreur: 'panne simulée' } });
   });
@@ -218,7 +220,7 @@ test('E2E-213-r1 : GET /travail en échec (500) : Gantt affiché, aucun jour rou
   await expect(rouges(page)).toHaveCount(0);
   await expect(alertes(page)).toHaveCount(0);
 
-  await page.unroute('**/api/projets/*/travail');
+  await page.unroute(motif);
   await page.reload();
   await expect(rouges(page)).toHaveCount(1);
 });

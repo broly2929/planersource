@@ -3,11 +3,11 @@ import { Fragment, useEffect, useState } from 'react';
 import { api } from '../../api';
 import { Chargement, Vide } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
-import { formaterNombre } from '../../gantt/libelles';
+import { libellesProjets } from '../../projets/libelle';
 import {
   cellulePlan,
   enteteMois,
-  libelleProjet,
+  formaterCharge1,
   libelleRessource,
   type FiltreEquipe,
 } from '../../plan-de-charge/logique';
@@ -57,6 +57,18 @@ export function TableauPlan({ debut, equipe }: { debut: string; equipe: FiltreEq
       courant = false;
     };
   }, [debut, equipe]);
+
+  const libelles = libellesProjets(
+    etat.statut === 'ok'
+      ? etat.plan.ressources.flatMap((r) =>
+          r.projets.flatMap((p) =>
+            p.projet_id !== null && p.code !== null
+              ? [{ id: p.projet_id, code: p.code, nom: p.nom ?? '' }]
+              : [],
+          ),
+        )
+      : [],
+  );
 
   const basculer = (id: number) =>
     setDepliees((avant) => {
@@ -153,13 +165,16 @@ export function TableauPlan({ debut, equipe }: { debut: string; equipe: FiltreEq
                           >
                             <th
                               scope="row"
+                              title={p.code ?? undefined}
                               className="sticky left-0 z-10 border-r border-gray-200 bg-gray-50 py-1 pr-3 pl-11 font-normal whitespace-nowrap"
                             >
-                              {libelleProjet(p)}
+                              {p.projet_id === null
+                                ? 'Autres projets'
+                                : (libelles.get(p.projet_id)?.texte ?? p.nom)}
                             </th>
                             {p.mois.map((m) => (
                               <td key={m.mois} className="px-2 py-1 text-right tabular-nums">
-                                {formaterNombre(m.charge)}
+                                {formaterCharge1(m.charge)}
                               </td>
                             ))}
                           </tr>

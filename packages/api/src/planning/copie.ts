@@ -138,8 +138,9 @@ async function copierArbre(
   await copierContenu(c, source, cible, new Set());
   if (c.options.sous_projets) {
     const { rows } = await c.db.query<Projet>(
-      `SELECT id, code, nom, parent_id, est_modele, priorite, chef_id, date_debut, clos, otp
-         FROM projet WHERE parent_id = $1 ORDER BY id`,
+      // ordre des rangs source (D-287) : chaque sous-projet copié va en fin de fratrie
+      `SELECT id, code, nom, parent_id, est_modele, priorite, chef_id, date_debut, clos, otp, rang
+         FROM projet WHERE parent_id = $1 ORDER BY rang, id`,
       [source.id],
     );
     for (const enfant of rows) {

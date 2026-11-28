@@ -94,3 +94,13 @@
 {"evenement":"fin","date":"2026-11-28T13:25:12.928Z","commit":"f478854","lot":"absences-suite","vitest":{"statut":"vert","duree_s":323.6},"e2e":{"statut":"vert","duree_s":898.3},"resultat":"vert"}
 {"evenement":"debut","date":"2026-11-28T13:57:43.563Z","commit":"112ad58","arbre_propre":false,"lot":"absences-grille"}
 {"evenement":"fin","date":"2026-11-28T14:19:16.019Z","commit":"112ad58","lot":"absences-grille","vitest":{"statut":"vert","duree_s":318.5},"e2e":{"statut":"vert","duree_s":974},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-28T15:50:20.816Z","commit":"d618230","arbre_propre":true,"lot":"corrections-1"}
+{"evenement":"fin","date":"2026-11-28T16:11:40.964Z","commit":"d618230","lot":"corrections-1","vitest":{"statut":"vert","duree_s":320.9},"e2e":{"statut":"vert","duree_s":959.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-28T16:55:18.316Z","commit":"f1eb77f","arbre_propre":false,"lot":"lisibilite"}
+{"evenement":"fin","date":"2026-11-28T17:16:57.553Z","commit":"f1eb77f","lot":"lisibilite","vitest":{"statut":"vert","duree_s":325.3},"e2e":{"statut":"rouge","duree_s":974},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-11-28T17:17:42.954Z","commit":"4b91a0a","arbre_propre":false,"lot":"lisibilite","justification":"E2E-743 rouge à la première suite (lecture des en-têtes avant le chargement du tableau), corrigé par E2E-743-r2, 3 exécutions ciblées vertes"}
+{"evenement":"fin","date":"2026-11-28T17:39:38.876Z","commit":"4b91a0a","lot":"lisibilite","vitest":{"statut":"vert","duree_s":350.3},"e2e":{"statut":"vert","duree_s":965.6},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-28T18:21:10.948Z","commit":"3166bb7","arbre_propre":false,"lot":"ordre-projets-1"}
+{"evenement":"fin","date":"2026-11-28T18:42:58.936Z","commit":"3166bb7","lot":"ordre-projets-1","vitest":{"statut":"vert","duree_s":332.8},"e2e":{"statut":"vert","duree_s":975.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-28T19:22:44.853Z","commit":"a44e566","arbre_propre":false,"lot":"ordre-projets-2"}
+{"evenement":"fin","date":"2026-11-28T19:43:31.957Z","commit":"a44e566","lot":"ordre-projets-2","vitest":{"statut":"vert","duree_s":323.1},"e2e":{"statut":"vert","duree_s":924},"resultat":"vert"}

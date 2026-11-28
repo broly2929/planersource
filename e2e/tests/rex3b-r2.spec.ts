@@ -184,12 +184,13 @@ async function accueilDeplie(page: Page, request: APIRequestContext, suffixe: st
   return { ...m, a, b };
 }
 
-test('E2E-281-r1 : Accueil, erreur de chargement d’un élément effacée dès qu’un rechargement réussit', async ({
+test('E2E-281-r2 : Accueil, erreur de chargement d’un élément effacée dès qu’un rechargement réussit', async ({
   page,
   request,
 }) => {
-  await accueilDeplie(page, request, 'E2E281');
-  const motif = '**/api/projets/*/activites';
+  const m = await accueilDeplie(page, request, 'E2E281');
+  // D-283 : interception limitée au projet du test.
+  const motif = `**/api/projets/${m.projet.id}/activites`;
   await page.route(motif, (route) => route.fulfill({ status: 500, body: '{}' }));
   await page.getByRole('button', { name: 'Tâche C', exact: true }).click();
   await expect(page.getByText('Impossible de charger l’élément à modifier.')).toBeVisible();
@@ -219,7 +220,7 @@ test('E2E-282-r1 : Accueil, élément absent de la liste : « Élément introuva
   await expect(page.getByText('Élément introuvable.')).toHaveCount(0);
 });
 
-test('E2E-283-r1 : Accueil, bouton-nom désactivé pendant l’attente, un seul appel sur un double clic', async ({
+test('E2E-283-r2 : Accueil, bouton-nom désactivé pendant l’attente, un seul appel sur un double clic', async ({
   page,
   request,
 }) => {
@@ -227,7 +228,8 @@ test('E2E-283-r1 : Accueil, bouton-nom désactivé pendant l’attente, un seul 
   const s = suivre(page);
   let liberer: () => void = () => undefined;
   const retenu = new Promise<void>((r) => (liberer = r));
-  await page.route('**/api/projets/*/activites', async (route) => {
+  // D-283 : interception limitée au projet du test.
+  await page.route(`**/api/projets/${m.projet.id}/activites`, async (route) => {
     await retenu;
     await route.continue();
   });

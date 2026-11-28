@@ -280,8 +280,8 @@ export function calculer(brute: Entree): Sortie {
     const e = requis(elements, id);
     return {
       ...cleStarr(e),
-      prioriteProjet: requis(projets, e.projetId).priorite,
       prioriteActivite: e.type === 'activite' ? e.priorite : 0,
+      ordreProjet: requis(projets, e.projetId).ordre ?? [],
       chemin: cheminWbs(id, elements),
       projetId: e.projetId,
       id,

@@ -55,10 +55,10 @@ describe('plafond de projet (SPEC §4, 5.7, D-062)', () => {
     pose(s, 2, { 6: 50, 11: 100, 12: 50 });
   });
 
-  it('PROJ-3 : P à 50 % (A, Alice 3 j) et Q priorité 600, Alice à 100 % (B, Alice 3 j) : A 1 j les 04 et 05/01, 0,5 j les 06 et 11/01 ; B 0,5 j le 06/01, 1 j les 07 et 08/01, 0,5 j le 11/01', () => {
+  it('PROJ-3-r1 : P (rang 1) à 50 % (A, Alice 3 j) et Q (rang 2, D-287), Alice à 100 % (B, Alice 3 j) : A 1 j les 04 et 05/01, 0,5 j les 06 et 11/01 ; B 0,5 j le 06/01, 1 j les 07 et 08/01, 0,5 j le 11/01', () => {
     const s = calculer(
       entree({
-        projets: [P50(1), projet(2, { priorite: 600 })],
+        projets: [P50(1, { ordre: [1] }), projet(2, { ordre: [2] })],
         taches: [tache(1, ALICE, 3, { projetId: 1 }), tache(2, ALICE, 3, { projetId: 2 })],
       }),
     );

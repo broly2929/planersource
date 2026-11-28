@@ -225,3 +225,60 @@ Diff a1e11bd..d6f94f3 (packages/api, packages/web, e2e), relu sans exécution de
 - SEC-25 (basse, XS) : motifs et dates des absences lisibles par tout chef de projet et tout leader (SPEC §4 point 7, voulu) ; risque accepté, à décider par le porteur (masquer le motif hors administrateur). Backlog.
 - SEC-26 (basse, XS) : `GET /api/absences` sans `du` ni `au` renvoie toutes les absences, sans pagination ; l'écran passe toujours `du` et `au`. Backlog.
 - SEC-27 (basse, XS) : la requête de la grille compare `to_char(f.jour, 'YYYY-MM') = $1`, sans emploi possible d'un index ; sans effet à ce volume. Correction : bornes de dates. Backlog.
+
+### Passe @securite, lot corrections-1 (D-283), 2026-11-28, commit d250db8
+
+Diff 4bc5733..d250db8 (packages/api/src, packages/api/migrations, packages/web/src), relu sans exécution de test. Aucun nouveau constat de gravité moyenne ou plus ; aucun cycle de verrous (ordre : utilisateur, `feuille_temps`, assignations triées ; `agir` ne verrouille que `feuille_temps`) ; ordres de refus 401, 400, 404, 403 inchangés.
+
+- SEC-22 : clos. `ecrireFeuille` verrouille la ligne utilisateur cible (`lireRessource(db, cible, true)`) après les contrôles de droits, comme `creerAbsence` et `modifierAbsence`. Preuve : COR-1 (rouge puis vert), COR-2.
+- SEC-23 : clos. `controler()` revérifie fin ≥ début et demi-journée sur un seul jour sous verrou ; 400 `Données invalides`, jamais 500. Preuve : COR-3, COR-4.
+- SEC-24 : clos. Migration 022, `CHECK (fin - debut <= 365) NOT VALID` ; elle s'applique aussi aux mises à jour d'une ligne ancienne de plus de 366 jours (refus 422 par l'application avant la base). `VALIDATE CONSTRAINT` : décision ultérieure du porteur. Preuve : COR-5, ASU-1-r1, ASU-2-r1.
+- SEC-26 : clos. `du` et `au` obligatoires, 400 sinon ; le front passe `BORNES_LECTURE`. Réserve informative XS : aucun plafond de plage ni pagination ; une absence postérieure à 2099 n'apparaît pas dans les deux écrans de lecture par ressource. Preuve : COR-6.
+- SEC-27 : clos. Bornes de dates liées (`$1::date`, `$1::date + interval '1 month'`), `mois` validé à la route. Preuve : AGT-1 à AGT-5 verts sans révision.
+
+### Passe ordre-projets-1 (D-287), 2026-11-28, commit 16442f5
+
+Diff 8fdf7e0..16442f5 (packages/api, packages/engine), relu sans exécution de test. Aucun bloquant, aucun constat de gravité moyenne ou plus.
+
+Points vérifiés sans constat :
+
+- `PUT /api/projets/ordre` (`packages/api/src/routes/projets.ts:180-195`) : 401 par `requireUser`, puis 403 hors administrateur, puis 400 (`z.strictObject`, `parent_id` obligatoire et nullable, `ids` entiers int4 ≥ 1, au moins un), puis 422 `fratrie_invalide` levé avant toute écriture, transaction annulée. Requêtes paramétrées ; `COLONNES` est une constante. Le 422 ne révèle rien que l'administrateur ne voie déjà. Taille de `ids` bornée par la limite de corps de Fastify.
+- Migration 023 : ajout de colonne puis `UPDATE` par `row_number()` (fratrie = `parent_id`, `est_modele`, les `NULL` regroupés), aucune ligne supprimée ni autre colonne touchée ; `NOT NULL` et `CHECK (rang >= 1)` après remplissage. Fonction de déclencheur sans `SECURITY DEFINER`.
+- Verrous : ordre constant « lignes de projet (racines, par identifiant croissant), puis `projet_rang`, puis `projet_arbre` ». Les déclencheurs `BEFORE` s'exécutent par ordre alphabétique (`projet_rang_fin` avant `projet_sans_cycle`), après le verrou de ligne de l'`UPDATE`. PATCH (déplacement) et création prennent les racines par `verrouillerRacines` avant l'écriture ; la copie crée une racine nouvelle et ne verrouille aucune ligne existante après `projet_rang`. Aucun cycle d'attente trouvé. Pose du rang `max + 1` sous verrou, en READ COMMITTED (instantané par instruction) : pas de rang en double par les chemins existants.
+- Calcul (`packages/api/src/planning/calcul.ts:108-121`) : lecture de tous les projets sous la transaction REPEATABLE READ de `transactionSerialisee` (instantané cohérent, parent toujours présent par la clé étrangère) ; `ordreDe` termine, l'arbre étant sans cycle (`projet_sans_cycle` sous `projet_arbre`) ; profondeur égale à celle de l'arbre. Le résultat ne sort pas de l'API.
+- CSRF de la nouvelle route : relève de SEC-9 (corps JSON exigé, donc requête avec pré-vol hors même site).
+
+| Id | Titre | Gravité | Effort |
+| --- | --- | --- | --- |
+| SEC-28 | Ordre d'une fratrie concurrent d'une suppression : fausse entrée « suppression » dans l'historique | basse | XS |
+| SEC-29 | Unicité du rang dans une fratrie garantie par le seul verrou consultatif | basse | S |
+| SEC-30 | `rang` d'un projet racine visible du chef et du leader : borne du nombre de projets racines | basse | XS (clos, risque accepté, D-289 (0)) |
+
+#### SEC-28 Ordre d'une fratrie concurrent d'une suppression : fausse entrée « suppression » dans l'historique
+
+- **Gravité** : basse.
+- **Preuve** : `packages/api/src/planning/projets.ts:266-268` (fratrie non racine : seule la racine est verrouillée, pas les lignes de la fratrie) ; `packages/api/src/routes/projets.ts:325-331` (`DELETE /api/projets/:id` ne prend ni `verrouillerRacines` ni `projet_rang`) ; `packages/api/src/planning/projets.ts:287-294` (`rows[0]!` non contrôlé) ; `packages/api/src/planning/historique.ts:89` (`apres` absent : entrée `suppression`).
+- **Risque** : un chef supprime un sous-projet C pendant que l'administrateur réordonne la fratrie de C. L'`UPDATE` de C attend la suppression, puis ne touche aucune ligne ; `enregistrer` reçoit `apres` indéfini et écrit une seconde entrée « suppression » de C attribuée à l'administrateur (l'historique n'a pas de clé étrangère) ; la réponse 200 cite C avec un rang. Traçabilité faussée, sans perte de données.
+- **Correction proposée** : dans `ordonnerFratrie`, si `rows.length === 0`, lever `FratrieInvalide` (422, transaction annulée) ; et prendre `verrouillerRacines(db, [id])` dans la transaction de `DELETE /api/projets/:id`, comme les autres écritures de projet.
+- **Effort** : XS.
+
+#### SEC-29 Unicité du rang dans une fratrie garantie par le seul verrou consultatif
+
+- **Gravité** : basse.
+- **Preuve** : `packages/api/migrations/023_rang_projet.sql:16-17` (`NOT NULL` et `CHECK` seulement) ; `packages/api/migrations/023_rang_projet.sql:24-27` (un `INSERT` avec `rang` explicite ne passe ni par le verrou ni par un contrôle).
+- **Risque** : tout chemin futur qui pose un rang hors du verrou (insertion avec `rang`, écriture en transaction REPEATABLE READ dont l'instantané précède le verrou, restauration partielle, SQL manuel) crée deux rangs égaux sans erreur ; le départage du moteur retombe alors sur le chemin et l'identifiant, sans signal. Intégrité, pas de confidentialité.
+- **Correction proposée** : migration `UNIQUE NULLS NOT DISTINCT (parent_id, est_modele, rang) DEFERRABLE INITIALLY DEFERRED` (PostgreSQL 15 et plus ; différée car `ordonnerFratrie` passe par des états intermédiaires), précédée d'un comptage des doublons. À défaut, un test de non-régression sur l'unicité après opérations concurrentes.
+- **Effort** : S.
+
+#### SEC-30 `rang` d'un projet racine visible du chef et du leader : borne du nombre de projets racines
+
+- **Gravité** : basse.
+- **Preuve** : `packages/api/src/planning/projets.ts:30-34` (`rang` dans `COLONNES`, donc dans `GET /api/projets`, `GET /api/projets/:id` et l'historique) ; `packages/api/src/planning/projets.ts:141`.
+- **Risque** : un chef qui ne voit que ses projets lit le rang de sa racine parmi toutes les racines ordinaires (par exemple 37) et en déduit un minimum de projets qu'il ne voit pas, et le suivi des réordonnancements par l'administrateur. Information faible, non financière.
+- **Correction proposée** : accepter le risque (décision du porteur, à consigner) ; sinon, hors administrateur, renvoyer un rang relatif aux seuls projets visibles, ou ne pas renvoyer `rang` (l'écran d'ordre est réservé à l'administrateur).
+- **Effort** : XS.
+- **Décision (porteur, 2026-11-28, D-289 (0))** : risque accepté. Depuis D-265 le chef lit tous les projets et le leader tous les projets ordinaires ; `rang` reste renvoyé à tous. Constat clos.
+
+## Passe ordre-projets-2 (D-289)
+
+Aucun constat (SEC-31 non attribué). Verrous de `supprimerProjet` (ligne de la racine, puis verrou consultatif `projet_rang`) dans le même ordre que `ordonnerFratrie` et le déclencheur `projet_rang_fin` : pas de cycle ; droits contrôlés avant le verrou ; tri `rang, id` du Gantt sans fuite ni clé nouvelle ; gestes de l'écran réservés à l'administrateur côté interface, l'API reste l'autorité ; priorité inchangée côté API. Remarque basse sur `dragend` : sans objet, `onDragEnd` remet l'état de glisser à zéro.

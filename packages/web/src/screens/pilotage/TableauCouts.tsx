@@ -5,6 +5,7 @@ import { Chargement, Vide } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
 import { formatMontant } from '../../couts';
 import { MarqueIncomplet } from '../../gantt/CelluleCout';
+import { libellesProjets } from '../../projets/libelle';
 import { enteteMois, libelleRessource, type FiltreEquipe } from '../../plan-de-charge/logique';
 
 /** Réponse de GET /api/couts (SPEC §12.5 point 3). */
@@ -88,6 +89,9 @@ export function TableauCouts({ debut, equipe }: { debut: string; equipe: FiltreE
     return <Notification type="erreur">Impossible de charger les coûts.</Notification>;
   }
   const { couts } = etat;
+  const libelles = libellesProjets(
+    couts.projets.map((p) => ({ id: p.projet_id, code: p.code, nom: p.nom })),
+  );
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div
@@ -153,9 +157,7 @@ export function TableauCouts({ debut, equipe }: { debut: string; equipe: FiltreE
                             </span>
                           </button>
                           <span className="flex flex-col">
-                            <span>
-                              {p.code} · {p.nom}
-                            </span>
+                            <span title={p.code}>{libelles.get(p.projet_id)?.texte ?? p.nom}</span>
                             {p.otp_effectif !== null && (
                               <span className="text-petit font-normal text-gray-600">
                                 {p.otp_effectif}

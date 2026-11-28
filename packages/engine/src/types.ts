@@ -37,7 +37,13 @@ export interface AffectationProjet {
 export interface Projet {
   id: number;
   parentId: number | null;
-  priorite: number;
+  /** Ignorée par le moteur depuis D-287 (SPEC §5.10) : gardée pour la compatibilité des entrées. */
+  priorite?: number;
+  /**
+   * Ordre de projet (SPEC §5.10, D-287) : suite des rangs depuis la racine, comparée élément par
+   * élément, préfixe d'abord. Absent : vide (ordre égal à celui de tout autre projet sans ordre).
+   */
+  ordre?: number[];
   debut: Jour;
   affectations: AffectationProjet[];
 }

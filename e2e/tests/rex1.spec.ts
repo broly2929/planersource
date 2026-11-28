@@ -328,7 +328,7 @@ test('E2E-53-r1 nouveau mot de passe : vide = inchangé, saisi = nouveau mot de 
   expect(await connecte(ancien), 'ancien mot de passe après changement').toBe(false);
 });
 
-test('E2E-54 fiche projet : code, date, priorité et clos modifiés, relus après rechargement', async ({
+test('E2E-54-r1 fiche projet : code, date et clos modifiés, relus après rechargement', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -338,18 +338,17 @@ test('E2E-54 fiche projet : code, date, priorité et clos modifiés, relus aprè
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Code').fill('R1-54B');
   await dialog.getByLabel('Pas avant le').fill('2027-02-01');
-  await dialog.getByLabel('Priorité').fill('200');
+  // Révision D-289 : le champ « Priorité » n'est plus à l'écran.
   await dialog.getByRole('checkbox', { name: 'Clos' }).check();
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
   await allerA(page, 'Projets');
   await expect(page.getByRole('row', { name: /R1-54B.*Projet R1-54/ })).toBeVisible();
-  // « Pas avant le », priorité et clos ne sont pas relus dans la liste (D-073 2) : dialogue rouvert.
+  // « Pas avant le » et clos ne sont pas relus dans la liste (D-073 2) : dialogue rouvert.
   await page.getByRole('link', { name: 'Projet R1-54' }).click();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
   await expect(page.getByRole('dialog').getByLabel('Pas avant le')).toHaveValue('2027-02-01');
-  await expect(page.getByRole('dialog').getByLabel('Priorité')).toHaveValue('200');
   await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Clos' })).toBeChecked();
 });
 

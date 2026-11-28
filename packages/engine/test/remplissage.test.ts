@@ -3,11 +3,12 @@ import { calculer } from '../src/index.js';
 import { act, activite, ALICE, at, dep, entree, J, projet, tache, trav } from './helpers.js';
 
 describe('départage (SPEC §5.2)', () => {
-  it('TRI-1 : (a) priorité projet, (b) priorité activité, (c) ordre WBS', () => {
-    // (a) P1 priorité 100, P2 priorité 500 ; l'activité de P1 porte l'id le plus grand
+  it('TRI-1-r1 : (a) ordre de projet, (b) priorité activité, (c) ordre WBS (D-287)', () => {
+    // (a) P1 rang 1, P2 rang 2 (ancienne priorité de projet 100 et 500, même rang relatif, D-287 (4)) ;
+    // l'activité de P1 porte l'id le plus grand
     const a = calculer(
       entree({
-        projets: [projet(1, { priorite: 100 }), projet(2, { priorite: 500 })],
+        projets: [projet(1, { ordre: [1] }), projet(2, { ordre: [2] })],
         taches: [tache(1, ALICE, 1, { projetId: 2 }), tache(2, ALICE, 1, { projetId: 1 })],
       }),
     );

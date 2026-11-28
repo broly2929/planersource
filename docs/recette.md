@@ -959,3 +959,52 @@ Couvert par AGT-1 à AGT-5, AGL-1 à AGL-6, E2E-731 à E2E-736, E2E-719-r1, E2E-
 | AG-R3 | chefa | Liste « Équipe » : « Développement » ; puis liste « Ressource » : Alice | Lignes réduites à l'équipe, puis à Alice ; l'adresse porte `equipe=` et `ressource=` | OK | 2026-11-28 |
 | AG-R4 | chefa | « Mois suivant », « Mois précédent », « Ce mois » | Le tableau et l'adresse (`mois=`) changent ; 28 à 31 colonnes de jours ; à 1024 px, seule la zone des jours défile, la colonne « Ressource » reste figée | OK | 2026-11-28 |
 | AG-R5 | chefa, puis alice | chefa : clic sur la case d'absence de la ressource d'un autre chef ; alice : onglet « Absences » | chefa : aucun dialogue, infobulle seule ; alice : sa liste d'absences habituelle, sans grille | OK | 2026-11-28 |
+
+## Recette corrections-1 (D-283, D-284)
+
+Couvert par COR-1 à COR-9, E2E-737, E2E-723-r2 et les révisions du lot. Base de démonstration (`npm run demo`, mots de passe de la section « Comptes »). À jouer par le porteur ; verdicts vides.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| COR-R1 | chefa | Imputations, onglet « Absences » ; survoler ou lire (lecteur d'écran) la case d'absence d'une ressource d'un autre chef | Nom « <Nom>, JJ/MM/AAAA, <Motif>, <portion>, non modifiable » ; clic et tabulation sans effet | | non jouée à la publication de 1.4.0 (D-291) |
+| COR-R2 | chefa | Même onglet, case d'absence d'Alice (sa portée) | Nom sans « non modifiable » ; clic : dialogue « Modifier l'absence » | | non jouée à la publication de 1.4.0 (D-291) |
+| COR-R3 | alice | Onglet « Absences » (liste de ses absences) ; Accueil, « Planning de » Alice | Toutes ses absences s'affichent comme avant ; jours grisés du planning inchangés | | non jouée à la publication de 1.4.0 (D-291) |
+| COR-R4 | alice | Onglet « Absences » : créer une absence de 367 jours (du 01/01/2027 au 02/01/2028) | Message « Une absence dure au plus 366 jours. », rien enregistré | | non jouée à la publication de 1.4.0 (D-291) |
+| COR-R5 | alice | Feuille de temps : saisir 1 j sur un jour d'absence en journée | Case désactivée « Absence (Congé) » ; aucune imputation enregistrée | | non jouée à la publication de 1.4.0 (D-291) |
+
+## Recette lisibilite (D-285, D-286)
+
+Couvert par LIS-1 à LIS-6, E2E-738 à E2E-743 et les révisions du lot. Base de démonstration (`npm run demo`, mots de passe de la section « Comptes »). À jouer par le porteur ; verdicts vides.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| LI-R1 | admin | Accueil : lire les en-têtes du tableau, survoler le nom d'un projet | Pas de colonne « Code » ; ordre Nom, Début, Fin… ; le code du projet apparaît en infobulle | | non jouée à la publication de 1.4.0 (D-291) |
+| LI-R2 | admin | Accueil, « Planning de » une ressource : colonne Projet | Nom du projet seul, code en infobulle ; « Autre projet » inchangé | | non jouée à la publication de 1.4.0 (D-291) |
+| LI-R3 | admin | Pilotage, onglet « Plan de charge » : déplier une ressource | Lignes de projet en nom seul (code en infobulle) ; charges à 1 décimale ; infobulle de cellule à 2 décimales | | non jouée à la publication de 1.4.0 (D-291) |
+| LI-R4 | admin | Pilotage, onglet « Coûts » | Colonne Projet en nom seul, code en infobulle ; « Déplier <code> » inchangé | | non jouée à la publication de 1.4.0 (D-291) |
+| LI-R5 | admin | Utilisateurs, onglet « Équipes » | Colonne « Taux du jour » après « Membres » : taux de l'équipe aujourd'hui, « — » sans taux | | non jouée à la publication de 1.4.0 (D-291) |
+
+## Recette ordre-projets-1 (D-287, D-288)
+
+Couvert par ORD-1 à ORD-6, ORP-1 à ORP-11, TRI-1-r1 et PROJ-3-r1. Pas d'écran de glisser dans ce lot (ordre-projets-2) : l'ordre se change en ligne de commande. Base de démonstration (`npm run demo`, puis `npm run dev:demo` ; la migration 023 est appliquée au démarrage). Dans un second terminal, ouvrir une session : `curl -s -c /tmp/ps.txt -H 'content-type: application/json' -d '{"identifiant":"admin","mot_de_passe":"<mot de passe>"}' localhost:3000/api/auth/login`. À jouer par le porteur ; verdicts vides.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| OP-R1 | admin | `curl -s -b /tmp/ps.txt localhost:3000/api/projets` | Chaque projet porte `rang` ; les racines sont numérotées 1 à n par priorité croissante puis code ; un sous-projet a son propre rang dans son parent | | non jouée à la publication de 1.4.0 (D-291) |
+| OP-R2 | admin | Accueil : « Calculer », noter les dates de deux projets racines qui partagent une ressource (A avant B) | La ressource sert d'abord le projet de plus petit rang | | non jouée à la publication de 1.4.0 (D-291) |
+| OP-R3 | admin | `curl -s -b /tmp/ps.txt -X PUT -H 'content-type: application/json' -d '{"parent_id":null,"ids":[<ids des racines, B avant A>]}' localhost:3000/api/projets/ordre`, puis Accueil, « Calculer » | 200 et la liste `{ id, rang }` ; après calcul, B passe avant A ; l'historique de B et de A montre le champ `rang` | | non jouée à la publication de 1.4.0 (D-291) |
+| OP-R4 | admin | Même `PUT` en omettant un projet racine ; même `PUT` avec la session d'un chef de projet | 422 puis 403 ; `GET /api/projets` : rangs inchangés | | non jouée à la publication de 1.4.0 (D-291) |
+| OP-R5 | admin | Gantt de A : « Modifier » une activité, Priorité 400 ; Accueil, « Calculer » | L'activité de priorité 400 passe devant les activités de B malgré le rang de A ; la priorité du projet (dialogue du projet) n'a plus d'effet | | non jouée à la publication de 1.4.0 (D-291) |
+
+## Recette ordre-projets-2 (D-289, D-290)
+
+Couvert par ORP-12, ORP-13, ORE-1 à ORE-6, E2E-744 à E2E-748, ORD-2-r1. Écran de l'ordre des projets (Accueil, Projets). Base de démonstration (`npm run demo`, puis `npm run dev:demo`), sauf OR2-R5 sur la base du porteur.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| OR2-R1 | admin | Écran Projets : repérer deux racines frères ; boutons « Monter <nom> » et « Descendre <nom> » ; vérifier les boutons du premier et du dernier | L'ordre change à chaque clic et reste après rechargement ; « Monter » est désactivé pour le premier, « Descendre » pour le dernier | | non jouée à la publication de 1.4.0 (D-291) |
+| OR2-R2 | admin | Accueil : glisser la poignée « Déplacer <nom> » d'un projet sur un frère | Le projet se place avant le frère s'il vient d'en dessous, après s'il vient d'au-dessus ; même ordre dans l'écran Projets | | non jouée à la publication de 1.4.0 (D-291) |
+| OR2-R3 | chef de projet | Accueil et Projets | Même ordre que l'administrateur ; ni poignée ni boutons « Monter » et « Descendre » | | non jouée à la publication de 1.4.0 (D-291) |
+| OR2-R4 | admin | Dialogues « Nouveau projet » et « Modifier le projet » | Aucun champ « Priorité » ; l'enregistrement reste possible | | non jouée à la publication de 1.4.0 (D-291) |
+| OR2-R5 | admin (base du porteur) | Noter les dates de deux projets qui partagent une ressource ; « Monter » le second, Accueil « Calculer » ; puis mettre une activité du premier projet à la priorité 400 et « Calculer » | Après le premier calcul, le projet monté passe avant ; après le second, l'activité à 400 passe devant celles de priorité 500 malgré l'ordre des projets | | non jouée à la publication de 1.4.0 (D-291) |
+

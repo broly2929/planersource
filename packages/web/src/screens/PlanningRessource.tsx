@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { joursAbsenceJournee, type Absence } from '../absences/logique';
+import { BORNES_LECTURE, joursAbsenceJournee, type Absence } from '../absences/logique';
 import { Chargement, Vide } from '../components/Etat';
 import { Notification } from '../components/Notification';
 import { Table, type Colonne } from '../components/Table';
@@ -27,6 +27,7 @@ import {
 import { formaterDate, formaterNombre } from '../gantt/libelles';
 import { calculerPlage, etendrePlage } from '../gantt/plage';
 import { useLargeur } from '../gantt/useLargeur';
+import { libellesProjets } from '../projets/libelle';
 import { Link, usePath, useSearch } from '../router';
 import { useListe } from './projet/commun';
 
@@ -54,13 +55,18 @@ function elementDe(l: LigneRessource): ElementGantt {
 /** Planning d'une ressource sur l'Accueil (lot 6e, D-157 (6)) : lecture seule. */
 export function PlanningRessource({ id }: { id: number }) {
   const [etat] = useListe<Planning>(`/api/ressources/${id}/planning`);
-  const [etatAbsences] = useListe<Absence[]>(`/api/absences?ressource_id=${id}`);
+  const [etatAbsences] = useListe<Absence[]>(`/api/absences?ressource_id=${id}&${BORNES_LECTURE}`);
   const chemin = usePath();
   const zoom = lireZoom(useSearch().get('zoom'));
   const [aujourdhui] = useMemo(() => [dateLocale(new Date())], []);
   const [largeurSvg, zoneSvg] = useLargeur();
   const disposition = useDispositionGantt('ressource', { vendu: false });
   const lignes = etat.statut === 'ok' ? etat.donnees.lignes : [];
+  const libelles = libellesProjets(
+    lignes.flatMap((l) =>
+      l.projet ? [{ id: l.projet.id, code: l.projet.code, nom: l.projet.nom }] : [],
+    ),
+  );
   const datees = lignes.filter((l) => l.debut_planifie && l.fin_planifiee);
   const plage = useMemo(
     () =>
@@ -107,10 +113,10 @@ export function PlanningRessource({ id }: { id: number }) {
           l.projet ? (
             <Link
               to={`/projets/${l.projet.id}`}
-              title={l.projet.nom}
+              title={l.projet.code}
               className="text-accent underline"
             >
-              {celluleProjet(l)}
+              {libelles.get(l.projet.id)?.texte ?? l.projet.nom}
             </Link>
           ) : (
             <span className="text-gray-700">{celluleProjet(l)}</span>

@@ -438,16 +438,17 @@ test('E2E-123-r3 parcours complet à l’écran : calcul depuis l’Accueil, cl�
   await expect(page.locator('[data-projet-id]')).toHaveCount(0);
 });
 
-test('E2E-124-r1 parent changé, 422 intercepté sans code : message générique, dialogue ouvert, rien modifié (D-083 (14))', async ({
+test('E2E-124-r2 parent changé, 422 intercepté sans code : message générique, dialogue ouvert, rien modifié (D-083 (14))', async ({
   page,
   request,
 }) => {
   const api = await preparer(request);
   const admin = await adminId(request);
-  await api.projet('P124', 'Projet 124', admin);
+  const p124 = await api.projet('P124', 'Projet 124', admin);
   await api.projet('Q124', 'Parent 124', admin);
 
-  await page.route('**/api/projets/*', async (route) => {
+  // D-283 : interception limitée au projet du test.
+  await page.route(`**/api/projets/${p124.id}`, async (route) => {
     if (route.request().method() === 'PATCH') {
       await route.fulfill({
         status: 422,

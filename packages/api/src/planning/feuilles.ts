@@ -2,6 +2,7 @@ import type { Db } from '../db/erreurs.js';
 import { joursAbsence, joursEntiers } from './absences.js';
 import { enregistrer } from './historique.js';
 import type { Acteur } from './projets.js';
+import { lireRessource } from './taux.js';
 
 /** Lot 4a, D-118 et D-119 : feuilles de temps, imputations, cycle de validation. */
 
@@ -298,6 +299,9 @@ export async function ecrireFeuille(
     if ('verdict' in lue) return lue;
     if (user.role !== 'administrateur') return { verdict: 'interdit' };
   }
+  // SEC-22 (D-283) : ligne utilisateur verrouillée avant les contrôles croisés (jours d'absence), comme l'écriture
+  // d'une absence : une feuille et une absence concurrentes s'exécutent l'une après l'autre.
+  await lireRessource(db, cible, true);
   const ids = lignes.map((l) => l.assignation_id).sort((a, b) => a - b);
   const { rows: fs } = await db.query<{ id: number; statut: Statut }>(
     `SELECT id, statut FROM feuille_temps WHERE ressource_id = $1 AND lundi = $2::date FOR UPDATE`,

@@ -228,7 +228,7 @@ test('E2E-652 : Accueil, projet déplié : même contenu ; clic, enregistrement,
   const m = await monde(request, 'E2E652');
   await connecterAdmin(page);
   await ouvrir(page, m, 'accueil');
-  expect(await entetes(page, 'accueil')).toEqual(['Code', 'Nom', 'Début', 'Fin', 'Ressources']);
+  expect(await entetes(page, 'accueil')).toEqual(['Nom', 'Début', 'Fin', 'Ressources']);
   await verifierContenu(page, 'accueil');
   const r = await cellule(page, 'accueil', 'Tâche R');
   await r

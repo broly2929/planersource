@@ -5,11 +5,11 @@ import {
   cellulePlan,
   decalerMois,
   enteteMois,
-  libelleProjet,
   libelleRessource,
   moisDe,
   parametresPlan,
 } from '../src/plan-de-charge/logique.js';
+import { libellesProjets } from '../src/projets/libelle.js';
 import { analyserChargeVendue } from '../src/gantt/vendu.js';
 
 /*
@@ -80,15 +80,16 @@ describe('Paramètres de l’adresse (D-154 (8))', () => {
 describe('Textes du tableau (D-154 (9))', () => {
   it('GEO-45 : en-tête de mois, libellés de projet et de ressource', () => {
     expect(enteteMois('2027-01')).toBe('01/2027');
-    expect(libelleProjet({ code: 'P1', nom: 'Projet un' })).toBe('P1 · Projet un');
-    expect(libelleProjet({ code: null, nom: null })).toBe('Autres projets');
+    expect(libellesProjets([{ id: 1, code: 'P1', nom: 'Projet un' }]).get(1)?.texte).toBe(
+      'Projet un',
+    );
     expect(libelleRessource('Alice', true)).toBe('Alice');
     expect(libelleRessource('Alice', false)).toBe('Alice (inactif)');
   });
 
   it('GEO-46 : cellule d’une ressource : texte, title, surcharge', () => {
     expect(cellulePlan({ charge: 3.75, disponible: 21, ecart: 17.25 })).toEqual({
-      texte: '3,75',
+      texte: '3,8',
       titre: 'Charge 3,75 j, disponible 21 j, écart 17,25 j',
       surcharge: false,
     });

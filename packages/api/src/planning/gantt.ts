@@ -200,7 +200,7 @@ export async function lireGantt(
     .map((p) => p.id);
   const { rows: sousProjets } = await db.query(
     `SELECT id, code, nom, debut_planifie, fin_planifiee, clos
-       FROM projet WHERE id = ANY($1) ORDER BY id`,
+       FROM projet WHERE id = ANY($1) ORDER BY rang, id`,
     [lisibles],
   );
   return {

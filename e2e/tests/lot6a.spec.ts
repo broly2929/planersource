@@ -49,7 +49,7 @@ test('E2E-335-r1 : plus d’entrée « Équipes » ni « Calendriers » pour l�
   await creerEquipeParEcran(page, 'Atelier 6a');
   expect(
     (await tableauEquipes(page).getByRole('columnheader').allTextContents()).map((t) => t.trim()),
-  ).toEqual(['Nom', 'Membres', 'Actions']);
+  ).toEqual(['Nom', 'Membres', 'Taux du jour', 'Actions']);
 });
 
 test('E2E-336-r1 : entrées « Équipes » et « Calendriers » absentes pour le chef de projet et la ressource', async ({

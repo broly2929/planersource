@@ -175,6 +175,14 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Imputations : nouvel onglet « Absences » (grille mensuelle pour l'administrateur, le chef et le leader ; limite de 366 jours par absence).
 - Le compte initial dont le mot de passe doit être changé ne concerne qu'une base vide : une base existante n'est pas touchée.
 
+### Notes de mise à jour 1.4.0 (D-284, D-286, D-288, D-290, D-291)
+
+- Migration 022 appliquée au démarrage, sans perte de données : contrainte `absence_duree_max` (`CHECK (fin - debut <= 365) NOT VALID`) sur la table `absence`. Elle ne contrôle que les écritures ; aucune absence existante n'est modifiée ni supprimée, même de plus de 366 jours. Pour compter les absences existantes qui dépassent : `SELECT count(*) FROM absence WHERE fin - debut > 365;` (la contrainte ne se valide, par `VALIDATE CONSTRAINT`, que si ce compte est nul ; ce n'est pas nécessaire au fonctionnement).
+- API : `GET /api/absences` exige les paramètres `du` et `au` (sinon 400 « Données invalides »). L'application les envoie toujours ; seuls des scripts externes seraient concernés.
+- Migration 023 appliquée au démarrage, sans perte de données (D-287) : colonne `rang` du projet, remplie dans chaque fratrie (mêmes parent et nature, projet ou modèle) par priorité de projet croissante, puis code croissant ; aucune autre donnée modifiée. Le calcul suit désormais cet ordre manuel à la place de la priorité de projet, qui reste enregistrée mais n'a plus d'effet : la priorité d'activité passe désormais devant l'ordre des projets (avant : priorité de projet, puis priorité d'activité). Le calcul peut donc changer quand des activités de projets différents ont des priorités d'activité différentes ; à priorité d'activité égale, l'ordre de passage des projets est celui de leur priorité d'avant, puis de leur code. Pour relire l'ordre posé : `SELECT parent_id, est_modele, rang, code FROM projet ORDER BY parent_id NULLS FIRST, est_modele, rang;`. Changement d'ordre par l'administrateur : `PUT /api/projets/ordre` (l'écran de l'ordre est fourni par cette version : Accueil et Projets, administrateur).
+- Autres changements visibles (D-286, D-290) : colonne « Code » retirée de l'Accueil (nom seul, code en infobulle) ; Plan de charge à 1 décimale ; champ « Priorité » du projet retiré des dialogues. Les calculs existants peuvent donner d'autres dates là où des activités ont une priorité d'activité différente de 500.
+- Recommandation : sauvegarde (`backup.sh`) avant la mise à jour.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`

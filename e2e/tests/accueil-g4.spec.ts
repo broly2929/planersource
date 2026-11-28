@@ -304,7 +304,7 @@ test('E2E-108-r1 refus 422 cycle simulé : noms résolus parmi les éléments ch
   }
 });
 
-test('E2E-109-r7 ordre de tabulation : zoom, « Calculer », « Tout déplier », tableau, calendrier', async ({
+test('E2E-109-r8 ordre de tabulation : zoom, « Calculer », « Tout déplier », tableau, calendrier', async ({
   page,
   request,
 }) => {
@@ -332,7 +332,9 @@ test('E2E-109-r7 ordre de tabulation : zoom, « Calculer », « Tout déplier »
   // Révision D-213 : le séparateur « Largeur du tableau » précède la zone du calendrier.
   // Révision -r4 (D-216 (3)) : « Colonnes » après « Initiales » ; poignées de largeur des colonnes après la
   // zone du tableau, dans l'ordre des en-têtes, avant le contenu des lignes.
+  // Révision D-289 : la poignée « Déplacer <nom> » précède le bouton « Déplier » (Monter et Descendre désactivés).
   for (let i = 0; i < 18; i++) {
+    // révision D-285 : plus de poignée « Code »
     await page.keyboard.press('Tab');
     ordre.push(await libelle());
   }
@@ -345,12 +347,12 @@ test('E2E-109-r7 ordre de tabulation : zoom, « Calculer », « Tout déplier »
     'Calculer',
     'Tout déplier',
     'Tableau du Gantt global',
-    'Largeur de la colonne Code',
     'Largeur de la colonne Nom',
     'Largeur de la colonne Début',
     'Largeur de la colonne Fin',
     'Largeur de la colonne Ressources',
     'Largeur de la colonne Drapeaux',
+    'Déplacer Projet109',
     'Déplier Projet109',
     'Projet109',
     'Modifier le projet Projet109',

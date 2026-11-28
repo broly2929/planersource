@@ -24,21 +24,47 @@ vi.mock('@planersource/engine', async (importOriginal) => {
 
 const JOUR = '2027-01-15';
 
+/**
+ * ASU-1-r1, ASU-2-r1 (D-283, révision D-031) : état de production, absence antérieure à D-278 (plus de 366 jours)
+ * alors que la contrainte `absence_duree_max` (NOT VALID) est posée. Sur une même connexion : contrainte levée,
+ * insertion, contrainte reposée (NOT VALID), même en cas d'échec.
+ */
+async function insererAbsenceHeritee(
+  ctx: TestCtx,
+  ressourceId: number,
+  debut: string,
+  fin: string,
+): Promise<void> {
+  const client = await ctx.pool.connect();
+  try {
+    await client.query('ALTER TABLE absence DROP CONSTRAINT absence_duree_max');
+    await client.query(
+      `INSERT INTO absence (ressource_id, debut, fin, portion, motif)
+       VALUES ($1, $2, $3, 'journee', 'conge')`,
+      [ressourceId, debut, fin],
+    );
+  } finally {
+    try {
+      await client.query(
+        'ALTER TABLE absence ADD CONSTRAINT absence_duree_max CHECK (fin - debut <= 365) NOT VALID',
+      );
+    } finally {
+      client.release();
+    }
+  }
+}
+
 describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', () => {
   const ctx = useTestApp(() => JOUR);
 
-  it('ASU-1 : un calcul de D0 04/01/2027 ne reçoit aucun jour d’absence postérieur à l’horizon (04/01/2030) (AB-13)', async () => {
+  it('ASU-1-r1 : un calcul de D0 04/01/2027 ne reçoit aucun jour d’absence postérieur à l’horizon (04/01/2030) (AB-13)', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
     const p = await creerProjet(ctx, admin);
     await affecter(ctx, p.id, alice.id);
     const act = await creerActivite(ctx, admin, p.id, { nom: 'ASAP' });
     await creerAssignation(ctx, admin, act.id, alice.id, { charge_assignee: 2 });
-    await ctx.pool.query(
-      `INSERT INTO absence (ressource_id, debut, fin, portion, motif)
-       VALUES ($1, '2027-01-04', '2040-12-31', 'journee', 'conge')`,
-      [alice.id],
-    );
+    await insererAbsenceHeritee(ctx, alice.id, '2027-01-04', '2040-12-31');
     entrees.length = 0;
     const r = await calculer(ctx, admin, { projets: [p.id], d0: '2027-01-04' });
     expect(r.statusCode, r.body).toBe(200);
@@ -49,13 +75,9 @@ describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', 
     expect(siennes.filter((a) => a.jour > '2030-01-04')).toEqual([]);
   });
 
-  it('ASU-2 : une lecture dépliée du 04/01 au 08/01/2027 d’une absence jusqu’en 99999 rend 5 jours en moins de 2 s (AB-13)', async () => {
+  it('ASU-2-r1 : une lecture dépliée du 04/01 au 08/01/2027 d’une absence jusqu’en 99999 rend 5 jours en moins de 2 s (AB-13)', async () => {
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
-    await ctx.pool.query(
-      `INSERT INTO absence (ressource_id, debut, fin, portion, motif)
-       VALUES ($1, '2027-01-04', '99999-12-31', 'journee', 'conge')`,
-      [alice.id],
-    );
+    await insererAbsenceHeritee(ctx, alice.id, '2027-01-04', '99999-12-31');
     const client = await ctx.pool.connect();
     try {
       await client.query(`SET statement_timeout = '2s'`);

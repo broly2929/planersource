@@ -167,3 +167,7 @@ const PORTION_MINUSCULE: Record<Absence['portion'], string> = {
 /** Titre et nom accessible d'une case d'absence : « <Nom>, JJ/MM/AAAA, <Motif>, <portion> ». */
 export const libelleCase = (nom: string, absence: Absence, jour: string): string =>
   `${nom}, ${dateFr(jour)}, ${LIBELLE_MOTIF[absence.motif]}, ${PORTION_MINUSCULE[absence.portion]}`;
+
+/** Case d'absence non modifiable (D-283) : nom accessible de la case modifiable, plus l'indication. */
+export const libelleCaseNonModifiable = (nom: string, absence: Absence, jour: string): string =>
+  `${libelleCase(nom, absence, jour)}, non modifiable`;

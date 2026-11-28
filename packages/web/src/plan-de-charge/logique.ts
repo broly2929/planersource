@@ -62,8 +62,10 @@ export function boutonsMois(debut: string): { precedent: boolean; suivant: boole
   return { precedent: debut > `${ANNEE_MIN}-01`, suivant: debut < `${ANNEE_MAX}-12` };
 }
 
-export function libelleProjet(p: { code: string | null; nom: string | null }): string {
-  return p.code === null ? 'Autres projets' : `${p.code} · ${p.nom ?? ''}`;
+/** Charge affichée à 1 décimale, virgule (D-285) : demi vers le haut en valeur absolue, jamais « -0 ». */
+export function formaterCharge1(n: number): string {
+  const arrondi = Math.round((Math.abs(n) + 1e-9) * 10) / 10;
+  return formaterNombre(n < 0 && arrondi > 0 ? -arrondi : arrondi);
 }
 
 export const libelleRessource = (nom: string, actif: boolean): string =>
@@ -76,7 +78,7 @@ export function cellulePlan(m: { charge: number; disponible: number; ecart: numb
   surcharge: boolean;
 } {
   return {
-    texte: formaterNombre(m.charge),
+    texte: formaterCharge1(m.charge),
     titre: `Charge ${formaterJours(m.charge)} j, disponible ${formaterJours(m.disponible)} j, écart ${formaterJours(m.ecart)} j`,
     surcharge: m.ecart < 0,
   };

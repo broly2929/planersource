@@ -311,7 +311,7 @@ test('E2E-174 : case « Recalcul automatique » cochée : création du lien, pui
   expect(r.ordre.length).toBe(2);
 });
 
-test('E2E-175 : refus d’une création : doublon (409), 422 sans code, 500 ; une seule alerte, ni bandeau ni lien en plus', async ({
+test('E2E-175-r1 : refus d’une création : doublon (409), 422 sans code, 500 ; une seule alerte, ni bandeau ni lien en plus', async ({
   page,
   request,
 }) => {
@@ -332,7 +332,8 @@ test('E2E-175 : refus d’une création : doublon (409), 422 sans code, 500 ; un
     { status: 422, json: { erreur: 'Règle de planning non respectée' } },
     { status: 500, json: { erreur: 'Erreur interne' } },
   ];
-  await page.route('**/api/projets/*/dependances', async (route) => {
+  // D-283 : interception limitée au projet du test.
+  await page.route(`**/api/projets/${m.projet.id}/dependances`, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     return route.fulfill(reponses.shift()!);
   });

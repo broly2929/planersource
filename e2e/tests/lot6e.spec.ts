@@ -143,7 +143,7 @@ test('E2E-378-r1 : vue d’une ressource : colonnes, lignes, lien, boutons masqu
   ]);
   await expect(lignes(page)).toHaveCount(2);
   const premiere = lignes(page).filter({ hasText: '1 Analyse' });
-  await expect(premiere.getByRole('link', { name: '6E1', exact: true })).toHaveAttribute(
+  await expect(premiere.getByRole('link', { name: 'Projet un', exact: true })).toHaveAttribute(
     'href',
     `/projets/${m.p1.id}`,
   );
@@ -194,7 +194,7 @@ test('E2E-379-r1 : plus de ligne masquée pour le chef (D-265) : projet d’un a
   // Révision D-265 (4) : le chef lit tous les projets ; la ligne est en clair.
   await expect(lignes(page).filter({ hasText: 'Autre projet' })).toHaveCount(0);
   const claire = lignes(page).filter({ hasText: '1 Secrète' });
-  await expect(claire.getByRole('link', { name: '6E2', exact: true })).toBeVisible();
+  await expect(claire.getByRole('link', { name: 'Projet deux', exact: true })).toBeVisible();
   await expect(claire).toContainText(d2.debut);
 
   await page.context().clearCookies();
@@ -202,7 +202,9 @@ test('E2E-379-r1 : plus de ligne masquée pour le chef (D-265) : projet d’un a
   await page.goto(`/?ressource=${m.alice.id}`);
   await expect(lignes(page).filter({ hasText: 'Autre projet' })).toHaveCount(0);
   await expect(
-    lignes(page).filter({ hasText: '1 Secrète' }).getByRole('link', { name: '6E2', exact: true }),
+    lignes(page)
+      .filter({ hasText: '1 Secrète' })
+      .getByRole('link', { name: 'Projet deux', exact: true }),
   ).toBeVisible();
 });
 
@@ -307,7 +309,7 @@ test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans re
     'Largeur de la colonne Réel',
     'Largeur de la colonne Reste',
     'Largeur de la colonne Drapeaux',
-    '6E1',
+    'Projet un',
     'Largeur du tableau',
     'Calendrier du planning de la ressource',
   ]);

@@ -371,7 +371,6 @@ test('E2E-568-r1 : logo depuis la Feuille de temps avec une saisie non enregistr
 });
 
 const ENTETES_ACCUEIL = [
-  'Code',
   'Nom',
   'Début',
   'Fin',
@@ -384,7 +383,7 @@ const ENTETES_ACCUEIL = [
   'Drapeaux',
 ];
 
-test('E2E-569-r4 : Accueil, toutes les colonnes cochées : en-têtes Code, Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
+test('E2E-569-r4 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
   page,
   request,
 }) => {
@@ -401,7 +400,7 @@ test('E2E-569-r4 : Accueil, toutes les colonnes cochées : en-têtes Code, Nom, 
     await page.getByRole('menu').getByRole('menuitemcheckbox').allTextContents()
   ).map((t) => t.trim());
   expect(elements).toEqual([
-    ...ENTETES_ACCUEIL.slice(2, -1),
+    ...ENTETES_ACCUEIL.slice(1, -1),
     'OTP',
     'Coût planifié',
     'Coût réel',

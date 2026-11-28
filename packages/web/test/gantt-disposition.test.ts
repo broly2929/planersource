@@ -106,7 +106,6 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
     const reel = JSON.stringify({ colonnes: { reel: true, code: false }, largeurs: { code: 90 } });
     expect(lireDisposition(stockage({ 'planersource.gantt.accueil': reel }), 'accueil')).toEqual({
       colonnes: { reel: true },
-      largeurs: { code: 90 },
     });
     expect(lireDisposition(stockage({ 'planersource.gantt.projet': reel }), 'projet')).toEqual({});
     const ressource = JSON.stringify({ colonnes: { activite: false, reste: false }, largeurs: [] });
@@ -187,7 +186,6 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
       'avancement',
     ]);
     expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual([
-      'code',
       'nom',
       'debut',
       'fin',
@@ -209,7 +207,6 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
         { vendu: true },
       ),
     ).toEqual([
-      'code',
       'nom',
       'debut',
       'fin',
@@ -337,7 +334,6 @@ describe('Colonne Ressources (CRS-4)', () => {
       'ressources',
     ]);
     expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual([
-      'code',
       'nom',
       'debut',
       'fin',
@@ -373,12 +369,7 @@ describe('Colonne Ressources (CRS-4)', () => {
       'accueil',
     );
     expect(masquee).toEqual({ colonnes: { ressources: false } });
-    expect(colonnesAffichees('accueil', masquee, { vendu: true })).toEqual([
-      'code',
-      'nom',
-      'debut',
-      'fin',
-    ]);
+    expect(colonnesAffichees('accueil', masquee, { vendu: true })).toEqual(['nom', 'debut', 'fin']);
     // Largeur par défaut 96 px, minimum 48 px (point 7).
     expect(bornerColonne('projet', 'ressources', 10)).toBe(48);
     expect(bornerColonne('projet', 'ressources', 96)).toBe(96);

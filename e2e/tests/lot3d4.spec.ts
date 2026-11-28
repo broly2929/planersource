@@ -490,12 +490,14 @@ test('E2E-168 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; 
   await expect.poll(() => calculs.etat.corps.length).toBe(1);
 });
 
-test('E2E-169 : GET des activités en échec à l’ouverture du dialogue : alerte, aucun dialogue (D-100)', async ({
+test('E2E-169-r1 : GET des activités en échec à l’ouverture du dialogue : alerte, aucun dialogue (D-100)', async ({
   page,
   request,
 }) => {
   const m = await mondeA(request, 'E2E169');
-  await page.route('**/api/projets/*/activites', async (route) => {
+  // D-283 : interception limitée au projet du test.
+  const motif = `**/api/projets/${m.projet.id}/activites`;
+  await page.route(motif, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     return route.fulfill({ status: 500, json: { erreur: 'Erreur interne' } });
   });
@@ -509,7 +511,7 @@ test('E2E-169 : GET des activités en échec à l’ouverture du dialogue : aler
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Témoin positif : même scénario, GET accepté → le dialogue s'ouvre.
-  await page.unroute('**/api/projets/*/activites');
+  await page.unroute(motif);
   await alertes(page).getByRole('button', { name: 'Fermer' }).click();
   await zone(page).focus();
   await page.keyboard.press('Enter');

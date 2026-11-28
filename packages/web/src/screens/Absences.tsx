@@ -5,6 +5,7 @@ import { useAnnuaire, type EntreeAnnuaire } from '../annuaire';
 import { FormulaireAbsence } from '../absences/FormulaireAbsence';
 import {
   dateFr,
+  BORNES_LECTURE,
   LIBELLE_MOTIF,
   LIBELLE_PORTION,
   ressourceChoisie,
@@ -84,7 +85,9 @@ function useChoixRessources(
 
 /** Absences d'une ressource : `GET /api/absences?ressource_id=` (états chargement, erreur, ok). */
 function useListeAbsences(ressource: number | null) {
-  const [etat, recharger] = useListe<Absence[]>(`/api/absences?ressource_id=${ressource ?? ''}`);
+  const [etat, recharger] = useListe<Absence[]>(
+    `/api/absences?ressource_id=${ressource ?? ''}&${BORNES_LECTURE}`,
+  );
   return [etat, recharger] as const;
 }
 

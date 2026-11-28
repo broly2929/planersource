@@ -51,6 +51,8 @@ import { useEstLeader } from '../droits';
 import { formaterJours } from '../gantt/vendu';
 import { calculerPlage, etendrePlage } from '../gantt/plage';
 import { useLargeur } from '../gantt/useLargeur';
+import { libellesProjets } from '../projets/libelle';
+import { useOrdreProjets } from '../projets/OrdreProjets';
 import { indentation, sousProjets, type LigneArbre } from '../projets/arbre';
 import { useAnnuaire } from '../annuaire';
 import { Select } from '../components/Select';
@@ -133,6 +135,8 @@ function GanttGlobal() {
   const demandes = useRef<Set<number>>(new Set());
   const tous = useMemo(() => (etat.statut === 'ok' ? etat.donnees : []), [etat]);
   const visibles = useMemo(() => projetsVisibles(tous), [tous]);
+  const idsVisibles = useMemo(() => new Set(visibles.map((p) => p.id)), [visibles]);
+  const ordre = useOrdreProjets(tous, idsVisibles, rechargerProjets);
   // Un rechargement réussi des projets efface l'erreur d'ouverture d'un élément (D-131).
   useEffect(() => {
     if (etat.statut === 'ok') setErreurEdition(null);
@@ -280,6 +284,7 @@ function GanttGlobal() {
   for (const [idProjet, liste] of elementsCharges) {
     for (const e of liste) projetDeElement.set(e.id, idProjet);
   }
+  const libelles = libellesProjets(visibles);
   const peutEcrire = new Set(visibles.filter((p) => p.peut_ecrire).map((p) => p.id));
 
   if (etat.statut === 'chargement') return <Chargement libelle="Chargement des projets…" />;
@@ -359,12 +364,6 @@ function GanttGlobal() {
   ];
   const colonnes = disposition.colonnes<LigneEcran>([
     {
-      id: 'code',
-      titre: 'Code',
-      cellule: (l) =>
-        l.type === 'projet' ? l.projet.code : l.type === 'element' ? l.element.wbs : null,
-    },
-    {
       id: 'nom',
       titre: 'Nom',
       cellule: (l) => {
@@ -416,7 +415,12 @@ function GanttGlobal() {
         const p = l.projet;
         const ouvert = ouverts.has(p.id);
         return (
-          <span className="flex items-center gap-2" style={indentation(l.profondeur)}>
+          <span
+            className="flex items-center gap-2"
+            style={indentation(l.profondeur)}
+            {...ordre.zoneDepot(p.id)}
+          >
+            {ordre.controles(p)}
             <BoutonIcone
               libelle={`${ouvert ? 'Replier' : 'Déplier'} ${p.nom}`}
               icone={ouvert ? ChevronDown : ChevronRight}
@@ -425,10 +429,10 @@ function GanttGlobal() {
             />
             <Link
               to={`/projets/${p.id}`}
-              title={p.nom}
+              title={libelles.get(p.id)?.titre ?? p.code}
               className={`block min-w-0 ${CLASSE_NOM_MAX} truncate text-accent underline`}
             >
-              {p.nom}
+              {libelles.get(p.id)?.texte ?? p.nom}
             </Link>
             {p.peut_ecrire && (
               <BoutonIcone
@@ -525,6 +529,7 @@ function GanttGlobal() {
         </Notification>
       )}
       {succes && <Notification type="succes">Planning calculé.</Notification>}
+      {ordre.alerte}
       {erreurEdition === 'chargement' && (
         <Notification type="erreur">Impossible de charger l’élément à modifier.</Notification>
       )}

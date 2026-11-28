@@ -307,16 +307,17 @@ test('E2E-83-r2 chef : « Projet parent » limité à ses projets ; chef affect�
   await expect(page.getByRole('button', { name: /Modifier|Copier/ })).toHaveCount(0);
 });
 
-test('E2E-84 refus 422 du projet parent : message en alerte, dialogue ouvert, parent inchangé', async ({
+test('E2E-84-r2 refus 422 du projet parent : message en alerte, dialogue ouvert, parent inchangé', async ({
   page,
   request,
 }) => {
   const api = await preparer(request);
   const admin = await (await request.get('/api/auth/me')).json();
   await api.projet('A84', 'Alpha84', admin.id);
-  await api.projet('B84', 'Beta84', admin.id);
+  const b84 = await api.projet('B84', 'Beta84', admin.id);
 
-  await page.route('**/api/projets/*', async (route) => {
+  // D-283 : interception limitée au projet du test (Beta84).
+  await page.route(`**/api/projets/${b84.id}`, async (route) => {
     if (route.request().method() === 'PATCH') {
       await route.fulfill({
         status: 422,

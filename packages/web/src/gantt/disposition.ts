@@ -65,7 +65,6 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('drapeaux', 'Drapeaux', false),
   ],
   accueil: [
-    toujours('code', 'Code'),
     toujours('nom', 'Nom', true),
     choix('debut', 'Début', true),
     choix('fin', 'Fin', true),

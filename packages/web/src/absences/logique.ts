@@ -124,3 +124,6 @@ export function ressourceChoisie(
   }
   return { ressource: defaut, corrigee: true };
 }
+
+/** Bornes de lecture des absences d'une ressource entière (`du` et `au` obligatoires, SEC-26, D-283) : plage de la grille. */
+export const BORNES_LECTURE = 'du=2000-01-01&au=2099-12-31';

@@ -68,7 +68,8 @@ export async function peutEcrireAbsences(
 /** Refus métier d'une écriture d'absence, traduit par la route. */
 export class RefusAbsence extends Error {
   constructor(
-    readonly motif: 'non_ressource' | 'duree_excessive' | 'jour_impute' | 'chevauchement',
+    readonly motif:
+      'non_ressource' | 'donnees_invalides' | 'duree_excessive' | 'jour_impute' | 'chevauchement',
   ) {
     super(motif);
     this.name = 'RefusAbsence';
@@ -84,9 +85,14 @@ export function dureeEnJours(debut: string, fin: string): number {
 }
 
 /**
- * Contrôles communs (dans la transaction, ligne utilisateur verrouillée) : point 21, point 4, puis point 2.
+ * Contrôles communs (dans la transaction, ligne utilisateur verrouillée) : point 1 (cohérence), point 21, point 4,
+ * puis point 2.
  */
 async function controler(db: Db, d: DonneesAbsence, exclure?: number): Promise<void> {
+  // SEC-23 (D-283) : cohérence de l'état fusionné revérifiée sous verrou (point 1) ; jamais de violation de contrainte.
+  if (d.fin < d.debut || (d.portion !== 'journee' && d.fin !== d.debut)) {
+    throw new RefusAbsence('donnees_invalides');
+  }
   if (dureeEnJours(d.debut, d.fin) > DUREE_MAX) throw new RefusAbsence('duree_excessive');
   if (d.portion === 'journee') {
     const { rows } = await db.query(

@@ -230,8 +230,8 @@ test('E2E-660-r1 : onglet Coûts : colonnes, lignes de projet et de ressource, t
 
   // Tout replié : une ligne par projet (sous-projet sur sa propre ligne) puis « Total ».
   await expect(lignes(page)).toHaveCount(3);
-  const p1 = ligne(page, 'PIL2 · Projet pilotage deux');
-  const p11 = ligne(page, 'PIL2.1 · Sous-projet pilotage');
+  const p1 = ligne(page, 'Projet pilotage deux');
+  const p11 = ligne(page, 'Sous-projet pilotage');
   await expect(p1).toContainText('OTP-P2');
   await expect(p11).toContainText('OTP-P2');
   await expect(lignes(page).last()).toContainText('Total');
@@ -329,10 +329,12 @@ test('E2E-661 : chef de projet : ses projets seulement, aucun code ni nom d’un
   await connecterAvec(page, lecteurEmail);
   await page.goto(ADRESSE);
   await expect(regionCouts(page)).toBeVisible();
-  await expect(ligne(page, 'MIEN2 · Projet du lecteur')).toBeVisible();
+  await expect(ligne(page, 'Projet du lecteur')).toBeVisible();
   await expect(lignes(page)).toHaveCount(2); // MIEN2 et « Total »
   const mienApi = admin.projets.find((p) => p.code === 'MIEN2')!;
-  await expect(cellules(ligne(page, 'MIEN2')).nth(1)).toContainText(fmt(mienApi.mois[0]!.cout));
+  await expect(cellules(ligne(page, 'Projet du lecteur')).nth(1)).toContainText(
+    fmt(mienApi.mois[0]!.cout),
+  );
   await expect(cellules(lignes(page).last()).nth(1)).toContainText(fmt(mienApi.mois[0]!.cout));
   for (const interdit of [
     'PIL2',
@@ -505,7 +507,7 @@ test('E2E-665 : parcours complet à l’écran (administrateur seul) : taux, pro
   await onglet(page, 'Coûts').click();
   await champMois(page).fill('2027-01');
   await expect(regionCouts(page)).toBeVisible();
-  const l = ligne(page, 'P665 · Projet 665');
+  const l = ligne(page, 'Projet 665');
   await expect(l).toContainText('FIN-665');
   await expect(cellules(l).nth(1)).toContainText(fmt(2400));
   await page.getByRole('button', { name: 'Déplier P665', exact: true }).click();

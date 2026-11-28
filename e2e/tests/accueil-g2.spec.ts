@@ -78,7 +78,7 @@ const zoneTableau = (page: Page) =>
 const zoneCalendrier = (page: Page) =>
   page.getByRole('region', { name: 'Calendrier du Gantt global', exact: true });
 
-/** Codes affichés, dans l'ordre des lignes du corps du tableau (première colonne). */
+/** Noms affichés (révision D-285 : plus de colonne Code), dans l'ordre des lignes du corps du tableau (première colonne). */
 async function codesAffiches(page: Page): Promise<string[]> {
   return zoneTableau(page).locator('tbody tr td:first-child').allInnerTexts();
 }
@@ -93,7 +93,7 @@ interface ProjetApi {
   fin_planifiee: string | null;
 }
 
-test('E2E-86-r4 racines triées par code ; sous-projets, projet clos, sa descendance et modèle absents ; lien vers la fiche', async ({
+test('E2E-86-r5 racines triées par rang (ordre de création) ; sous-projets, projet clos, sa descendance et modèle absents ; lien vers la fiche', async ({
   page,
   request,
 }) => {
@@ -114,7 +114,12 @@ test('E2E-86-r4 racines triées par code ; sous-projets, projet clos, sa descend
   await expect(page.locator('aside').getByText(NOM_ADMIN_E2E, { exact: true })).toBeVisible(); // D-252
   await expect(zoneTableau(page)).toBeVisible();
   await replierTout(page); // D-218 (4), (9)
-  expect(await codesAffiches(page)).toEqual(['R-A', 'R-b', 'R-c']);
+  // Révision D-289 : ordre par rang (bravo, alpha, charlie dans l'ordre de création), plus par code.
+  expect(await codesAffiches(page)).toEqual([
+    'Projet bravo86',
+    'Projet alpha86',
+    'Projet charlie86',
+  ]);
   for (const absent of ['Sous alpha86', 'Projet clos86', 'Sous clos86', 'Modèle86']) {
     await expect(page.getByText(absent)).toHaveCount(0);
   }
@@ -144,7 +149,6 @@ test('E2E-87-r2 colonnes, dates, barres de synthèse et trait du jour', async ({
   await loginAsAdmin(page);
   const zone = zoneTableau(page);
   await expect(zone.getByRole('columnheader')).toHaveText([
-    'Code',
     'Nom',
     'Début',
     'Fin',
@@ -156,11 +160,11 @@ test('E2E-87-r2 colonnes, dates, barres de synthèse et trait du jour', async ({
     expect(p.debut_planifie && p.fin_planifiee).toBeTruthy();
     const debut = jjmmaaaa(p.debut_planifie!);
     const fin = jjmmaaaa(p.fin_planifiee!);
-    const ligne = zone.getByRole('row').filter({ hasText: code });
-    await expect(ligne.getByRole('cell').nth(2)).toHaveText(debut);
-    await expect(ligne.getByRole('cell').nth(3)).toHaveText(fin);
-    await expect(ligne.getByRole('cell').nth(4)).toHaveText('');
     const nom = code === 'P87-1' ? 'Premier87' : 'Second87';
+    const ligne = zone.getByRole('row').filter({ hasText: nom });
+    await expect(ligne.getByRole('cell').nth(1)).toHaveText(debut);
+    await expect(ligne.getByRole('cell').nth(2)).toHaveText(fin);
+    await expect(ligne.getByRole('cell').nth(3)).toHaveText('');
     const barre = zoneCalendrier(page).getByRole('img', {
       name: `${nom}, du ${debut} au ${fin}`,
       exact: true,
@@ -213,10 +217,10 @@ test('E2E-90-r1 projets non calculés : bandeau, lignes visibles, aucune barre',
   const bandeau = page.getByRole('status').filter({ hasText: 'Planning non calculé' });
   await expect(bandeau).toBeVisible();
   await replierTout(page); // D-218 (4), (9)
-  expect(await codesAffiches(page)).toEqual(['P90-1', 'P90-2']);
-  const ligne = zoneTableau(page).getByRole('row').filter({ hasText: 'P90-1' });
+  expect(await codesAffiches(page)).toEqual(['Projet90 un', 'Projet90 deux']);
+  const ligne = zoneTableau(page).getByRole('row').filter({ hasText: 'Projet90 un' });
+  await expect(ligne.getByRole('cell').nth(1)).toHaveText('—');
   await expect(ligne.getByRole('cell').nth(2)).toHaveText('—');
-  await expect(ligne.getByRole('cell').nth(3)).toHaveText('—');
   await expect(zoneCalendrier(page).getByRole('img')).toHaveCount(0);
 });
 
@@ -235,7 +239,7 @@ test('E2E-91-r3 chef affecté à un sous-projet seulement (lecture seule) : le p
   await connecterAvec(page, await chefLecteur(request, sous.id, 'E91'));
   await replierTout(page); // D-218 (4), (9)
   // Révision D-265 (4) : le chef lit tous les projets ; le parent est la racine affichée.
-  expect(await codesAffiches(page)).toEqual(['P91']);
+  expect(await codesAffiches(page)).toEqual(['Parent91']);
   // Révision G3 (D-031) : « Déplier » arrive en G3 ; « Calculer » reste absent (ressource, et G4).
   await expect(page.getByRole('button', { name: 'Déplier Parent91', exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Calculer' })).toHaveCount(0);
@@ -245,7 +249,7 @@ test('E2E-91-r3 chef affecté à un sous-projet seulement (lecture seule) : le p
   );
 });
 
-test('E2E-92-r10 zones focalisables nommées et ordre de tabulation', async ({ page, request }) => {
+test('E2E-92-r11 zones focalisables nommées et ordre de tabulation', async ({ page, request }) => {
   await colonnesCompletes(page);
   const api = await preparer(request);
   await api.projet('P92', 'Projet92', await adminId(request));
@@ -273,6 +277,9 @@ test('E2E-92-r10 zones focalisables nommées et ordre de tabulation', async ({ p
   // Révision D-213 : le séparateur « Largeur du tableau » précède la zone du calendrier.
   // Révision -r7 (D-216 (3)) : « Colonnes » après « Initiales » ; poignées de largeur des colonnes après la zone
   // du tableau, dans l'ordre des en-têtes, avant le contenu des lignes.
+  // Révision D-285 : plus de colonne Code, donc plus de poignée « Largeur de la colonne Code ».
+  // Révision D-289 : la poignée « Déplacer <nom> » précède le bouton « Déplier » (administrateur ; boutons Monter et
+  // Descendre désactivés pour un projet seul, donc hors tabulation).
   for (let i = 0; i < 18; i++) {
     await page.keyboard.press('Tab');
     ordre.push(await libelle());
@@ -286,12 +293,12 @@ test('E2E-92-r10 zones focalisables nommées et ordre de tabulation', async ({ p
     'Calculer',
     'Tout déplier',
     'Tableau du Gantt global',
-    'Largeur de la colonne Code',
     'Largeur de la colonne Nom',
     'Largeur de la colonne Début',
     'Largeur de la colonne Fin',
     'Largeur de la colonne Ressources',
     'Largeur de la colonne Drapeaux',
+    'Déplacer Projet92',
     'Déplier Projet92',
     'Projet92',
     'Modifier le projet Projet92',

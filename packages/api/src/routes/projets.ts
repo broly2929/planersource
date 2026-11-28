@@ -5,8 +5,10 @@ import {
   accesProjet,
   chefValide,
   creerProjet,
+  FratrieInvalide,
   modelesVisibles,
   modifierProjet,
+  ordonnerFratrie,
   projetsVisibles,
   supprimerProjet,
   type NouveauProjet,
@@ -67,6 +69,11 @@ const copie = z.strictObject({
   est_modele: z.boolean().default(false),
 });
 const modification = z.strictObject({ ...champsProjet, clos: z.boolean() }).partial();
+// Ordre complet d'une fratrie (D-287, SPEC §5.10 point 6) : parent_id obligatoire (null = racines).
+const ordreFratrie = z.strictObject({
+  parent_id: idCorps.nullable(),
+  ids: z.array(idCorps).min(1),
+});
 
 type Verdict = 'introuvable' | 'interdit';
 
@@ -166,6 +173,24 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
         .send(avecOtp(cree, cree.id, await lireOtpProjets(pool, user, [cree.id])));
     } catch (err) {
       return traduire(err, reply);
+    }
+  });
+
+  // Ordre des projets (D-287, SPEC §5.10 point 6) : administrateur seul ; refus sans écriture.
+  app.put('/api/projets/ordre', opts, async (request, reply) => {
+    const user = request.user!;
+    if (user.role !== 'administrateur') return reply.code(403).send({ erreur: 'Interdit' });
+    const body = ordreFratrie.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
+    try {
+      return await transaction(pool, (db) =>
+        ordonnerFratrie(db, user.id, body.data.parent_id, body.data.ids),
+      );
+    } catch (err) {
+      if (err instanceof FratrieInvalide) {
+        return reply.code(422).send({ erreur: err.message, code: 'fratrie_invalide' });
+      }
+      throw err;
     }
   });
 

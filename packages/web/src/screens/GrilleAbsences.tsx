@@ -11,6 +11,7 @@ import {
   enteteJours,
   LETTRE_MOTIF,
   libelleCase,
+  libelleCaseNonModifiable,
   lignesVisibles,
   moisPrecedent,
   moisSuivant,
@@ -322,7 +323,9 @@ function Cellule({
     portion: 'journee' | 'matin' | 'apres_midi',
     largeur: string,
   ) => {
-    const libelle = libelleCase(ligne.nom, absence, c.jour);
+    const libelle = ligne.peut_ecrire
+      ? libelleCase(ligne.nom, absence, c.jour)
+      : libelleCaseNonModifiable(ligne.nom, absence, c.jour);
     const commun = `${CASE} ${largeur} ${COULEUR_MOTIF[absence.motif]}`;
     return ligne.peut_ecrire ? (
       <button
@@ -337,7 +340,14 @@ function Cellule({
         {LETTRE_MOTIF[absence.motif]}
       </button>
     ) : (
-      <span key={portion} data-portion={portion} title={libelle} className={commun}>
+      <span
+        key={portion}
+        role="img"
+        aria-label={libelle}
+        data-portion={portion}
+        title={libelle}
+        className={commun}
+      >
         {LETTRE_MOTIF[absence.motif]}
       </span>
     );

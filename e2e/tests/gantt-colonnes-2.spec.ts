@@ -41,7 +41,7 @@ const REGIONS: Record<Vue, string> = {
 /** En-têtes par défaut (D-227 (B), révise D-212 (4) et D-216 (9) (a)), utilisateur qui écrit le projet. */
 const ENTETES: Record<Vue, string[]> = {
   projet: ['WBS', 'Nom', 'Début', 'Fin', 'Ressources'],
-  accueil: ['Code', 'Nom', 'Début', 'Fin', 'Ressources'],
+  accueil: ['Nom', 'Début', 'Fin', 'Ressources'],
   ressource: ['Projet', 'Activité', 'Début', 'Fin'],
 };
 /** Éléments du menu, dans l'ordre fixe (D-212 (4), D-216 (1), (7)). */
@@ -80,7 +80,7 @@ const MENUS: Record<Vue, string[]> = {
 };
 const TOUJOURS: Record<Vue, string[]> = {
   projet: ['WBS', 'Nom'],
-  accueil: ['Code', 'Nom'],
+  accueil: ['Nom'],
   ressource: ['Projet', 'Activité'],
 };
 /** Colonne du nom : minimum 120 px (D-212 (4)) ; Activité sur le planning d'une ressource (D-216 (1)). */
@@ -288,7 +288,7 @@ for (const v of VUES) {
       await element(page, 'Charge').click();
       await expect
         .poll(() => entetes(page, v))
-        .toEqual(['Code', 'Nom', 'Début', 'Fin', 'Ressources', 'Charge']);
+        .toEqual(['Nom', 'Début', 'Fin', 'Ressources', 'Charge']);
       await cellulesAlignees(page, v);
       await element(page, 'Charge').click();
       await expect.poll(() => entetes(page, v)).toEqual(ENTETES[v]);
@@ -662,7 +662,6 @@ test('E2E-556-r4 : Accueil, colonnes Charge, Avancement, Réel, Vendu, Marge : v
   await basculer(page, ['Charge', 'Avancement', 'Réel', 'Vendu', 'Marge', 'Drapeaux']);
   const titres = await entetes(page, 'accueil');
   expect(titres).toEqual([
-    'Code',
     'Nom',
     'Début',
     'Fin',

@@ -29,13 +29,14 @@ const creation = z
   .strictObject({ ressource_id: idCorps, debut: date, fin: date, portion, motif })
   .refine(coherente);
 const modification = z.strictObject({ debut: date, fin: date, portion, motif }).partial();
+// `du` et `au` obligatoires (SEC-26, D-283) ; `au` antérieur à `du` : 400.
 const filtre = z
   .strictObject({
     ressource_id: z.string().optional(),
-    du: date.optional(),
-    au: date.optional(),
+    du: date,
+    au: date,
   })
-  .refine((f) => !f.du || !f.au || f.du <= f.au);
+  .refine((f) => f.du <= f.au);
 
 const grilleFiltre = z.strictObject({
   mois: z.string().regex(/^(20\d\d)-(0[1-9]|1[0-2])$/),
@@ -47,6 +48,7 @@ const ressourceIntrouvable = { erreur: 'Ressource introuvable' };
 const absenceIntrouvable = { erreur: 'Absence introuvable' };
 
 const REFUS = {
+  donnees_invalides: [400, invalide],
   non_ressource: [422, { erreur: 'Seule une ressource a des absences', code: 'non_ressource' }],
   duree_excessive: [
     422,

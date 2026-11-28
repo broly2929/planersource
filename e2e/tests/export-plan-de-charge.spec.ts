@@ -55,7 +55,7 @@ test('E2E-657 : « Exporter CSV » du plan de charge : en-tête des 12 mois de l
   await page.goto(ADRESSE);
   await expect(tableauPlan(page)).toBeVisible();
   await page.getByRole('button', { name: 'Déplier Alice 657' }).click();
-  await expect(ligneDe(page, 'PCX2 · Projet export deux')).toBeVisible();
+  await expect(ligneDe(page, 'Projet export deux')).toBeVisible();
 
   // Valeurs de l'écran : en-tête, cellule de la ressource et son title, lignes de projet.
   const entete = (await tableauPlan(page).getByRole('columnheader').allTextContents()).map((t) =>
@@ -72,8 +72,8 @@ test('E2E-657 : « Exporter CSV » du plan de charge : en-tête des 12 mois de l
     titres.join(' | '),
   ).toBe(true);
   const projetsEcran = [
-    (await textes(ligneDe(page, 'PCX1 · Projet export un'))).slice(1),
-    (await textes(ligneDe(page, 'PCX2 · Projet export deux'))).slice(1),
+    (await textes(ligneDe(page, 'Projet export un'))).slice(1),
+    (await textes(ligneDe(page, 'Projet export deux'))).slice(1),
   ];
   expect(chargeEcran[0]).toBe('6');
   expect(projetsEcran.map((p) => p[0])).toEqual(['4', '2']);

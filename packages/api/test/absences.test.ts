@@ -236,35 +236,39 @@ describe('absences, API (SPEC §4 D-276, AB-1 à AB-7)', () => {
     expect(rows).toEqual([]);
   });
 
-  it('ABT-7 : lecture par rôle, filtre du/au (AB-6)', async () => {
+  it('ABT-7-r1 : lecture par rôle, filtre du/au (AB-6)', async () => {
     const m = await monde(ctx);
     const a1 = await poserOk(ctx, m.admin, absence(m.alice.id, { debut: j(4), fin: j(5) }));
     const a2 = await poserOk(ctx, m.admin, absence(m.alice.id, { debut: j(20), fin: j(20) }));
     const b1 = await poserOk(ctx, m.admin, absence(m.bob.id, { debut: j(6), fin: j(6) }));
+    const B = `du=${j(1)}&au=${j(31)}`; // D-283 : du et au obligatoires
     const lire = async (qui: Acteur, url: string) => {
       const r = await appel(ctx, qui).get(url);
       expect(r.statusCode, `${url} ${r.body}`).toBe(200);
       return (r.json() as { id: number }[]).map((x) => x.id);
     };
-    expect(await lire(m.alice, '/api/absences')).toEqual([a1.id, a2.id]);
-    expect(await lire(m.alice, `/api/absences?ressource_id=${m.alice.id}`)).toEqual([a1.id, a2.id]);
+    expect(await lire(m.alice, `/api/absences?${B}`)).toEqual([a1.id, a2.id]);
+    expect(await lire(m.alice, `/api/absences?ressource_id=${m.alice.id}&${B}`)).toEqual([
+      a1.id,
+      a2.id,
+    ]);
     await refus(
       ctx,
       403,
-      () => appel(ctx, m.alice).get(`/api/absences?ressource_id=${m.bob.id}`),
+      () => appel(ctx, m.alice).get(`/api/absences?ressource_id=${m.bob.id}&${B}`),
       INTERDIT,
     );
     for (const qui of [m.chef, m.horsPortee, m.leader, m.admin]) {
-      expect(await lire(qui, '/api/absences')).toEqual([a1.id, a2.id, b1.id]);
-      expect(await lire(qui, `/api/absences?ressource_id=${m.bob.id}`)).toEqual([b1.id]);
+      expect(await lire(qui, `/api/absences?${B}`)).toEqual([a1.id, a2.id, b1.id]);
+      expect(await lire(qui, `/api/absences?ressource_id=${m.bob.id}&${B}`)).toEqual([b1.id]);
     }
     expect(await lire(m.admin, `/api/absences?du=${j(5)}&au=${j(6)}`)).toEqual([a1.id, b1.id]);
-    expect(await lire(m.admin, `/api/absences?ressource_id=${m.alice.id}&du=${j(6)}`)).toEqual([
-      a2.id,
-    ]);
+    expect(
+      await lire(m.admin, `/api/absences?ressource_id=${m.alice.id}&du=${j(6)}&au=${j(31)}`),
+    ).toEqual([a2.id]);
     await refus(ctx, 400, () => appel(ctx, m.admin).get(`/api/absences?du=${j(6)}&au=${j(5)}`));
-    await refus(ctx, 400, () => appel(ctx, m.admin).get('/api/absences?du=demain'));
-    await refus(ctx, 404, () => appel(ctx, m.admin).get('/api/absences?ressource_id=999999'));
+    await refus(ctx, 400, () => appel(ctx, m.admin).get(`/api/absences?du=demain&au=${j(31)}`));
+    await refus(ctx, 404, () => appel(ctx, m.admin).get(`/api/absences?ressource_id=999999&${B}`));
     await refus(ctx, 401, () => appel(ctx).get('/api/absences'));
   });
 

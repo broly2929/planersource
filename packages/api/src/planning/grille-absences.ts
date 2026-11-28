@@ -43,11 +43,12 @@ export async function lireGrille(db: Db, user: Acteur, mois: string): Promise<Li
             COALESCE((SELECT array_agg(to_char(f.jour, 'YYYY-MM-DD'))
                         FROM calendrier_ferie f
                        WHERE f.calendrier_id = c.id
-                         AND to_char(f.jour, 'YYYY-MM') = $1), '{}') AS feries
+                         AND f.jour >= $1::date
+                         AND f.jour < $1::date + interval '1 month'), '{}') AS feries
        FROM utilisateur u JOIN calendrier c ON c.id = u.calendrier_id
       WHERE u.est_ressource AND u.actif
       ORDER BY u.nom, u.id`,
-    [mois],
+    [`${mois}-01`],
   );
   const tout = user.role === 'administrateur' || user.role === 'leader_metier';
   const portee =
