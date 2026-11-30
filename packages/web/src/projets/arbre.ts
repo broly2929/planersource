@@ -9,7 +9,7 @@ export interface ProjetArbre {
   est_modele: boolean;
   /** Rang dans la fratrie (SPEC §5.10) ; absent : rangé après les projets à rang, par code. */
   rang?: number;
-  /** Aucune assignation dans le projet ni ses sous-projets (D-316), calculé par l'API. */
+  /** Toujours vrai pour un projet (D-320), calculé par l'API. */
   sans_ressource?: boolean;
 }
 

@@ -4941,6 +4941,14 @@ Fondé sur D-316. Tag rouge `tests-rex-accueil`, révisions `tests-rex-accueil-r
 | SRA-10 | assignation créée puis supprimée : `fb` faux puis vrai | point 1, SRA-10 | rex-accueil | packages/api/test/sans-ressource.test.ts |
 | SRA-11 | refus 401, 403, projet illisible : statuts inchangés, base inchangée ; leader : champ présent, aucune clé de montant ajoutée | point 2, SRA-11 | rex-accueil | packages/api/test/sans-ressource.test.ts |
 | SRA-12 | champ booléen présent sur chaque route de l'inventaire | point 2, SRA-12 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-13 | D-320 : activité feuille assignée non grisée | « Lignes sans ressource » point 1, SRA-13 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-14 | D-320 : activité feuille sans assignation grisée | point 1, SRA-14 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-15 | D-320 : activité parente dont une sous-activité est assignée grisée | point 1, SRA-15 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-16 | D-320 : jalon non grisé | point 1, SRA-16 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-17 | D-320 : projet avec activités assignées grisé | point 1, SRA-17 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-18 | D-320 : projet vide grisé | point 1, SRA-18 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-19 | D-320 : sous-projet grisé | point 1, SRA-19 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
+| SRA-20 | D-320 : modèle et projet clos grisés | point 1, SRA-20 | gris-direct | packages/api/test/sans-ressource-direct.test.ts |
 | SRW-1 | `attributsSansRessource` : `data-sans-ressource="true"` si vrai, rien sinon | point 3 | rex-accueil | packages/web/test/sans-ressource.test.ts |
 | SRW-2 | `sansRessourceDeLigne` : projet, activité, jalon jamais | points 1 et 3 | rex-accueil | packages/web/test/sans-ressource.test.ts |
 | SRW-3 | jeton `--fond-sans-ressource` défini dans `index.css` | point 3 | rex-accueil | packages/web/test/sans-ressource.test.ts |
@@ -5038,6 +5046,9 @@ Fondé sur D-318. Tag rouge `tests-calcul-global`, révisions `tests-calcul-glob
 | E2E-849 | case « Recalcul automatique » absente ; préférence `planersource.recalculAuto` supprimée ; un geste donne le bandeau « Planning à recalculer » sans POST /api/calcul | point 8 | calcul-global | e2e/tests/calcul-global.spec.ts |
 | E2E-850 | leader métier et administrateur calculent depuis l'Accueil ; ressource : aucun bouton « Calculer » | points 2 et 5 | calcul-global | e2e/tests/calcul-global.spec.ts |
 | E2E-851 | chef sur un projet dont il n'est pas chef : « Calculer » visible, « Copier » absent, calcul accepté | points 2 et 5 | calcul-global | e2e/tests/calcul-global.spec.ts |
+| E2E-852 | D-320 : jeu équivalent à la démonstration, Accueil : projet et activité parente grisés, activités feuilles assignées et jalon non grisés | point 1 ; GD-R1, GD-R2 | gris-direct | e2e/tests/rex-accueil.spec.ts |
+| E2E-853 | D-320 : activité feuille créée à l'écran sans assignation grisée, puis non grisée après une assignation faite à l'écran | point 1 ; GD-R3 | gris-direct | e2e/tests/rex-accueil.spec.ts |
+| E2E-854 | D-320 : même rendu dans le Gantt du projet et l'écran Projets (projets tous grisés) | points 1 et 4 ; GD-R4 | gris-direct | e2e/tests/rex-accueil.spec.ts |
 
 Couverture des champs (calcul-global, D-318) : `d0` de `POST /api/calcul` → champ « Date de début du calcul » du dialogue « Calculer le planning » (inchangé) ; `projets` retiré du corps (400) ; dernier calcul (`GET /api/calcul/dernier`) en lecture seule, écrit par le seul calcul réussi, affiché par la mention « Dernier calcul » ; aucun autre champ modifiable nouveau.
 

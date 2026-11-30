@@ -5,7 +5,7 @@ import { champsCout, lireCouts, type Cout } from './couts.js';
 import { lireOtpActivites, type Herite } from './otp.js';
 import { projetsVisibles, voitFinances, voitNotes, type Acteur, type Projet } from './projets.js';
 import { lectureParDefaut, lireLiensExternes, type LectureProjets } from './liens-externes.js';
-import { elementsAvecRessource, projetsAvecRessource } from './sans-ressource.js';
+import { elementsAvecRessource } from './sans-ressource.js';
 
 /** Lecture du Gantt d'un projet (SPEC §6, lot 3a, D-065). Aucune écriture. */
 
@@ -216,7 +216,6 @@ export async function lireGantt(
        FROM projet WHERE id = ANY($1) ORDER BY rang, id`,
     [lisibles],
   );
-  const projetsAvec = await projetsAvecRessource(db);
   const elementsAvec = await elementsAvecRessource(db, [projet.id]);
   return {
     projet: {
@@ -227,7 +226,7 @@ export async function lireGantt(
       debut_planifie: dates[0]!.debut_planifie,
       fin_planifiee: dates[0]!.fin_planifiee,
       clos: projet.clos,
-      sans_ressource: !projetsAvec.has(projet.id),
+      sans_ressource: true, // D-320 : un projet ne porte jamais d'assignation propre
       peut_ecrire: peutEcrire,
       ...(peutEcrire
         ? {
@@ -240,6 +239,6 @@ export async function lireGantt(
     ),
     dependances,
     liens_externes: liensExternes,
-    sous_projets: sousProjets.map((sp) => ({ ...sp, sans_ressource: !projetsAvec.has(sp.id) })),
+    sous_projets: sousProjets.map((sp) => ({ ...sp, sans_ressource: true })),
   };
 }

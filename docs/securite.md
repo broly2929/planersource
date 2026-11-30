@@ -386,7 +386,7 @@ Périmètre : champ `sans_ressource` (lecture seule) ajouté à `GET /api/projet
 
 - **Gravité** : basse. **Effort** : XS. `projetsAvecRessource` ne filtre pas sur les projets lisibles : un projet lisible est « avec ressource » à cause d'une assignation d'un sous-projet que l'utilisateur ne lit pas ; seul le bit « au moins une assignation » est révélé (ni identité, ni identifiant, ni montant), déductible de la règle documentée.
 - **Correction proposée** : confirmer ce choix, ou restreindre la montée aux projets lisibles.
-- **Statut** : choix confirmé (D-317 (0)).
+- **Statut** : choix confirmé (D-317 (0)). Sans objet depuis D-320 (plus de montée vers les parents ni les sous-projets).
 
 #### SEC-44 Même bit pour les assignations hors lecture du rôle
 

@@ -200,6 +200,12 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - API : `POST /api/calcul` accepte `{ d0? }` seulement (`projets` refusé, 400) ; `GET /api/calcul/dernier`, `GET /api/charge` ajoutés ; l'imputation d'un jour futur n'est plus refusée (`jour_futur` supprimé), au-delà de 52 semaines : 422 `jour_trop_lointain`.
 - Recommandation : sauvegarde (`backup.sh`) avant la mise à jour.
 
+### Notes de mise à jour 1.5.1 (D-320, D-321)
+
+- Migrations : aucune depuis 1.5.0 (`packages/api/migrations` identique entre 57895fb et HEAD).
+- Comportement qui change : une ligne est grisée quand sa colonne Ressources est vide ; toutes les lignes de projet et toutes les activités parentes sont grisées ; seules les activités feuilles avec une assignation restent blanches ; les jalons ne sont jamais grisés.
+- Recommandation : sauvegarde (`backup.sh`) avant la mise à jour.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`

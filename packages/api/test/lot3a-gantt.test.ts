@@ -111,7 +111,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
         debut_planifie: null,
         fin_planifiee: null,
         clos: false,
-        sans_ressource: false,
+        sans_ressource: true,
         peut_ecrire: true,
         totaux: {
           charge_vendue: null,
@@ -128,6 +128,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
         {
           ...base(g),
           wbs: '1',
+          sans_ressource: true,
           est_parent: true,
           charge_vendue: null,
           marge: null,
@@ -322,7 +323,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
         debut_planifie: '2027-01-04',
         fin_planifiee: '2027-01-06',
         clos: false,
-        sans_ressource: false,
+        sans_ressource: true,
       },
     ]);
     expect(g.elements.map((e) => e.id)).toEqual([a.activite.id]);

@@ -336,7 +336,7 @@ Ajout incrémental à « 4b-corr (D-134) » et à la retouche D-186 ; les valeur
 - Jeton `--fond-sans-ressource` = `#eef0f3` (`:root` de `index.css`), distinct de `gray-50` (fond de page, survol de ligne), `gray-100` (en-têtes, week-ends) et `gray-200` (bordures). Usage : cellules `td` du `Table` (`data-sans-ressource="true"` sur la ligne) et rect de fond de ligne du calendrier Gantt (`GanttSvg`, `mix-blend-multiply`, dessiné après les week-ends, avant les absences : les week-ends restent plus sombres que la ligne, les absences `gray-300`, barres, losanges, liens, jours rouges et trait du jour restent au-dessus).
 - États sur une ligne grise : survol = `gray-200` (le `hover` du `tr` serait masqué par le fond des `td`) ; ligne déplacée et insertion « dans » = `accent-bg` ; focus = contour global 2 px `accent`, inchangé.
 - Contraste calculé sur `#eef0f3` : `gray-900` 15,5:1, `gray-700` 9,0:1, `gray-600` 6,6:1, lien `accent` 5,9:1, `flag` 5,5:1 (AA : 4,5:1 minimum) ; sur le survol `gray-200`, `accent` reste à 5,1:1.
-- Règle : l'information « sans ressource » est portée par la couleur seule (choix du porteur, D-316) ; aucun texte ni nom accessible ajouté.
+- Règle : l'information « sans ressource » est portée par la couleur seule (choix du porteur, D-316) ; aucun texte ni nom accessible ajouté. Règle de grisage modifiée par D-320 (colonne Ressources vide) : toutes les lignes de projet sont grisées ; valeur du jeton inchangée.
 
 ## Plan de charge, vue « Détail par activité » (D-317)
 

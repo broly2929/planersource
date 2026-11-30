@@ -965,7 +965,7 @@ Décisions du porteur (cadrage claude.ai, 2026-11-30) : tout calcul est global, 
 
 Décisions du porteur (2026-11-30) : les lignes sans ressource sont en gris clair ; l'Accueil perd « Monter », « Descendre » et le crayon « Modifier le projet » (§5.10 point 8 et REX-3b point 18, modifiés par D-316).
 
-1. **Règle.** Une activité est « sans ressource » si aucune assignation n'existe sur elle ni sur une de ses sous-activités, à toute profondeur. Un projet est « sans ressource » si aucune activité du projet ni d'un de ses sous-projets, à toute profondeur, n'a d'assignation (un projet sans activité est sans ressource). Un jalon n'est jamais sans ressource. Projets clos, activités closes et modèles : même règle (aucun traitement particulier).
+1. **Règle.** (modifié par D-320) « Une ligne est grisée quand sa colonne Ressources est vide. Peu importe le statut des sous-activités et des sous-projets. » (porteur, 2026-11-30). Une activité est « sans ressource » si elle ne porte elle-même aucune assignation ; ses sous-activités sont ignorées : une activité parente (jamais assignée, §3) est donc toujours sans ressource. Un projet (ou sous-projet) ne porte jamais d'assignation propre : il est toujours « sans ressource », quels que soient ses activités, affectations et sous-projets. Un jalon n'est jamais sans ressource. Projets clos, activités closes et modèles : même règle (aucun traitement particulier). Exemple du porteur (jeu de démonstration) : « Projet de démonstration » et « Phase 1 » grisés ; « Cadrage », « Conception », « Maquette » et « Étude préalable (close) » non grisés. Conséquence acceptée : toutes les lignes de projet sont grisées. Ancienne règle (D-316) : montée vers les parents et les sous-projets, remplacée.
 2. **Champ.** `sans_ressource` (booléen, lecture seule, jamais écrit) : dans `GET /api/projets/:id/gantt` sur chaque élément (toujours `false` pour un jalon), sur `projet` et sur chaque entrée de `sous_projets` ; dans `GET /api/projets` et `GET /api/modeles` sur chaque projet ; dans `GET /api/projets/:id/planning` sur chaque élément ; dans `GET /api/priorites` sur chaque ligne (l'activité). Calculé en SQL par un seul module (`planning/sans-ressource.ts`). Mêmes droits que la route qui le porte ; aucune nouvelle route, aucune écriture, aucun montant.
 3. **Apparence.** Toute la ligne est en gris clair (fond un peu plus foncé que le blanc ; jeton `--fond-sans-ressource`, docs/ui.md) : cellules du tableau et fond de ligne du calendrier du Gantt ; barres, losanges, liens, jours rouges et absences inchangés. Survol, sélection et focus restent visibles ; contraste du texte conservé. Attribut `data-sans-ressource="true"` sur la ligne du tableau et sur le fond de ligne du calendrier. Aucun texte ajouté, aucun nom accessible modifié : l'information est portée par la couleur seule (choix du porteur ; D-316, « Choix à ratifier »).
 4. **Écrans concernés.** Accueil (Gantt global) ; Gantt d'un projet ; onglet Planning d'un projet ; écran Projets (arborescence, éléments dépliés) ; onglet Modèles ; onglet Priorités. **Sans objet** : planning d'une ressource (lignes par ressource et assignation), Mes tâches, Feuille de temps, Imputations, Validation (lignes de ressource ou de temps), Plan de charge et Coûts (lignes d'agrégats construites à partir de charges), Historique et Affectations d'un projet, listes de choix des dialogues (Projet parent, Activité parente, Calculer, copie, dépendances, déplacement) : ce ne sont pas des lignes de liste de projets ou d'activités.
@@ -974,18 +974,26 @@ Cas (tests SRA-n ; jeu de données : administrateur A, ressource Alice ; projet 
 
 | Cas | Données | Résultat attendu |
 |---|---|---|
-| SRA-1 | `GET /api/projets/:id/gantt` de P | `sans_ressource` : `fa` faux, `fb` vrai, `pa` faux, `pa1` faux, `pa2` vrai, `pb` vrai, `pb1` vrai, `ja` faux ; `projet.sans_ressource` faux |
+| SRA-1 | `GET /api/projets/:id/gantt` de P (modifié par D-320) | `sans_ressource` : `fa` faux, `fb` vrai, `pa` vrai, `pa1` faux, `pa2` vrai, `pb` vrai, `pb1` vrai, `ja` faux ; `projet.sans_ressource` vrai |
 | SRA-2 | gantt de S | jalon faux ; `projet.sans_ressource` vrai |
-| SRA-3 | `GET /api/projets` | P faux, S vrai, Q vrai, R faux, R1 faux, R2 vrai, T vrai, U faux |
-| SRA-4 | gantt de R | `projet.sans_ressource` faux ; `sous_projets` : R1 faux, R2 vrai |
+| SRA-3 | `GET /api/projets` (modifié par D-320) | P, S, Q, R, R1, R2, T, U : tous vrai |
+| SRA-4 | gantt de R (modifié par D-320) | `projet.sans_ressource` vrai ; `sous_projets` : R1 vrai, R2 vrai |
 | SRA-5 | gantt de Q | `projet.sans_ressource` vrai, `elements` vide |
-| SRA-6 | gantt de T et de U | T : l'activité vrai, `projet.sans_ressource` vrai ; U : `uc` faux, `ud` vrai, projet faux |
+| SRA-6 | gantt de T et de U (modifié par D-320) | T : l'activité vrai, `projet.sans_ressource` vrai ; U : `uc` faux, `ud` vrai, projet vrai |
 | SRA-7 | `GET /api/modeles` ; gantt de M | M vrai ; l'activité de M vrai |
-| SRA-8 | `GET /api/priorites`, priorité 300 posée sur `fa`, `fb`, `pa`, `pb1` | `fa` faux, `fb` vrai, `pa` faux, `pb1` vrai |
-| SRA-9 | `GET /api/projets/:id/planning` de P | mêmes valeurs que SRA-1 sur les éléments |
+| SRA-8 | `GET /api/priorites`, priorité 300 posée sur `fa`, `fb`, `pa`, `pb1` (modifié par D-320) | `fa` faux, `fb` vrai, `pa` vrai, `pb1` vrai |
+| SRA-9 | `GET /api/projets/:id/planning` de P (modifié par D-320) | mêmes valeurs que SRA-1 sur les éléments |
 | SRA-10 | assignation créée sur `fb`, puis supprimée | `fb` faux puis vrai ; `pb` inchangé ; état relu à chaque lecture |
 | SRA-11 | sans session ; ressource ; chef d'un autre projet | refus et statuts inchangés (401 ; 403 ; refus de lecture du projet), base inchangée ; leader métier : champ présent, aucune clé de montant ajoutée |
 | SRA-12 | toutes les routes du point 2 | `sans_ressource` booléen présent sur chaque élément, projet et ligne |
+| SRA-13 | (D-320) gantt de P : activité feuille assignée | `fa` faux |
+| SRA-14 | (D-320) gantt de P : activité feuille sans assignation | `fb` vrai |
+| SRA-15 | (D-320) gantt de P : activité parente dont une sous-activité est assignée | `pa` vrai (`pa1` faux) |
+| SRA-16 | (D-320) gantt de P : jalon | `ja` faux |
+| SRA-17 | (D-320) projet dont des activités sont assignées | gantt de P : `projet.sans_ressource` vrai ; `GET /api/projets` : P vrai |
+| SRA-18 | (D-320) projet vide | Q vrai (gantt et liste) |
+| SRA-19 | (D-320) sous-projet (R1, activité assignée) | R1 vrai (liste et `sous_projets` du gantt de R) |
+| SRA-20 | (D-320) modèle et projet clos | M vrai, T vrai (listes et gantt) |
 
 Web (SRW-n) : SRW-1 `attributsSansRessource` ; SRW-2 `sansRessourceDeLigne` (projet, activité, jalon jamais) ; SRW-3 jeton `--fond-sans-ressource` dans `index.css`.
 

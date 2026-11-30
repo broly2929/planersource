@@ -148,3 +148,5 @@
 {"evenement":"fin","date":"2026-11-30T17:45:35.824Z","commit":"9ab9d01","lot":"calcul-global","vitest":{"statut":"rouge","duree_s":370.3},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
 {"evenement":"debut","date":"2026-11-30T17:46:14.045Z","commit":"31822f6","arbre_propre":false,"lot":"calcul-global","justification":"première suite rouge sur IDU-1 (identifiant CGL-6 en double, test du lot), corrigé par la révision -r44"}
 {"evenement":"fin","date":"2026-11-30T18:11:02.337Z","commit":"31822f6","lot":"calcul-global","vitest":{"statut":"vert","duree_s":368.5},"e2e":{"statut":"vert","duree_s":1119.8},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-30T21:05:23.386Z","commit":"2da09ef","arbre_propre":false,"lot":"gris-direct"}
+{"evenement":"fin","date":"2026-11-30T21:30:06.221Z","commit":"2da09ef","lot":"gris-direct","vitest":{"statut":"vert","duree_s":389},"e2e":{"statut":"vert","duree_s":1093.8},"resultat":"vert"}

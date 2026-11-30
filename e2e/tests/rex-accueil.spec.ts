@@ -9,7 +9,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 import { preparer } from './lot1-helpers.js';
-import { sousProjet } from './lot3b-helpers.js';
+import { activiteAvec, sousProjet } from './lot3b-helpers.js';
 import { remettreAdminSeul6a as remettreAdminSeul } from './lot6a-helpers.js';
 import { J06 } from './lot3c-helpers.js';
 
@@ -181,11 +181,11 @@ test('E2E-833 : parcours : ligne grise puis non grise après une assignation cr�
   await expect(d).toHaveCount(0);
 
   await page.goto('/');
-  await attendreNormale(ligneProjet(t, 'Projet 833'));
+  await attendreGrise(ligneProjet(t, 'Projet 833')); // D-320 : un projet est toujours grisé
   await attendreNormale(ligneTexte(t, 'Étude 833'));
   await expect(
     calendrierAccueil(page).locator(`rect[data-fond-ligne="projet-${projet.id}"]`),
-  ).toHaveCount(0);
+  ).toHaveAttribute(GRIS, 'true');
   await expect(
     calendrierAccueil(page).locator(`rect[data-fond-ligne="element-${act.id}"]`),
   ).toHaveCount(0);
@@ -250,7 +250,7 @@ test('E2E-836 : écran Projets : arborescence dépliée : projet et activités s
   await page.goto('/projets');
   const t = tableauProjets(page);
   await expect(t.getByRole('link', { name: m.nom, exact: true })).toBeVisible();
-  await attendreNormale(ligneProjet(t, m.nom));
+  await attendreGrise(ligneProjet(t, m.nom)); // D-320 : un projet est toujours grisé
   await t.getByRole('button', { name: `Déplier ${m.nom}`, exact: true }).click();
   await attendreGrise(ligneTexte(t, `Libre ${m.s}`));
   await attendreNormale(ligneTexte(t, `Servie ${m.s}`));
@@ -313,7 +313,96 @@ test('E2E-840 : Accueil : projet dont seul un sous-projet est assigné non gris 
   await page.goto('/');
   const t = tableauAccueil(page);
   await expect(t.getByRole('link', { name: 'Racine 840', exact: true })).toBeVisible();
-  await attendreNormale(ligneProjet(t, 'Racine 840'));
-  await attendreNormale(ligneProjet(t, 'Servi 840'));
+  await attendreGrise(ligneProjet(t, 'Racine 840')); // D-320 : un projet est toujours grisé
+  await attendreGrise(ligneProjet(t, 'Servi 840'));
   await attendreGrise(ligneProjet(t, 'Libre 840'));
+});
+
+// Lot gris-direct (D-320 ; SPEC « Lignes sans ressource » point 1) : E2E-852 à E2E-854.
+/** Équivalent du jeu de démonstration : projet, Phase 1 (parent) et trois activités assignées, un jalon. */
+async function demo(request: APIRequestContext, s: string) {
+  const api = await preparer(request);
+  const chef = await api.utilisateur(`Chef ${s}`, `chef-${s}@rexa.test`, 'chef_de_projet');
+  const alice = await api.utilisateur(`Alice ${s}`, `alice-${s}@rexa.test`, 'ressource', true);
+  const projet = await api.projet(`RA${s}`, `Projet démo ${s}`, chef.id);
+  await api.affectation(projet.id, alice.id);
+  const phase = await api.activite(projet.id, `Phase 1 ${s}`);
+  const feuilles = [];
+  for (const nom of ['Cadrage', 'Conception', 'Maquette']) {
+    const a = await activiteAvec(request, projet.id, `${nom} ${s}`, { parent_id: phase.id });
+    await api.assignation(a.id, alice.id, 2);
+    feuilles.push(`${nom} ${s}`);
+  }
+  await api.jalon(projet.id, `Jalon ${s}`);
+  return { projet, nom: `Projet démo ${s}`, phase: `Phase 1 ${s}`, feuilles, jalon: `Jalon ${s}` };
+}
+
+test('E2E-852 : Accueil, jeu de démonstration : projet et activité parente grisés ; feuilles assignées et jalon non', async ({
+  page,
+  request,
+}) => {
+  const m = await demo(request, '852');
+  await loginAsAdmin(page);
+  await page.goto('/');
+  const t = tableauAccueil(page);
+  await expect(t.getByRole('link', { name: m.nom, exact: true })).toBeVisible();
+  await attendreGrise(ligneProjet(t, m.nom));
+  await attendreGrise(ligneTexte(t, m.phase));
+  for (const f of m.feuilles) await attendreNormale(ligneTexte(t, f));
+  await attendreNormale(ligneTexte(t, m.jalon));
+});
+
+test('E2E-853 : activité créée à l’écran sans assignation grisée, puis non grisée après une assignation faite à l’écran', async ({
+  page,
+  request,
+}) => {
+  const api = await preparer(request);
+  const chef = await api.utilisateur('Chef 853', 'chef-853@rexa.test', 'chef_de_projet');
+  const alice = await api.utilisateur('Alice 853', 'alice-853@rexa.test', 'ressource', true);
+  const projet = await api.projet('RA853', 'Projet 853', chef.id);
+  await api.affectation(projet.id, alice.id);
+  await loginAsAdmin(page);
+  await page.goto(`/projets/${projet.id}`);
+  await page.getByRole('button', { name: 'Nouvelle activité', exact: true }).click();
+  const c = page.getByRole('dialog', { name: 'Nouvelle activité' });
+  await c.getByLabel('Nom').fill('Étude 853');
+  await c.getByRole('button', { name: 'Créer' }).click();
+  await expect(c).toHaveCount(0);
+  const planning = page.getByRole('table', { name: 'Planning du projet' });
+  await attendreGrise(ligneTexte(planning, 'Étude 853'));
+
+  await page.getByRole('button', { name: 'Assigner une ressource à Étude 853' }).click();
+  const d = page.getByRole('dialog', { name: 'Assigner une ressource' });
+  await d.getByLabel('Ressource').selectOption({ label: 'Alice 853' });
+  await d.getByLabel('Charge assignée (j)').fill('3');
+  await d.getByRole('button', { name: 'Assigner', exact: true }).click();
+  await expect(d).toHaveCount(0);
+  await attendreNormale(ligneTexte(planning, 'Étude 853'));
+
+  await page.goto('/');
+  const t = tableauAccueil(page);
+  await attendreNormale(ligneTexte(t, 'Étude 853'));
+  await attendreGrise(ligneProjet(t, 'Projet 853'));
+});
+
+test('E2E-854 : Gantt du projet et écran Projets : projet et parent grisés, feuilles assignées et jalon non', async ({
+  page,
+  request,
+}) => {
+  const m = await demo(request, '854');
+  await loginAsAdmin(page);
+  await page.goto(`/projets/${m.projet.id}?onglet=gantt`);
+  const g = page.getByRole('table', { name: 'Éléments du projet' });
+  await attendreGrise(ligneTexte(g, m.phase));
+  for (const f of m.feuilles) await attendreNormale(ligneTexte(g, f));
+  await attendreNormale(ligneTexte(g, m.jalon));
+
+  await page.goto('/projets');
+  const t = tableauProjets(page);
+  await expect(t.getByRole('link', { name: m.nom, exact: true })).toBeVisible();
+  await attendreGrise(ligneProjet(t, m.nom));
+  await t.getByRole('button', { name: `Déplier ${m.nom}`, exact: true }).click();
+  await attendreGrise(ligneTexte(t, m.phase));
+  for (const f of m.feuilles) await attendreNormale(ligneTexte(t, f));
+  await attendreNormale(ligneTexte(t, m.jalon));
 });

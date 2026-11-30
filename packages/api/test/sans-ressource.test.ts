@@ -146,14 +146,14 @@ describe('Lot rex-accueil : sans_ressource (SPEC « Lignes sans ressource », D-
     expect(parId(g.elements)).toEqual({
       [m.fa.id]: false,
       [m.fb.id]: true,
-      [m.pa.id]: false,
+      [m.pa.id]: true,
       [m.pa1.id]: false,
       [m.pa2.id]: true,
       [m.pb.id]: true,
       [m.pb1.id]: true,
       [m.ja.id]: false,
     });
-    expect(g.projet.sans_ressource).toBe(false);
+    expect(g.projet.sans_ressource).toBe(true);
   });
 
   it('SRA-2 : gantt de S (un jalon, aucune activité) : jalon faux, projet vrai', async () => {
@@ -167,22 +167,22 @@ describe('Lot rex-accueil : sans_ressource (SPEC « Lignes sans ressource », D-
     const m = await creerMonde(ctx);
     const liste = await lire<ProjetLu[]>(ctx, m.admin, '/api/projets');
     expect(parId(liste)).toEqual({
-      [m.p.id]: false,
+      [m.p.id]: true,
       [m.s.id]: true,
       [m.q.id]: true,
-      [m.r.id]: false,
-      [m.r1.id]: false,
+      [m.r.id]: true,
+      [m.r1.id]: true,
       [m.r2.id]: true,
       [m.t.id]: true,
-      [m.u.id]: false,
+      [m.u.id]: true,
     });
   });
 
-  it('SRA-4 : gantt de R : projet faux ; sous_projets R1 faux, R2 vrai', async () => {
+  it('SRA-4 : gantt de R : projet vrai ; sous_projets R1 vrai, R2 vrai', async () => {
     const m = await creerMonde(ctx);
     const g = await gantt(ctx, m, m.r);
-    expect(g.projet.sans_ressource).toBe(false);
-    expect(parId(g.sous_projets)).toEqual({ [m.r1.id]: false, [m.r2.id]: true });
+    expect(g.projet.sans_ressource).toBe(true);
+    expect(parId(g.sous_projets)).toEqual({ [m.r1.id]: true, [m.r2.id]: true });
   });
 
   it('SRA-5 : gantt de Q (vide) : projet vrai, éléments vides', async () => {
@@ -199,7 +199,7 @@ describe('Lot rex-accueil : sans_ressource (SPEC « Lignes sans ressource », D-
     expect(gt.projet.sans_ressource).toBe(true);
     const gu = await gantt(ctx, m, m.u);
     expect(parId(gu.elements)).toEqual({ [m.uc.id]: false, [m.ud.id]: true });
-    expect(gu.projet.sans_ressource).toBe(false);
+    expect(gu.projet.sans_ressource).toBe(true);
   });
 
   it('SRA-7 : GET /api/modeles et gantt du modèle : vrai', async () => {
@@ -223,7 +223,7 @@ describe('Lot rex-accueil : sans_ressource (SPEC « Lignes sans ressource », D-
     expect(Object.fromEntries(lignes.map((l) => [l.activite.id, l.sans_ressource]))).toEqual({
       [m.fa.id]: false,
       [m.fb.id]: true,
-      [m.pa.id]: false,
+      [m.pa.id]: true,
       [m.pb1.id]: true,
     });
   });
@@ -234,7 +234,7 @@ describe('Lot rex-accueil : sans_ressource (SPEC « Lignes sans ressource », D-
     expect(parId(lignes)).toEqual({
       [m.fa.id]: false,
       [m.fb.id]: true,
-      [m.pa.id]: false,
+      [m.pa.id]: true,
       [m.pa1.id]: false,
       [m.pa2.id]: true,
       [m.pb.id]: true,

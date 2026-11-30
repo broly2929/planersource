@@ -54,7 +54,7 @@ export interface Projet {
   otp: string | null;
   otp_effectif: string | null;
   otp_source: OtpLecture['otp_source'];
-  /** Aucune assignation dans le projet ni ses sous-projets (D-316). */
+  /** Toujours vrai pour un projet (D-320). */
   sans_ressource?: boolean;
 }
 

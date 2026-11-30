@@ -25,7 +25,6 @@ import type { Db } from '../db/erreurs.js';
 import { transaction } from '../db/transaction.js';
 import { idCorps, identifiant } from '../planning/identifiant.js';
 import { avecOtp, lireOtpProjets } from '../planning/otp.js';
-import { projetsAvecRessource } from '../planning/sans-ressource.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
@@ -133,8 +132,7 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       request.user!,
       projets.map((p) => p.id),
     );
-    const avec = await projetsAvecRessource(pool);
-    return projets.map((p) => ({ ...avecOtp(p, p.id, herite), sans_ressource: !avec.has(p.id) }));
+    return projets.map((p) => ({ ...avecOtp(p, p.id, herite), sans_ressource: true })); // D-320
   });
 
   app.get('/api/modeles', opts, async (request, reply) => {
@@ -145,8 +143,7 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       request.user!,
       modeles.map((p) => p.id),
     );
-    const avec = await projetsAvecRessource(pool);
-    return modeles.map((p) => ({ ...avecOtp(p, p.id, herite), sans_ressource: !avec.has(p.id) }));
+    return modeles.map((p) => ({ ...avecOtp(p, p.id, herite), sans_ressource: true })); // D-320
   });
 
   app.post('/api/modeles', opts, async (request, reply) => {

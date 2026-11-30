@@ -278,7 +278,7 @@ test('E2E-285 : Gantt du projet, écart d’au moins 8 px entre le lien du sous-
   expect(c.x - (l.x + l.width)).toBeGreaterThanOrEqual(8);
 });
 
-test('E2E-286 : Accueil, le fond de la ligne projet survolée couvre toute la largeur de la ligne', async ({
+test('E2E-286-r1 : Accueil, le fond de la ligne projet survolée couvre toute la largeur de la ligne ; sur une ligne grisée, le survol est visible', async ({
   page,
   request,
 }) => {
@@ -287,25 +287,33 @@ test('E2E-286 : Accueil, le fond de la ligne projet survolée couvre toute la la
   await page.goto('/');
   const ligne = tableauAccueil(page).locator('tbody tr').first();
   await expect(ligne).toContainText('Projet E2E286');
-  await ligne.hover({ position: { x: 4, y: 4 } });
-  const mesure = await ligne.evaluate((tr) => {
-    // Fond visible d'une cellule : le sien s'il est opaque, sinon celui de la ligne.
-    const fondLigne = getComputedStyle(tr).backgroundColor;
-    const cellules = [...tr.querySelectorAll('td')].map((td) => {
-      const propre = getComputedStyle(td).backgroundColor;
-      return {
-        fond: propre === 'rgba(0, 0, 0, 0)' ? fondLigne : propre,
-        largeur: td.getBoundingClientRect().width,
-      };
+  // Révision D-320 (règle (c)) : les cellules sont comparées entre elles, non plus au fond de la ligne.
+  const mesurer = () =>
+    ligne.evaluate((tr) => {
+      const fondLigne = getComputedStyle(tr).backgroundColor;
+      const cellules = [...tr.querySelectorAll('td')].map((td) => {
+        const propre = getComputedStyle(td).backgroundColor;
+        return {
+          fond: propre === 'rgba(0, 0, 0, 0)' ? fondLigne : propre,
+          largeur: td.getBoundingClientRect().width,
+        };
+      });
+      return { cellules, largeur: tr.getBoundingClientRect().width };
     });
-    return { cellules, fondLigne, largeur: tr.getBoundingClientRect().width };
-  });
-  const fond = mesure.fondLigne;
+  await page.mouse.move(0, 0);
+  const hors = await mesurer();
+  await ligne.hover({ position: { x: 4, y: 4 } });
+  const survol = await mesurer();
+  const fond = survol.cellules[0]!.fond;
   expect(fond).not.toBe('rgba(0, 0, 0, 0)');
-  const couvert = mesure.cellules
+  const couvert = survol.cellules
     .filter((c) => c.fond === fond)
     .reduce((somme, c) => somme + c.largeur, 0);
-  expect(Math.abs(couvert - mesure.largeur)).toBeLessThanOrEqual(1);
+  expect(Math.abs(couvert - survol.largeur)).toBeLessThanOrEqual(1);
+  // Ligne grisée (un projet l'est toujours, D-320) : le survol change le fond des cellules (exigence de D-316).
+  await expect(ligne).toHaveAttribute('data-sans-ressource', 'true');
+  expect(hors.cellules.every((c) => c.fond === hors.cellules[0]!.fond)).toBe(true);
+  expect(fond).not.toBe(hors.cellules[0]!.fond);
 });
 
 test('E2E-287 : Gantt du projet, survol d’une ligne : la cellule Drapeaux a le même fond que les autres cellules', async ({

@@ -25,7 +25,7 @@ interface Modele {
   nom: string;
   date_debut: string;
   peut_ecrire: boolean;
-  /** Aucune assignation dans le modèle (D-316). */
+  /** Toujours vrai pour un modèle (D-320). */
   sans_ressource?: boolean;
 }
 
