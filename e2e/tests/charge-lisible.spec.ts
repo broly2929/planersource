@@ -259,7 +259,7 @@ test('E2E-576-r1 : REGUL passé en ASAP et enregistré : début et fin non envoy
   await expect(d2.getByLabel(FIN, { exact: true })).toHaveValue('2027-01-15');
 });
 
-test('E2E-577-r1 : garde de fermeture : une valeur saisie dans un champ masqué ne compte pas comme modifiée ; un champ visible modifié, si', async ({
+test('E2E-577-r2 : garde de fermeture : une valeur saisie dans un champ masqué ne compte pas comme modifiée ; un champ visible modifié, si', async ({
   page,
   request,
 }) => {
@@ -271,6 +271,9 @@ test('E2E-577-r1 : garde de fermeture : une valeur saisie dans un champ masqué 
   });
   await ouvrirPlanning(page, m.projet.id, m.emailChef);
   const d = await ouvrirModif(page, 'Act garde');
+  // D-315 : formulaire prêt (liste « Activité parente » lue) avant le premier geste ; un geste fait pendant
+  // la lecture ne fixe pas la référence de la garde (D-188 (10) b).
+  await expect(d.getByLabel('Activité parente', { exact: true })).toBeVisible();
   // durée saisie en ASAP, puis mode d'ouverture rétabli : le champ est masqué, rien n'est modifié
   await choisirMode(d, 'ASAP');
   await d.getByLabel(DUREE, { exact: true }).fill('4');
@@ -282,6 +285,7 @@ test('E2E-577-r1 : garde de fermeture : une valeur saisie dans un champ masqué 
 
   // champ visible modifié : confirmation ; « Abandonner » ne change rien en base
   const d2 = await ouvrirModif(page, 'Act garde');
+  await expect(d2.getByLabel('Activité parente', { exact: true })).toBeVisible();
   await d2.getByLabel(DEBUT, { exact: true }).fill('2027-01-12');
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeVisible();

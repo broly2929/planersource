@@ -52,7 +52,7 @@ async function ouvrirFeuilleAlice(
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
 }
 
-test('E2E-497 : ligne 125 : titre, semaine, statut « Brouillon », lundi 0,5 sur la tâche, cases des jours postérieurs au jour du navigateur désactivées', async ({
+test('E2E-497-r1 : ligne 125 : titre, semaine, statut « Brouillon », lundi 0,5 sur la tâche, cases des jours postérieurs au jour du navigateur saisissables (D-294 (2))', async ({
   page,
   request,
   playwright,
@@ -61,8 +61,9 @@ test('E2E-497 : ligne 125 : titre, semaine, statut « Brouillon », lundi 0,5 su
   await expect(page.getByText(LIBELLE_S, { exact: true })).toBeVisible();
   await expect(statutFeuille(page)).toHaveText('Brouillon');
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
+  // Révision D-031 (D-294 (5)) : les jours futurs sont saisissables jusqu'à la borne de 52 semaines.
   for (const jour of ['jeu. 15/01', 'ven. 16/01']) {
-    await expect(caseCharge(page, A, jour), jour).toBeDisabled();
+    await expect(caseCharge(page, A, jour), jour).toBeEnabled();
   }
   await expect(caseCharge(page, A, 'mer. 14/01')).toBeEnabled();
 });

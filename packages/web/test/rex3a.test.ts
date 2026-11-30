@@ -7,7 +7,7 @@ import { caseDesactivee } from '../src/screens/planning-manuel-jours.js';
 /*
  * REX-3a (D-123). Signatures :
  *   modes.ts : MODES_PLANIFICATION = [{ code, libelle, aide }] dans l'ordre ASAP, START, STARR, ALAP,
- *     FDUR, DDUR, REGUL, MAN ; libelleMode(code) (inconnu : le code) ; aideMode(code) (inconnu : '')
+ *     FDUR, DDUR, REGUL, ETAL, MAN (révision MODL-1-r1, D-299) ; libelleMode(code) (inconnu : le code) ; aideMode(code) (inconnu : '')
  *   screens/projet/deplacement.ts : messagePosition(nom, wbs) ; wbsDe(lignes, id) → wbs ou null
  *   screens/planning-manuel-jours.ts : caseDesactivee({ lectureSeule, nonOuvre, cochee }) → boolean
  * Libellés et aides recopiés de D-123 (5).
@@ -48,11 +48,16 @@ const ATTENDU = [
     'Régulier entre deux dates',
     'Charge répartie également sur chaque jour ouvré entre les dates de début et de fin saisies.',
   ],
+  [
+    'ETAL',
+    'Étalé entre deux éléments',
+    'Charge répartie également sur chaque jour ouvré entre la fin de « Après » et le début de « Avant ».',
+  ],
   ['MAN', 'Planning manuel', 'Charge saisie à la main, par ressource et par demi-journée.'],
 ] as const;
 
 describe('Table des modes (REX-3a)', () => {
-  it('MODL-1 : huit modes dans l’ordre, libellés et aides de D-123 (5)', () => {
+  it('MODL-1-r1 : neuf modes dans l’ordre, libellés et aides de D-123 (5) et de D-299 (ETAL entre REGUL et MAN)', () => {
     expect(MODES_PLANIFICATION.map((m) => [m.code, m.libelle, m.aide])).toEqual(ATTENDU);
   });
 

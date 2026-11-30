@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { MARGES_CELLULE, MARGES_CELLULE_SERREE } from '../gantt/largeurs';
+import { attributsSansRessource } from '../gantt/sansRessource';
 
 export interface Colonne<T> {
   /** Identifiant stable (colonnes du Gantt, D-212 (4)) : attribut `data-colonne` de l'en-tête. */
@@ -50,6 +51,7 @@ export function Table<T>({
   cle,
   compact = false,
   attributsLigne,
+  sansRessource,
   tableRef,
   poigneeLargeur,
 }: {
@@ -58,12 +60,14 @@ export function Table<T>({
   lignes: T[];
   cle: (ligne: T) => string | number;
   /**
-   * Lignes de 32 px, sans cadre ni défilement propre (le parent défile) : tableau du Gantt. Largeur naturelle,
+   * Lignes de 26 px (`h-ligne-gantt`, D-306), sans cadre ni défilement propre (le parent défile) : tableau du Gantt. Largeur naturelle,
    * jamais étirée (mesure du minimum, D-212 (2)) ; en-têtes figés en haut de la zone (D-212 (3)).
    */
   compact?: boolean;
   /** Attributs `data-*` ajoutés à la ligne (marqueurs des tests et de l'apparence). */
   attributsLigne?: (ligne: T) => Record<`data-${string}`, string | number | undefined>;
+  /** Ligne sans ressource (D-316) : attribut `data-sans-ressource` et fond gris clair (jeton `--fond-sans-ressource`). */
+  sansRessource?: (ligne: T) => boolean;
   /** Rend le tableau focalisable par programme (`tabIndex=-1`, hors tabulation) et donne accès à son élément. */
   tableRef?: Ref<HTMLTableElement>;
   /** Tableau compact : poignée de largeur rendue au bord droit de chaque en-tête (D-212 (4)). */
@@ -94,7 +98,7 @@ export function Table<T>({
                 data-colonne={c.id}
                 // Nom de l'en-tête sans celui de la poignée qu'il contient.
                 aria-label={poigneeLargeur ? c.titre : undefined}
-                className={`font-semibold whitespace-nowrap ${compact ? 'sticky top-0 z-10 h-16 bg-gray-100 px-2 inset-shadow-trait' : 'border-b border-gray-200 px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeEntete ?? ''}`}
+                className={`font-semibold whitespace-nowrap ${compact ? 'sticky top-0 z-10 h-entete-gantt bg-gray-100 px-2 inset-shadow-trait' : 'border-b border-gray-200 px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeEntete ?? ''}`}
               >
                 <Cadre largeur={interieur(c)}>{c.titre}</Cadre>
                 {poigneeLargeur?.(c)}
@@ -107,13 +111,14 @@ export function Table<T>({
             <tr
               key={cle(ligne)}
               {...attributsLigne?.(ligne)}
+              {...attributsSansRessource(sansRessource?.(ligne))}
               className={`group border-b border-gray-200 hover:bg-gray-50 data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}`}
             >
               {colonnes.map((c) => (
                 <td
                   key={c.id ?? c.titre}
                   title={c.titreCellule?.(ligne)}
-                  className={`${compact ? 'h-8 px-2 whitespace-nowrap' : 'px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeCellule ?? ''} ${c.classeCelluleLigne?.(ligne) ?? ''}`}
+                  className={`group-data-[sans-ressource=true]:bg-(--fond-sans-ressource) group-data-[sans-ressource=true]:group-hover:bg-gray-200 group-data-[sans-ressource=true]:group-data-[deplacee]:bg-accent-bg group-data-[sans-ressource=true]:group-data-[insertion=dans]:bg-accent-bg ${compact ? 'h-ligne-gantt px-2 whitespace-nowrap' : 'px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeCellule ?? ''} ${c.classeCelluleLigne?.(ligne) ?? ''}`}
                 >
                   <Cadre largeur={interieur(c)}>{c.cellule(ligne)}</Cadre>
                 </td>

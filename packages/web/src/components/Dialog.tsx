@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Confirmation } from './Confirmation';
+import { focusPris } from './focus-dialogue';
 import { champsDe, instantane, modifie, type Instantane } from './garde-dialogue';
 
 /** Contrôle de fermeture fourni par le dialogue à ses enfants (D-188 (6), (10) b). */
@@ -63,6 +64,7 @@ export function Dialog({
   focusRetour,
   focusInitial,
   role,
+  moyen = false,
 }: {
   ouvert: boolean;
   onOuvertChange: (ouvert: boolean) => void;
@@ -81,6 +83,8 @@ export function Dialog({
   focusInitial?: string | undefined;
   /** Rôle du dialogue : `alertdialog` pour une confirmation qui demande une réponse (D-276) ; défaut : `dialog`. */
   role?: 'alertdialog' | undefined;
+  /** Dialogue de largeur moyenne (confirmations, docs/ui.md D-309). */
+  moyen?: boolean;
 }) {
   const contenu = useRef<HTMLDivElement>(null);
   const reference = useRef<Instantane | null>(null);
@@ -197,17 +201,15 @@ export function Dialog({
               : null;
             if (cible) {
               e.preventDefault();
-              cible.focus();
+              // Cible désactivée ou invisible : pas de focus d'ouverture, le prochain focus est un geste (D-309 B1).
+              focusOuverture.current = focusPris(cible, () => document.activeElement);
             }
           }}
-          className={`fixed z-50 top-1/2 left-1/2 max-h-screen w-11/12 ${large ? 'max-w-5xl' : 'max-w-md'} overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-ui border border-gray-200 bg-white p-6 shadow-ui`}
+          className={`fixed z-50 top-1/2 left-1/2 max-h-screen w-11/12 ${large ? 'max-w-5xl' : moyen ? 'max-w-lg' : 'max-w-md'} overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-ui border border-gray-200 bg-white p-6 shadow-ui`}
         >
-          <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="mb-2 flex items-start justify-between gap-6">
             <div className="min-w-0 flex-1">
               <RadixDialog.Title className="text-titre font-semibold">{titre}</RadixDialog.Title>
-              <RadixDialog.Description className="text-gray-600">
-                {description}
-              </RadixDialog.Description>
             </div>
             <RadixDialog.Close
               aria-label="Fermer"
@@ -216,6 +218,9 @@ export function Dialog({
               <X aria-hidden className="size-4" />
             </RadixDialog.Close>
           </div>
+          <RadixDialog.Description className="mb-4 text-gray-600">
+            {description}
+          </RadixDialog.Description>
           <Controle.Provider value={controle.current}>{children}</Controle.Provider>
           {confirmation && (
             <Confirmation

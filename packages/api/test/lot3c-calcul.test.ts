@@ -70,7 +70,7 @@ describe('Calcul : verrou à attente bornée et identifiants (lot 3c-I, D-074)',
     await avecDelai(300);
     const m = await creerMonde(ctx);
     const { activite, assignation } = await tache(ctx, m.admin, m.projet.id, m.alice.id, 3);
-    const premier = await calculer(ctx, m.admin, { projets: [m.projet.id], d0: D0 });
+    const premier = await calculer(ctx, m.admin, { d0: D0 });
     expect(premier.statusCode).toBe(200);
     const avantTravail = await travail(ctx, assignation.id);
     expect(avantTravail).toEqual(
@@ -84,7 +84,7 @@ describe('Calcul : verrou à attente bornée et identifiants (lot 3c-I, D-074)',
     let enAttente: ReturnType<typeof calculer> | undefined;
     try {
       // un calcul à un autre D0 écrirait d'autres dates s'il s'exécutait
-      enAttente = calculer(ctx, m.admin, { projets: [m.projet.id], d0: AUTRE_D0 });
+      enAttente = calculer(ctx, m.admin, { d0: AUTRE_D0 });
       const reponse = await Promise.race([enAttente, attendre(3000).then(() => null)]);
       expect(
         reponse,
@@ -110,7 +110,7 @@ describe('Calcul : verrou à attente bornée et identifiants (lot 3c-I, D-074)',
     const m = await creerMonde(ctx);
     const { activite, assignation } = await tache(ctx, m.admin, m.projet.id, m.alice.id, 2);
     const verrou = await tenirVerrou();
-    const enAttente = calculer(ctx, m.admin, { projets: [m.projet.id], d0: D0 });
+    const enAttente = calculer(ctx, m.admin, { d0: D0 });
     await attendre(300);
     await verrou.liberer();
     const reponse = await enAttente;

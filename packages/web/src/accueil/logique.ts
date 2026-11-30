@@ -73,7 +73,14 @@ export function nomsElementsCharges(charges: Map<number, ElementGantt[]>): Map<n
 export interface LigneRessource {
   assignation_id: number;
   projet: { id: number; code: string; nom: string } | null;
-  activite: { id: number; nom: string; wbs: string } | null;
+  /** `mode` et `bornes` (D-311) : bornes nommées d'une activité ETAL, null sinon. */
+  activite: {
+    id: number;
+    nom: string;
+    wbs: string;
+    mode: string;
+    bornes: { apres: { id: number; nom: string }; avant: { id: number; nom: string } } | null;
+  } | null;
   debut_planifie: string | null;
   fin_planifiee: string | null;
   charge_assignee: number;
@@ -124,6 +131,23 @@ export const celluleActivite = (l: LigneRessource): string =>
 export const nomLigneRessource = (l: LigneRessource): string =>
   l.projet && l.activite ? `${l.projet.code} · ${celluleActivite(l)}` : 'Autre projet';
 
-/** Nom accessible de la barre : « <code> · <wbs> <nom>, du … au …, drapeaux » ou « Autre projet, du … au … ». */
+/** Noms des bornes d'une activité étalée de la ligne (D-311), undefined sinon. */
+export const nomsBornesRessource = (
+  l: LigneRessource,
+): { apres: string; avant: string } | undefined => {
+  const b = l.activite?.bornes;
+  return b ? { apres: b.apres.nom, avant: b.avant.nom } : undefined;
+};
+
+/**
+ * Nom accessible de la barre : « <code> · <wbs> <nom>, du … au …, drapeaux » ou « Autre projet, du … au … » ; activité
+ * étalée : « …, après <Après>, avant <Avant> » avant les drapeaux (D-311).
+ */
 export const nomBarreRessource = (l: LigneRessource): string =>
-  nomBarre(nomLigneRessource(l), l.debut_planifie ?? '', l.fin_planifiee ?? '', l.drapeaux);
+  nomBarre(
+    nomLigneRessource(l),
+    l.debut_planifie ?? '',
+    l.fin_planifiee ?? '',
+    l.drapeaux,
+    nomsBornesRessource(l),
+  );

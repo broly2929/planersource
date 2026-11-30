@@ -1,4 +1,6 @@
 // Lot 3d-4 (D-100, D-101) : recalcul automatique du Gantt du projet. E2E-158 à E2E-170.
+// Révision D-318 (règle (c)) : recalcul automatique retiré ; E2E-158 à E2E-168 vérifient son absence (ni case,
+// ni calcul après un geste ou un dialogue) ; E2E-170 refait le geste par « Calculer ».
 // Base « administrateur seul » remise à zéro avant et après chaque test, horloge du navigateur figée au
 // 06/01/2027, D0 des calculs de préparation 2027-01-04 (d0 du recalcul : 2027-01-06, date du navigateur),
 // zoom jour (24 px par jour), données créées par l'API sauf E2E-170 (tout à l'écran). Chaque test
@@ -25,7 +27,6 @@ import {
 } from './lot3c-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
-const D0 = '2027-01-06';
 const CLE = 'planersource.recalculAuto';
 const TITRE_ACTIVITE = 'Modifier l’activité';
 
@@ -170,15 +171,16 @@ async function dialoguePlanning(page: Page, nom: string) {
   return dialogue;
 }
 
-test('E2E-158-r1 : case « Recalcul automatique » visible et décochée pour le chef ; absente pour un chef en lecture seule, sur un modèle et sur l’Accueil', async ({
+test('E2E-158-r2 : case « Recalcul automatique » absente pour le chef, pour un chef en lecture seule, sur un modèle et sur l’Accueil (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E158');
   const modele = await m.api.modele('M-158', 'Modèle 158');
   await ouvrirGantt(page, m);
-  await expect(caseAuto(page)).toBeVisible();
-  await expect(caseAuto(page)).not.toBeChecked();
+  await expect(boutonsCalculer(page).first()).toBeVisible();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Tableau du Gantt global' })).toBeVisible();
@@ -198,10 +200,11 @@ test('E2E-158-r1 : case « Recalcul automatique » visible et décochée pour le
   await expect(caseAuto(page)).toHaveCount(0);
 });
 
-test('E2E-159 : la préférence est gardée au rechargement, dans localStorage, pour tous les projets du chef', async ({
+test('E2E-159-r1 : préférence `planersource.recalculAuto` ignorée et supprimée, case absente sur tous les projets du chef (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E159');
   const p2 = await m.api.projet('P-159B', 'Projet 159B', m.chef.id);
   await m.api.affectation(p2.id, m.alice.id);
@@ -210,54 +213,42 @@ test('E2E-159 : la préférence est gardée au rechargement, dans localStorage, 
   await calculer(request, [m.projet.id, p2.id]);
   await ouvrirGantt(page, m);
   const lire = () => page.evaluate((cle) => localStorage.getItem(cle), CLE);
-  expect(await lire()).toBeNull();
-
-  await caseAuto(page).check();
-  expect(await lire()).toBe('1');
+  await page.evaluate((cle) => localStorage.setItem(cle, '1'), CLE);
   await page.reload();
-  await expect(caseAuto(page)).toBeChecked();
+  await expect(barre(page, m.a.id)).toBeVisible();
+  await expect(caseAuto(page)).toHaveCount(0);
+  expect(await lire()).toBeNull();
 
   await page.goto(gantt(p2.id));
   await expect(barre(page, a2.id)).toBeVisible();
-  await expect(caseAuto(page)).toBeChecked();
-
-  await caseAuto(page).uncheck();
-  expect(await lire()).toBe('0');
-  await page.reload();
-  await expect(caseAuto(page)).not.toBeChecked();
+  await expect(caseAuto(page)).toHaveCount(0);
 });
 
-test('E2E-160 : geste avec case cochée → 1 PATCH puis 1 POST ; « Recalcul en cours… » et « Calculer » désactivé pendant l’attente ; après : barre à jour, ni contour ni bandeau', async ({
+test('E2E-160-r1 : geste → 1 PATCH, aucun POST de calcul ; bandeau et contour ; ni case ni « Recalcul en cours… » (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E160');
   const patchs = suivrePatchs(page);
-  const calculs = await suivreCalculs(page, { retenir: true });
+  const calculs = await suivreCalculs(page);
   await ouvrirGantt(page, m);
-  await caseAuto(page).check();
-
+  await expect(caseAuto(page)).toHaveCount(0);
   await glisser(page, barre(page, m.a.id), 72);
   await expect.poll(() => patchs.length).toBe(1);
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
-  expect(calculs.etat.corps[0]).toEqual({ projets: [m.projet.id], d0: D0 });
-  await expect(enCours(page)).toBeVisible();
-  await expect(boutonsCalculer(page)).toBeDisabled();
-  await expect(bandeau(page)).toHaveCount(0);
-
-  calculs.liberer();
-  await expect(barre(page, m.a.id)).toHaveAttribute('aria-label', /^Tâche A, du 14\/01\/2027/);
-  await expect(contours(page)).toHaveCount(0);
-  await expect(bandeau(page)).toHaveCount(0);
-  await expect(planningCalcule(page)).toHaveCount(0);
+  await expect(bandeau(page)).toBeVisible();
+  await expect(contours(page)).toHaveCount(1);
   await expect(enCours(page)).toHaveCount(0);
-  expect(calculs.etat.corps.length).toBe(1);
+  await laisserPasser(page);
+  expect(calculs.etat.corps.length).toBe(0);
+  await expect(boutonsCalculer(page).first()).toBeEnabled();
 });
 
-test('E2E-161-r1 : Gantt d’un sous-projet, case cochée : le calcul porte sur la racine', async ({
+test('E2E-161-r2 : Gantt d’un sous-projet : ni case, ni calcul après un geste (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E161');
   const s = await sousProjet(request, m.projet.id, 'S-161', 'Sous-projet 161', m.chef.id);
   const bob = await m.api.utilisateur('Bob', 'bob-e2e161@example.test', 'ressource', true);
@@ -272,21 +263,23 @@ test('E2E-161-r1 : Gantt d’un sous-projet, case cochée : le calcul porte sur 
     'aria-label',
     'Tâche A, du 11/01/2027 au 15/01/2027',
   );
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await glisser(page, barre(page, aS.id), 72);
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
-  expect(calculs.etat.corps[0]).toEqual({ projets: [m.projet.id], d0: D0 });
+  await expect(bandeau(page)).toBeVisible();
+  await laisserPasser(page);
+  expect(calculs.etat.corps.length).toBe(0);
 });
 
-test('E2E-162 : enregistrement du dialogue ouvert au clavier, case cochée → 1 POST, bandeau effacé, barre à jour', async ({
+test('E2E-162-r1 : enregistrement du dialogue ouvert au clavier → aucun POST, bandeau affiché ; case absente (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E162');
   const calculs = await suivreCalculs(page);
   await ouvrirGantt(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await zone(page).focus();
   await page.keyboard.press('ArrowDown');
@@ -297,177 +290,121 @@ test('E2E-162 : enregistrement du dialogue ouvert au clavier, case cochée → 1
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(dialogue).toHaveCount(0);
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
-  await expect(barre(page, m.a.id)).toHaveAttribute('aria-label', /^Tâche A, du 18\/01\/2027/);
-  await expect(bandeau(page)).toHaveCount(0);
-  await expect(enCours(page)).toHaveCount(0);
-  expect(calculs.etat.corps.length).toBe(1);
-});
-
-test('E2E-163 : case décochée, aucun POST ; cocher avec le bandeau lance un calcul ; cocher sans bandeau n’en lance pas', async ({
-  page,
-  request,
-}) => {
-  const m = await mondeA(request, 'E2E163');
-  const calculs = await suivreCalculs(page);
-  await ouvrirGantt(page, m);
-
-  await glisser(page, barre(page, m.a.id), 72);
   await expect(bandeau(page)).toBeVisible();
-  await expect(contours(page)).toHaveCount(1);
+  await expect(enCours(page)).toHaveCount(0);
   await laisserPasser(page);
   expect(calculs.etat.corps.length).toBe(0);
-
-  await caseAuto(page).check();
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
-  await expect(contours(page)).toHaveCount(0);
-  await expect(bandeau(page)).toHaveCount(0);
-  await expect(enCours(page)).toHaveCount(0);
-
-  await caseAuto(page).uncheck();
-  await caseAuto(page).check();
-  await laisserPasser(page);
-  await laisserPasser(page);
-  expect(calculs.etat.corps.length).toBe(1);
 });
 
-test('E2E-164 : gestes pendant un calcul → un seul calcul en attente, lancé à la fin ; jamais deux POST en vol', async ({
+test('E2E-163-r1 : geste → aucun POST, bandeau et contour ; pas de case à cocher (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
+  const m = await mondeA(request, 'E2E163');
+  const patchs = suivrePatchs(page);
+  const calculs = await suivreCalculs(page);
+  await ouvrirGantt(page, m);
+  await expect(caseAuto(page)).toHaveCount(0);
+  await glisser(page, barre(page, m.a.id), 72);
+  await expect.poll(() => patchs.length).toBe(1);
+  await expect(bandeau(page)).toBeVisible();
+  await expect(contours(page)).toHaveCount(1);
+  await expect(enCours(page)).toHaveCount(0);
+  await laisserPasser(page);
+  expect(calculs.etat.corps.length).toBe(0);
+});
+
+test('E2E-164-r1 : trois gestes → trois PATCH, aucun POST de calcul ; case absente (D-318)', async ({
+  page,
+  request,
+}) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E164', true);
   const patchs = suivrePatchs(page);
-  const calculs = await suivreCalculs(page, { retenir: true });
+  const calculs = await suivreCalculs(page);
   await ouvrirGantt(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await glisser(page, barre(page, m.a.id), 72);
   await expect.poll(() => patchs.length).toBe(1);
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
   await glisser(page, barre(page, m.b!.id), 72);
   await expect.poll(() => patchs.length).toBe(2);
   await glisser(page, barre(page, m.a.id), 96);
   await expect.poll(() => patchs.length).toBe(3);
+  await expect(bandeau(page)).toBeVisible();
   await laisserPasser(page);
-  expect(calculs.etat.corps.length).toBe(1);
-
-  calculs.liberer();
-  await expect.poll(() => calculs.etat.corps.length).toBe(2);
-  await expect(enCours(page)).toHaveCount(0);
-  await laisserPasser(page);
-  expect(calculs.etat.corps.length).toBe(2);
-  expect(calculs.etat.maxVol).toBe(1);
+  expect(calculs.etat.corps.length).toBe(0);
 });
 
-test('E2E-165 : refus du calcul : texte de 3c, une seule alerte, bandeau et contour maintenus ; « Fermer » ; la modification est gardée', async ({
+test('E2E-165-r1 : geste → aucun calcul, donc aucune alerte de calcul ; bandeau et contour ; la modification est gardée ; case absente (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E165', true);
   const patchs = suivrePatchs(page);
-  await suivreCalculs(page, {
-    reponses: [
-      {
-        status: 422,
-        json: { erreur: 'Calcul impossible', code: 'cycle_dependances', ids: [m.a.id, m.b!.id] },
-      },
-      {
-        status: 422,
-        json: { erreur: 'Calcul impossible', code: 'entree_invalide', ids: [m.a.id] },
-      },
-      { status: 409, json: { erreur: 'Un calcul est déjà en cours' } },
-      { status: 500, json: { erreur: 'Erreur interne' } },
-    ],
-  });
+  const calculs = await suivreCalculs(page);
   await ouvrirGantt(page, m);
-  await caseAuto(page).check();
-
-  const attendus = [
-    'Calcul impossible : cycle de dépendances entre Tâche A, Tâche B.',
-    'Calcul impossible : données incomplètes sur Tâche A.',
-    'Un calcul est déjà en cours. Réessayez dans un instant.',
-    'Calcul impossible pour le moment. Réessayez.',
-  ];
-  for (const [i, texte] of attendus.entries()) {
-    await glisser(page, barre(page, m.a.id), 72 + 24 * i);
-    await expect.poll(() => patchs.length).toBe(i + 1);
-    await expect(alertes(page)).toHaveCount(1);
-    await expect(alertes(page)).toContainText(texte);
-    await expect(bandeau(page)).toBeVisible();
-    await expect(contours(page)).toHaveCount(1);
-    await expect(enCours(page)).toHaveCount(0);
-  }
-
-  await alertes(page).getByRole('button', { name: 'Fermer' }).click();
-  await expect(alertes(page)).toHaveCount(0);
-  const dialogue = await dialoguePlanning(page, 'Tâche A');
-  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027-01-17');
-});
-
-test('E2E-166 : avertissement reste_non_pose du recalcul : notification, pas de « Planning calculé. »', async ({
-  page,
-  request,
-}) => {
-  const m = await mondeA(request, 'E2E166');
-  await suivreCalculs(page, {
-    reponses: [
-      {
-        status: 200,
-        json: {
-          d0: D0,
-          horizon: '2030-01-06',
-          projets: [m.projet.id],
-          ignores: [],
-          lignes: 0,
-          avertissements: [
-            { code: 'reste_non_pose', assignation_id: m.assignation.id, reste: 2.5 },
-          ],
-        },
-      },
-    ],
-  });
-  await ouvrirGantt(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await glisser(page, barre(page, m.a.id), 72);
-  const avertissement = page
-    .getByRole('status')
-    .filter({ hasText: 'Tâche A — Alice : 2,5 j non posé' });
-  await expect(avertissement).toBeVisible();
-  await expect(planningCalcule(page)).toHaveCount(0);
+  await expect.poll(() => patchs.length).toBe(1);
+  await expect(alertes(page)).toHaveCount(0);
+  await expect(bandeau(page)).toBeVisible();
+  await expect(contours(page)).toHaveCount(1);
   await expect(enCours(page)).toHaveCount(0);
+  expect(calculs.etat.corps.length).toBe(0);
+  const dialogue = await dialoguePlanning(page, 'Tâche A');
+  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027-01-14');
 });
 
-test('E2E-167 : modification par le dialogue de l’onglet Planning : aucun calcul ; témoin : un geste réussi en lance un', async ({
+test('E2E-166-r1 : geste → aucun calcul, ni avertissement ni « Planning calculé. » ; case absente (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
+  const m = await mondeA(request, 'E2E166');
+  const calculs = await suivreCalculs(page);
+  await ouvrirGantt(page, m);
+  await expect(caseAuto(page)).toHaveCount(0);
+
+  await glisser(page, barre(page, m.a.id), 72);
+  await expect(bandeau(page)).toBeVisible();
+  await expect(planningCalcule(page)).toHaveCount(0);
+  await expect(enCours(page)).toHaveCount(0);
+  await laisserPasser(page);
+  expect(calculs.etat.corps.length).toBe(0);
+});
+
+test('E2E-167-r1 : modification par le dialogue de l’onglet Planning puis geste : aucun calcul ; case absente (D-318)', async ({
+  page,
+  request,
+}) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E167');
   const calculs = await suivreCalculs(page);
   await ouvrirGantt(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   const dialogue = await dialoguePlanning(page, 'Tâche A');
   await dialogue.getByLabel('Début validé').fill('2027-01-18');
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialogue).toHaveCount(0);
-  await laisserPasser(page);
-  expect(calculs.etat.corps.length).toBe(0);
   await page.getByRole('tab', { name: 'Gantt' }).click();
   await expect(barre(page, m.a.id)).toBeVisible();
-  await laisserPasser(page);
+
+  await glisser(page, barre(page, m.a.id), 72);
+  await expect(bandeau(page)).toBeVisible();
   await laisserPasser(page);
   expect(calculs.etat.corps.length).toBe(0);
-
-  // Témoin positif : même scénario, avec un geste réussi.
-  await glisser(page, barre(page, m.a.id), 72);
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
 });
 
-test('E2E-168 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; témoin : un geste réussi en lance un', async ({
+test('E2E-168-r1 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; PATCH accepté : aucun calcul non plus (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeA(request, 'E2E168');
   const calculs = await suivreCalculs(page);
   let refuser = true;
@@ -476,7 +413,7 @@ test('E2E-168 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; 
     return route.fulfill({ status: 422, json: { erreur: 'Règle de planning non respectée' } });
   });
   await ouvrirGantt(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await glisser(page, barre(page, m.a.id), 72);
   await expect(alertes(page)).toHaveCount(1);
@@ -484,10 +421,11 @@ test('E2E-168 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; 
   await laisserPasser(page);
   expect(calculs.etat.corps.length).toBe(0);
 
-  // Témoin positif : même scénario, PATCH accepté.
   refuser = false;
   await glisser(page, barre(page, m.a.id), 72);
-  await expect.poll(() => calculs.etat.corps.length).toBe(1);
+  await expect(bandeau(page)).toBeVisible();
+  await laisserPasser(page);
+  expect(calculs.etat.corps.length).toBe(0);
 });
 
 test('E2E-169-r1 : GET des activités en échec à l’ouverture du dialogue : alerte, aucun dialogue (D-100)', async ({
@@ -519,7 +457,7 @@ test('E2E-169-r1 : GET des activités en échec à l’ouverture du dialogue : a
   await expect(alertes(page)).toHaveCount(0);
 });
 
-test('E2E-170-r2 : parcours complet à l’écran, puis recalcul automatique : la barre glissée prend sa nouvelle date sans clic sur « Calculer »', async ({
+test('E2E-170-r3 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -593,9 +531,16 @@ test('E2E-170-r2 : parcours complet à l’écran, puis recalcul automatique : l
   // Préambule : date planifiée de départ = 11/01/2027 ; sinon s'arrêter et le signaler.
   await expect(barre(page, id)).toHaveAttribute('aria-label', /^Tâche 3D-170, du 11\/01\/2027/);
 
-  await caseAuto(page).check();
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : plus de case ; le geste est suivi de
+  // « Calculer » (bandeau « Planning à recalculer »), date de début du calcul = date du navigateur.
+  await expect(caseAuto(page)).toHaveCount(0);
   await glisser(page, barre(page, id), 72);
-  // Sans clic sur « Calculer » : début planifié = 11/01 + 3 jours = 14/01/2027 (jeudi).
+  await expect(bandeau(page)).toBeVisible();
+  await bandeau(page).getByRole('button', { name: 'Calculer', exact: true }).click();
+  const recalcul = dialogueCalcul(page);
+  await recalcul.getByRole('button', { name: 'Calculer', exact: true }).click();
+  await expect(recalcul).toHaveCount(0);
+  // Début planifié = 11/01 + 3 jours = 14/01/2027 (jeudi).
   await expect(barre(page, id)).toHaveAttribute('aria-label', /^Tâche 3D-170, du 14\/01\/2027/);
   await expect(contours(page)).toHaveCount(0);
   await expect(bandeau(page)).toHaveCount(0);

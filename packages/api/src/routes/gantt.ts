@@ -1,11 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { lireGantt } from '../planning/gantt.js';
+import { lectureParDefaut, lireLiensExternes } from '../planning/liens-externes.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 
 /** Lecture du Gantt d'un projet (lot 3a, D-065) : lecture seule, droits de lecture du projet. */
-export function ganttRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+export function ganttRoutes(
+  app: FastifyInstance,
+  { pool, aujourdhui, lectureProjets = lectureParDefaut }: AppDeps,
+): void {
   const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
   app.get<{ Params: { id: string } }>(
     '/api/projets/:id/gantt',
@@ -17,7 +21,28 @@ export function ganttRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps)
       if (lecture.verdict) return refuser(reply, lecture.verdict);
       // « interdit » à l'écriture = projet lisible en lecture seule
       const ecriture = await verdictProjet(pool, user, id, true);
-      return lireGantt(pool, user, lecture.projet, ecriture.verdict === null, jourDuServeur());
+      return lireGantt(
+        pool,
+        user,
+        lecture.projet,
+        ecriture.verdict === null,
+        jourDuServeur(),
+        lectureProjets,
+      );
+    },
+  );
+
+  // Liens vers d'autres projets (D-303, §6 dep-projets point 1) : mêmes droits et refus que le Gantt.
+  app.get<{ Params: { id: string } }>(
+    '/api/projets/:id/liens-externes',
+    { preHandler: requireUser },
+    async (request, reply) => {
+      const user = request.user!;
+      const lecture = await verdictProjet(pool, user, identifiant(request.params.id), false);
+      if (lecture.verdict) return refuser(reply, lecture.verdict);
+      return {
+        liens_externes: await lireLiensExternes(pool, user, lecture.projet.id, lectureProjets),
+      };
     },
   );
 }

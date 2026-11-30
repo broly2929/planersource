@@ -19,8 +19,6 @@ import { activiteAvec, calculer, monde3b, sousProjet } from './lot3b-helpers.js'
 import {
   boutonsCalculer,
   dialogueCalcul,
-  etatsCases,
-  libellesCases,
   notification,
   ouvrirDialogueCalcul,
   remettreAdminSeul,
@@ -498,10 +496,11 @@ async function mondeChefB(request: Parameters<typeof preparer>[0], suffixe: stri
   return { api, emailB, r, s, tache, libelleS: `S-${suffixe} — Sous-projet ${suffixe}` };
 }
 
-test('E2E-219 : chef B sur le Gantt de S : le dialogue « Calculer » propose S (coché) et pas R ; calcul de S seul, 200', async ({
+test('E2E-219-r1 : chef B sur le Gantt de S : dialogue « Calculer » sans cases ; calcul global, requête { d0 }, 200 (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 3 et 6) : dialogue sans cases, calcul global.
   const m = await mondeChefB(request, 'E2E219');
   await connecterAvec(page, m.emailB);
   await page.goto(gantt(m.s.id));
@@ -511,35 +510,29 @@ test('E2E-219 : chef B sur le Gantt de S : le dialogue « Calculer » propose S 
   );
 
   const dialogue = await ouvrirDialogueCalcul(page);
-  expect(await libellesCases(dialogue)).toEqual([m.libelleS]);
-  expect(await etatsCases(dialogue)).toEqual([true]);
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
 
   const reponse = page.waitForResponse(
     (r) => r.url().endsWith('/api/calcul') && r.request().method() === 'POST',
   );
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
   const r = await reponse;
-  expect(r.request().postDataJSON()).toEqual({ projets: [m.s.id], d0: D0 });
+  expect(r.request().postDataJSON()).toEqual({ d0: D0 });
   expect(r.status()).toBe(200);
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
   await expect(dialogueCalcul(page)).toBeHidden();
   await expect(boutonsCalculer(page).first()).toBeVisible();
 });
 
-test('E2E-220 : chef B, recalcul automatique sur le Gantt de S : geste réussi → 1 PATCH puis 1 POST /api/calcul { projets: [S] }, 200, aucune alerte', async ({
+test('E2E-220-r1 : chef B sur le Gantt de S : pas de case « Recalcul automatique » ; geste réussi → 1 PATCH, aucun POST de calcul, bandeau, aucune alerte (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeChefB(request, 'E2E220');
   const posts: unknown[] = [];
-  const statuts: number[] = [];
   page.on('request', (r) => {
     if (r.method() === 'POST' && r.url().endsWith('/api/calcul')) posts.push(r.postDataJSON());
-  });
-  page.on('response', (r) => {
-    if (r.request().method() === 'POST' && r.url().endsWith('/api/calcul')) {
-      statuts.push(r.status());
-    }
   });
   await connecterAvec(page, m.emailB);
   await page.goto(gantt(m.s.id));
@@ -547,12 +540,16 @@ test('E2E-220 : chef B, recalcul automatique sur le Gantt de S : geste réussi �
     'aria-label',
     'Tâche S, du 11/01/2027 au 15/01/2027',
   );
-  await page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }).check();
+  await expect(
+    page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }),
+  ).toHaveCount(0);
 
+  const patch = page.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/activites/${m.tache.id}`),
+  );
   await glisser(page, barre(page, m.tache.id), 72);
-  await expect.poll(() => posts.length).toBe(1);
-  expect(posts[0]).toEqual({ projets: [m.s.id], d0: D0 });
-  await expect.poll(() => statuts).toEqual([200]);
-  await expect(barre(page, m.tache.id)).toHaveAttribute('aria-label', /^Tâche S, du 14\/01\/2027/);
+  expect((await patch).ok()).toBe(true);
+  await expect(page.getByRole('status').filter({ hasText: 'Planning à recalculer' })).toBeVisible();
   await expect(alertes(page)).toHaveCount(0);
+  expect(posts).toEqual([]);
 });

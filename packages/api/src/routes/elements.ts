@@ -1,6 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { estReference } from '../db/erreurs.js';
+import { estReference, nomContrainte } from '../db/erreurs.js';
+import type { Db } from '../db/erreurs.js';
+import {
+  bornesFusionnees,
+  controlerBornes,
+  controlerCycle,
+  controlerDeplacement,
+  verrouillerGraphe,
+  etaleeBornee,
+  RefusBorneEtalee,
+  type Bornes,
+} from '../planning/bornes.js';
 import { transaction } from '../db/transaction.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { int4Corps, idCorps, rangCorps } from '../planning/identifiant.js';
@@ -27,6 +38,7 @@ import {
   RefusCloture,
   verrouillerRacines,
 } from '../planning/cloture.js';
+import { elementsAvecRessource } from '../planning/sans-ressource.js';
 import { lireAssignees, lireVendu, vueActivite, vueJalon } from '../planning/vendu.js';
 import { voitFinances, voitNotes } from '../planning/projets.js';
 import { avecOtp, lireOtpActivites } from '../planning/otp.js';
@@ -54,7 +66,9 @@ const notesCorps = z
   .refine((t) => [...t].length <= 500)
   .transform((t) => (t === '' ? null : t))
   .nullable();
-const modes = z.enum(['ASAP', 'START', 'STARR', 'ALAP', 'FDUR', 'DDUR', 'REGUL', 'MAN']);
+const modes = z.enum(['ASAP', 'START', 'STARR', 'ALAP', 'FDUR', 'DDUR', 'REGUL', 'MAN', 'ETAL']);
+// bornes d'une activité étalée (D-296) : identifiant d'élément ou null ; contrôles en 422 (§3)
+const borne = idCorps.nullable();
 const position = {
   parent_id: idCorps.nullable().default(null),
   rang: rangCorps.optional(),
@@ -72,6 +86,8 @@ const creationActivite = z.strictObject({
   charge_vendue: chargeVendue.default(null),
   otp: otpCorps.default(null),
   notes: notesCorps.default(null),
+  borne_apres_id: borne.optional(),
+  borne_avant_id: borne.optional(),
 });
 const modificationActivite = z
   .strictObject({
@@ -85,6 +101,8 @@ const modificationActivite = z
     charge_vendue: chargeVendue,
     otp: otpCorps,
     notes: notesCorps,
+    borne_apres_id: borne,
+    borne_avant_id: borne,
   })
   .partial();
 const creationJalon = z.strictObject({
@@ -111,6 +129,34 @@ const deplacement = z.strictObject({
 const porteChargeVendue = (corps: unknown): boolean =>
   typeof corps === 'object' && corps !== null && 'charge_vendue' in corps;
 
+/** Clés de bornes présentes dans le corps (une clé absente n'est pas une valeur). */
+function bornesDuCorps(d: {
+  borne_apres_id?: number | null | undefined;
+  borne_avant_id?: number | null | undefined;
+}): Partial<Bornes> {
+  return {
+    ...(d.borne_apres_id === undefined ? {} : { borne_apres_id: d.borne_apres_id }),
+    ...(d.borne_avant_id === undefined ? {} : { borne_avant_id: d.borne_avant_id }),
+  };
+}
+
+/** Bornes non nulles : le cycle des arcs des bornes est contrôlé (§3 (4)). */
+const bornePosee = (b: Bornes): boolean => b.borne_apres_id !== null || b.borne_avant_id !== null;
+
+/** Suppression d'une borne (§3, D-296) : 422 `borne_etalee`, après le 409 des enfants. */
+async function refuserSiBorne(db: Db, projetId: number, id: number): Promise<void> {
+  const nom = await etaleeBornee(db, projetId, id);
+  if (nom !== null) throw new RefusBorneEtalee(nom);
+}
+
+/**
+ * Clé étrangère RESTRICT des bornes (23001), filet sous `borne_etalee` en cas de concurrence. Seules les clés
+ * des bornes : le RESTRICT des imputations garde sa réponse 409 (SEC-36, D-304).
+ */
+const estRestriction = (err: unknown): boolean =>
+  (err as { code?: string })?.code === '23001' &&
+  ['activite_borne_apres_fk', 'activite_borne_avant_fk'].includes(nomContrainte(err) ?? '');
+
 /** Durée validée 1 par défaut pour FDUR et DDUR. */
 const dureeParDefaut = (mode: string, duree: number | null): number | null =>
   duree === null && (mode === 'FDUR' || mode === 'DDUR') ? 1 : duree;
@@ -124,7 +170,10 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const acces = await verdictProjet(pool, request.user!, projetId, false);
     if (acces.verdict) return refuser(reply, acces.verdict);
     const finances = voitFinances(request.user!, acces.peutEcrire);
-    return lirePlanning(pool, acces.projet.id, acces.peutEcrire, finances);
+    const lignes = await lirePlanning(pool, acces.projet.id, acces.peutEcrire, finances);
+    const avec = await elementsAvecRessource(pool, [acces.projet.id]);
+    // D-316 : `sans_ressource` toujours faux pour un jalon
+    return lignes.map((l) => ({ ...l, sans_ressource: l.type === 'activite' && !avec.has(l.id) }));
   });
 
   // --- activités ---
@@ -157,15 +206,26 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     if (!finances && porteChargeVendue(request.body)) return refuser(reply, 'interdit');
     const body = creationActivite.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    const d = body.data;
+    const { borne_apres_id, borne_avant_id, ...d } = body.data;
+    const bornes = bornesFusionnees(
+      null,
+      bornesDuCorps({ borne_apres_id, borne_avant_id }),
+      d.mode,
+    );
     try {
       const activite = await transaction(pool, async (db) => {
         await verrouillerRacines(db, [acces.projet.id]);
-        const creee = await creerActivite(db, request.user!.id, acces.projet.id, {
-          ...d,
-          duree_validee: dureeParDefaut(d.mode, d.duree_validee),
-        });
-        await controlerDestination(db, acces.projet.id, d.parent_id);
+        const creee = await creerActivite(
+          db,
+          request.user!.id,
+          acces.projet.id,
+          { ...d, ...bornes, duree_validee: dureeParDefaut(d.mode, d.duree_validee) },
+          async (id) => {
+            await controlerDestination(db, acces.projet.id, d.parent_id);
+            await controlerBornes(db, acces.projet.id, id, d.mode, bornes);
+          },
+        );
+        if (bornePosee(bornes)) await controlerCycle(db, acces.projet.id);
         return avecOtp(
           vueActivite(
             creee,
@@ -204,30 +264,42 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
         const avant = await lireActivite(db, activite.id);
         if (!avant) return null;
         const fusion = { ...avant, ...definis };
-        const apres = await modifierActivite(db, request.user!.id, activite.id, {
-          nom: fusion.nom,
-          mode: fusion.mode,
-          priorite: fusion.priorite,
-          debut_valide: fusion.debut_valide,
-          fin_valide: fusion.fin_valide,
-          duree_validee: dureeParDefaut(fusion.mode, fusion.duree_validee),
-          charge_vendue: fusion.charge_vendue,
-          otp: fusion.otp,
-          notes: fusion.notes,
-          ...(close === undefined ? {} : { close }),
-        });
-        // D-083 (2), (3) : seules les transitions de clôture sont contrôlées (D-083 (7)).
-        if (close === true && avant?.close === false) {
-          if (await activiteADescendantsOuverts(db, activite.id)) {
-            throw new RefusCloture('enfants_ouverts');
-          }
-        }
-        if (close === false && avant?.close === true) {
-          const parentClos =
-            (await ancetreActiviteClose(db, activite.id)) ||
-            (await projetOuAncetreClos(db, activite.projet_id, true));
-          if (parentClos) throw new RefusCloture('parent_clos');
-        }
+        const bornes = bornesFusionnees(avant, bornesDuCorps(body.data), fusion.mode);
+        const apres = await modifierActivite(
+          db,
+          request.user!.id,
+          activite.id,
+          {
+            nom: fusion.nom,
+            mode: fusion.mode,
+            priorite: fusion.priorite,
+            debut_valide: fusion.debut_valide,
+            fin_valide: fusion.fin_valide,
+            duree_validee: dureeParDefaut(fusion.mode, fusion.duree_validee),
+            charge_vendue: fusion.charge_vendue,
+            otp: fusion.otp,
+            notes: fusion.notes,
+            ...bornes,
+            ...(close === undefined ? {} : { close }),
+          },
+          async () => {
+            // D-083 (2), (3) : seules les transitions de clôture sont contrôlées (D-083 (7)).
+            if (close === true && avant.close === false) {
+              if (await activiteADescendantsOuverts(db, activite.id)) {
+                throw new RefusCloture('enfants_ouverts');
+              }
+            }
+            if (close === false && avant.close === true) {
+              const parentClos =
+                (await ancetreActiviteClose(db, activite.id)) ||
+                (await projetOuAncetreClos(db, activite.projet_id, true));
+              if (parentClos) throw new RefusCloture('parent_clos');
+            }
+            // bornes (§3, D-296) : après les 422 existants
+            await controlerBornes(db, activite.projet_id, activite.id, fusion.mode, bornes);
+          },
+        );
+        if (bornePosee(bornes)) await controlerCycle(db, activite.projet_id);
         return avecOtp(
           vueActivite(
             apres,
@@ -252,13 +324,28 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const activite = id === null ? null : await lireActivite(pool, id);
     const acces = await verdictProjet(pool, request.user!, activite?.projet_id ?? null, true);
     if (acces.verdict || !activite) return refuser(reply, acces.verdict ?? 'introuvable');
+    const enfants = { erreur: 'L’activité a des enfants' };
     try {
-      await transaction(pool, (db) =>
-        supprimerElement(db, request.user!.id, activite.id, 'activite'),
-      );
+      const verdict = await transaction(pool, async (db) => {
+        // 409 (enfants) d'abord, puis 422 `borne_etalee` (§3, D-296)
+        const { rowCount } = await db.query('SELECT 1 FROM element WHERE parent_id = $1 LIMIT 1', [
+          activite.id,
+        ]);
+        if (rowCount) return 'enfants' as const;
+        await refuserSiBorne(db, activite.projet_id, activite.id);
+        await supprimerElement(db, request.user!.id, activite.id, 'activite');
+        return null;
+      });
+      if (verdict === 'enfants') return reply.code(409).send(enfants);
       return reply.code(204).send();
     } catch (err) {
-      if (estReference(err)) return reply.code(409).send({ erreur: 'L’activité a des enfants' });
+      // SEC-34 (D-304) : 23001 sans nom retrouvé → 422 `borne_etalee` sans nom
+      if (estRestriction(err)) {
+        const nom = await etaleeBornee(pool, activite.projet_id, activite.id);
+        return traduireErreur(new RefusBorneEtalee(nom), reply);
+      }
+      if (err instanceof RefusBorneEtalee) return traduireErreur(err, reply);
+      if (estReference(err)) return reply.code(409).send(enfants);
       throw err;
     }
   });
@@ -324,8 +411,21 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const jalon = id === null ? null : await lireJalon(pool, id);
     const acces = await verdictProjet(pool, request.user!, jalon?.projet_id ?? null, true);
     if (acces.verdict || !jalon) return refuser(reply, acces.verdict ?? 'introuvable');
-    await transaction(pool, (db) => supprimerElement(db, request.user!.id, jalon.id, 'jalon'));
-    return reply.code(204).send();
+    try {
+      await transaction(pool, async (db) => {
+        await refuserSiBorne(db, jalon.projet_id, jalon.id);
+        await supprimerElement(db, request.user!.id, jalon.id, 'jalon');
+      });
+      return reply.code(204).send();
+    } catch (err) {
+      // SEC-34 (D-304) : 23001 sans nom retrouvé → 422 `borne_etalee` sans nom
+      if (estRestriction(err)) {
+        const nom = await etaleeBornee(pool, jalon.projet_id, jalon.id);
+        return traduireErreur(new RefusBorneEtalee(nom), reply);
+      }
+      if (err instanceof RefusBorneEtalee) return traduireErreur(err, reply);
+      throw err;
+    }
   });
 
   // --- déplacement dans le WBS ---
@@ -340,6 +440,8 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     try {
       await transaction(pool, async (db) => {
         await verrouillerRacines(db, [element.projet_id]);
+        // contrôle et écriture sous le verrou du graphe, comme la pose de borne (D-298, D-311)
+        await verrouillerGraphe(db);
         await deplacerElement(
           db,
           request.user!.id,
@@ -351,6 +453,8 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
           body.data.rang,
         );
         await controlerDestination(db, element.projet_id, parentId);
+        // une borne ne devient ni ancêtre ni descendant de son activité étalée ; aucun cycle (§3, D-296)
+        await controlerDeplacement(db, element.projet_id);
       });
     } catch (err) {
       return traduireErreur(err, reply);

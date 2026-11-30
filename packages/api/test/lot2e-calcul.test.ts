@@ -54,14 +54,15 @@ async function drapeauxDependance(ctx: TestCtx, id: number): Promise<string[]> {
 describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () => {
   const ctx = useTestApp();
 
-  it('CALC-35 : MAN-1 par l’API, Alice matin et après-midi du 05/01 sur M, ASAP Alice 2 j → ASAP les 04 et 06/01, M le 05/01 ; second calcul : base identique (MAN-3)', async () => {
+  it('CALC-35-r2 : MAN-1 par l’API, Alice matin et après-midi du 05/01 sur M, ASAP Alice 2 j → ASAP les 04 et 06/01, M le 05/01 ; second calcul : base identique (MAN-3)', async () => {
     const m = await creerMonde(ctx);
     const man = await activiteMan(ctx, m.admin, m.projet.id, m.alice.id, 2);
     const asap = await tache(ctx, m.admin, m.projet.id, m.alice.id, 2);
     await poser(ctx, m.admin, man.activite.id, JANV, journee(man.assignation.id, J05));
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
-    expect(corps(res)).toMatchObject({ d0: D0, projets: [m.projet.id], lignes: 3 });
+    // Révision D-318 (règle (b), SPEC « Calcul global » points 1 et 11) : projets = ensemble calculé.
+    expect(corps(res)).toMatchObject({ d0: D0, projets: [m.projet.id, m.autre.id], lignes: 3 });
     expect(await travail(ctx, asap.assignation.id)).toEqual([
       ligne('2027-01-04', 1),
       ligne(J06, 1),
@@ -72,11 +73,16 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
       fin_planifiee: J05,
       drapeaux: [],
     });
-    const avant = await empreinte(ctx);
-    expect((await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul })).statusCode).toBe(
-      200,
-    );
-    expect(await empreinte(ctx)).toEqual(avant);
+    // Révision D-318 (règle (f)) : le dernier calcul (date du calcul, SPEC « Calcul global » point 4) change à
+    // chaque calcul réussi ; empreinte comparée sans la table `dernier_calcul`.
+    const sansDernier = async () => {
+      const e = await empreinte(ctx);
+      delete e.dernier_calcul;
+      return e;
+    };
+    const avant = await sansDernier();
+    expect((await calculer(ctx, m.admin, { ...calcul })).statusCode).toBe(200);
+    expect(await sansDernier()).toEqual(avant);
   });
 
   it('CALC-36 : MAN-2 par l’API, Alice 1 j le 05/01 sur deux activités MAN (WBS 1 et 2) → WBS 2 en surcharge, drapeau surcharge sur WBS 2 seul', async () => {
@@ -85,7 +91,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
     const deux = await activiteMan(ctx, m.admin, m.projet.id, m.alice.id, 1);
     await poser(ctx, m.admin, un.activite.id, JANV, journee(un.assignation.id, J05));
     await poser(ctx, m.admin, deux.activite.id, JANV, journee(deux.assignation.id, J05));
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, un.assignation.id)).toEqual([ligne(J05, 1, false)]);
     expect(await travail(ctx, deux.assignation.id)).toEqual([ligne(J05, 1, true)]);
@@ -112,7 +118,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
     const saisies = await saisiesEnBase(ctx);
     expect(saisies).toHaveLength(4);
     expect(await reste(ctx, man.assignation.id)).toBe(2);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], d0: '2027-01-11' });
+    const res = await calculer(ctx, m.admin, { d0: '2027-01-11' });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, man.assignation.id)).toEqual([ligne('2027-01-12', 1)]);
     expect(await reste(ctx, man.assignation.id)).toBe(1);
@@ -139,7 +145,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
       ...journee(man.assignation.id, J05),
       matin(bob.id, J06),
     ]);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, man.assignation.id)).toEqual([ligne(J05, 1)]);
     expect(await travail(ctx, bob.id)).toEqual([ligne(J06, 0.5)]);
@@ -164,7 +170,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
       man.activite.id,
     );
     await poser(ctx, m.admin, man.activite.id, JANV, journee(man.assignation.id, J05));
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await datesActivite(ctx, a.activite.id)).toEqual({
       debut_planifie: '2027-01-04',
@@ -187,7 +193,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
       debut_valide: '2027-01-06',
     });
     await poser(ctx, m.admin, man.activite.id, JANV, journee(man.assignation.id, J06));
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, y.assignation.id)).toEqual([ligne(J07, 1), ligne('2027-01-08', 1)]);
     expect(await datesActivite(ctx, y.activite.id)).toEqual({
@@ -206,7 +212,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
       debut_valide: '2027-01-11',
     });
     await poser(ctx, m.admin, man.activite.id, JANV, journee(man.assignation.id, '2027-01-13'));
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, y.assignation.id)).toEqual(
       jours(11, 12, 13, 14, 15).map((j) => ligne(j, 1, j === '2027-01-13')),
@@ -218,36 +224,36 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
     const m = await creerMonde(ctx);
     const man = await activiteMan(ctx, m.admin, m.projet.id, m.alice.id, 2);
     await poser(ctx, m.admin, man.activite.id, JANV, journee(man.assignation.id, J05));
-    expect((await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul })).statusCode).toBe(
-      200,
-    );
+    expect((await calculer(ctx, m.admin, { ...calcul })).statusCode).toBe(200);
     expect(await travail(ctx, man.assignation.id)).toEqual([ligne(J05, 1)]);
     expect(await reste(ctx, man.assignation.id)).toBe(1);
     await poser(ctx, m.admin, man.activite.id, JANV, []);
     expect(await saisiesEnBase(ctx)).toEqual([]);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, man.assignation.id)).toEqual([]);
     expect(await reste(ctx, man.assignation.id)).toBe(0);
     expect(await datesActivite(ctx, man.activite.id)).toEqual(vide);
   });
 
-  it('CALC-43 : un calcul de P seul ne modifie ni les saisies ni le reste à faire de Q', async () => {
+  it('CALC-43-r1 : un calcul de P seul (Q clos en base, D-318) ne modifie ni les saisies ni le reste à faire de Q', async () => {
     const m = await creerMonde(ctx);
     await affecter(ctx, m.autre.id, m.alice.id);
     const p = await activiteMan(ctx, m.admin, m.projet.id, m.alice.id, 3);
     const q = await activiteMan(ctx, m.admin, m.autre.id, m.alice.id, 3);
     await poser(ctx, m.admin, p.activite.id, JANV, journee(p.assignation.id, J05));
     await poser(ctx, m.admin, q.activite.id, JANV, journee(q.assignation.id, J06));
-    const tous = await calculer(ctx, m.admin, { projets: [m.projet.id, m.autre.id], ...calcul });
+    const tous = await calculer(ctx, m.admin, { ...calcul });
     expect(tous.statusCode, tous.body).toBe(200);
     expect(await reste(ctx, q.assignation.id)).toBe(1);
     await poser(ctx, m.admin, q.activite.id, JANV, [
       ...journee(q.assignation.id, J06),
       ...journee(q.assignation.id, J07),
     ]);
+    // Révision D-318 (règle (b), SPEC « Calcul global » points 1 et 11) : Q, hors de l'entrée, est clos en base.
+    await ctx.pool.query('UPDATE projet SET clos = true WHERE id = $1', [m.autre.id]);
     const saisies = await saisiesEnBase(ctx);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await saisiesEnBase(ctx)).toEqual(saisies);
     expect(await reste(ctx, q.assignation.id)).toBe(1);
@@ -255,13 +261,15 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
     expect(await reste(ctx, p.assignation.id)).toBe(1);
   });
 
-  it('CALC-44 : les saisies d’un projet non calculé ne comptent pas : calcul de P seul, ASAP Alice 5 j → 1 j par jour du 04 au 08/01, sans surcharge', async () => {
+  it('CALC-44-r1 : les saisies d’un projet non calculé (clos en base, D-318) ne comptent pas : calcul de P seul, ASAP Alice 5 j → 1 j par jour du 04 au 08/01, sans surcharge', async () => {
     const m = await creerMonde(ctx);
     await affecter(ctx, m.autre.id, m.alice.id);
     const q = await activiteMan(ctx, m.admin, m.autre.id, m.alice.id, 1);
     await poser(ctx, m.admin, q.activite.id, JANV, journee(q.assignation.id, J05));
+    // Révision D-318 (règle (b), SPEC « Calcul global » points 1 et 11) : Q, non calculé, est clos en base.
+    await ctx.pool.query('UPDATE projet SET clos = true WHERE id = $1', [m.autre.id]);
     const p = await tache(ctx, m.admin, m.projet.id, m.alice.id, 5);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, p.assignation.id)).toEqual(
       jours(4, 5, 6, 7, 8).map((j) => ligne(j, 1)),
@@ -276,7 +284,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
     const avant = await historique(ctx);
     expect(avant.length).toBeGreaterThan(0);
     expect(await reste(ctx, man.assignation.id)).toBe(2);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await reste(ctx, man.assignation.id)).toBe(1);
     expect(await historique(ctx)).toEqual(avant);
@@ -289,7 +297,7 @@ describe('Calcul : saisies manuelles (MAN) par POST /api/calcul (lot 2e-I)', () 
     const clos = await appel(ctx, m.admin).patch(url.activite(man.activite.id), { close: true });
     expect(clos.statusCode).toBe(200);
     const saisies = await saisiesEnBase(ctx);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await reste(ctx, man.assignation.id)).toBe(1);
     expect(await travail(ctx, man.assignation.id)).toEqual([]);

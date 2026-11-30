@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api';
 import { Button } from '../../components/Button';
 import { useEnvoiEnCours, useFermeture } from '../../components/Dialog';
 import { Notification } from '../../components/Notification';
+import { creerSuiviChargements } from './chargements';
 
 export type Etat<T> =
   { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'ok'; donnees: T };
@@ -11,28 +12,25 @@ export type Etat<T> =
 export function useListe<T>(chemin: string) {
   const [etat, setEtat] = useState<Etat<T>>({ statut: 'chargement' });
   // D-209 : la réponse d'un chargement lancé avant une mise à jour locale (`modifier`) est périmée : elle est
-  // ignorée, et le chargement est relancé pour relire l'état du serveur après cette mise à jour.
-  const version = useRef(0);
-  const enCours = useRef(0);
+  // ignorée, et le chargement est relancé pour relire l'état du serveur après cette mise à jour. D-311 : de deux
+  // chargements, seule la réponse du dernier lancé est appliquée, quel que soit l'ordre d'arrivée.
+  const suivi = useRef(creerSuiviChargements());
   const charger = useCallback(() => {
-    const v = version.current;
-    enCours.current++;
+    const valide = suivi.current.lancer();
     const appliquer = (e: Etat<T>) => {
-      enCours.current--;
-      if (v === version.current) setEtat(e);
+      if (valide()) setEtat(e);
     };
-    api<T>(chemin)
-      .then((donnees) => appliquer({ statut: 'ok', donnees }))
-      .catch(() => appliquer({ statut: 'erreur' }));
+    api<T>(chemin).then(
+      (donnees) => appliquer({ statut: 'ok', donnees }),
+      () => appliquer({ statut: 'erreur' }),
+    );
   }, [chemin]);
   useEffect(charger, [charger]);
   /** Remplace les données chargées (mise à jour locale sans rechargement). */
   const modifier = useCallback(
     (f: (donnees: T) => T) => {
       setEtat((e) => (e.statut === 'ok' ? { statut: 'ok', donnees: f(e.donnees) } : e));
-      if (enCours.current === 0) return;
-      version.current++;
-      charger();
+      if (suivi.current.modifier()) charger();
     },
     [charger],
   );

@@ -414,7 +414,7 @@ test('E2E-569-r4 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début
   expect(entetes).toEqual(ENTETES_ACCUEIL);
 });
 
-test('E2E-570-r2 : poignée de largeur : un glisser qui revient à son point de départ laisse la largeur enregistrée (défaut, puis réglée au clavier), sans largeur intermédiaire', async ({
+test('E2E-570-r3 : poignée de largeur : un glisser qui revient à son point de départ laisse la largeur enregistrée (défaut, puis réglée au clavier), sans largeur intermédiaire', async ({
   page,
   request,
 }) => {
@@ -428,7 +428,10 @@ test('E2E-570-r2 : poignée de largeur : un glisser qui revient à son point de 
   const entete = zone.getByRole('columnheader', { name: 'Début', exact: true });
   const valeur = async () => Number(await poignee.getAttribute('aria-valuenow'));
   const stocke = async () => {
-    const v = await page.evaluate(() => window.localStorage.getItem('planersource.gantt.projet'));
+    const v = await page.evaluate(
+      (cle) => window.localStorage.getItem(cle),
+      `planersource.gantt.projet.${m.chef.id}`, // clé du compte (D-308)
+    );
     const o = v ? (JSON.parse(v) as { largeurs?: Record<string, number> }) : {};
     return o.largeurs?.debut ?? null;
   };

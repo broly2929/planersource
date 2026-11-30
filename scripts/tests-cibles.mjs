@@ -17,6 +17,7 @@ import {
   lireListeVitest,
   selectionnerE2e,
   specsChangeesPlaywright,
+  specsModifieesGit,
 } from './lib/tests-cibles.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,7 +58,9 @@ try {
   selectionnerE2e({ domaines, definitions }); // domaine inconnu : échec avant tout lancement
   const specsChangees =
     depuis === undefined ? [] : specsChangeesPlaywright({ depuis, racineE2e: join(racine, 'e2e') });
-  selection = selectionnerE2e({ depuis, domaines, definitions, specsChangees });
+  const specsModifiees =
+    depuis === undefined ? [] : specsModifieesGit({ depuis, racineE2e: join(racine, 'e2e') });
+  selection = selectionnerE2e({ depuis, domaines, definitions, specsChangees, specsModifiees });
 } catch (e) {
   if (e instanceof DomaineInconnu) {
     console.error(e.message);

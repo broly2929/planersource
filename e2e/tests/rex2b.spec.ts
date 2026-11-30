@@ -11,7 +11,11 @@ const J06 = '2027-01-06T10:00:00';
 /** Remet la base dans l'état « administrateur seul », par le nom. Refuse toute base hors *_test. */
 async function remettreAdminSeul(): Promise<void> {
   const url = process.env.TEST_DATABASE_URL ?? '';
-  if (!url || !new URL(url).pathname.slice(1).endsWith('_test')) {
+  if (
+    !url ||
+    !new URL(url).pathname.slice(1).endsWith('_test') ||
+    new URL(url).pathname.slice(1) === '_test'
+  ) {
     throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
   }
   const client = new pg.Client({ connectionString: url });
@@ -116,7 +120,7 @@ test('E2E-76 liste Projets : colonne « Début » = « — » avant calcul, puis
   await expect(await cellule(page, 'R2B-76', 'Début')).toHaveText('—');
 
   const calcul = await request.post('/api/calcul', {
-    data: { projets: [projet.id], d0: '2027-01-06' },
+    data: { d0: '2027-01-06' },
   });
   expect(calcul.ok(), await calcul.text()).toBeTruthy();
   const relu = (await projetsApi(page)).find((p) => p.code === 'R2B-76');

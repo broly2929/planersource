@@ -153,7 +153,7 @@ describe('charge depuis le taux, API (SPEC §4 D-276, CT-10 à CT-14)', () => {
       (await ctx.pool.query('SELECT 1 FROM historique WHERE entite = $1', ['assignation']))
         .rowCount;
     const avant = await histo();
-    expect((await calculer(ctx, m.admin, { projets: [m.p.id], d0: j(4) })).statusCode).toBe(200);
+    expect((await calculer(ctx, m.admin, { d0: j(4) })).statusCode).toBe(200);
     expect(await enBase(ctx, id)).toEqual({ charge: '5.00', reste: '5.00', champ: true });
     const abs = await appel(ctx, m.alice).post('/api/absences', {
       ressource_id: m.alice.id,
@@ -171,7 +171,7 @@ describe('charge depuis le taux, API (SPEC §4 D-276, CT-10 à CT-14)', () => {
       motif: 'formation',
     });
     expect(demi.statusCode, demi.body).toBe(201);
-    expect((await calculer(ctx, m.admin, { projets: [m.p.id], d0: j(4) })).statusCode).toBe(200);
+    expect((await calculer(ctx, m.admin, { d0: j(4) })).statusCode).toBe(200);
     expect(await enBase(ctx, id)).toEqual({ charge: '4.25', reste: '4.25', champ: true });
     expect(await histo()).toBe(avant);
   });

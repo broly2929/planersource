@@ -17,6 +17,7 @@ export function selectionnerE2e(options: {
   domaines?: string[];
   definitions: Domaines;
   specsChangees?: string[];
+  specsModifiees?: string[];
 }): Selection[];
 export function construireCommandes(options: {
   selection: Selection[];
@@ -26,4 +27,5 @@ export function construireCommandes(options: {
 /** Lit la sortie de `vitest list --filesOnly` : « [projet] chemin » donne les chemins. */
 export function lireListeVitest(sortie: string): string[];
 /** Specs (noms relatifs au dossier des tests) que `--only-changed=<depuis>` retient. */
+export function specsModifieesGit(options: { depuis: string; racineE2e: string }): string[];
 export function specsChangeesPlaywright(options: { depuis: string; racineE2e: string }): string[];

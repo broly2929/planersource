@@ -5,13 +5,21 @@ export type Zoom = 'jour' | 'semaine' | 'mois';
 /** Pixels par jour, définis une seule fois (D-066 3). */
 export const PX_PAR_JOUR: Record<Zoom, number> = { jour: 24, semaine: 8, mois: 4 };
 
-/** Hauteur d'une ligne du tableau et du SVG, en pixels (pas de 4 px). */
-export const HAUTEUR_LIGNE = 32;
+/** Hauteur d'une ligne du tableau et du SVG, en pixels (exception à la grille de 4 px des vues Gantt, D-306). */
+export const HAUTEUR_LIGNE = 26;
 
-/** Hauteurs (px) d'une barre d'activité et d'une barre fine (parent, sous-projet), et demi-côté d'un jalon. */
-export const HAUTEUR_BARRE = 16;
-export const HAUTEUR_BARRE_FINE = 8;
-export const DEMI_JALON = 8;
+/** Hauteurs (px) d'une barre d'activité et d'une barre fine (parent, sous-projet), et demi-côté d'un jalon (D-306). */
+export const HAUTEUR_BARRE = 13;
+export const HAUTEUR_BARRE_FINE = 5;
+export const DEMI_JALON = 6;
+
+/** Haut de la barre dans la ligne, et ordonnée de son axe (liens, connecteurs, jalons, initiales) (D-306). */
+export const DECALAGE_BARRE = 6;
+export const CENTRE_BARRE = DECALAGE_BARRE + HAUTEUR_BARRE / 2;
+
+/** Repères de dépendance entre projets : côté du triangle et décalage par rang (D-305 point 1, D-306). */
+export const TAILLE_REPERE = 6;
+export const PAS_REPERE = 2 * TAILLE_REPERE;
 
 export const ZOOM_DEFAUT: Zoom = 'semaine';
 

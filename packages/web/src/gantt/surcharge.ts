@@ -1,4 +1,11 @@
-import { HAUTEUR_BARRE, HAUTEUR_LIGNE, PX_PAR_JOUR, positionJour, type Zoom } from './echelle';
+import {
+  DECALAGE_BARRE,
+  HAUTEUR_BARRE,
+  HAUTEUR_LIGNE,
+  PX_PAR_JOUR,
+  positionJour,
+  type Zoom,
+} from './echelle';
 import { formaterDate } from './libelles';
 
 /** Jours en surcharge du Gantt du projet (lot 3g, D-114 (4), (5)). */
@@ -29,7 +36,7 @@ export function joursSurcharge(lignes: LigneTravail[]): Map<number, string[]> {
 export function rectSurcharge(origine: string, jour: string, zoom: Zoom, indexLigne: number) {
   return {
     x: positionJour(origine, jour, zoom),
-    y: indexLigne * HAUTEUR_LIGNE + (HAUTEUR_LIGNE - HAUTEUR_BARRE) / 2,
+    y: indexLigne * HAUTEUR_LIGNE + DECALAGE_BARRE,
     largeur: PX_PAR_JOUR[zoom],
     hauteur: HAUTEUR_BARRE,
   };

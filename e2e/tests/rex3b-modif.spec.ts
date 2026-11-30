@@ -128,19 +128,23 @@ test('E2E-274 : onglet Gantt, bouton-nom d’une activité puis d’un jalon : r
   await expect(page.getByRole('button', { name: 'Modifier Jalon G', exact: true })).toBeVisible();
 });
 
-test('E2E-275 : crayon « Modifier le projet <nom> » : projet de l’Accueil et sous-projet du Gantt, lien conservé, renommage par l’écran', async ({
+test('E2E-275-r1 : crayon « Modifier le projet <nom> » : projet de l’écran Projets (absent de l’Accueil) et sous-projet du Gantt, lien conservé, renommage par l’écran', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E275');
   await connecterAvec(page, m.emailChef);
+  // Révision D-316 : le crayon est retiré de l'Accueil ; le geste est refait par l'écran Projets (bouton « Modifier <nom> »).
   await page.goto('/');
-  const zone = tableauAccueil(page);
+  await expect(
+    tableauAccueil(page).getByRole('link', { name: m.nomProjet, exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Modifier le projet/ })).toHaveCount(0);
+  await page.goto('/projets');
+  const zone = page.getByRole('table', { name: 'Liste des projets' });
   const lien = zone.getByRole('link', { name: m.nomProjet, exact: true });
   await expect(lien).toHaveAttribute('href', `/projets/${m.projet.id}`);
-  await zone
-    .getByRole('button', { name: `Modifier le projet ${m.nomProjet}`, exact: true })
-    .click();
+  await zone.getByRole('button', { name: `Modifier ${m.nomProjet}`, exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Modifier le projet' });
   await expect(d.getByLabel('Nom')).toHaveValue(m.nomProjet);
   await d.getByLabel('Nom').fill('Projet E2E275 bis');
@@ -151,7 +155,7 @@ test('E2E-275 : crayon « Modifier le projet <nom> » : projet de l’Accueil et
     `/projets/${m.projet.id}`,
   );
   await expect(
-    zone.getByRole('button', { name: 'Modifier le projet Projet E2E275 bis', exact: true }),
+    zone.getByRole('button', { name: 'Modifier Projet E2E275 bis', exact: true }),
   ).toBeVisible();
   expect(await nomProjet(request, m.projet.id)).toBe('Projet E2E275 bis');
 

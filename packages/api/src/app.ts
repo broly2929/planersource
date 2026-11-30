@@ -25,6 +25,7 @@ import { ganttRoutes } from './routes/gantt.js';
 import { travailRoutes } from './routes/travail.js';
 import { historiqueRoutes } from './routes/historique.js';
 import { mesTachesRoutes } from './routes/mes-taches.js';
+import { prioritesRoutes } from './routes/priorites.js';
 import { exportImputationsRoutes } from './routes/export-imputations.js';
 import { exportCoutsRoutes } from './routes/export-couts.js';
 import { planDeChargeRoutes } from './routes/plan-de-charge.js';
@@ -34,6 +35,7 @@ import { projetsRoutes } from './routes/projets.js';
 import { saisiesRoutes } from './routes/saisies.js';
 import { utilisateursRoutes } from './routes/utilisateurs.js';
 import { lireVersion } from './version.js';
+import type { LectureProjets } from './planning/liens-externes.js';
 
 /** Routes accessibles tant que le changement de mot de passe est requis (D-254) ; login : session périmée. */
 const ROUTES_SANS_CHANGEMENT = new Set([
@@ -59,6 +61,11 @@ export interface AppDeps {
   verifierMotDePasse?: (hash: string, motDePasse: string) => Promise<boolean>;
   /** Limiteur des tentatives de connexion (D-140 (3)) ; défaut : un limiteur par `buildApp`. */
   limiteurConnexion?: Limiteur;
+  /**
+   * Projets que l'utilisateur lit, pour l'autre extrémité d'une dépendance entre projets (D-304 (3)) : point
+   * d'injection des tests du masquage seulement ; absent en production (défaut : règle de lecture existante).
+   */
+  lectureProjets?: LectureProjets;
 }
 
 /** Sert le web compilé par sirv ; index.html pour toute route hors /api ; /api inconnue → 404 JSON. */
@@ -144,6 +151,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => travailRoutes(instance, deps));
   app.register(async (instance) => feuillesRoutes(instance, deps));
   app.register(async (instance) => mesTachesRoutes(instance, deps));
+  app.register(async (instance) => prioritesRoutes(instance, deps));
   app.register(async (instance) => planDeChargeRoutes(instance, deps));
   app.register(async (instance) => coutsPilotageRoutes(instance, deps));
   app.register(async (instance) => exportImputationsRoutes(instance, deps));

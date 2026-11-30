@@ -13,7 +13,8 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { calculer } from './lot3b-helpers.js';
-import { lignesMesTaches, nav, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { lignesTaches } from './mes-taches-helpers.js';
 
 const J15 = '2027-01-15T10:00:00';
 const CASE = 'Charge depuis le taux';
@@ -99,7 +100,7 @@ test('E2E-724 : case « Charge depuis le taux » en REGUL seulement ; cochée, c
   expect((await assignations(request, m.p.id))[0]!.charge_depuis_taux).toBe(false);
 });
 
-test('E2E-725-r1 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l’écran, nouveau calcul : 4,5 j au Gantt et dans Mes tâches (CT-16)', async ({
+test('E2E-725-r2 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l’écran, nouveau calcul : 4,5 j au Gantt et dans Mes tâches (CT-16)', async ({
   page,
   request,
 }) => {
@@ -121,8 +122,9 @@ test('E2E-725-r1 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l�
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await connecterAvec(page, 'alice@charge-taux.test');
-  await expect(lignesMesTaches(page)).toHaveCount(1);
-  await expect(lignesMesTaches(page).first().locator('td').nth(4)).toHaveText('5');
+  // Révision E2E-725-r2 (D-314) : ligne de tâche sans l'en-tête de groupe ; « Assigné » en 4e cellule (sans Projet).
+  await expect(lignesTaches(page)).toHaveCount(1);
+  await expect(lignesTaches(page).first().locator('td').nth(3)).toHaveText('5');
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
   await page.getByRole('tab', { name: 'Absences', exact: true }).click();
   await page.getByRole('button', { name: 'Nouvelle absence', exact: true }).click();
@@ -134,7 +136,7 @@ test('E2E-725-r1 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l�
 
   await calculer(request, [m.p.id]);
   await nav(page).getByRole('link', { name: 'Mes tâches', exact: true }).click();
-  await expect(lignesMesTaches(page).first().locator('td').nth(4)).toHaveText('4,5');
+  await expect(lignesTaches(page).first().locator('td').nth(3)).toHaveText('4,5');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await loginAsAdmin(page);
   await page.goto(`/projets/${m.p.id}?onglet=gantt`);

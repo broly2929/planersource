@@ -966,11 +966,11 @@ Couvert par COR-1 à COR-9, E2E-737, E2E-723-r2 et les révisions du lot. Base d
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| COR-R1 | chefa | Imputations, onglet « Absences » ; survoler ou lire (lecteur d'écran) la case d'absence d'une ressource d'un autre chef | Nom « <Nom>, JJ/MM/AAAA, <Motif>, <portion>, non modifiable » ; clic et tabulation sans effet | | non jouée à la publication de 1.4.0 (D-291) |
-| COR-R2 | chefa | Même onglet, case d'absence d'Alice (sa portée) | Nom sans « non modifiable » ; clic : dialogue « Modifier l'absence » | | non jouée à la publication de 1.4.0 (D-291) |
-| COR-R3 | alice | Onglet « Absences » (liste de ses absences) ; Accueil, « Planning de » Alice | Toutes ses absences s'affichent comme avant ; jours grisés du planning inchangés | | non jouée à la publication de 1.4.0 (D-291) |
-| COR-R4 | alice | Onglet « Absences » : créer une absence de 367 jours (du 01/01/2027 au 02/01/2028) | Message « Une absence dure au plus 366 jours. », rien enregistré | | non jouée à la publication de 1.4.0 (D-291) |
-| COR-R5 | alice | Feuille de temps : saisir 1 j sur un jour d'absence en journée | Case désactivée « Absence (Congé) » ; aucune imputation enregistrée | | non jouée à la publication de 1.4.0 (D-291) |
+| COR-R1 | chefa | Imputations, onglet « Absences » ; survoler ou lire (lecteur d'écran) la case d'absence d'une ressource d'un autre chef | Nom « <Nom>, JJ/MM/AAAA, <Motif>, <portion>, non modifiable » ; clic et tabulation sans effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| COR-R2 | chefa | Même onglet, case d'absence d'Alice (sa portée) | Nom sans « non modifiable » ; clic : dialogue « Modifier l'absence » | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| COR-R3 | alice | Onglet « Absences » (liste de ses absences) ; Accueil, « Planning de » Alice | Toutes ses absences s'affichent comme avant ; jours grisés du planning inchangés | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| COR-R4 | alice | Onglet « Absences » : créer une absence de 367 jours (du 01/01/2027 au 02/01/2028) | Message « Une absence dure au plus 366 jours. », rien enregistré | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| COR-R5 | alice | Feuille de temps : saisir 1 j sur un jour d'absence en journée | Case désactivée « Absence (Congé) » ; aucune imputation enregistrée | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
 
 ## Recette lisibilite (D-285, D-286)
 
@@ -978,11 +978,11 @@ Couvert par LIS-1 à LIS-6, E2E-738 à E2E-743 et les révisions du lot. Base de
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| LI-R1 | admin | Accueil : lire les en-têtes du tableau, survoler le nom d'un projet | Pas de colonne « Code » ; ordre Nom, Début, Fin… ; le code du projet apparaît en infobulle | | non jouée à la publication de 1.4.0 (D-291) |
-| LI-R2 | admin | Accueil, « Planning de » une ressource : colonne Projet | Nom du projet seul, code en infobulle ; « Autre projet » inchangé | | non jouée à la publication de 1.4.0 (D-291) |
-| LI-R3 | admin | Pilotage, onglet « Plan de charge » : déplier une ressource | Lignes de projet en nom seul (code en infobulle) ; charges à 1 décimale ; infobulle de cellule à 2 décimales | | non jouée à la publication de 1.4.0 (D-291) |
-| LI-R4 | admin | Pilotage, onglet « Coûts » | Colonne Projet en nom seul, code en infobulle ; « Déplier <code> » inchangé | | non jouée à la publication de 1.4.0 (D-291) |
-| LI-R5 | admin | Utilisateurs, onglet « Équipes » | Colonne « Taux du jour » après « Membres » : taux de l'équipe aujourd'hui, « — » sans taux | | non jouée à la publication de 1.4.0 (D-291) |
+| LI-R1 | admin | Accueil : lire les en-têtes du tableau, survoler le nom d'un projet | Pas de colonne « Code » ; ordre Nom, Début, Fin… ; le code du projet apparaît en infobulle | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| LI-R2 | admin | Accueil, « Planning de » une ressource : colonne Projet | Nom du projet seul, code en infobulle ; « Autre projet » inchangé | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| LI-R3 | admin | Pilotage, onglet « Plan de charge » : déplier une ressource | Lignes de projet en nom seul (code en infobulle) ; charges à 1 décimale ; infobulle de cellule à 2 décimales | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| LI-R4 | admin | Pilotage, onglet « Coûts » | Colonne Projet en nom seul, code en infobulle ; « Déplier <code> » inchangé | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| LI-R5 | admin | Utilisateurs, onglet « Équipes » | Colonne « Taux du jour » après « Membres » : taux de l'équipe aujourd'hui, « — » sans taux | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
 
 ## Recette ordre-projets-1 (D-287, D-288)
 
@@ -990,11 +990,11 @@ Couvert par ORD-1 à ORD-6, ORP-1 à ORP-11, TRI-1-r1 et PROJ-3-r1. Pas d'écran
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| OP-R1 | admin | `curl -s -b /tmp/ps.txt localhost:3000/api/projets` | Chaque projet porte `rang` ; les racines sont numérotées 1 à n par priorité croissante puis code ; un sous-projet a son propre rang dans son parent | | non jouée à la publication de 1.4.0 (D-291) |
-| OP-R2 | admin | Accueil : « Calculer », noter les dates de deux projets racines qui partagent une ressource (A avant B) | La ressource sert d'abord le projet de plus petit rang | | non jouée à la publication de 1.4.0 (D-291) |
-| OP-R3 | admin | `curl -s -b /tmp/ps.txt -X PUT -H 'content-type: application/json' -d '{"parent_id":null,"ids":[<ids des racines, B avant A>]}' localhost:3000/api/projets/ordre`, puis Accueil, « Calculer » | 200 et la liste `{ id, rang }` ; après calcul, B passe avant A ; l'historique de B et de A montre le champ `rang` | | non jouée à la publication de 1.4.0 (D-291) |
-| OP-R4 | admin | Même `PUT` en omettant un projet racine ; même `PUT` avec la session d'un chef de projet | 422 puis 403 ; `GET /api/projets` : rangs inchangés | | non jouée à la publication de 1.4.0 (D-291) |
-| OP-R5 | admin | Gantt de A : « Modifier » une activité, Priorité 400 ; Accueil, « Calculer » | L'activité de priorité 400 passe devant les activités de B malgré le rang de A ; la priorité du projet (dialogue du projet) n'a plus d'effet | | non jouée à la publication de 1.4.0 (D-291) |
+| OP-R1 | admin | `curl -s -b /tmp/ps.txt localhost:3000/api/projets` | Chaque projet porte `rang` ; les racines sont numérotées 1 à n par priorité croissante puis code ; un sous-projet a son propre rang dans son parent | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OP-R2 | admin | Accueil : « Calculer », noter les dates de deux projets racines qui partagent une ressource (A avant B) | La ressource sert d'abord le projet de plus petit rang | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OP-R3 | admin | `curl -s -b /tmp/ps.txt -X PUT -H 'content-type: application/json' -d '{"parent_id":null,"ids":[<ids des racines, B avant A>]}' localhost:3000/api/projets/ordre`, puis Accueil, « Calculer » | 200 et la liste `{ id, rang }` ; après calcul, B passe avant A ; l'historique de B et de A montre le champ `rang` | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OP-R4 | admin | Même `PUT` en omettant un projet racine ; même `PUT` avec la session d'un chef de projet | 422 puis 403 ; `GET /api/projets` : rangs inchangés | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OP-R5 | admin | Gantt de A : « Modifier » une activité, Priorité 400 ; Accueil, « Calculer » | L'activité de priorité 400 passe devant les activités de B malgré le rang de A ; la priorité du projet (dialogue du projet) n'a plus d'effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
 
 ## Recette ordre-projets-2 (D-289, D-290)
 
@@ -1002,9 +1002,268 @@ Couvert par ORP-12, ORP-13, ORE-1 à ORE-6, E2E-744 à E2E-748, ORD-2-r1. Écran
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| OR2-R1 | admin | Écran Projets : repérer deux racines frères ; boutons « Monter <nom> » et « Descendre <nom> » ; vérifier les boutons du premier et du dernier | L'ordre change à chaque clic et reste après rechargement ; « Monter » est désactivé pour le premier, « Descendre » pour le dernier | | non jouée à la publication de 1.4.0 (D-291) |
-| OR2-R2 | admin | Accueil : glisser la poignée « Déplacer <nom> » d'un projet sur un frère | Le projet se place avant le frère s'il vient d'en dessous, après s'il vient d'au-dessus ; même ordre dans l'écran Projets | | non jouée à la publication de 1.4.0 (D-291) |
-| OR2-R3 | chef de projet | Accueil et Projets | Même ordre que l'administrateur ; ni poignée ni boutons « Monter » et « Descendre » | | non jouée à la publication de 1.4.0 (D-291) |
-| OR2-R4 | admin | Dialogues « Nouveau projet » et « Modifier le projet » | Aucun champ « Priorité » ; l'enregistrement reste possible | | non jouée à la publication de 1.4.0 (D-291) |
-| OR2-R5 | admin (base du porteur) | Noter les dates de deux projets qui partagent une ressource ; « Monter » le second, Accueil « Calculer » ; puis mettre une activité du premier projet à la priorité 400 et « Calculer » | Après le premier calcul, le projet monté passe avant ; après le second, l'activité à 400 passe devant celles de priorité 500 malgré l'ordre des projets | | non jouée à la publication de 1.4.0 (D-291) |
+| OR2-R1 | admin | Écran Projets : repérer deux racines frères ; boutons « Monter <nom> » et « Descendre <nom> » ; vérifier les boutons du premier et du dernier | L'ordre change à chaque clic et reste après rechargement ; « Monter » est désactivé pour le premier, « Descendre » pour le dernier | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OR2-R2 | admin | Accueil : glisser la poignée « Déplacer <nom> » d'un projet sur un frère | Le projet se place avant le frère s'il vient d'en dessous, après s'il vient d'au-dessus ; même ordre dans l'écran Projets | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OR2-R3 | chef de projet | Accueil et Projets | Même ordre que l'administrateur ; ni poignée ni boutons « Monter » et « Descendre » | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OR2-R4 | admin | Dialogues « Nouveau projet » et « Modifier le projet » | Aucun champ « Priorité » ; l'enregistrement reste possible | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
+| OR2-R5 | admin (base du porteur) | Noter les dates de deux projets qui partagent une ressource ; « Monter » le second, Accueil « Calculer » ; puis mettre une activité du premier projet à la priorité 400 et « Calculer » | Après le premier calcul, le projet monté passe avant ; après le second, l'activité à 400 passe devant celles de priorité 500 malgré l'ordre des projets | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319) |
 
+
+## Recette imputation-future-1 (D-292, D-293)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Couvert par CT-17 à CT-20, IFU-1 à IFU-8, IFW-1, E2E-242-r1. API seulement : les cases des jours futurs restent désactivées à l'écran (lot imputation-future-2). Gestes d'API par un client HTTP connecté (ou la console du navigateur) sur la base du porteur ; date du jour = date réelle.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| IF1-R1 | ressource | `PUT /api/feuilles?semaine=<lundi de la semaine suivante>` avec 1 j sur le vendredi de cette semaine, sur une assignation à reste 5 j | 200, imputation écrite, reste à faire 4 j | | |
+| IF1-R2 | ressource | Même appel avec 1 j le lundi qui suit le dimanche de la semaine courante + 52 semaines ; puis avec charge 0 ce jour-là | 422 `jour_trop_lointain`, rien d'écrit ; puis 200 sans écriture | | |
+| IF1-R3 | ressource | Feuille de la semaine courante portant 1 j sur un jour postérieur à aujourd'hui : « Soumettre » (`POST /api/feuilles/<id>/soumettre`) ; remettre la charge future à 0 et soumettre à nouveau | 422 `imputation_future`, statut inchangé ; puis 200, statut « Soumise » | | |
+| IF1-R4 | admin | Gantt d'un projet (assignation REGUL « Charge depuis le taux », taux 50 %, fenêtre de deux semaines), imputer 1 j à l'avance dans la fenêtre, « Calculer » | Charge = réel total + reste ; le réel futur est déduit du reste et le jour imputé n'a pas de travail planifié en plus | | |
+| IF1-R5 | ressource | Créer par l'écran une absence en journée entière sur un jour futur déjà imputé | Message « Un de ces jours porte déjà des imputations. », absence non créée | | |
+
+## Recette imputation-future-2 (D-294, D-295)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Couvert par CT-21, CT-22, IFW-2 à IFW-7, E2E-749 à E2E-755. Écran Feuille de temps (Imputations) ; compte ressource sauf mention ; date du jour = date réelle.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| IF2-R1 | ressource | Feuille de temps, semaine courante : regarder les en-têtes de jour après aujourd'hui | Chaque jour futur affiche « à venir » en gris sous son libellé, sur un fond teinté ; le jour d'aujourd'hui et les jours passés n'ont pas la mention ; les cases des jours futurs sont saisissables | | |
+| IF2-R2 | ressource | Saisir 1 sur un jour de la semaine suivante, « Enregistrer » | « Feuille enregistrée. », reste à faire diminué de 1 | | |
+| IF2-R3 | ressource | Après IF2-R2 : regarder « Soumettre » | Bouton désactivé ; texte « Soumission possible à partir du JJ/MM/AAAA. » (lendemain du jour imputé) à côté du bouton | | |
+| IF2-R4 | ressource | Naviguer par « Semaine suivante » jusqu'à la borne (dimanche de la semaine courante + 52 semaines), puis ouvrir par l'adresse la semaine d'après (`?semaine=<lundi>`) | « Semaine suivante » désactivé sur la dernière semaine saisissable ; la semaine d'après s'affiche, toutes cases désactivées, infobulle « Au-delà de 52 semaines » | | |
+| IF2-R5 | admin | Feuille de temps d'une ressource (liste « Ressource ») : saisir un jour futur, enregistrer | Mêmes cases, même « Soumettre » désactivé et même texte | | |
+
+## Recette etale-2 (D-297, D-298)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Couvert par ETAL-1 à ETAL-13 (moteur), ETA-1 à ETA-15 (API). Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R) ; L = lundi de la semaine où le jeu a été créé. Jeu : « Accompagnement » (mode ETAL, alice 1 j à 20 %) entre les jalons fixes « Mise en service » (vendredi L+4) et « Revue finale » (vendredi L+25). Écran inchangé au lot etale-2 : la colonne Mode affiche le code brut « ETAL », le dialogue d'activité ne connaît pas ce mode (constats pour etale-3, D-298) ; ne pas enregistrer le dialogue « Modifier l'activité » d'« Accompagnement ».
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| ET2-R1 | chefa | Gantt de DEMO-R, « Calculer », regarder la barre « Accompagnement » | Barre après « Mise en service » et avant « Revue finale », sans rouge ; mode affiché « ETAL » | | (D-301) De nouveau vrai : « Mise en service » au jeudi L+17 ; barre du vendredi L+18 au jeudi L+24, sans rouge (ETA-15-r2) |
+| ET2-R2 | chefa | Gantt de DEMO-R : ouvrir le jalon « Mise en service », date validée au vendredi L+18, enregistrer, « Calculer » | « Accompagnement » commence le lundi L+21 (jour ouvré qui suit le jalon) ; barre rouge (« Retard ») : 4 jours à 20 % ne suffisent pas pour 1 j, le reste passe le vendredi L+25 | | (D-301) Avec la charge depuis le taux (D-299), la charge est recalculée à 0,8 j (4 jours à 20 %) : barre du lundi L+21 au jeudi L+24, sans rouge |
+| ET2-R3 | chefa | Planning (ou Gantt) de DEMO-R : supprimer le jalon « Revue finale », confirmer | Refus dans le dialogue de confirmation, « Suppression refusée : elle enfreint une règle du planning. » ; le jalon reste. L'API renvoie « Borne de l'activité étalée « Accompagnement » » (code `borne_etalee`) ; affichage du nom à l'écran au lot etale-3 | | |
+| ET2-R4 | chefa | Supprimer « Accompagnement », puis le jalon « Revue finale » | Les deux suppressions réussissent | | |
+
+## Recette etale-3 (D-299, D-300)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Couvert par ETW-1 à ETW-11, E2E-756 à E2E-763. Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R). Jeu : « Accompagnement » (mode ETAL, alice à 20 %, charge depuis le taux) entre les jalons fixes « Mise en service » et « Revue finale ».
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| ET3-R1 | chefa | Planning d'un projet : « Nouveau jalon » deux fois (type Fixe, deux dates), « Nouvelle activité », mode « Étalé entre deux éléments », choisir « Après » et « Avant », Créer ; assigner une ressource ; Gantt, « Calculer » | « Créer » inactif tant qu'une liste est vide ; l'activité est créée ; la barre est entre les deux jalons | | |
+| ET3-R2 | chefa | Gantt : colonne « Planification » (menu « Colonnes »), barre de l'activité étalée, glisser la barre | Libellé « Étalé entre deux éléments » ; deux traits gris en pointillés (borne → barre, barre → borne) ; infobulle « Dates fixées par les bornes » ; la barre ne bouge pas et n'a pas de poignées | | |
+| ET3-R3 | chefa | « Modifier l'activité » de l'activité étalée : bornes pré-remplies ; choisir « Dès que possible » ; revenir à « Étalé entre deux éléments » ; choisir « Dès que possible », Annuler | En quittant : listes disparues et texte « Les bornes (après …, avant …) seront retirées à l'enregistrement. » ; au retour : bornes rétablies ; Annuler : rien n'est modifié | | |
+| ET3-R4 | chefa | Planning : supprimer le jalon « Après » d'une activité étalée, confirmer | Refus dans la confirmation avec le texte « Borne de l'activité étalée « <nom> » » ; le jalon reste | | |
+| ET3-R5 | chefa | Démo, Gantt de DEMO-R, « Calculer » ; Planning : « Modifier l'assignation » d'alice sur « Accompagnement » | Case « Charge depuis le taux » cochée, « Charge assignée » en lecture seule ; la barre peut dépasser « Revue finale » (drapeau Retard, alice saturée) | | (D-301) La barre finit désormais avant « Revue finale », sans rouge (ET4-R1) |
+
+## Recette etale-4 (D-301)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Couvert par ETA-15-r2, ETW-12 à ETW-14, E2E-764, E2E-765. Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R) ; L = lundi de la semaine où le jeu a été créé. Jeu : « Mise en service » au jeudi L+17, « Revue finale » au vendredi L+25.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| ET4-R1 | chefa | Gantt de DEMO-R, « Calculer », barre « Accompagnement » ; Planning : « Modifier l'assignation » d'alice sur « Accompagnement » | Barre du vendredi L+18 au jeudi L+24, avant « Revue finale », sans rouge ; case « Charge depuis le taux » cochée, charge 1 j | | |
+| ET4-R2 | chefa | Planning de DEMO-R : nouvelle activité « Prépa » en mode « Planning manuel », sans saisie ; « Modifier l'activité » d'« Accompagnement » : « Après » = « Prépa », Enregistrer ; Gantt, « Calculer » ; barre « Accompagnement » au clavier (zone du calendrier, flèches) ou inspecteur du navigateur | Nom annoncé (ou `aria-label`) commençant par « Accompagnement, du … au …, après Prépa, avant Revue finale » (puis les drapeaux, dont « retard ») ; aucun trait vers « Prépa » (sans barre), trait vers « Revue finale » présent. Aucun écran ne replie ni ne filtre une branche du Gantt d'un projet : cas le plus proche (D-301 (7) (iii)) | | |
+| ET4-R3 | chefa | Planning de DEMO-R : « Nouvelle activité », « Activité parente » = « 2 Phase 1 », mode « Étalé entre deux éléments », ouvrir « Après » et « Avant » | « Phase 1 » absente des deux listes ; « Cadrage » et « Conception » présentes | | |
+| ET4-R4 | chefa | Suite d'ET4-R3 : « Après » = « Cadrage », « Avant » = « Revue finale » ; puis « Activité parente » = « 2.1 Cadrage » | « Après » vidée, « Avant » garde « Revue finale », « Créer » inactif ; « Après » = « Mise en service » : « Créer » actif ; Annuler | | |
+
+## Recette dep-projets-2 (D-304)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Non-régression des dépendances internes après le passage aux dépendances entre projets (moteur, API, migration 025) ; aucun écran nouveau (les liens entre projets se testent à l'écran au lot dep-projets-3). Couvert par DEPX-1 à DEPX-9, DEPX-E1 à DEPX-E6, DPA-1 à DPA-24, LIEN-13-r1, GANTT-1-r7. Base `npm run demo` puis `npm run dev:demo` (la migration 025 s'applique sans perte) ; comptes chefa (chef de DEMO-R) et admin.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| DP2-R1 | chefa | Gantt de DEMO-R, « Calculer » | Calcul sans erreur ; liens tracés comme avant : « Cadrage » → « Conception » (FD), « Cadrage » → « Maquette » (DD), « Conception » → « Intégration » (FF), « Cadrage » → « Recette », « Conception » → jalon, « Livraison » → jalon fixe | | |
+| DP2-R2 | chefa | Planning de DEMO-R : « Modifier l'activité » de « Recette » ; section « Prédécesseurs » : ajouter « Maquette » en FD, Enregistrer ; rouvrir, supprimer ce prédécesseur, Enregistrer | Ajout puis suppression acceptés ; le Gantt montre puis ne montre plus le lien « Maquette » → « Recette » ; l'historique de DEMO-R porte la création et la suppression | | |
+| DP2-R3 | chefa | Planning de DEMO-R : « Modifier l'activité » de « Cadrage » ; section « Prédécesseurs » : ajouter « Recette » (successeur de « Cadrage ») | Refus « Règle de planning non respectée » dans le dialogue ; rien n'est créé | | |
+| DP2-R4 | admin | Projets : « Copier » DEMO-R avec les sous-projets, nouveau code ; ouvrir le Gantt de la copie, « Calculer » | Copie créée ; les six liens de DP2-R1 présents dans la copie, mêmes types ; calcul sans erreur ; DEMO-R inchangé | | |
+
+## Recette dep-projets-3 (D-305)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Écrans des dépendances entre projets : repères du Gantt, liste « Projet » de « Prédécesseurs », flèche de l'Accueil, notification de copie. Couvert par DEPX-E7, DPW-1, E2E-766 à E2E-778. Le jeu de démonstration ne change pas : créer d'abord deux projets avec une activité chacun (par exemple « Étude amont » dans PDP-A, « Réalisation aval » dans PDP-B), chacun avec une ressource assignée.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| DP3-R1 | admin | Planning de PDP-B : « Modifier l'activité » de « Réalisation aval » ; section « Prédécesseurs » : liste « Projet » = « PDP-A — Projet amont », élément « Étude amont », « Ajouter un prédécesseur » ; fermer ; « Calculer » PDP-A et PDP-B | La liste « Projet » propose le projet courant puis les autres projets (ni modèle, ni projet clos) ; le prédécesseur apparaît sous « Projet amont (PDP-A) » ; calcul sans erreur | | |
+| DP3-R2 | admin | Gantt de PDP-B, puis Gantt de PDP-A ; survoler les repères | PDP-B : petit triangle au début de la barre « Réalisation aval », infobulle « Après Étude amont (PDP-A), fin le JJ/MM/AAAA » ; PDP-A : triangle à la fin de « Étude amont », infobulle « Avant Réalisation aval (PDP-B) » ; aucune ligne ni flèche ajoutée | | |
+| DP3-R3 | admin | Gantt de PDP-B : cliquer le repère ; passer le type en « Début → début (DD) », délai 2, Enregistrer | Dialogue « Modifier la dépendance » ; le Gantt se recharge, l'infobulle indique « début le … » | | |
+| DP3-R4 | admin | Accueil, PDP-A et PDP-B dépliés | Flèche entre « Étude amont » et « Réalisation aval » ; aucun repère ; un clic sur la flèche n'ouvre rien | | |
+| DP3-R5 | chefa (chef de PDP-A seulement) | Gantt de PDP-B : cliquer le repère | Repère et infobulle visibles ; aucun dialogue ne s'ouvre | | |
+| DP3-R6 | admin | Gantt de PDP-B : repère, « Supprimer » avec confirmation ; puis recréer le lien (DP3-R1) et copier PDP-A (Projets, « Copier ») | Le repère disparaît après la suppression ; la copie de PDP-A affiche « 1 lien(s) vers un autre projet non copié(s) » ; la copie d'un projet sans lien entre projets n'affiche rien | | |
+
+## Recette taille-affichage (D-306)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Affichage réduit (équivalent d'un zoom navigateur à 80 %) : texte 11, 12 et 16 px, lignes du Gantt de 26 px, barre de 13 px. Couvert par TAF-1 à TAF-3, E2E-779 à E2E-785 ; captures `e2e/captures/taille-affichage-*`.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| TA-R1 | chef | Fiche d'un projet, onglet Gantt, zoom Jour | Texte plus petit et lisible ; lignes du tableau et du calendrier alignées (26 px) ; barres fines, jalon en losange, flèches et trait du jour nets ; aucun chevauchement | | |
+| TA-R2 | admin | Accueil, tout déplier | Poignée, « Monter », « Descendre », chevron et crayon tiennent dans la ligne sans la grandir ; barres alignées sur les lignes | | |
+| TA-R3 | chef | Planning d'une ressource (Accueil, liste « Planning de ») | Lignes alignées sur les barres, colonnes lisibles, badges Drapeaux entiers, page sans défilement horizontal | | |
+| TA-R4 | ressource | Feuille de temps, fenêtre de 1024 px de large | Toutes les colonnes visibles, cases de saisie intactes, pas de défilement horizontal de la page | | |
+| TA-R5 | chef | Planning, « Modifier l'activité » | Dialogue lisible (titre 16 px, champs et boutons de 32 px de haut), aucun texte coupé | | |
+
+## Recette hygiene-tests (D-307)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Lot de tests et d'outillage : un seul changement visible, aucun écran modifié. Couvert par E2E-786, E2E-787 (écrans) ; les autres tests ne touchent pas l'application.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| HT-R1 | ressource (ou administrateur pour une ressource) | Imputations, onglet « Absences » : « Modifier l'absence », mettre une fin à plus de 366 jours après le début, Enregistrer | Refus « Une absence dure au plus 366 jours. » dans le dialogue, qui reste ouvert ; après « Annuler » puis « Abandonner », l'absence de la liste est inchangée | | |
+| HT-R2 | admin | Utilisateurs, onglet « Équipes » : bouton « Taux de <équipe> », modifier le taux du jour, « Fermer » | La colonne « Taux du jour » de la ligne de l'équipe affiche le nouveau montant sans recharger la page | | |
+| HT-R3 | admin | Se déconnecter, puis se connecter normalement (identifiant et mot de passe) | Connexion acceptée, arrivée sur l'Accueil | | |
+
+## Recette couverture-ecrans (D-308)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Un seul changement visible : les colonnes affichées du Gantt sont propres à chaque compte du navigateur. Le reste du lot est du test.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| CE-R1 | admin | Gantt d'un projet, menu « Colonnes » : cocher « Notes », se déconnecter, se connecter avec un autre compte (même navigateur), ouvrir le même Gantt | Le second compte voit les colonnes par défaut, sans « Notes » | | |
+| CE-R2 | le même compte qu'en CE-R1 | Se reconnecter avec le premier compte | « Notes » est toujours cochée | | |
+| CE-R3 | chef de projet | Accueil, ouvrir « Modifier l'activité » d'une activité, changer le nom, Enregistrer | Le nouveau nom apparaît dans l'Accueil et dans le Gantt du projet | | |
+| CE-R4 | admin | « Modifier le projet », liste « Chef de projet » | Ni utilisateur inactif ni simple ressource ; administrateurs, chefs et leaders actifs proposés | | |
+| CE-R5 | admin | « Modifier le projet » avec un OTP vide : choisir un parent à OTP, puis « Aucun parent » | L'aide « Hérité de <code> : <OTP> » suit le parent choisi avant l'enregistrement, puis disparaît | | |
+
+## Recette focus-dialogues (D-309)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| FD-R1 | admin | Accueil avec deux projets : parcourir la page avec Tab, puis « Monter » sur le second projet | Tab ne s'arrête jamais sur la poignée « Déplacer » ; après « Monter », le message « Ordre enregistré. » s'affiche et l'ordre change | | |
+| FD-R2 | admin | Écran Projets : glisser un projet sur un autre par sa poignée | L'ordre change et le message « Ordre enregistré. » s'affiche | | |
+| FD-R3 | admin | Utilisateurs, onglet Équipes : « Supprimer » une équipe au nom long | La confirmation montre le titre et la croix bien séparés, la description sur une ligne ; Annuler la ferme | | |
+| FD-R4 | admin | Utilisateurs : changer d'onglet au clavier, puis Projets : changer d'onglet (Projets, Modèles) | Le focus reste sur l'onglet choisi, dans les deux écrans | | |
+
+
+## Recette feuille-1024 (D-310)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| FT-R1 | ressource | Feuille de temps, fenêtre à 1024 px | Colonnes Activité, Assigné et Réel cumulé lisibles, valeurs entières, aucun en-tête ne chevauche son voisin ; « 1 Tâche A » entier | | |
+| FT-R2 | ressource | Saisir « abc » dans une case de jour et y rester | Bordure rouge nette, visible avec le contour de focus bleu, message d'erreur sous le tableau | | |
+| FT-R3 | admin | Imputations, onglet Feuille de temps, rechargement | L'en-tête, la liste « Ressource » et les onglets ne bougent pas à l'arrivée de la liste | | |
+| FT-R4 | admin | Choisir une ressource, puis « Choisir… » | Retour à l'état initial : adresse sans `ressource`, « Choisissez une ressource. » (administrateur ressource : retour sur sa propre feuille) | | |
+| FT-R5 | admin | Saisir une valeur sans enregistrer, puis « Choisir… » | Confirmation « Abandonner les modifications ? » ; « Annuler » garde la ressource et la saisie ; « Abandonner » rétablit l'état initial | | |
+
+## Recette dep-robustesse (D-311)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Base de démonstration (`npm run dev:demo`), lundi de la démo L.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| DR-R1 | chefa | DEMO-R, onglet Planning, « Modifier » une activité sous « Phase 1 » (ex. « Cadrage ») ; changer « Activité parente » vers une autre activité, sans enregistrer ; ouvrir la liste de « Prédécesseurs » | La liste ne propose ni le nouveau parent ni ses ancêtres (ni l'activité, ni ses parents actuels) ; « Enregistrer » déplace l'activité sous le nouveau parent | | |
+| DR-R2 | chefa | DEMO-R, « Modifier » « Accompagnement » (étalée) ; choisir dans « Après » une activité racine, puis la prendre comme « Activité parente » | « Après » est vidée, « Enregistrer » inactif ; les listes « Après » et « Avant » ne proposent ni le nouveau parent ni ses ancêtres ; choisir une autre borne puis « Enregistrer » : accepté, le Gantt nomme la barre « …, après <borne>, avant Revue finale » | | Démo modifiée : `npm run demo` pour la recréer |
+| DR-R3 | admin | Accueil, « Planning de » alice | La barre d'« Accompagnement » a pour nom (lecteur d'écran) et pour infobulle « … Accompagnement, du … au …, après Mise en service, avant Revue finale » / « Dates fixées par les bornes » ; les autres barres sans « après » | | |
+| DR-R4 | admin | Accueil, « Planning de » alice, semaine du 18/01 (L+14) | « Préparation » (DEMO-S) n'a que 0,13 j le vendredi 22/01 : plafond de projet de la semaine atteint (4 jours ouvrés, absence du 19/01, sous-projet compté dans DEMO-R, surcharge d'« Essais » le 18/01) ; elle reprend le lundi 25/01 (D-311 (1)) | | Conforme à SPEC §4 et §5.4 |
+| DR-R5 | chefa | DEMO-R, onglet Gantt : cliquer plusieurs fois de suite « Calculer » ou changer de zoom rapidement | Le Gantt affiche toujours l'état du dernier chargement, jamais une barre revenue à une ancienne position | | |
+
+## Recette surcharge-accueil (D-312)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Base de démonstration (`npm run dev:demo`), lundi de la démo L.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| SA-R1 | admin | Accueil, Gantt global, zoom « jour » ; repérer l'activité « Essais » (DEMO-R, signalée « Surcharge » dans la colonne Drapeaux) | Des cases rouges (même couleur que dans l'onglet Gantt de DEMO-R) sont dessinées sur les jours en surcharge de la barre, aux trois zooms ; le nom accessible des barres est inchangé | | |
+| SA-R2 | admin | Accueil : repérer un projet sans drapeau « Surcharge » (ex. un projet d'une autre équipe) | Aucune case rouge sur ses barres | | |
+| SA-R3 | admin | Accueil : projet dont une activité d'un sous-projet porte le drapeau « Surcharge » (ex. « Préparation » ou « Essais » sous DEMO-S, selon le jeu de démonstration) | Les cases rouges du sous-projet apparaissent sous la ligne du sous-projet, comme dans son propre Gantt | | |
+| SA-R4 | chefa | DEMO-R, onglet Planning, « Modifier » une activité : choisir un « Prédécesseur à ajouter » (ex. une activité d'une autre branche), puis changer « Activité parente » vers cette activité (ou un de ses descendants) | « Prédécesseur à ajouter » revient à « Choisir un élément » ; « Ajouter un prédécesseur » affiche « Choisissez un élément. » et ne crée aucune dépendance | | |
+| SA-R5 | admin | Accueil, « Planning de » alice, survoler la barre d'« Accompagnement » (étalée) | Infobulle « Dates fixées par les bornes » ; la barre d'une activité ordinaire n'a pas d'infobulle | | |
+
+## Recette priorites (D-313)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Base de démonstration (`npm run dev:demo`). L'activité « Accompagnement » de DEMO-R est à la priorité 100, posée à la création ; toutes les autres sont à 500.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| PR-R1 | admin | Projets, onglet « Priorités » | Une ligne : DEMO-R, « Accompagnement », priorité 100, dernière modification « — » (valeur posée à la création). L'adresse est `/projets?onglet=priorites` | | |
+| PR-R2 | admin | DEMO-R, onglet Planning, « Modifier » une autre activité, Priorité 300, Enregistrer ; revenir à Projets, onglet « Priorités » | Deux lignes triées : « Accompagnement » (100) puis l'activité modifiée (300), dont la dernière modification est « <date du jour> par <nom de l'administrateur> : 500 → 300 » | | |
+| PR-R3 | admin | Remettre la priorité 500 sur l'activité modifiée, puis sur « Accompagnement » ; onglet « Priorités » | Les lignes disparaissent ; message « Toutes les activités sont à la priorité par défaut (500). » | | |
+| PR-R4 | chefa, chefb | Avec une priorité 300 posée par l'administrateur sur une activité de DEMO-R (chefa) et une sur une activité d'un projet de chefb : chaque chef ouvre l'onglet « Priorités » | chefa ne voit que la ligne de son projet, chefb que la sienne ; aucune ligne du projet de l'autre chef | | |
+| PR-R5 | admin | Onglet « Priorités », cliquer sur le nom d'une activité | Le Gantt du projet s'ouvre (`/projets/<id>?onglet=gantt`, onglet « Gantt » actif) | | |
+
+## Recette mes-taches (D-314)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Base de démonstration (`npm run dev:demo`). Alice a des tâches dans « Projet de démonstration » (DEMO-R) et « Sous-projet de démonstration » (DEMO-S) ; Bob dans DEMO-R et « Second projet » (DEMO-Q).
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| MT-R1 | alice | Se connecter (arrivée sur Mes tâches) | Un groupe par projet, chacun ouvert par un en-tête « <nom du projet> (<nombre de tâches>) », puis ses lignes ; le premier groupe est celui du projet dont la première tâche commence le plus tôt ; tous les groupes dépliés | | |
+| MT-R2 | alice | Cliquer sur l'en-tête du premier groupe, puis le recliquer ; ensuite, Tab jusqu'à un en-tête, Entrée, puis Espace | Le clic replie le groupe (lignes masquées, chevron vers la droite), le second clic le déplie ; Entrée replie, Espace déplie ; l'autre groupe ne bouge pas | | |
+| MT-R3 | alice | Replier un groupe, recharger la page (F5) | Le groupe est toujours replié, l'autre déplié | | |
+| MT-R4 | alice, bob | Alice replie un groupe et se déconnecte ; Bob se connecte sur le même navigateur ; puis Alice se reconnecte | Bob voit tous ses groupes dépliés ; Alice retrouve son groupe replié | | |
+| MT-R5 | alice | Lire les en-têtes de colonnes de Mes tâches | Activité, Début, Fin, Assigné, Réel, Reste ; plus de colonne Projet (le projet est dans l'en-tête de groupe) | | |
+
+## Recette intermittents (D-315)
+
+Aucun geste dans l'application : corrections de tests (E2E-577-r2, E2E-361-r2) et de l'outillage des bases de test (`scripts/lib/bases-worker.mjs`) seulement ; aucun comportement visible changé.
+
+## Recette rex-accueil (D-316)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| RA-R1 | administrateur | Ouvrir l'Accueil | Sur chaque ligne de projet : la poignée « Déplacer », le chevron et le nom ; plus de flèches « Monter » ni « Descendre », plus de crayon « Modifier le projet » | | |
+| RA-R2 | administrateur | À la souris, glisser la poignée d'un projet sur un autre projet de la même fratrie, puis ouvrir l'écran Projets | « Ordre enregistré. » s'affiche ; l'ordre des projets est le même dans l'écran Projets | | |
+| RA-R3 | administrateur | Écran Projets : cliquer « Descendre » puis « Monter » sur un projet, glisser une poignée, Tab jusqu'à « Monter », Entrée, puis « Modifier <nom> » | Tout fonctionne, souris et clavier ; « Ordre enregistré. » à chaque réussite ; la modification du nom est prise en compte | | |
+| RA-R4 | administrateur | Créer un projet avec une activité sans ressource, le voir dans l'Accueil, le Gantt du projet, l'onglet Planning, l'écran Projets (déplié), l'onglet Modèles (modèle sans assignation) et l'onglet Priorités (priorité ≠ 500) ; assigner une ressource à l'activité par « Assigner une ressource », puis relire | Avant : la ligne du projet et celle de l'activité sont en gris clair (tableau et fond de ligne du calendrier) ; après : plus de gris sur l'activité et sur son projet ; barres, week-ends, jours rouges inchangés | | |
+| RA-R5 | administrateur | Ajouter un jalon à un projet sans aucune assignation ; regarder l'Accueil et le Gantt du projet | Le projet est gris, le jalon ne l'est jamais | | |
+
+
+## Recette plan-de-charge-detail (D-317)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| PD-R1 | administrateur | Pilotage, onglet « Plan de charge », liste « Vue » sur « Synthèse » ; déplier une ressource ; comparer à la version 1.4.0 (ou à l'export Synthèse d'avant) | Mêmes lignes et mêmes valeurs qu'avant le lot ; lignes de projet sans chevron | | |
+| PD-R2 | administrateur | Choisir « Détail par activité », déplier une ressource, puis « Déplier <projet> de <ressource> » | Les activités du projet apparaissent sous lui, « <wbs> <nom> », charge par mois ; infobulle = code du projet ; la somme des activités est la charge du projet | | |
+| PD-R3 | administrateur | Laisser « Détail par activité », se déconnecter, se reconnecter, revenir sur Pilotage ; puis se connecter avec un chef de projet dans le même navigateur | L'administrateur retrouve « Détail par activité » (tout replié) ; le chef voit « Synthèse » ; l'adresse ne porte pas la vue | | |
+| PD-R4 | administrateur | « Exporter CSV » en Synthèse, puis en Détail par activité | `plan-de-charge-AAAA-MM.csv` identique à avant ; `plan-de-charge-detail-AAAA-MM.csv` avec, après chaque projet, une ligne « <code> · <wbs> <nom> » par activité | | |
+| PD-R5 | leader métier | Pilotage : choisir « Détail par activité », déplier jusqu'à l'activité, exporter | Pas d'onglet « Coûts » ; aucun montant (€) à l'écran ni dans le fichier | | |
+
+## Recette calcul-global (D-318)
+
+Non jouée à la publication de 1.5.0 (D-319) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+
+Jeu de démonstration (`npm run demo`, puis `npm run dev:demo`). Comptes : administrateur, chefa (chef de DEMO-R), chefb (chef de DEMO-S, sous-projet de DEMO-R).
+
+| N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
+|---|---|---|---|---|---|
+| CG-R1 | chefb | Ouvrir le Gantt d'un projet, cliquer « Calculer » | Dialogue « Calculer le planning » sans cases ni « Tout cocher » ; phrase « Tous les projets ouverts sont recalculés (N projets). », N = nombre de projets ouverts, sous-projets compris (ni modèle ni projet clos) ; champ « Date de début du calcul » prérempli à la date du jour | | |
+| CG-R2 | administrateur | Écran Projets : placer un projet A au-dessus d'un projet B qui partage une ressource avec lui ; ajouter à A une activité assignée à cette ressource ; ouvrir le Gantt de B, « Calculer » | A prend la ressource d'abord : les dates de B reculent d'autant ; le Gantt de A montre ses nouvelles dates sans calcul lancé depuis A | | |
+| CG-R3 | chefa | Lire la mention près des boutons de zoom, sur le Gantt d'un projet puis sur l'Accueil ; lancer « Calculer » | « Dernier calcul : JJ/MM/AAAA à HH:MM, par <nom> » (ou « Aucun calcul ») ; après le calcul, date, heure et nom de chefa, sur le Gantt et sur l'Accueil | | |
+| CG-R4 | chefa | Ouvrir le Gantt d'un projet, glisser une barre « Pas avant le » | Plus de case « Recalcul automatique » ; le bandeau « Planning à recalculer » s'affiche avec « Calculer » ; aucun calcul ne part seul | | |
+| CG-R5 | chefb | Ouvrir le Gantt de DEMO-R (chefb n'en est pas le chef : « Lecture seule ») ; « Calculer » | Bouton « Calculer » visible, « Copier » absent ; le calcul est accepté (« Planning calculé. »), la mention porte le nom de chefb | | |

@@ -117,12 +117,13 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     }
   });
 
-  it('LCH-5 : chef hors portée, calcul, historique et export des coûts de P → 403, base inchangée (DR-6, DR-7, DR-8)', async () => {
+  it('LCH-5-r1 : chef hors portée : historique et export des coûts de P → 403, base inchangée (DR-7, DR-8) ; calcul global (DR-6 modifié par D-318) : avec `projets` → 400, base inchangée ; { d0 } → 200', async () => {
     const m = await creerMondeDroits(ctx, { sansLeader: true });
     const h = m.horsPortee;
+    // Révision D-318 (règles (a) et (b)) : le calcul est global ; un corps avec `projets` est invalide.
     await refusSansEffet(
       ctx,
-      403,
+      400,
       () => requete(ctx, h, 'POST', '/api/calcul', { projets: [m.p.id], d0: JOUR }),
       undefined,
       'calcul',
@@ -141,6 +142,8 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
       INTERDIT,
       'export des coûts',
     );
+    const calcul = await requete(ctx, h, 'POST', '/api/calcul', { d0: JOUR });
+    expect(calcul.statusCode, calcul.body).toBe(200);
   });
 
   it('LCH-6 : chef hors portée, planning d’Alice sans ligne masquée ; plan de charge et export sans « Autres projets » (DR-9, DR-10)', async () => {
@@ -218,7 +221,7 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     expect(Object.keys(g.projet.totaux).sort()).toEqual(TOTAUX_COMPLETS);
     const patch = await appel(ctx, c).patch(`/api/activites/${m.fp.id}`, { charge_vendue: 12 });
     expect(patch.statusCode, patch.body).toBe(200);
-    const calcul = await appel(ctx, c).post('/api/calcul', { projets: [m.p.id], d0: JOUR });
+    const calcul = await appel(ctx, c).post('/api/calcul', { d0: JOUR });
     expect(calcul.statusCode, calcul.body).toBe(200);
     const hist = await appel(ctx, c).get(`/api/projets/${m.p.id}/historique`);
     expect(hist.statusCode, hist.body).toBe(200);

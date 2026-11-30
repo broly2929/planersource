@@ -10,7 +10,7 @@ export interface Assignation {
   charge_assignee: number;
   charge_reelle: number;
   reste_a_faire: number;
-  /** Charge calculée depuis le taux à chaque calcul (D-276, REGUL seulement). */
+  /** Charge calculée depuis le taux à chaque calcul (D-276 ; REGUL et ETAL, D-296). */
   charge_depuis_taux: boolean;
 }
 
@@ -105,7 +105,7 @@ export async function modifierAssignation(
 }
 
 /**
- * Activité sortie du mode REGUL (D-276, point 13) : le champ `charge_depuis_taux` repasse à faux sur ses
+ * Activité sortie des modes REGUL et ETAL (D-276, point 13, modifié par D-296) : le champ `charge_depuis_taux` repasse à faux sur ses
  * assignations, historisé ; la charge garde sa dernière valeur. Dans une transaction.
  */
 export async function decocherChargeDepuisTaux(

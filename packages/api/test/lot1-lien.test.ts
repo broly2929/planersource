@@ -180,7 +180,7 @@ describe('Dépendances (lot 1, T2)', () => {
     ]);
   });
 
-  it('LIEN-13 : dépendance entre deux projets → 422', async () => {
+  it('LIEN-13-r1 : dépendance entre deux projets : successeur hors du projet de l’adresse → 422, rien n’est créé ; prédécesseur d’un autre projet → 201 (règle « même projet » levée, D-303)', async () => {
     const { m, a } = await deuxActivites();
     const etranger = await creerActivite(ctx, m.admin, m.autre.id);
     const api = appel(ctx, m.admin);
@@ -189,12 +189,13 @@ describe('Dépendances (lot 1, T2)', () => {
       successeur_id: etranger.id,
     });
     expect(sens1.statusCode).toBe(422);
+    expect(await compter(ctx, 'dependance')).toBe(0);
     const sens2 = await api.post(url.dependances(m.projet.id), {
       predecesseur_id: etranger.id,
       successeur_id: a.id,
     });
-    expect(sens2.statusCode).toBe(422);
-    expect(await compter(ctx, 'dependance')).toBe(0);
+    expect(sens2.statusCode).toBe(201);
+    expect(await compter(ctx, 'dependance')).toBe(1);
   });
 
   it('LIEN-14 : dépendance entre un élément et son ancêtre ou son descendant → 422', async () => {

@@ -29,18 +29,23 @@
   --color-danger-bg: #fef2f2;
   --color-info: #0369a1;
   --color-info-bg: #f0f9ff;
+  --color-avenir-bg: #eef2ff;
   --color-flag: #be123c;
   --color-flag-bg: #ffe4e6;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --text-*: initial;
-  --text-petit: 0.75rem;
+  --text-petit: 0.6875rem;
   --text-petit--line-height: 1rem;
-  --text-normal: 0.875rem;
-  --text-normal--line-height: 1.25rem;
-  --text-titre: 1.25rem;
-  --text-titre--line-height: 1.75rem;
+  --text-normal: 0.75rem;
+  --text-normal--line-height: 1rem;
+  --text-titre: 1rem;
+  --text-titre--line-height: 1.5rem;
+
+  /* Lignes des vues Gantt (D-306) : exception à la grille de 4 px, alignées sur HAUTEUR_LIGNE (gantt/echelle.ts). */
+  --spacing-ligne-gantt: 26px;
+  --spacing-entete-gantt: calc(var(--spacing-ligne-gantt) * 2);
 
   --font-weight-*: initial;
   --font-weight-normal: 400;
@@ -51,8 +56,14 @@
 
   --shadow-*: initial;
   --shadow-ui: 0 1px 3px 0 rgb(17 24 39 / 0.15);
+  --shadow-invalide: inset 0 0 0 1px var(--color-flag);
   --shadow-repere: -4px 0 6px -2px rgb(0 0 0 / 0.12);
   --inset-shadow-trait: inset 0 -1px 0 0 var(--color-gray-200);
+}
+
+:root {
+  /* Fond d'une ligne sans ressource (D-316, docs/ui.md) : un peu plus foncé que le blanc, distinct de gray-50 et gray-100. */
+  --fond-sans-ressource: #eef0f3;
 }
 
 @layer base {

@@ -10,10 +10,13 @@ export function NavigationSemaine({
   semaine,
   aujourdhui,
   onChanger,
+  suivantDesactive = false,
 }: {
   semaine: string;
   aujourdhui: string;
   onChanger: (cible: string) => void;
+  /** Borne d'imputation atteinte (D-294) ; absent = actif (Validation). */
+  suivantDesactive?: boolean;
 }) {
   return (
     <>
@@ -35,6 +38,7 @@ export function NavigationSemaine({
       <Button
         variante="secondaire"
         className="px-2!"
+        disabled={suivantDesactive}
         onClick={() => onChanger(decalerSemaine(semaine, 1))}
       >
         Semaine suivante

@@ -42,7 +42,6 @@ const connecteur = (page: Page, id: number) =>
 const liens = (page: Page) => page.locator('svg [data-lien-id]');
 const bandeau = (page: Page) =>
   page.getByRole('status').filter({ hasText: 'Planning à recalculer' });
-const enCours = (page: Page) => page.getByRole('status').filter({ hasText: 'Recalcul en cours…' });
 const calendrier = (page: Page) =>
   page.getByRole('region', { name: 'Calendrier du Gantt', exact: true });
 const tableau = (page: Page) => page.getByRole('region', { name: 'Tableau du Gantt', exact: true });
@@ -568,7 +567,7 @@ test('E2E-264-r3 : Ctrl+Z puis Meta+Z (focus sur le calendrier) annulent chacun 
   await expect(boutonAnnuler(page)).toBeDisabled();
 });
 
-test('E2E-265 : Ctrl+Z sans effet dans un champ, dans un dialogue ouvert, pendant un geste, pendant un calcul', async ({
+test('E2E-265-r1 : Ctrl+Z sans effet dans un champ, dans un dialogue ouvert, pendant un geste, pendant un calcul (D-318)', async ({
   page,
   request,
 }) => {
@@ -615,21 +614,23 @@ test('E2E-265 : Ctrl+Z sans effet dans un champ, dans un dialogue ouvert, pendan
   await page.mouse.up();
   await sansInverse('geste');
 
-  // Pendant un recalcul automatique (POST /api/calcul retenu).
+  // Pendant un calcul (POST /api/calcul retenu). Révision D-318 (règle (c), SPEC « Calcul global » point 8) :
+  // plus de recalcul automatique ; le calcul est lancé par « Calculer » ; après le calcul réussi, la pile est
+  // vidée (D-129 (2)) et « Annuler » est désactivé.
   let liberer: () => void = () => undefined;
   const retenu = new Promise<void>((r) => (liberer = r));
   await page.route('**/api/calcul', async (route) => {
     await retenu;
     await route.continue();
   });
-  await caseAuto(page).check();
-  await expect(enCours(page)).toBeVisible();
-  await calendrier(page).focus();
+  await page.getByRole('button', { name: 'Calculer', exact: true }).first().click();
+  const dialogueCalcul = page.getByRole('dialog', { name: 'Calculer le planning' });
+  await dialogueCalcul.getByRole('button', { name: 'Calculer', exact: true }).click();
   await page.keyboard.press('Control+z');
   await sansInverse('calcul');
   liberer();
-  await expect(enCours(page)).toHaveCount(0);
-  await expect(boutonAnnuler(page)).toBeEnabled();
+  await expect(dialogueCalcul).toHaveCount(0);
+  await expect(boutonAnnuler(page)).toBeDisabled();
 });
 
 test('E2E-266-r1 : bouton « Annuler » : title, icône, place après « Copier », désactivé pile vide et en lecture seule', async ({
@@ -753,31 +754,24 @@ test('E2E-269 : rechargement de la page : pile vide, Ctrl+Z sans requête, valeu
   expect((await activiteBase(request, m.projet.id, m.a.id)).debut_valide).toBe('2027-01-14');
 });
 
-test('E2E-270-r1 : recalcul automatique coché : calcul relancé après l’annulation, barre revenue aux dates d’avant', async ({
+test('E2E-270-r2 : pas de case « Recalcul automatique » : l’annulation ne relance aucun calcul (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeStart(request, 'E2E270');
   const e = suivreEcritures(page);
   await ouvrir(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
   await glisser(page, barre(page, m.a.id), 3 * PX_JOUR);
-  await expect.poll(() => calculs(e).length).toBe(1);
-  await expect(barre(page, m.a.id)).toHaveAttribute(
-    'aria-label',
-    'Tâche START, du 14/01/2027 au 20/01/2027',
-  );
+  await expect.poll(() => patchsDe(e, m.a.id).length).toBe(1);
 
   await boutonAnnuler(page).click();
-  await expect.poll(() => calculs(e).length).toBe(2);
-  expect(e.map((x) => `${x.methode} ${x.chemin}`)).toEqual([
-    `PATCH /api/activites/${m.a.id}`,
-    'POST /api/calcul',
-    `PATCH /api/activites/${m.a.id}`,
-    'POST /api/calcul',
-  ]);
-  await expect(barre(page, m.a.id)).toHaveAttribute('aria-label', BARRE_A);
   await expect(annonce(page)).toBeVisible();
+  await expect.poll(() => patchsDe(e, m.a.id).length).toBe(2);
+  await laisserPasser(page);
+  expect(calculs(e)).toEqual([]);
+  await expect(barre(page, m.a.id)).toHaveAttribute('aria-label', BARRE_A);
 });
 
 test('E2E-271 : création par le menu, modification par un dialogue (activité, lien) : non empilées ; l’annulation ne défait que le geste', async ({

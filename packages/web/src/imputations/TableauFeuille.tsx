@@ -5,8 +5,11 @@ import { titreAbsence, type Motif } from '../absences/logique';
 import {
   analyserCharge,
   analyserReste,
+  etatJour,
   formaterJours,
   libelleJour,
+  MENTION_A_VENIR,
+  TITRE_AU_DELA,
   totauxJours,
   type JourFeuille,
   type LigneFeuille,
@@ -47,12 +50,13 @@ export function TableauFeuille({
 }) {
   const totaux = useMemo(() => totauxJours(saisie, jours), [saisie, jours]);
   const vue = { lignes, jours };
+  const erreurParCase = useMemo(() => new Map(erreurs.map((e) => [e.cle, e.id])), [erreurs]);
   return (
     <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui">
       <table className="w-full table-fixed border-collapse text-left">
         <caption className="sr-only">Imputations de la semaine</caption>
         <colgroup>
-          <col className="w-28" />
+          <col className="w-24 min-[1280px]:w-28" />
           <col />
           <col className="w-16" />
           <col className="w-16" />
@@ -67,22 +71,32 @@ export function TableauFeuille({
               <th
                 key={t}
                 scope="col"
-                className={`border-b border-gray-200 py-2 font-semibold ${i >= 2 ? 'px-1 text-right' : 'px-2'}`}
+                className={`border-b border-gray-200 py-2 font-semibold px-2 ${i >= 2 ? 'text-right' : ''}`}
               >
                 {t}
               </th>
             ))}
-            {vue.jours.map((j) => (
-              <th
-                key={j.jour}
-                scope="col"
-                data-jour={j.jour}
-                data-capacite-nulle={j.capacite === 0 ? '' : undefined}
-                className={`border-b border-gray-200 px-1 py-2 text-right font-semibold ${j.capacite === 0 ? 'bg-gray-200' : ''}`}
-              >
-                {libelleJour(j.jour)}
-              </th>
-            ))}
+            {vue.jours.map((j) => {
+              const aVenir = etatJour(j.jour, aujourdhui) === 'a_venir';
+              const fond = j.capacite === 0 ? 'bg-gray-200' : aVenir ? 'bg-avenir-bg' : '';
+              return (
+                <th
+                  key={j.jour}
+                  scope="col"
+                  data-jour={j.jour}
+                  aria-label={aVenir ? `${libelleJour(j.jour)}, ${MENTION_A_VENIR}` : undefined}
+                  data-capacite-nulle={j.capacite === 0 ? '' : undefined}
+                  className={`border-b border-gray-200 px-1 py-2 text-right font-semibold ${aVenir ? 'text-gray-900' : ''} ${fond}`}
+                >
+                  {libelleJour(j.jour)}
+                  {aVenir && (
+                    <span className="block text-petit font-normal text-gray-600">
+                      {MENTION_A_VENIR}
+                    </span>
+                  )}
+                </th>
+              );
+            })}
             <th scope="col" className="border-b border-gray-200 px-1 py-2 text-right font-semibold">
               Reste à faire
             </th>
@@ -124,10 +138,13 @@ export function TableauFeuille({
                       nom={`${nomLigne(l)}, ${libelleJour(j.jour)}`}
                       id={`c-${l.assignation_id}-${j.jour}`}
                       valeur={s.charges[j.jour] ?? ''}
-                      erreurId={
-                        erreurs.find((e) => e.cle === `c-${l.assignation_id}-${j.jour}`)?.id
+                      erreurId={erreurParCase.get(`c-${l.assignation_id}-${j.jour}`)}
+                      desactivee={lecture || etatJour(j.jour, aujourdhui) === 'au_dela'}
+                      titre={
+                        etatJour(j.jour, aujourdhui) === 'au_dela' && !absences?.has(j.jour)
+                          ? TITRE_AU_DELA
+                          : undefined
                       }
-                      desactivee={lecture || j.jour > aujourdhui}
                       absence={absences?.get(j.jour) ?? null}
                       onChange={(t) => modifier(l.assignation_id, j.jour, t)}
                     />
@@ -138,7 +155,7 @@ export function TableauFeuille({
                     nom={`${nomLigne(l)}, reste à faire`}
                     id={`r-${l.assignation_id}`}
                     valeur={s.reste}
-                    erreurId={erreurs.find((e) => e.cle === `r-${l.assignation_id}`)?.id}
+                    erreurId={erreurParCase.get(`r-${l.assignation_id}`)}
                     desactivee={lecture}
                     onChange={(t) => modifier(l.assignation_id, null, t)}
                   />
@@ -185,6 +202,7 @@ function CaseSaisie({
   erreurId,
   desactivee,
   absence = null,
+  titre,
   onChange,
 }: {
   nom: string;
@@ -194,6 +212,8 @@ function CaseSaisie({
   desactivee: boolean;
   /** Motif d'un jour d'absence en journée entière : case vide non saisissable, avec valeur activable pour l'effacer (D-124 (1)). */
   absence?: Motif | null;
+  /** `title` hors absence (la règle d'absence passe avant). */
+  titre?: string | undefined;
   onChange: (texte: string) => void;
 }) {
   const bloquee = absence !== null && valeur === '' && !desactivee;
@@ -209,9 +229,9 @@ function CaseSaisie({
       disabled={desactivee}
       readOnly={bloquee}
       aria-disabled={bloquee ? true : undefined}
-      title={absence === null ? undefined : titreAbsence(absence)}
+      title={absence === null ? titre : titreAbsence(absence)}
       onChange={(e) => !bloquee && onChange(e.target.value)}
-      className={`h-8 w-full min-w-0 rounded-ui border px-1 text-right disabled:bg-gray-100 disabled:text-gray-600 ${bloquee ? 'cursor-not-allowed bg-gray-100 text-gray-600' : ''} ${erreurId ? 'border-flag' : 'border-gray-300'}`}
+      className={`h-8 w-full min-w-0 rounded-ui border px-1 text-right disabled:bg-gray-100 disabled:text-gray-600 ${bloquee ? 'cursor-not-allowed bg-gray-100 text-gray-600' : ''} ${erreurId ? 'border-flag shadow-invalide focus-visible:outline-offset-2' : 'border-gray-300'}`}
     />
   );
 }

@@ -183,6 +183,23 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Autres changements visibles (D-286, D-290) : colonne « Code » retirée de l'Accueil (nom seul, code en infobulle) ; Plan de charge à 1 décimale ; champ « Priorité » du projet retiré des dialogues. Les calculs existants peuvent donner d'autres dates là où des activités ont une priorité d'activité différente de 500.
 - Recommandation : sauvegarde (`backup.sh`) avant la mise à jour.
 
+### Notes de mise à jour 1.5.0 (D-292 à D-318, D-319)
+
+- Migrations appliquées au démarrage (024, 025, 026), aucune donnée détruite ni réécrite (SQL relu) :
+  - 024 (D-297) : mode `ETAL` accepté par la contrainte de mode des activités (contrainte élargie) ; colonnes `borne_apres_id` et `borne_avant_id` (nulles pour l'existant), clés étrangères `ON DELETE RESTRICT`, deux index.
+  - 025 (D-304) : la clé étrangère composite du prédécesseur d'une dépendance devient une clé simple sur `predecesseur_id` (toujours en cascade) ; toute ligne existante la respecte, aucune n'est touchée.
+  - 026 (D-318) : table nouvelle `dernier_calcul` (une ligne au plus, vide à la mise à jour) ; la mention affiche « Aucun calcul » jusqu'au premier calcul.
+- Calcul : tout calcul est global (tous les projets ouverts, sous-projets compris ; modèles et projets clos exclus), quel que soit le lanceur ; administrateur, leader métier et chef de projet le lancent ; le dialogue n'a plus de cases ; mention « Dernier calcul : date, heure, nom » ; case « Recalcul automatique » retirée (le bandeau « Planning à recalculer » reste).
+- Accueil : plus de « Monter », « Descendre » ni de crayon « Modifier le projet » ; réordonnancement à la souris par la poignée, au clavier par l'écran Projets ; message « Ordre enregistré. » ; jours de surcharge dessinés en rouge dans le Gantt de l'Accueil.
+- Lignes sans ressource grisées (Accueil, Gantt, Projets, Modèles, Priorités) ; les jalons ne le sont jamais.
+- Plan de charge : liste « Vue » (Synthèse, Détail par activité), export CSV qui suit la vue (`plan-de-charge-detail-AAAA-MM.csv`).
+- Projets : onglet « Priorités » (activités de priorité différente de 500) ; Mes tâches groupé par projet (groupes repliables, mémorisés par compte).
+- Feuille de temps : imputation possible jusqu'à 52 semaines à l'avance (jours futurs « à venir », « Soumettre » possible à partir du lendemain du dernier jour imputé) ; « Choisir… » revient à l'état initial ; mise en page à 1024 px.
+- Planning : mode « Étalé entre deux éléments » (bornes « Après » et « Avant ») ; dépendances entre projets (prédécesseur dans un autre projet, repère triangulaire dans le Gantt, flèche à l'Accueil) ; colonnes du Gantt propres à chaque compte du navigateur.
+- Affichage réduit (équivalent d'un zoom à 80 %) : texte, lignes et barres plus petits.
+- API : `POST /api/calcul` accepte `{ d0? }` seulement (`projets` refusé, 400) ; `GET /api/calcul/dernier`, `GET /api/charge` ajoutés ; l'imputation d'un jour futur n'est plus refusée (`jour_futur` supprimé), au-delà de 52 semaines : 422 `jour_trop_lointain`.
+- Recommandation : sauvegarde (`backup.sh`) avant la mise à jour.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`

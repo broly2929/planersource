@@ -2,8 +2,16 @@ import type { Db } from '../db/erreurs.js';
 import { creerAffectation, estRessourceActive, lireAffectations } from './affectations.js';
 import { creerAssignation, lireAssignations } from './assignations.js';
 import { creerDependance, lireDependances } from './dependances.js';
-import { creerActivite, creerJalon, lireActivites, lireJalons, lirePlanning } from './elements.js';
+import {
+  creerActivite,
+  creerJalon,
+  lireActivite,
+  lireActivites,
+  lireJalons,
+  lirePlanning,
+} from './elements.js';
 import { creerProjet, type Projet } from './projets.js';
+import { enregistrer } from './historique.js';
 
 export interface OptionsCopie {
   nom: string;
@@ -41,6 +49,10 @@ interface Contexte {
   par: number;
   options: OptionsCopie;
   delta: number;
+  /** Élément source → élément copié, toute la copie (projet et sous-projets copiés). */
+  nouveaux: Map<number, number>;
+  /** Projet source → projet copié. */
+  projets: Map<number, number>;
 }
 
 /** Copie un projet (sans ses sous-projets) : le projet, son WBS, ses dépendances, ses affectations. */
@@ -50,11 +62,11 @@ async function copierContenu(
   cible: Projet,
   copiees: Set<number>,
 ): Promise<void> {
-  const { db, par, delta } = c;
+  const { db, par, delta, nouveaux } = c;
+  c.projets.set(source.id, cible.id);
   const activites = new Map((await lireActivites(db, source.id)).map((a) => [a.id, a]));
   const jalons = new Map((await lireJalons(db, source.id)).map((j) => [j.id, j]));
   // Parcours en profondeur : un parent est toujours créé avant ses enfants ; le rang source est conservé.
-  const nouveaux = new Map<number, number>();
   for (const ligne of await lirePlanning(db, source.id, false)) {
     const parent = ligne.parent_id === null ? null : (nouveaux.get(ligne.parent_id) ?? null);
     const a = activites.get(ligne.id);
@@ -86,7 +98,27 @@ async function copierContenu(
       nouveaux.set(j.id, cree.id);
     }
   }
-  // Les deux extrémités d'une dépendance sont dans le même projet, donc dans la copie.
+  // Bornes d'une activité étalée (§11.2, D-296) : du même projet, donc dans la copie ; posées une fois
+  // tous les éléments créés, historisées comme une modification de l'activité copiée (D-297).
+  for (const a of activites.values()) {
+    if (a.borne_apres_id === null && a.borne_avant_id === null) continue;
+    const id = nouveaux.get(a.id)!;
+    const avant = (await lireActivite(db, id))!;
+    await db.query('UPDATE activite SET borne_apres_id = $2, borne_avant_id = $3 WHERE id = $1', [
+      id,
+      a.borne_apres_id === null ? null : nouveaux.get(a.borne_apres_id)!,
+      a.borne_avant_id === null ? null : nouveaux.get(a.borne_avant_id)!,
+    ]);
+    await enregistrer(db, {
+      utilisateurId: par,
+      entite: 'activite',
+      avant,
+      apres: (await lireActivite(db, id))!,
+      projetId: cible.id,
+    });
+  }
+  // Dépendances internes : les deux extrémités sont dans le projet, donc dans la copie. Celles vers un autre
+  // projet sont traitées une fois toute la copie faite (copierLiensExternes, D-303).
   for (const d of await lireDependances(db, source.id)) {
     await creerDependance(db, par, cible.id, {
       predecesseur_id: nouveaux.get(d.predecesseur_id)!,
@@ -151,16 +183,68 @@ async function copierArbre(
 }
 
 /**
+ * Dépendances entre projets (§11.2, D-303 (1) (e)) : recopiées entre les copies quand leurs deux extrémités
+ * sont copiées (projet et sous-projets copiés ensemble), dans le projet copié du successeur ; renvoie le
+ * nombre de celles qui ont exactement une extrémité dans la copie, dans un sens ou dans l'autre.
+ */
+async function copierLiensExternes(c: Contexte): Promise<number> {
+  const { rows } = await c.db.query<{
+    projet_id: number;
+    predecesseur_id: number;
+    successeur_id: number;
+    type: string;
+    delai: number;
+  }>(
+    `SELECT d.projet_id, d.predecesseur_id, d.successeur_id, d.type, d.delai
+       FROM dependance d JOIN element ep ON ep.id = d.predecesseur_id
+      WHERE ep.projet_id <> d.projet_id
+        AND (d.projet_id = ANY($1::int[]) OR ep.projet_id = ANY($1::int[]))
+      ORDER BY d.id`,
+    [[...c.projets.keys()]],
+  );
+  let nonCopies = 0;
+  for (const d of rows) {
+    const pred = c.nouveaux.get(d.predecesseur_id);
+    const succ = c.nouveaux.get(d.successeur_id);
+    if (pred === undefined || succ === undefined) {
+      nonCopies += 1;
+      continue;
+    }
+    await creerDependance(c.db, c.par, c.projets.get(d.projet_id)!, {
+      predecesseur_id: pred,
+      successeur_id: succ,
+      type: d.type,
+      delai: d.delai,
+    });
+  }
+  return nonCopies;
+}
+
+export interface Copie {
+  projet: Projet;
+  /** Dépendances vers un projet hors de la copie, non copiées (§11.2, D-303). */
+  liensExternesNonCopies: number;
+}
+
+/**
  * Copie de projet (SPEC §11.2, D-039). Sans transaction interne : l'appelant l'ouvre (tout ou
  * rien). La copie est un projet racine dont le chef est `par` ; chaque entité créée a son entrée
  * d'historique de création, par les fonctions de création existantes.
  */
-export function copierProjet(
+export async function copierProjet(
   db: Db,
   par: number,
   source: Projet,
   options: OptionsCopie,
-): Promise<Projet> {
-  const c: Contexte = { db, par, options, delta: ecart(source.date_debut, options.date_debut) };
-  return copierArbre(c, source, null, options.code, options.nom);
+): Promise<Copie> {
+  const c: Contexte = {
+    db,
+    par,
+    options,
+    delta: ecart(source.date_debut, options.date_debut),
+    nouveaux: new Map(),
+    projets: new Map(),
+  };
+  const projet = await copierArbre(c, source, null, options.code, options.nom);
+  return { projet, liensExternesNonCopies: await copierLiensExternes(c) };
 }

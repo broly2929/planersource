@@ -436,10 +436,7 @@ describe('Lot 6c : charge vendue (D-149 (3) à (5))', () => {
     await affecter(ctx, m.autre.id, m.bob.id);
     const sans = await monter(m.projet.id, false, m.alice.id);
     const avec = await monter(m.autre.id, true, m.bob.id);
-    const res = await calculer(ctx, m.admin, {
-      projets: [m.projet.id, m.autre.id],
-      d0: '2027-01-04',
-    });
+    const res = await calculer(ctx, m.admin, { d0: '2027-01-04' });
     expect(res.statusCode, res.body).toBe(200);
     const lire = async (idAss: number, idAct: number, idJal: number) => {
       const t = await ctx.pool.query(

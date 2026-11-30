@@ -51,7 +51,7 @@ async function poserReel(ctx: TestCtx, assignationId: number, reel: number, rest
 describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
   const ctx = useTestApp();
 
-  it('GANTT-1-r5 : avant calcul, forme complète (avec les champs de 6c, D-149 (4), (5), et de §12, D-230) : ordre et numéros WBS (parent, enfant, jalon), dates planifiées null, drapeaux [], dépendance avec drapeaux []', async () => {
+  it('GANTT-1-r8 : avant calcul, forme complète (avec les champs de 6c, D-149 (4), (5), de §12, D-230, les bornes à null, D-297, et `liens_externes` vide, D-303) : ordre et numéros WBS (parent, enfant, jalon), dates planifiées null, drapeaux [], dépendance avec drapeaux []', async () => {
     const m = await creerMonde(ctx);
     const g = await creerActivite(ctx, m.admin, m.projet.id, { nom: 'Parent' });
     const enfant = await creerActivite(ctx, m.admin, m.projet.id, {
@@ -79,6 +79,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
       rang: a.rang,
       nom: a.nom,
       drapeaux: [],
+      sans_ressource: false,
       mode: a.mode,
       priorite: a.priorite,
       debut_valide: a.debut_valide,
@@ -87,6 +88,9 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
       debut_planifie: null,
       fin_planifiee: null,
       close: a.close,
+      // D-297 (révision -r1) : bornes d'une activité étalée, null hors ETAL
+      borne_apres_id: null,
+      borne_avant_id: null,
       notes: null,
       otp_effectif: null,
       otp_source: null,
@@ -107,6 +111,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
         debut_planifie: null,
         fin_planifiee: null,
         clos: false,
+        sans_ressource: false,
         peut_ecrire: true,
         totaux: {
           charge_vendue: null,
@@ -161,6 +166,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
           wbs: '2',
           nom: 'Jalon',
           drapeaux: [],
+          sans_ressource: false,
           type_jalon: jalon.type,
           date_validee: jalon.date_validee,
           date_planifiee: null,
@@ -179,6 +185,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
           drapeaux: [],
         },
       ],
+      liens_externes: [],
       sous_projets: [],
     });
   });
@@ -188,7 +195,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
     const a = await tache(ctx, m.admin, m.projet.id, m.alice.id, 3);
     const b = await tache(ctx, m.admin, m.projet.id, m.bob.id, 2);
     await creerDependance(ctx, m.admin, m.projet.id, a.activite.id, b.activite.id, { type: 'FD' });
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const g = await lire(ctx, m.admin, m.projet.id);
     expect(element(g, a.activite.id)).toMatchObject({
@@ -223,7 +230,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
     const f2 = await tache(ctx, m.admin, m.projet.id, m.bob.id, 2, { parent_id: parent.id });
     await poserReel(ctx, f1.assignation.id, 1, 3);
     await poserReel(ctx, f2.assignation.id, 0, 2);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const g = await lire(ctx, m.admin, m.projet.id);
     expect(element(g, parent.id)).toMatchObject({
@@ -279,7 +286,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
     const man = await activiteMan(ctx, m.admin, p, dave.id, 1);
     const lien = await creerDependance(ctx, m.admin, p, a.activite.id, man.activite.id);
     await poser(ctx, m.admin, man.activite.id, JANV, journee(man.assignation.id, '2027-01-05'));
-    const res = await calculer(ctx, m.admin, { projets: [p], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     return { alap, pred, jalon, a, man, lien };
   }
@@ -298,13 +305,13 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
     expect(g.dependances.find((d) => d.id === s.lien.id)?.drapeaux).toEqual([DNR]);
   });
 
-  it('GANTT-7 : P avec sous-projet P1 contenant C, calcul de P : sous_projets = [P1 avec ses dates agrégées] ; C absent de elements', async () => {
+  it('GANTT-7-r1 : P avec sous-projet P1 contenant C, calcul de P : sous_projets = [P1 avec ses dates agrégées] ; C absent de elements', async () => {
     const m = await creerMonde(ctx);
     const p1 = await creerProjet(ctx, m.admin, { chef_id: m.chef.id, parent_id: m.projet.id });
     await affecter(ctx, p1.id, m.alice.id);
     const a = await tache(ctx, m.admin, m.projet.id, m.bob.id, 2);
     const c = await tache(ctx, m.admin, p1.id, m.alice.id, 3);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const g = await lire(ctx, m.admin, m.projet.id);
     expect(g.sous_projets).toEqual([
@@ -315,6 +322,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
         debut_planifie: '2027-01-04',
         fin_planifiee: '2027-01-06',
         clos: false,
+        sans_ressource: false,
       },
     ]);
     expect(g.elements.map((e) => e.id)).toEqual([a.activite.id]);

@@ -1,0 +1,259 @@
+/**
+ * Vues de charge, brique 1 (D-317, SPEC §7 « Vues de charge », point 2) : données fines de charge, lecture seule.
+ * Seul endroit où s'appliquent les droits de lecture des projets et la règle des ressources (D-154 (4)).
+ * Aucun montant : ni coût, ni taux, ni vendu, ni marge.
+ */
+import type { Db } from '../db/erreurs.js';
+import { estChef } from '../auth/user.js';
+import { joursAbsence, joursEntiers, type JourAbsence } from '../planning/absences.js';
+import { MAX_ID } from '../planning/identifiant.js';
+import { listerMois, type FiltreEquipe } from '../planning/plan-de-charge.js';
+import { projetsVisibles, type Acteur } from '../planning/projets.js';
+import type { ChargeFine } from './regroupement.js';
+
+/** Valeurs en centièmes : somme exacte, conversion en nombre à la sortie. */
+const cents = (texte: string): number => Math.round(Number(texte) * 100);
+const jours = (c: number): number => c / 100;
+
+/** Nombre de jours ouvrés (jour travaillé, non férié) de chaque mois. */
+function joursOuvres(mois: string[], travailles: number[], feries: Set<string>): number[] {
+  return mois.map((m) => {
+    const [a, mm] = m.split('-').map(Number) as [number, number];
+    const fin = new Date(Date.UTC(a, mm, 0)).getUTCDate();
+    let n = 0;
+    for (let j = 1; j <= fin; j += 1) {
+      const date = new Date(Date.UTC(a, mm - 1, j));
+      const iso = date.getUTCDay() === 0 ? 7 : date.getUTCDay();
+      const cle = `${m}-${String(j).padStart(2, '0')}`;
+      if (travailles.includes(iso) && !feries.has(cle)) n += 1;
+    }
+    return n;
+  });
+}
+
+/** Jour ouvré d'un calendrier : jour travaillé (ISO 1 à 7), non férié. */
+function estOuvre(jour: string, travailles: number[], feries: Set<string>): boolean {
+  const j = new Date(`${jour}T00:00:00Z`).getUTCDay();
+  return travailles.includes(j === 0 ? 7 : j) && !feries.has(jour);
+}
+
+/**
+ * Capacité retirée par les absences, en centièmes, par mois (SPEC §4 « Absences et charge depuis le taux »,
+ * points 3 et 24, D-278) : un jour ouvré d'absence en journée entière retire la capacité ; une demi-journée en
+ * retire ce qui dépasse la moitié plancher au centième ; un jour non ouvré ou férié ne retire rien.
+ */
+function retraitAbsences(
+  mois: string[],
+  absences: JourAbsence[],
+  capacite: number,
+  travailles: number[],
+  feries: Set<string>,
+): number[] {
+  const retrait = mois.map(() => 0);
+  const entiers = joursEntiers(absences);
+  const vus = new Set<string>();
+  for (const a of absences) {
+    if (vus.has(a.jour)) continue;
+    vus.add(a.jour);
+    const i = mois.indexOf(a.jour.slice(0, 7));
+    if (i < 0 || !estOuvre(a.jour, travailles, feries)) continue;
+    retrait[i]! += entiers.has(a.jour) ? capacite : capacite - Math.floor(capacite / 2);
+  }
+  return retrait;
+}
+
+const comparer = (x: string, y: string): number => {
+  const a = x.toLowerCase();
+  const b = y.toLowerCase();
+  return a < b ? -1 : a > b ? 1 : 0;
+};
+
+interface LigneSql {
+  ressource_id: number;
+  projet_id: number;
+  element_id: number;
+  mois: string;
+  reel: string;
+  planifie: string;
+}
+
+/** Données fines de charge sur 12 mois à partir de `debut` (AAAA-MM), filtre d'équipe appliqué. */
+export async function lireChargeFine(
+  db: Db,
+  acteur: Acteur,
+  { debut, filtre }: { debut: string; filtre: FiltreEquipe },
+): Promise<ChargeFine> {
+  const mois = listerMois(debut);
+  const vide: ChargeFine = {
+    mois,
+    ressources: [],
+    projets: [],
+    activites: [],
+    disponibles: [],
+    lignes: [],
+  };
+  const d = `${mois[0]!}-01`;
+  const [aFin, mFin] = mois[11]!.split('-').map(Number) as [number, number];
+  const f = new Date(Date.UTC(aFin, mFin, 1)).toISOString().slice(0, 10);
+
+  // Charge par ressource, activité et mois ; modèles jamais (D-154 (5)) ; sommes et conversions en SQL.
+  const { rows: brutes } = await db.query<LigneSql>(
+    `WITH brut AS (
+       SELECT s.ressource_id, s.activite_id, to_char(t.jour, 'YYYY-MM') AS mois,
+              0::numeric AS reel, t.charge AS planifie
+         FROM travail_planifie t
+         JOIN assignation s ON s.id = t.assignation_id
+        WHERE t.jour >= $1::date AND t.jour < $2::date
+       UNION ALL
+       SELECT s.ressource_id, s.activite_id, to_char(i.jour, 'YYYY-MM'), i.charge, 0::numeric
+         FROM imputation i
+         JOIN assignation s ON s.id = i.assignation_id
+        WHERE i.jour >= $1::date AND i.jour < $2::date)
+     SELECT b.ressource_id, e.projet_id, e.id AS element_id, b.mois,
+            sum(b.reel)::text AS reel, sum(b.planifie)::text AS planifie
+       FROM brut b
+       JOIN element e ON e.id = b.activite_id
+       JOIN projet p ON p.id = e.projet_id
+      WHERE NOT p.est_modele
+      GROUP BY b.ressource_id, e.projet_id, e.id, b.mois`,
+    [d, f],
+  );
+
+  // Droits (appliqués ici seulement) : l'administrateur, le chef de projet et le leader métier lisent tous les
+  // projets (D-265) ; tout autre rôle ne garde que les projets qu'il lit (le rôle ressource est refusé avant).
+  const lisibles =
+    acteur.role === 'administrateur' || estChef(acteur.role)
+      ? null
+      : new Set((await projetsVisibles(db, acteur)).map((p) => p.id));
+  const charges = brutes.filter((l) => lisibles === null || lisibles.has(l.projet_id));
+
+  const conditions: string[] = [];
+  const params: unknown[] = [[...new Set(charges.map((c) => c.ressource_id))]];
+  if (filtre.genre === 'aucune') conditions.push('u.equipe_id IS NULL');
+  if (filtre.genre === 'equipe') {
+    // Identifiant hors plage : équipe inconnue, sans interroger la base.
+    if (filtre.id > MAX_ID) return vide;
+    params.push(filtre.id);
+    conditions.push(`u.equipe_id = $2`);
+  }
+  // Ressources (D-154 (4)) : actifs `est_ressource`, plus tout utilisateur à charge non nulle dans la période.
+  const { rows: utilisateurs } = await db.query<{
+    id: number;
+    nom: string;
+    actif: boolean;
+    equipe_id: number | null;
+    capacite: string;
+    calendrier_id: number;
+  }>(
+    `SELECT u.id, u.nom, u.actif, u.equipe_id, u.capacite::text AS capacite, u.calendrier_id
+       FROM utilisateur u
+      WHERE ((u.est_ressource AND u.actif) OR u.id = ANY($1::int[]))
+        ${conditions.map((c) => `AND ${c}`).join(' ')}`,
+    params,
+  );
+  utilisateurs.sort((x, y) => comparer(x.nom, y.nom) || x.id - y.id);
+  const listes = new Set(utilisateurs.map((u) => u.id));
+  const lignes = charges.filter((l) => listes.has(l.ressource_id));
+
+  // Disponible du mois : jours ouvrés × capacité, absences déduites (D-154 (3), D-278).
+  const { rows: calendriers } = await db.query<{ id: number; jours_travailles: number[] }>(
+    'SELECT id, jours_travailles FROM calendrier',
+  );
+  const { rows: feries } = await db.query<{ calendrier_id: number; jour: string }>(
+    `SELECT calendrier_id, to_char(jour, 'YYYY-MM-DD') AS jour FROM calendrier_ferie
+      WHERE jour >= $1::date AND jour < $2::date`,
+    [d, f],
+  );
+  const ouvres = new Map<number, number[]>();
+  const feriesDe = new Map<number, Set<string>>();
+  const travaillesDe = new Map<number, number[]>();
+  for (const c of calendriers) {
+    const set = new Set(feries.filter((x) => x.calendrier_id === c.id).map((x) => x.jour));
+    feriesDe.set(c.id, set);
+    travaillesDe.set(c.id, c.jours_travailles);
+    ouvres.set(c.id, joursOuvres(mois, c.jours_travailles, set));
+  }
+  const dernier = new Date(Date.parse(`${f}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const absencesDe = new Map<number, JourAbsence[]>();
+  for (const a of await joursAbsence(
+    db,
+    utilisateurs.map((u) => u.id),
+    d,
+    dernier,
+  )) {
+    absencesDe.set(a.ressource_id, [...(absencesDe.get(a.ressource_id) ?? []), a]);
+  }
+  const disponibles = utilisateurs.flatMap((u) => {
+    const capacite = cents(u.capacite);
+    const ouvresU = ouvres.get(u.calendrier_id) ?? mois.map(() => 0);
+    const retrait = retraitAbsences(
+      mois,
+      absencesDe.get(u.id) ?? [],
+      capacite,
+      travaillesDe.get(u.calendrier_id) ?? [],
+      feriesDe.get(u.calendrier_id) ?? new Set(),
+    );
+    return mois.map((m, i) => ({
+      ressource_id: u.id,
+      mois: m,
+      disponible: jours(ouvresU[i]! * capacite - retrait[i]!),
+    }));
+  });
+
+  // Projets et activités portés par les lignes ; WBS calculé comme dans le Gantt (parcours en profondeur).
+  const idsProjets = [...new Set(lignes.map((l) => l.projet_id))];
+  const idsActivites = new Set(lignes.map((l) => l.element_id));
+  const { rows: projets } = await db.query<{ projet_id: number; code: string; nom: string }>(
+    'SELECT id AS projet_id, code, nom FROM projet WHERE id = ANY($1::int[])',
+    [idsProjets],
+  );
+  projets.sort((x, y) => comparer(x.code, y.code) || x.projet_id - y.projet_id);
+  const { rows: arbre } = await db.query<{
+    element_id: number;
+    projet_id: number;
+    wbs: string;
+    nom: string;
+  }>(
+    `WITH RECURSIVE classes AS (
+       SELECT id, projet_id, parent_id, nom,
+              row_number() OVER (PARTITION BY projet_id, parent_id ORDER BY rang) AS pos
+         FROM element WHERE projet_id = ANY($1::int[])
+     ), arbre AS (
+       SELECT id, projet_id, nom, pos::text AS wbs, lpad(pos::text, 9, '0') AS chemin
+         FROM classes WHERE parent_id IS NULL
+       UNION ALL
+       SELECT c.id, c.projet_id, c.nom, a.wbs || '.' || c.pos,
+              a.chemin || '.' || lpad(c.pos::text, 9, '0')
+         FROM classes c JOIN arbre a ON c.parent_id = a.id
+     )
+     SELECT id AS element_id, projet_id, wbs, nom FROM arbre ORDER BY projet_id, chemin`,
+    [idsProjets],
+  );
+  const rangProjet = new Map(projets.map((p, i) => [p.projet_id, i]));
+  const activites = arbre
+    .filter((a) => idsActivites.has(a.element_id))
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => rangProjet.get(x.a.projet_id)! - rangProjet.get(y.a.projet_id)! || x.i - y.i)
+    .map(({ a }) => a);
+
+  return {
+    mois,
+    ressources: utilisateurs.map((u) => ({
+      ressource_id: u.id,
+      nom: u.nom,
+      actif: u.actif,
+      equipe_id: u.equipe_id,
+    })),
+    projets,
+    activites,
+    disponibles,
+    lignes: lignes.map((l) => ({
+      ressource_id: l.ressource_id,
+      projet_id: l.projet_id,
+      element_id: l.element_id,
+      mois: l.mois,
+      planifie: jours(cents(l.planifie)),
+      reel: jours(cents(l.reel)),
+    })),
+  };
+}

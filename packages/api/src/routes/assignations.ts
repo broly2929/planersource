@@ -11,7 +11,7 @@ import {
   modifierAssignation,
   supprimerAssignation,
 } from '../planning/assignations.js';
-import { lireElement } from '../planning/elements.js';
+import { lireElement, MODES_CHARGE_TAUX } from '../planning/elements.js';
 import { verrouiller } from '../planning/historique.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
@@ -62,7 +62,10 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
     if (acces.verdict || !element) return refuser(reply, acces.verdict ?? 'introuvable');
     const body = creation.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    if (body.data.charge_depuis_taux && (await modeDe(pool, element.id)) !== 'REGUL') {
+    if (
+      body.data.charge_depuis_taux &&
+      !MODES_CHARGE_TAUX.includes((await modeDe(pool, element.id)) ?? '')
+    ) {
       return reply.code(422).send(MODE_INCOMPATIBLE);
     }
     try {
@@ -90,7 +93,7 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
       const courante = await lireAssignation(db, assignation.id);
       if (!courante) return null;
       const champ = body.data.charge_depuis_taux ?? courante.charge_depuis_taux;
-      if (champ && (await modeDe(db, courante.activite_id)) !== 'REGUL') {
+      if (champ && !MODES_CHARGE_TAUX.includes((await modeDe(db, courante.activite_id)) ?? '')) {
         return 'mode_incompatible' as const;
       }
       if (champ && body.data.charge_assignee !== undefined) return 'charge_calculee' as const;

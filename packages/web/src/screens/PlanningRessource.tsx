@@ -7,6 +7,7 @@ import {
   celluleActivite,
   celluleProjet,
   nomLigneRessource,
+  nomsBornesRessource,
   type LigneRessource,
 } from '../accueil/logique';
 import { BoutonsZoom } from '../gantt/BoutonsZoom';
@@ -38,6 +39,7 @@ interface Planning {
 
 /** Ligne du planning rendue comme une activité à barre pleine (accent, ou grise si masquée). */
 function elementDe(l: LigneRessource): ElementGantt {
+  const bornes = nomsBornesRessource(l);
   return {
     id: l.assignation_id,
     type: 'activite',
@@ -46,6 +48,8 @@ function elementDe(l: LigneRessource): ElementGantt {
     wbs: l.activite?.wbs ?? '',
     nom: nomLigneRessource(l),
     drapeaux: l.drapeaux,
+    // D-311 : activité étalée nommée « après …, avant … » avec l'infobulle du Gantt ; aucun trait (bornes hors lignes)
+    ...(bornes ? { mode: 'ETAL', noms_bornes: bornes } : {}),
     debut_planifie: l.debut_planifie,
     fin_planifiee: l.fin_planifiee,
     plein: l.projet ? 'accent' : 'gris',

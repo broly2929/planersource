@@ -19,8 +19,14 @@ export function cheminWbs(
   id: number,
   elements: ReadonlyMap<number, Entree['elements'][number]>,
 ): number[] {
-  const e = requis(elements, id);
-  return e.parentId === null ? [e.rang] : [...cheminWbs(e.parentId, elements), e.rang];
+  // itératif (SEC-33, D-304) : rangs depuis la racine
+  const chemin: number[] = [];
+  for (let x: number | null = id; x !== null;) {
+    const e: Entree['elements'][number] = requis(elements, x);
+    chemin.push(e.rang);
+    x = e.parentId;
+  }
+  return chemin.reverse();
 }
 
 function comparerChemins(a: readonly number[], b: readonly number[]): number {

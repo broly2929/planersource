@@ -1,9 +1,12 @@
-import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { chargeDepuisTauxPermise } from '../chargeTaux';
 import { CelluleCout } from '../gantt/CelluleCout';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth';
 import { DialogueCalcul, type ReponseCalcul } from '../calcul/DialogueCalcul';
+import { peutCalculer } from '../calcul/dernier';
 import { lignesAvertissements } from '../calcul/logique';
+import { MentionDernierCalcul, useDernierCalcul } from '../calcul/MentionDernierCalcul';
 import { nomsAssignations } from '../calcul/noms';
 import { Layout } from '../components/Layout';
 import { api } from '../api';
@@ -56,10 +59,12 @@ import { useOrdreProjets } from '../projets/OrdreProjets';
 import { indentation, sousProjets, type LigneArbre } from '../projets/arbre';
 import { useAnnuaire } from '../annuaire';
 import { Select } from '../components/Select';
+import type { LienExterne } from '../gantt/reperes';
+import { useJoursRouges } from '../gantt/useJoursRouges';
+import { sansRessourceDeLigne } from '../gantt/sansRessource';
 import { Link, navigate, usePath, useSearch } from '../router';
 import { PlanningRessource } from './PlanningRessource';
 import { useListe } from './projet/commun';
-import { DialogueModifProjet } from './projet/DialogueModifProjet';
 import {
   FormulaireActivite,
   FormulaireJalon,
@@ -71,7 +76,6 @@ import {
 type Edition =
   | { kind: 'activite'; activite: ActiviteDetail; projetId: number }
   | { kind: 'jalon'; jalon: JalonDetail; projetId: number }
-  | { kind: 'projet'; id: number }
   | {
       kind: 'assignation';
       assignation: AssignationGantt;
@@ -90,6 +94,31 @@ type LigneEcran =
   | LigneArbre<ProjetAccueil, ElementGantt>
   | { type: 'message'; cle: string; texte: string; profondeur: number };
 
+interface ReponseGantt {
+  elements?: ElementGantt[];
+  dependances?: DependanceGantt[];
+  liens_externes?: LienExterne[];
+}
+
+/** Dépendances internes du projet et liens vers un autre projet (flèche ordinaire, sans dialogue, D-305). */
+function dependancesDe(g: ReponseGantt): DependanceGantt[] {
+  const externes = (g.liens_externes ?? []).flatMap((l): DependanceGantt[] => {
+    if (!l.autre) return [];
+    const apres = l.sens === 'apres';
+    return [
+      {
+        id: l.id,
+        predecesseur_id: apres ? l.autre.element_id : l.element_id,
+        successeur_id: apres ? l.element_id : l.autre.element_id,
+        type: l.type,
+        delai: l.delai,
+        drapeaux: l.drapeaux,
+      },
+    ];
+  });
+  return [...(g.dependances ?? []), ...externes];
+}
+
 const cleLigne = (l: LigneEcran) =>
   l.type === 'projet' ? `p${l.projet.id}` : l.type === 'element' ? `e${l.element.id}` : l.cle;
 
@@ -105,6 +134,7 @@ function ligneSvg(l: LigneEcran): LigneSvg {
         debut_planifie: p.debut_planifie,
         fin_planifiee: p.fin_planifiee,
         clos: false,
+        ...(p.sans_ressource === undefined ? {} : { sans_ressource: p.sans_ressource }),
       },
     };
   }
@@ -130,13 +160,17 @@ function GanttGlobal() {
   const initiales = lireInitialesAccueil(recherche.get('initiales'));
   const [largeurSvg, zoneSvg] = useLargeur();
   const disposition = useDispositionGantt('accueil', { vendu: !useEstLeader() });
+  // Calcul global (D-318 points 5 et 7) : bouton et mention selon le rôle.
+  const { etat: auth } = useAuth();
+  const calculPermis = peutCalculer(auth.statut === 'connecte' ? auth.user.role : undefined);
+  const dernierCalcul = useDernierCalcul(calculPermis);
   const [ouverts, setOuverts] = useState<Set<number>>(new Set());
   const [contenus, setContenus] = useState<Map<number, Contenu>>(new Map());
   const demandes = useRef<Set<number>>(new Set());
   const tous = useMemo(() => (etat.statut === 'ok' ? etat.donnees : []), [etat]);
   const visibles = useMemo(() => projetsVisibles(tous), [tous]);
   const idsVisibles = useMemo(() => new Set(visibles.map((p) => p.id)), [visibles]);
-  const ordre = useOrdreProjets(tous, idsVisibles, rechargerProjets);
+  const ordre = useOrdreProjets(tous, idsVisibles, rechargerProjets, { sansBoutons: true });
   // Un rechargement réussi des projets efface l'erreur d'ouverture d'un élément (D-131).
   useEffect(() => {
     if (etat.statut === 'ok') setErreurEdition(null);
@@ -147,9 +181,9 @@ function GanttGlobal() {
     demandes.current.add(id);
     const mettre = (c: Contenu) => setContenus((m) => new Map(m).set(id, c));
     mettre({ statut: 'chargement' });
-    api<{ elements?: ElementGantt[]; dependances?: DependanceGantt[] }>(`/api/projets/${id}/gantt`)
+    api<ReponseGantt>(`/api/projets/${id}/gantt`)
       .then((g) =>
-        mettre({ statut: 'ok', elements: g.elements ?? [], dependances: g.dependances ?? [] }),
+        mettre({ statut: 'ok', elements: g.elements ?? [], dependances: dependancesDe(g) }),
       )
       .catch(() => {
         demandes.current.delete(id);
@@ -192,21 +226,21 @@ function GanttGlobal() {
     for (const [id, c] of contenus) if (c.statut === 'ok') m.set(id, c.elements);
     return m;
   }, [contenus]);
+  // D-312 : jours rouges des projets affichés, comme le Gantt d'un projet (GET /travail par projet en surcharge).
+  const joursRouges = useJoursRouges(elementsCharges);
 
   /** Après un calcul : ancien contenu gardé jusqu'à l'arrivée du nouveau, seuls les dépliés sont relus. */
   const rechargerContenus = () => {
     demandes.current = new Set(ouverts);
     setContenus((m) => new Map([...m].filter(([id]) => ouverts.has(id))));
     for (const id of ouverts) {
-      api<{ elements?: ElementGantt[]; dependances?: DependanceGantt[] }>(
-        `/api/projets/${id}/gantt`,
-      )
+      api<ReponseGantt>(`/api/projets/${id}/gantt`)
         .then((g) =>
           setContenus((m) =>
             new Map(m).set(id, {
               statut: 'ok',
               elements: g.elements ?? [],
-              dependances: g.dependances ?? [],
+              dependances: dependancesDe(g),
             }),
           ),
         )
@@ -250,6 +284,7 @@ function GanttGlobal() {
 
   const apresCalcul = async (reponse: ReponseCalcul) => {
     setCalcul(false);
+    dernierCalcul.relire();
     setSucces(true);
     setAvertissements([]);
     rechargerProjets();
@@ -369,7 +404,7 @@ function GanttGlobal() {
       cellule: (l) => {
         if (l.type === 'message') {
           return (
-            <span className="text-gray-700" style={indentation(l.profondeur, true)}>
+            <span className="text-gray-700" style={indentation(l.profondeur, true, true)}>
               {l.texte}
             </span>
           );
@@ -381,7 +416,7 @@ function GanttGlobal() {
             // Ligne de texte (nom puis badge) ; dans une colonne réglée, rangée flexible pour tronquer le nom.
             <span
               className="in-data-cadre:flex in-data-cadre:items-center"
-              style={indentation(l.profondeur, true)}
+              style={indentation(l.profondeur, true, true)}
             >
               {modifiable ? (
                 <button
@@ -420,8 +455,9 @@ function GanttGlobal() {
             style={indentation(l.profondeur)}
             {...ordre.zoneDepot(p.id)}
           >
-            {ordre.controles(p)}
+            {ordre.controles(p, true)}
             <BoutonIcone
+              serre
               libelle={`${ouvert ? 'Replier' : 'Déplier'} ${p.nom}`}
               icone={ouvert ? ChevronDown : ChevronRight}
               aria-expanded={ouvert}
@@ -434,14 +470,6 @@ function GanttGlobal() {
             >
               {libelles.get(p.id)?.texte ?? p.nom}
             </Link>
-            {p.peut_ecrire && (
-              <BoutonIcone
-                libelle={`Modifier le projet ${p.nom}`}
-                icone={Pencil}
-                className="shrink-0"
-                onClick={() => !edition && setEdition({ kind: 'projet', id: p.id })}
-              />
-            )}
           </span>
         );
       },
@@ -482,7 +510,7 @@ function GanttGlobal() {
                       kind: 'assignation',
                       assignation: a,
                       activite: l.element.nom,
-                      regul: l.element.mode === 'REGUL',
+                      regul: chargeDepuisTauxPermise(l.element.mode ?? ''),
                       projetId: projetDeElement.get(l.element.id) ?? -1,
                     })
                 : null
@@ -510,10 +538,17 @@ function GanttGlobal() {
   ]);
 
   const lignesGantt = lignes.map(ligneSvg);
-  const dependances = visibles.flatMap((p) => {
-    const c = contenus.get(p.id);
-    return ouverts.has(p.id) && c?.statut === 'ok' ? c.dependances : [];
-  });
+  // Un lien entre deux projets figure dans la réponse des deux : dédoublonné par id (D-305).
+  const dependances = [
+    ...new Map(
+      visibles
+        .flatMap((p) => {
+          const c = contenus.get(p.id);
+          return ouverts.has(p.id) && c?.statut === 'ok' ? c.dependances : [];
+        })
+        .map((d) => [d.id, d] as const),
+    ).values(),
+  ];
   const calcule = visibles.some((p) => p.debut_planifie && p.fin_planifiee);
   const plage = etendrePlage(
     calculerPlage({ ...joursAccueil(visibles, elementsCharges), aujourdhui }),
@@ -530,6 +565,7 @@ function GanttGlobal() {
       )}
       {succes && <Notification type="succes">Planning calculé.</Notification>}
       {ordre.alerte}
+      {ordre.succes}
       {erreurEdition === 'chargement' && (
         <Notification type="erreur">Impossible de charger l’élément à modifier.</Notification>
       )}
@@ -548,7 +584,6 @@ function GanttGlobal() {
       )}
       {calcul && (
         <DialogueCalcul
-          precoches="tous"
           noms={nomsElementsCharges(elementsCharges)}
           onSucces={apresCalcul}
           onFermer={() => setCalcul(false)}
@@ -605,18 +640,11 @@ function GanttGlobal() {
           />
         </Dialog>
       )}
-      {edition?.kind === 'projet' && (
-        <DialogueModifProjet
-          projetId={edition.id}
-          onFermer={fermerEdition}
-          onSucces={apresEdition}
-        />
-      )}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <BoutonsZoom zoom={zoom} chemin={chemin} />
         <CaseInitiales actif={initiales} chemin={chemin} cocheeParDefaut />
         <MenuColonnes etat={disposition} />
-        {visibles.some((p) => p.peut_ecrire) && (
+        {calculPermis && (
           <Button variante="secondaire" onClick={() => setCalcul(true)}>
             Calculer
           </Button>
@@ -624,6 +652,7 @@ function GanttGlobal() {
         <Button variante="secondaire" onClick={basculerTout}>
           {toutOuvert ? 'Tout replier' : 'Tout déplier'}
         </Button>
+        {calculPermis && <MentionDernierCalcul lu={dernierCalcul.lu} />}
       </div>
       <DispositionGantt
         etat={disposition}
@@ -636,6 +665,7 @@ function GanttGlobal() {
             colonnes={colonnes}
             lignes={lignes}
             cle={cleLigne}
+            sansRessource={(l) => l.type !== 'message' && sansRessourceDeLigne(l)}
             poigneeLargeur={poigneeColonne(disposition)}
           />
         }
@@ -647,6 +677,8 @@ function GanttGlobal() {
             zoom={zoom}
             aujourdhui={aujourdhui}
             initiales={initiales}
+            noms={nomsElementsCharges(elementsCharges)}
+            joursRouges={joursRouges}
           />
         }
       />

@@ -30,7 +30,7 @@ import {
 } from '../projets/arbre';
 import { useOrdreProjets } from '../projets/OrdreProjets';
 import { CODE_UTILISE, ONGLET, texteRefusCode } from './projet/commun';
-import { DialogueCopie } from './projet/DialogueCopie';
+import { DialogueCopie, effacerAvisCopie, liensNonCopies } from './projet/DialogueCopie';
 import { DialogueModifProjet } from './projet/DialogueModifProjet';
 import { GanttProjet } from './projet/GanttProjet';
 import { useContours } from './projet/contours';
@@ -38,6 +38,7 @@ import { usePileAnnulation } from './projet/annulation';
 import { AffectationsProjet } from './projet/AffectationsProjet';
 import { HistoriqueProjet } from './projet/HistoriqueProjet';
 import { PlanningProjet } from './projet/PlanningProjet';
+import { sansRessourceDeLigne } from '../gantt/sansRessource';
 
 export interface Projet {
   id: number;
@@ -53,6 +54,8 @@ export interface Projet {
   otp: string | null;
   otp_effectif: string | null;
   otp_source: OtpLecture['otp_source'];
+  /** Aucune assignation dans le projet ni ses sous-projets (D-316). */
+  sans_ressource?: boolean;
 }
 
 type Etat<T> =
@@ -421,11 +424,13 @@ export function ListeProjets() {
           <Vide>Aucun projet pour le moment.</Vide>
         )}
         {ordre.alerte}
+        {ordre.succes}
         {etat.statut === 'ok' && etat.donnees.length > 0 && (
           <Table
             legende="Liste des projets"
             colonnes={colonnes}
             lignes={lignes}
+            sansRessource={(l) => l.type !== 'message' && sansRessourceDeLigne(l)}
             cle={(l) =>
               l.type === 'projet'
                 ? `p${l.projet.id}`
@@ -481,6 +486,11 @@ export function ProjetDetail({ id }: { id: string }) {
   );
   const [dialogue, setDialogue] = useState(false);
   const [suppression, setSuppression] = useState(false);
+  // Avis de copie (D-305) : relu quand la fiche passe à un autre projet (copie lancée depuis une fiche).
+  const [avis, setAvis] = useState({ id, n: liensNonCopies(Number(id)) });
+  if (avis.id !== id) setAvis({ id, n: liensNonCopies(Number(id)) });
+  const nonCopies = avis.id === id ? avis.n : 0;
+  useEffect(() => effacerAvisCopie, []);
   const contours = useContours(Number(id));
   const pile = usePileAnnulation(Number(id));
   const projet = etat.statut === 'ok' ? etat.donnees : null;
@@ -525,6 +535,11 @@ export function ProjetDetail({ id }: { id: string }) {
     >
       {etat.statut === 'chargement' && <Chargement libelle="Chargement du projet…" />}
       {etat.statut === 'erreur' && <Notification type="erreur">{etat.message}</Notification>}
+      {projet && nonCopies > 0 && (
+        <Notification type="avertissement">
+          {nonCopies} lien(s) vers un autre projet non copié(s)
+        </Notification>
+      )}
       {projet && (
         <>
           <Tabs.Root value={onglet} onValueChange={changerOnglet} className="flex flex-col gap-4">

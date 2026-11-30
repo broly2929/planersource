@@ -4,6 +4,8 @@ import { champsActivite, champsJalon, lireVendu } from './vendu.js';
 import { champsCout, lireCouts, type Cout } from './couts.js';
 import { lireOtpActivites, type Herite } from './otp.js';
 import { projetsVisibles, voitFinances, voitNotes, type Acteur, type Projet } from './projets.js';
+import { lectureParDefaut, lireLiensExternes, type LectureProjets } from './liens-externes.js';
+import { elementsAvecRessource, projetsAvecRessource } from './sans-ressource.js';
 
 /** Lecture du Gantt d'un projet (SPEC §6, lot 3a, D-065). Aucune écriture. */
 
@@ -36,6 +38,8 @@ interface LigneElement {
   est_parent: boolean;
   charge_vendue: number | null;
   notes: string | null;
+  borne_apres_id: number | null;
+  borne_avant_id: number | null;
   charge_assignee: number;
   charge_reelle: number;
   reste_a_faire: number;
@@ -72,7 +76,7 @@ const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
          act.mode, act.priorite, act.debut_valide, act.fin_valide, act.duree_validee,
          act.debut_planifie, act.fin_planifiee, act.close,
          EXISTS (SELECT 1 FROM element f WHERE f.parent_id = a.id) AS est_parent,
-         act.charge_vendue, act.notes,
+         act.charge_vendue, act.notes, act.borne_apres_id, act.borne_avant_id,
          COALESCE(c.assignee, 0) AS charge_assignee,
          COALESCE(c.reelle, 0) AS charge_reelle,
          COALESCE(c.reste, 0) AS reste_a_faire,
@@ -103,6 +107,7 @@ function forme(
   couts: Map<number, Cout> | null,
   otp: Map<number, Herite>,
   notes: boolean,
+  avecRessource: Set<number>,
 ): Record<string, unknown> {
   const commun = {
     id: l.id,
@@ -112,6 +117,8 @@ function forme(
     wbs: l.wbs,
     nom: l.nom,
     drapeaux: l.drapeaux,
+    // D-316 : toujours faux pour un jalon
+    sans_ressource: l.type === 'activite' && !avecRessource.has(l.id),
   };
   if (l.type === 'jalon') {
     return {
@@ -133,6 +140,8 @@ function forme(
     fin_planifiee: l.fin_planifiee,
     close: l.close,
     est_parent: l.est_parent,
+    borne_apres_id: l.borne_apres_id,
+    borne_avant_id: l.borne_avant_id,
     charge_assignee: l.charge_assignee,
     charge_reelle: l.charge_reelle,
     reste_a_faire: l.reste_a_faire,
@@ -178,6 +187,7 @@ export async function lireGantt(
   projet: Projet,
   peutEcrire: boolean,
   jour: string,
+  lecture: LectureProjets = lectureParDefaut,
 ) {
   const { rows: dates } = await db.query<{
     debut_planifie: string | null;
@@ -190,11 +200,14 @@ export async function lireGantt(
   // D-229, D-265 (3) : coûts sous `voit_finances` ; OTP effectif pour tout lecteur.
   const couts = finances ? await lireCouts(db, projet.id, jour) : null;
   const otp = await lireOtpActivites(db, user, projet.id);
+  // dépendances internes au projet ; celles vers un autre projet sont dans `liens_externes` (D-303)
   const { rows: dependances } = await db.query(
-    `SELECT id, predecesseur_id, successeur_id, type, delai, drapeaux
-       FROM dependance WHERE projet_id = $1 ORDER BY id`,
+    `SELECT d.id, d.predecesseur_id, d.successeur_id, d.type, d.delai, d.drapeaux
+       FROM dependance d JOIN element ep ON ep.id = d.predecesseur_id
+      WHERE d.projet_id = $1 AND ep.projet_id = $1 ORDER BY d.id`,
     [projet.id],
   );
+  const liensExternes = await lireLiensExternes(db, user, projet.id, lecture);
   const lisibles = (await projetsVisibles(db, user))
     .filter((p) => p.parent_id === projet.id)
     .map((p) => p.id);
@@ -203,6 +216,8 @@ export async function lireGantt(
        FROM projet WHERE id = ANY($1) ORDER BY rang, id`,
     [lisibles],
   );
+  const projetsAvec = await projetsAvecRessource(db);
+  const elementsAvec = await elementsAvecRessource(db, [projet.id]);
   return {
     projet: {
       id: projet.id,
@@ -212,6 +227,7 @@ export async function lireGantt(
       debut_planifie: dates[0]!.debut_planifie,
       fin_planifiee: dates[0]!.fin_planifiee,
       clos: projet.clos,
+      sans_ressource: !projetsAvec.has(projet.id),
       peut_ecrire: peutEcrire,
       ...(peutEcrire
         ? {
@@ -220,9 +236,10 @@ export async function lireGantt(
         : {}),
     },
     elements: elements.map((l) =>
-      forme(l, peutEcrire, vendu, couts?.activites ?? null, otp, voitNotes(user)),
+      forme(l, peutEcrire, vendu, couts?.activites ?? null, otp, voitNotes(user), elementsAvec),
     ),
     dependances,
-    sous_projets: sousProjets,
+    liens_externes: liensExternes,
+    sous_projets: sousProjets.map((sp) => ({ ...sp, sans_ressource: !projetsAvec.has(sp.id) })),
   };
 }

@@ -34,7 +34,7 @@ import {
 import { cliquerDansConfirmation } from './stabilite-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
-const HAUTEUR_LIGNE = 32;
+const HAUTEUR_LIGNE = 26; // révision D-306 : ligne du Gantt 32 → 26 px (SPEC §6 3b point 2)
 const TITRE_ACTIVITE = 'Modifier l’activité';
 
 test.beforeEach(async ({ page }) => {
@@ -292,23 +292,24 @@ test('E2E-173 : pendant le glisser, trait provisoire et ligne cible ; aucun POST
   }
 });
 
-test('E2E-174 : case « Recalcul automatique » cochée : création du lien, puis un seul calcul, pas de bandeau', async ({
+test('E2E-174-r1 : pas de case « Recalcul automatique » ; création du lien : aucun calcul, bandeau (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeLiens(request, 'E2E174');
   const r = suivreRequetes(page);
   await ouvrirLiens(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await glisserConnecteur(page, m.a.id, await centre(barre(page, m.b.id)));
-  await expect.poll(() => r.ordre.length).toBe(2);
-  expect(r.ordre).toEqual(['POST dependance', 'POST calcul']);
+  await expect.poll(() => r.ordre.length).toBe(1);
+  expect(r.ordre).toEqual(['POST dependance']);
   await expect(enCours(page)).toHaveCount(0);
   await expect(liens(page)).toHaveCount(1);
-  await expect(bandeau(page)).toHaveCount(0);
+  await expect(bandeau(page)).toBeVisible();
   await laisserPasser(page);
-  expect(r.ordre.length).toBe(2);
+  expect(r.ordre.length).toBe(1);
 });
 
 test('E2E-175-r1 : refus d’une création : doublon (409), 422 sans code, 500 ; une seule alerte, ni bandeau ni lien en plus', async ({
@@ -457,7 +458,7 @@ test('E2E-178-r2 : clic sur un lien au zoom mois ouvre le dialogue ; sans droit 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('E2E-179-r8 : liens et connecteurs hors tabulation, ordre de tabulation de la fiche inchangé', async ({
+test('E2E-179-r9 : liens et connecteurs hors tabulation, ordre de tabulation de la fiche inchangé (D-318)', async ({
   page,
   request,
 }) => {
@@ -486,7 +487,8 @@ test('E2E-179-r8 : liens et connecteurs hors tabulation, ordre de tabulation de 
   await calculerBouton.focus();
   await expect(calculerBouton).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(caseAuto(page)).toBeFocused();
+  // Révision D-318 (règle (d)) : case « Recalcul automatique » retirée ; le premier bouton de zoom suit.
+  await expect(page.getByRole('group', { name: 'Zoom' }).getByRole('button').first()).toBeFocused();
   expect(await horsLiens()).toBe(true);
 
   const dernierZoom = page.getByRole('group', { name: 'Zoom' }).getByRole('button').last();
@@ -564,7 +566,7 @@ test('E2E-179-r8 : liens et connecteurs hors tabulation, ordre de tabulation de 
   expect(await horsLiens()).toBe(true);
 });
 
-test('E2E-180-r2 : parcours complet à l’écran, puis lien par le connecteur avec recalcul automatique : la première activité commence après la seconde', async ({
+test('E2E-180-r3 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -672,11 +674,17 @@ test('E2E-180-r2 : parcours complet à l’écran, puis lien par le connecteur a
   ).toBe(true);
   await expect(liens(page)).toHaveCount(0);
 
-  await caseAuto(page).check();
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : plus de case ; le lien est suivi de
+  // « Calculer » (bandeau « Planning à recalculer »).
+  await expect(caseAuto(page)).toHaveCount(0);
   // Lien inversé : de la seconde vers la première (D-105).
   await glisserConnecteur(page, idSeconde, await centre(premiere));
-  // Sans clic sur « Calculer » : la première commence après la fin de la seconde.
   await expect(liens(page)).toHaveCount(1);
+  await bandeau(page).getByRole('button', { name: 'Calculer', exact: true }).click();
+  const dialogue = page.getByRole('dialog', { name: 'Calculer le planning' });
+  await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
+  await expect(dialogue).toHaveCount(0);
+  // La première commence après la fin de la seconde.
   await expect
     .poll(
       async () =>

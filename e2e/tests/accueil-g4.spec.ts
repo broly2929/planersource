@@ -14,9 +14,7 @@ import {
   creerRessourceParEcran,
   D0_FIGE,
   dialogueCalcul,
-  etatsCases,
   J06,
-  libellesCases,
   lireGantt,
   notification,
   ouvrirCalendriers,
@@ -57,7 +55,7 @@ async function pageConnectee(browser: Browser, email: string): Promise<Page> {
   return p;
 }
 
-test('E2E-102 administrateur : bouton visible, dialogue avec les racines où il écrit, triées, toutes cochées', async ({
+test('E2E-102-r1 administrateur : bouton visible, dialogue sans cases, nombre de projets ouverts (sous-projet compris, ni modèle ni clos) (D-318)', async ({
   page,
   request,
 }) => {
@@ -77,12 +75,11 @@ test('E2E-102 administrateur : bouton visible, dialogue avec les racines où il 
   await expect(zoneTableau(page)).toBeVisible();
   await expect(boutonCalculer(page)).toBeVisible();
   const dialogue = await ouvrirDialogue(page);
-  expect(await libellesCases(dialogue)).toEqual([
-    'R-A — Racine A',
-    'R-b — Racine b',
-    'R-c — Racine c',
-  ]);
-  expect(await etatsCases(dialogue)).toEqual([true, true, true]);
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 5 et 6) : dialogue sans cases, calcul global.
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
+  await expect(
+    dialogue.getByText('Tous les projets ouverts sont recalculés (4 projets).', { exact: true }),
+  ).toBeVisible();
   await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
   await page.screenshot({ path: cheminCapture('accueil-calcul.png') });
 });
@@ -136,7 +133,7 @@ test('E2E-103-r1 calcul réussi : dialogue fermé, notification, barres de synth
   expect(gantt.elements[0]).toMatchObject({ debut_planifie: '2027-01-06' });
 });
 
-test('E2E-104 chef de projet : seuls ses projets proposés, cochés, et envoyés', async ({
+test('E2E-104-r1 chef de projet : tous les projets ouverts comptés, requête sans projets (D-318)', async ({
   request,
   browser,
 }) => {
@@ -166,16 +163,17 @@ test('E2E-104 chef de projet : seuls ses projets proposés, cochés, et envoyés
   await expect(zoneTableau(chef)).toBeVisible();
   await expect(boutonCalculer(chef)).toBeVisible();
   const dialogue = await ouvrirDialogue(chef);
-  expect(await libellesCases(dialogue)).toEqual(['C1-1 — Projet C1-1', 'C1-2 — Projet C1-2']);
-  expect(await etatsCases(dialogue)).toEqual([true, true]);
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 5 et 6) : dialogue sans cases, calcul global.
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
+  await expect(
+    dialogue.getByText('Tous les projets ouverts sont recalculés (3 projets).', { exact: true }),
+  ).toBeVisible();
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect.poll(() => envoye).toBeTruthy();
-  const corps = envoye as { projets: number[]; d0: string };
-  expect([...corps.projets].sort((x, y) => x - y)).toEqual([p1.id, p2.id]);
-  expect(corps.d0).toBe(D0_FIGE);
+  expect(envoye).toEqual({ d0: D0_FIGE });
 });
 
-test('E2E-105-r1 chef en lecture seule : projet affiché, jamais de bouton « Calculer »', async ({
+test('E2E-105-r2 chef en lecture seule : projet affiché, bouton « Calculer » visible (D-318)', async ({
   page,
   request,
   browser,
@@ -203,7 +201,8 @@ test('E2E-105-r1 chef en lecture seule : projet affiché, jamais de bouton « Ca
     const autre = await pageConnectee(browser, email);
     await expect(zoneTableau(autre).getByText('Projet G4-105'), email).toBeVisible();
     expect((await lireGantt(autre.request, p.id)).projet.peut_ecrire, email).toBe(false);
-    await expect(boutonCalculer(autre), email).toHaveCount(0);
+    // Révision D-318 (règle (b), SPEC « Calcul global » point 5) : visible même sans écriture.
+    await expect(boutonCalculer(autre), email).toBeVisible();
   }
 });
 
@@ -304,7 +303,7 @@ test('E2E-108-r1 refus 422 cycle simulé : noms résolus parmi les éléments ch
   }
 });
 
-test('E2E-109-r8 ordre de tabulation : zoom, « Calculer », « Tout déplier », tableau, calendrier', async ({
+test('E2E-109-r10 ordre de tabulation : zoom, « Calculer », « Tout déplier », tableau, calendrier', async ({
   page,
   request,
 }) => {
@@ -332,8 +331,10 @@ test('E2E-109-r8 ordre de tabulation : zoom, « Calculer », « Tout déplier »
   // Révision D-213 : le séparateur « Largeur du tableau » précède la zone du calendrier.
   // Révision -r4 (D-216 (3)) : « Colonnes » après « Initiales » ; poignées de largeur des colonnes après la
   // zone du tableau, dans l'ordre des en-têtes, avant le contenu des lignes.
+  // Révision D-309 (E2E-109-r9) : la poignée « Déplacer <nom> » n'est plus dans l'ordre de tabulation (tabindex -1).
   // Révision D-289 : la poignée « Déplacer <nom> » précède le bouton « Déplier » (Monter et Descendre désactivés).
-  for (let i = 0; i < 18; i++) {
+  // Révision D-316 : le crayon « Modifier le projet <nom> » est retiré de l'Accueil, il sort de l'ordre de tabulation.
+  for (let i = 0; i < 16; i++) {
     // révision D-285 : plus de poignée « Code »
     await page.keyboard.press('Tab');
     ordre.push(await libelle());
@@ -352,16 +353,14 @@ test('E2E-109-r8 ordre de tabulation : zoom, « Calculer », « Tout déplier »
     'Largeur de la colonne Fin',
     'Largeur de la colonne Ressources',
     'Largeur de la colonne Drapeaux',
-    'Déplacer Projet109',
     'Déplier Projet109',
     'Projet109',
-    'Modifier le projet Projet109',
     'Largeur du tableau',
     'Calendrier du Gantt global',
   ]);
 });
 
-test('E2E-110-r3 parcours complet à l’écran jusqu’au calcul lancé depuis l’Accueil', async ({
+test('E2E-110-r4 parcours complet à l’écran jusqu’au calcul lancé depuis l’Accueil (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -403,8 +402,11 @@ test('E2E-110-r3 parcours complet à l’écran jusqu’au calcul lancé depuis 
   await replierTout(page); // D-218 (4), (9)
   await expect(bandeauNonCalcule(page)).toBeVisible();
   const dialogue = await ouvrirDialogue(page);
-  expect(await libellesCases(dialogue)).toEqual(['G4-110 — Projet G4-110']);
-  expect(await etatsCases(dialogue)).toEqual([true]);
+  // Révision D-318 (règle (b), SPEC « Calcul global » point 6) : dialogue sans cases.
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
+  await expect(
+    dialogue.getByText('Tous les projets ouverts sont recalculés (1 projet).', { exact: true }),
+  ).toBeVisible();
   await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
 

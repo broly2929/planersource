@@ -2,6 +2,7 @@ import type { Db } from '../db/erreurs.js';
 import { roleVoitFinances, type Role } from '../auth/user.js';
 import { enregistrer, verrouiller } from './historique.js';
 import { verrouillerRacines } from './cloture.js';
+import { historiserLiensExternesSupprimes } from './dependances.js';
 
 export interface Acteur {
   id: number;
@@ -96,6 +97,11 @@ export async function projetsVisibles(db: Db, user: Acteur, id?: number): Promis
 /** Identifiants des projets et modèles que l'utilisateur lit (héritage de l'OTP, D-225 (F) (2)). */
 export async function idsVisibles(db: Db, user: Acteur): Promise<Set<number>> {
   return new Set((await lireVisibles(db, user)).map((l) => l.id));
+}
+
+/** Identifiants des projets et modèles sur lesquels l'utilisateur écrit (dépendances entre projets, D-303). */
+export async function idsEcrits(db: Db, user: Acteur): Promise<Set<number>> {
+  return new Set((await lireVisibles(db, user)).filter((l) => l.peut_ecrire).map((l) => l.id));
 }
 
 /** Liste des modèles visibles ; vide pour une ressource. */
@@ -211,12 +217,33 @@ export async function modifierProjet(
   return apres;
 }
 
-/** Dans une transaction. Seule l'entrée du projet est écrite, pas celles de ses dépendances. */
+/**
+ * Dans une transaction. Entrée du projet ; dépendances internes supprimées sans entrée ; chaque dépendance
+ * vers un autre projet historisée dans les deux projets (D-303 (d)).
+ */
 export async function supprimerProjet(db: Db, par: number, id: number): Promise<void> {
   // D-289 (1) (d), SPEC §5.10 point 10 : même verrou que `ordonnerFratrie` (ligne de la racine, puis rangs).
   await verrouillerRacines(db, [id]);
   await db.query("SELECT pg_advisory_xact_lock(hashtext('projet_rang'))");
   const avant = await lireProjet(db, id);
+  // bornes d'activités étalées (D-297) : clé étrangère RESTRICT, vidées avant la cascade du projet
+  // (un refus 409 annule la transaction, les bornes restent)
+  await db.query(
+    `UPDATE activite SET borne_apres_id = NULL, borne_avant_id = NULL
+      WHERE id IN (SELECT id FROM element WHERE projet_id = $1)
+        AND (borne_apres_id IS NOT NULL OR borne_avant_id IS NOT NULL)`,
+    [id],
+  );
+  // dépendances vers d'autres projets : suppression historisée dans les deux projets (§3, D-303 (d))
+  const { rows: elements } = await db.query<{ id: number }>(
+    'SELECT id FROM element WHERE projet_id = $1',
+    [id],
+  );
+  await historiserLiensExternesSupprimes(
+    db,
+    par,
+    elements.map((e) => e.id),
+  );
   await db.query('DELETE FROM projet WHERE id = $1', [id]);
   if (avant) {
     await enregistrer(db, {

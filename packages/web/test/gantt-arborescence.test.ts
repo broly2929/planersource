@@ -6,8 +6,8 @@ import { destinationDeplacement, zoneLacher } from '../src/gantt/arborescence.js
  * Lot 3f-1 (D-108), contrat proposé (à relire) :
  *   gantt/arborescence.ts :
  *     zoneLacher(type: 'activite' | 'jalon', y: number, hauteur = HAUTEUR_LIGNE) → 'avant' | 'dans' | 'apres'
- *       y : ordonnée dans la ligne cible, de 0 (haut) à HAUTEUR_LIGNE (32, bas)
- *       activité : y < 32/3 avant, y < 64/3 dans, sinon apres ; jalon : y < 16 avant, sinon apres
+ *       y : ordonnée dans la ligne cible, de 0 (haut) à HAUTEUR_LIGNE (32 ; 26 depuis D-306, bas)
+ *       activité : y < h/3 avant, y < 2h/3 dans, sinon apres ; jalon : y < h/2 avant, sinon apres (h = 26, D-306)
  *     destinationDeplacement(elements, sourceId, cibleId, zone) → { parent_id, rang? } | null
  *       elements : éléments du projet (rang de 1 à n dans la fratrie, D-041) ; cibleId null = ligne de
  *       sous-projet ou hors du tableau ; null si cible interdite ou position identique (D-108 (7)) ;
@@ -15,14 +15,14 @@ import { destinationDeplacement, zoneLacher } from '../src/gantt/arborescence.js
  */
 
 describe('Zone de lâcher (GEO-23, GEO-24)', () => {
-  it('GEO-23 : activité, tiers haut avant, tiers milieu dans, tiers bas apres', () => {
+  it('GEO-23-r1 : activité (ligne de 26 px, D-306), tiers haut avant, tiers milieu dans, tiers bas apres', () => {
     expect(zoneLacher('activite', 0)).toBe('avant');
-    expect(zoneLacher('activite', 10.6)).toBe('avant');
-    expect(zoneLacher('activite', 10.7)).toBe('dans');
-    expect(zoneLacher('activite', 16)).toBe('dans');
-    expect(zoneLacher('activite', 21.3)).toBe('dans');
-    expect(zoneLacher('activite', 21.4)).toBe('apres');
-    expect(zoneLacher('activite', 32)).toBe('apres');
+    expect(zoneLacher('activite', 8.6)).toBe('avant');
+    expect(zoneLacher('activite', 8.7)).toBe('dans');
+    expect(zoneLacher('activite', 13)).toBe('dans');
+    expect(zoneLacher('activite', 17.3)).toBe('dans');
+    expect(zoneLacher('activite', 17.4)).toBe('apres');
+    expect(zoneLacher('activite', 26)).toBe('apres');
   });
 
   it('GEO-23 : hauteur mesurée de 36 px, limites à 12 et 24', () => {
@@ -32,11 +32,11 @@ describe('Zone de lâcher (GEO-23, GEO-24)', () => {
     expect(zoneLacher('activite', 24, 36)).toBe('apres');
   });
 
-  it('GEO-24 : jalon, moitié haute avant, moitié basse apres, jamais dans', () => {
+  it('GEO-24-r1 : jalon (ligne de 26 px, D-306), moitié haute avant, moitié basse apres, jamais dans', () => {
     expect(zoneLacher('jalon', 0)).toBe('avant');
-    expect(zoneLacher('jalon', 15.9)).toBe('avant');
-    expect(zoneLacher('jalon', 16)).toBe('apres');
-    expect(zoneLacher('jalon', 32)).toBe('apres');
+    expect(zoneLacher('jalon', 12.9)).toBe('avant');
+    expect(zoneLacher('jalon', 13)).toBe('apres');
+    expect(zoneLacher('jalon', 26)).toBe('apres');
   });
 });
 

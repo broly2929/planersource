@@ -25,6 +25,8 @@ interface Modele {
   nom: string;
   date_debut: string;
   peut_ecrire: boolean;
+  /** Aucune assignation dans le modèle (D-316). */
+  sans_ressource?: boolean;
 }
 
 function colonnes(
@@ -149,6 +151,7 @@ export function Modeles() {
             legende="Liste des modèles"
             colonnes={colonnes(peutCreer ? setACopier : null, setAModifier)}
             lignes={etat.donnees}
+            sansRessource={(m) => m.sans_ressource === true}
             cle={(m) => m.id}
           />
         )}

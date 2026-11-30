@@ -622,25 +622,25 @@ test('E2E-201-r1 : « Nouvelle sous-activité » : dernier enfant, corps sans ra
     ]);
 });
 
-test('E2E-202 : « Recalcul automatique » cochée : une création par le menu, puis un seul calcul, pas de bandeau', async ({
+test('E2E-202-r1 : pas de case « Recalcul automatique » : une création par le menu, aucun calcul, bandeau (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeArbo(request, 'E2E202');
   const r = suivreRequetes(page);
   await ouvrir(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await creerParMenu(page, ligneDe(page, 'Tâche R'), NOUVEAU_JALON, 'Jalon auto');
-  await expect.poll(() => r.ordre.length).toBe(2);
-  expect(r.ordre).toEqual(['POST jalons', 'POST calcul']);
+  await expect.poll(() => r.ordre.length).toBe(1);
+  expect(r.ordre).toEqual(['POST jalons']);
   expect(r.creations[0]).toEqual({
     chemin: 'jalons',
     corps: { nom: 'Jalon auto', parent_id: null, rang: 4 },
   });
-  expect(r.calculs[0]).toEqual({ projets: [m.projet.id], d0: '2027-01-06' });
   await expect(enCours(page)).toHaveCount(0);
-  await expect(bandeau(page)).toHaveCount(0);
+  await expect(bandeau(page)).toBeVisible();
   await expect
     .poll(() => ordre(page))
     .toEqual([
@@ -655,17 +655,18 @@ test('E2E-202 : « Recalcul automatique » cochée : une création par le menu, 
       SOUS_PROJET,
     ]);
   await laisserPasser(page);
-  expect(r.ordre.length).toBe(2);
+  expect(r.ordre.length).toBe(1);
 });
 
-test('E2E-203-r3 : refus réels dans le dialogue laissé ouvert (parent assigné, parent clos), base inchangée ; témoin positif', async ({
+test('E2E-203-r4 : refus réels dans le dialogue laissé ouvert (parent assigné, parent clos), base inchangée ; témoin positif', async ({
   page,
   request,
 }) => {
   const m = await mondeArbo(request, 'E2E203');
   const r = suivreRequetes(page);
   await ouvrir(page, m);
-  await caseAuto(page).check();
+  // Révision D-318 (règle (c)) : recalcul automatique retiré ; la case est absente (aucun calcul possible).
+  await expect(caseAuto(page)).toHaveCount(0);
   const base = await etatBase(request, m.projet.id);
 
   // Q assignée.
@@ -871,7 +872,7 @@ test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (admini
   await expect(page.getByRole('row', { name: /Copie de Projet E2E207/ })).toBeVisible();
 });
 
-test('E2E-208-r2 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
+test('E2E-208-r3 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -978,8 +979,9 @@ test('E2E-208-r2 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
   ).toBe(true);
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(0);
 
-  await caseAuto(page).check();
-  // Lien de la seconde vers la première par le connecteur (D-105), recalcul automatique.
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : plus de case ; le lien est suivi de « Calculer ».
+  await expect(caseAuto(page)).toHaveCount(0);
+  // Lien de la seconde vers la première par le connecteur (D-105).
   const cibleLien = await centre(premiere);
   const connecteur = page.locator(`svg [data-connecteur-element="${idSeconde}"]`);
   await expect(connecteur).toHaveCount(1);
@@ -991,6 +993,10 @@ test('E2E-208-r2 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
   await page.mouse.up();
   await laisserPasser(page);
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(1);
+  await bandeau(page).getByRole('button', { name: 'Calculer', exact: true }).click();
+  const recalcul = page.getByRole('dialog', { name: 'Calculer le planning' });
+  await recalcul.getByRole('button', { name: 'Calculer', exact: true }).click();
+  await expect(recalcul).toHaveCount(0);
   await expect
     .poll(
       async () =>
@@ -1025,8 +1031,8 @@ test('E2E-208-r2 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
     .toEqual(['1 Phase 3F-208', '1.1 Tâche 3F-208', '2 Tâche bis 3F-208']);
   expect((await retraits(page))[2]).toBe('pl-0');
 
-  // 3f-2 : création par le menu contextuel (recalcul automatique décoché pour isoler l'effet).
-  await caseAuto(page).uncheck();
+  // 3f-2 : création par le menu contextuel. Révision D-318 (règle (c)) : case « Recalcul automatique » absente.
+  await expect(caseAuto(page)).toHaveCount(0);
   await page.getByRole('tab', { name: 'Gantt' }).click();
   await creerParMenu(page, ligneDe(page, 'Tâche bis 3F-208'), NOUVEAU_JALON, 'Jalon 3F-208');
   await expect

@@ -4,8 +4,10 @@ import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Notification } from './Notification';
 
-function messageRefus(err: unknown): string {
+/** Texte du refus d'une suppression ; `borne_etalee` : message de l'API, qui nomme l'activité étalée (D-299). */
+export function messageRefusSuppression(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.status === 422 && err.code === 'borne_etalee' && err.erreur) return err.erreur;
     if (err.status === 403) return 'Vous n’avez pas le droit d’effectuer cette suppression.';
     if (err.status === 404) return 'Cet élément n’existe plus.';
     if (err.status === 409) return 'Suppression refusée : cet élément est encore utilisé.';
@@ -28,7 +30,7 @@ export function Confirmation({
   description = 'Cette action est définitive.',
   libelleConfirmer = 'Supprimer',
   variante = 'danger',
-  messageErreur = messageRefus,
+  messageErreur = messageRefusSuppression,
   focusRetour,
   alerte = false,
 }: {
@@ -65,6 +67,7 @@ export function Confirmation({
   return (
     <Dialog
       sansGarde
+      moyen
       role={alerte ? 'alertdialog' : undefined}
       focusRetour={focusRetour}
       focusInitial="[data-focus-initial]"

@@ -14,7 +14,7 @@ import { clore } from './lot4a-helpers.js';
 interface Ligne {
   assignation_id: number;
   projet: { id: number; code: string; nom: string } | null;
-  activite: { id: number; nom: string; wbs: string } | null;
+  activite: { id: number; nom: string; wbs: string; mode: string; bornes: unknown } | null;
   debut_planifie: string | null;
   fin_planifiee: string | null;
   charge_assignee: number;
@@ -120,7 +120,9 @@ describe('Planning d’une ressource : accès et forme (D-157 (2), (3))', () => 
     expect(inactive.lignes).toHaveLength(1);
   });
 
-  it('RPL-3 : forme avant calcul : clés exactes, projet { id, code, nom }, activité { id, nom, wbs }, dates null, drapeaux [], charges recopiées, ordre WBS', async () => {
+  // Révision RPL-3-r1 (D-311 (2), tag `tests-dep-robustesse-r3`) : `activite` porte `mode` et `bornes` (SPEC §6 « Accueil :
+  // planning d'une ressource » point 3, modifié par D-311 ; activité créée en ASAP par défaut, §3).
+  it('RPL-3-r1 : forme avant calcul : clés exactes, projet { id, code, nom }, activité { id, nom, wbs, mode, bornes }, dates null, drapeaux [], charges recopiées, ordre WBS', async () => {
     const m = await creerMonde(ctx);
     const t1 = await tache(ctx, m.chef, m.projet.id, m.alice.id, 2, { nom: 'Analyse' });
     const t2 = await tache(ctx, m.chef, m.projet.id, m.alice.id, 3, { nom: 'Build' });
@@ -139,13 +141,19 @@ describe('Planning d’une ressource : accès et forme (D-157 (2), (3))', () => 
       'reste_a_faire',
     ]);
     expect(Object.keys(plan.lignes[0]!.projet!).sort()).toEqual(['code', 'id', 'nom']);
-    expect(Object.keys(plan.lignes[0]!.activite!).sort()).toEqual(['id', 'nom', 'wbs']);
+    expect(Object.keys(plan.lignes[0]!.activite!).sort()).toEqual([
+      'bornes',
+      'id',
+      'mode',
+      'nom',
+      'wbs',
+    ]);
     const projet = { id: m.projet.id, code: m.projet.code, nom: m.projet.nom };
     expect(plan.lignes).toEqual([
       {
         assignation_id: t1.assignation.id,
         projet,
-        activite: { id: t1.activite.id, nom: 'Analyse', wbs: '1' },
+        activite: { id: t1.activite.id, nom: 'Analyse', wbs: '1', mode: 'ASAP', bornes: null },
         debut_planifie: null,
         fin_planifiee: null,
         charge_assignee: 2,
@@ -156,7 +164,7 @@ describe('Planning d’une ressource : accès et forme (D-157 (2), (3))', () => 
       {
         assignation_id: t2.assignation.id,
         projet,
-        activite: { id: t2.activite.id, nom: 'Build', wbs: '2' },
+        activite: { id: t2.activite.id, nom: 'Build', wbs: '2', mode: 'ASAP', bornes: null },
         debut_planifie: null,
         fin_planifiee: null,
         charge_assignee: 3,
@@ -342,14 +350,15 @@ describe('Planning d’une ressource : lignes masquées (D-157 (4))', () => {
     for (const l of autre.lignes) expect(l.projet, 'ligne masquée').not.toBeNull();
   });
 
-  it('RPL-9 : administrateur : la même ligne en clair (projet, activité, drapeaux), mêmes dates et charges ; aucune ligne masquée', async () => {
+  // Révision RPL-9-r1 (D-311 (2), tag `tests-dep-robustesse-r4`) : `activite` porte `mode` ('ASAP') et `bornes` (null).
+  it('RPL-9-r1 : administrateur : la même ligne en clair (projet, activité, drapeaux), mêmes dates et charges ; aucune ligne masquée', async () => {
     const { m, p2, t2 } = await monde();
     const plan = await lire(ctx, m.admin, m.alice);
     const ligne = plan.lignes.find((l) => l.assignation_id === t2.assignation.id)!;
     expect(ligne).toEqual({
       assignation_id: t2.assignation.id,
       projet: { id: p2.id, code: p2.code, nom: p2.nom },
-      activite: { id: t2.activite.id, nom: 'Illisible', wbs: '1' },
+      activite: { id: t2.activite.id, nom: 'Illisible', wbs: '1', mode: 'ASAP', bornes: null },
       debut_planifie: '2027-01-05',
       fin_planifiee: '2027-01-05',
       charge_assignee: 4,

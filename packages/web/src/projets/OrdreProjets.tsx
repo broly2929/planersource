@@ -8,41 +8,50 @@ import { BoutonIcone } from '../components/BoutonIcone';
 import { Notification } from '../components/Notification';
 import { corpsOrdre, deplacer, inserer, limites, type Ordre, type ProjetOrdre } from './ordre';
 
+export const MESSAGE_ORDRE_ENREGISTRE = 'Ordre enregistré.';
 export const MESSAGE_ORDRE_REFUSE = 'L’ordre des projets n’a pas été enregistré. Réessayez.';
 
 export interface GestesOrdre {
   /** Poignée et boutons de la ligne d'un projet ; `null` hors administrateur. */
-  controles: (p: { id: number; nom: string }) => ReactNode;
+  /** `serre` : cibles de 24 px, pour les lignes de 26 px du tableau Gantt (D-306). */
+  controles: (p: { id: number; nom: string }, serre?: boolean) => ReactNode;
   /** Attributs de la zone qui reçoit un projet glissé (cellule Nom) ; vide hors administrateur. */
   zoneDepot: (id: number) => Record<string, unknown>;
   /** Message de refus (`role="alert"`) ; `null` sans refus. */
   alerte: ReactNode;
+  /** « Ordre enregistré. » (`role="status"`) après un geste réussi ; `null` sinon (D-309). */
+  succes: ReactNode;
 }
 
 /**
  * @param projets tous les projets lus (la fratrie envoyée est complète, clos masqués compris)
  * @param visibles identifiants des projets affichés à l'écran
  * @param recharger relit la liste des projets après un succès
+ * @param options `sansBoutons` : poignée seule, sans « Monter » ni « Descendre » (Accueil, D-316 : souris seulement)
  */
 export function useOrdreProjets(
   projets: ProjetOrdre[],
   visibles: ReadonlySet<number>,
   recharger: () => void,
+  options: { sansBoutons?: boolean } = {},
 ): GestesOrdre {
   const { etat } = useAuth();
   const admin = etat.statut === 'connecte' && etat.user.role === 'administrateur';
   const [enCours, setEnCours] = useState(false);
   const [refus, setRefus] = useState(false);
+  const [enregistre, setEnregistre] = useState(false);
   const [glisse, setGlisse] = useState<number | null>(null);
   const [survol, setSurvol] = useState<{ id: number; apres: boolean } | null>(null);
 
   const envoyer = async (ordre: Ordre | null) => {
     if (!ordre || enCours) return;
     setRefus(false);
+    setEnregistre(false);
     setEnCours(true);
     try {
       await api('/api/projets/ordre', { method: 'PUT', body: corpsOrdre(ordre) });
       recharger();
+      setEnregistre(true);
     } catch {
       setRefus(true);
     } finally {
@@ -51,9 +60,12 @@ export function useOrdreProjets(
   };
 
   const alerte = refus ? <Notification type="erreur">{MESSAGE_ORDRE_REFUSE}</Notification> : null;
-  if (!admin) return { controles: () => null, zoneDepot: () => ({}), alerte: null };
+  const succes = enregistre ? (
+    <Notification type="succes">{MESSAGE_ORDRE_ENREGISTRE}</Notification>
+  ) : null;
+  if (!admin) return { controles: () => null, zoneDepot: () => ({}), alerte: null, succes: null };
 
-  const controles = ({ id, nom }: { id: number; nom: string }) => {
+  const controles = ({ id, nom }: { id: number; nom: string }, serre = false) => {
     const { premier, dernier } = limites(projets, id, visibles);
     return (
       <span
@@ -64,6 +76,7 @@ export function useOrdreProjets(
           type="button"
           draggable={!enCours}
           disabled={enCours}
+          tabIndex={-1}
           aria-label={`Déplacer ${nom}`}
           title={`Déplacer ${nom}`}
           data-poignee-ordre={id}
@@ -76,22 +89,28 @@ export function useOrdreProjets(
             setGlisse(null);
             setSurvol(null);
           }}
-          className="inline-flex size-8 cursor-grab items-center justify-center rounded-ui border border-transparent text-gray-700 hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-60"
+          className={`inline-flex ${serre ? 'size-6' : 'size-8'} cursor-grab items-center justify-center rounded-ui border border-transparent text-gray-700 hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-60`}
         >
           <GripVertical aria-hidden className="size-4" />
         </button>
-        <BoutonIcone
-          libelle={`Monter ${nom}`}
-          icone={ArrowUp}
-          disabled={premier || enCours}
-          onClick={() => void envoyer(deplacer(projets, id, 'monter', visibles))}
-        />
-        <BoutonIcone
-          libelle={`Descendre ${nom}`}
-          icone={ArrowDown}
-          disabled={dernier || enCours}
-          onClick={() => void envoyer(deplacer(projets, id, 'descendre', visibles))}
-        />
+        {!options.sansBoutons && (
+          <>
+            <BoutonIcone
+              serre={serre}
+              libelle={`Monter ${nom}`}
+              icone={ArrowUp}
+              disabled={premier || enCours}
+              onClick={() => void envoyer(deplacer(projets, id, 'monter', visibles))}
+            />
+            <BoutonIcone
+              serre={serre}
+              libelle={`Descendre ${nom}`}
+              icone={ArrowDown}
+              disabled={dernier || enCours}
+              onClick={() => void envoyer(deplacer(projets, id, 'descendre', visibles))}
+            />
+          </>
+        )}
       </span>
     );
   };
@@ -129,5 +148,5 @@ export function useOrdreProjets(
     },
   });
 
-  return { controles, zoneDepot, alerte };
+  return { controles, zoneDepot, alerte, succes };
 }

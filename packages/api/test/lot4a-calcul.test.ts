@@ -24,10 +24,10 @@ const poses = (t: { jour: string; charge: number }[]) => t.map((x) => [x.jour, x
 async function calcul(
   ctx: TestCtx,
   qui: Parameters<typeof calculer>[1],
-  projets: number[],
+  _projets: number[],
   d0: string,
 ) {
-  const res = await calculer(ctx, qui, { projets, d0 });
+  const res = await calculer(ctx, qui, { d0 });
   expect(res.statusCode, res.body).toBe(200);
 }
 
@@ -89,7 +89,7 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
     });
   });
 
-  it('CALR-3 : imputation d’un projet non sélectionné (Q, 1 j le 04/01) : consommée comme travail externe ; A de P (2 j) posée les 05 et 06/01 ; Q inchangé', async () => {
+  it('CALR-3-r1 : imputation d’un projet non sélectionné (Q, 1 j le 04/01, Q clos en base, D-318) : consommée comme travail externe ; A de P (2 j) posée les 05 et 06/01 ; Q inchangé', async () => {
     const m = await creerMonde(ctx);
     await affecter(ctx, m.autre.id, m.alice.id);
     const c = await tache(ctx, m.autreChef, m.autre.id, m.alice.id, 1);
@@ -97,6 +97,8 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
     await imputer(ctx, m.alice, S1, [
       { assignation_id: c.assignation.id, imputations: [{ jour: j(4), charge: 1 }] },
     ]);
+    // Révision D-318 (règle (b), SPEC « Calcul global » point 11) : Q, non sélectionné, est clos en base.
+    await ctx.pool.query('UPDATE projet SET clos = true WHERE id = $1', [m.autre.id]);
     const avantQ = await etatDes(ctx, [m.autre.id]);
     await calcul(ctx, m.chef, [m.projet.id], '2027-01-04');
     expect(poses(await travail(ctx, a.assignation.id))).toEqual([

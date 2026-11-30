@@ -14,6 +14,7 @@ import {
 } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, Columns3 } from 'lucide-react';
+import { useAuth } from '../auth';
 import { Button } from '../components/Button';
 import type { Colonne } from '../components/Table';
 import {
@@ -86,18 +87,21 @@ function hauteurDisponible(vue: HTMLElement): number {
  * colonnes ; lus dans le stockage du navigateur, écrits à chaque réglage (pas pendant un glisser).
  */
 export function useDispositionGantt(vue: VueGantt, disponibles: Disponibles) {
+  const { etat } = useAuth();
+  // Une clé par compte (D-308) ; l'écran n'est monté que connecté, le compte ne change pas pendant sa vie.
+  const utilisateurId = etat.statut === 'connecte' ? etat.user.id : undefined;
   const [disposition, setDisposition] = useState<Disposition>(() =>
-    lireDisposition(stockageNavigateur(), vue),
+    lireDisposition(stockageNavigateur(), vue, utilisateurId),
   );
   /** Applique `f` ; `garder` : écrit le résultat dans le stockage. */
   const changer = useCallback(
     (f: (d: Disposition) => Disposition, garder: boolean) =>
       setDisposition((d) => {
         const n = f(d);
-        if (garder) ecrireDisposition(stockageNavigateur(), vue, n);
+        if (garder) ecrireDisposition(stockageNavigateur(), vue, n, utilisateurId);
         return n;
       }),
-    [vue],
+    [vue, utilisateurId],
   );
   const vendu = disponibles.vendu;
   return useMemo(() => {

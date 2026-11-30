@@ -21,12 +21,20 @@ const BASE_VALIDE = 'postgres://u:p@127.0.0.1:1/ciblage_test';
 const journal = () => (existsSync(JOURNAL) ? readFileSync(JOURNAL, 'utf8') : null);
 const defs = { d1: ['a.spec.ts', 'b.spec.ts'], d2: ['b.spec.ts', 'c.spec.ts'], d3: ['z.spec.ts'] };
 
-describe('TC-1 sélection par commit', () => {
-  it('une spec modifiée est retenue avec sa raison', async () => {
+describe('TC-1-r1 sélection par commit', () => {
+  it('une spec modifiée est retenue avec sa raison, une spec retenue par import avec la sienne', async () => {
     const { selectionnerE2e } = await lib();
     expect(
-      selectionnerE2e({ depuis: 'abc1234', definitions: defs, specsChangees: ['a.spec.ts'] }),
-    ).toEqual([{ spec: 'a.spec.ts', raisons: ['modifiée depuis abc1234'] }]);
+      selectionnerE2e({
+        depuis: 'abc1234',
+        definitions: defs,
+        specsChangees: ['a.spec.ts', 'b.spec.ts'],
+        specsModifiees: ['a.spec.ts'],
+      }),
+    ).toEqual([
+      { spec: 'a.spec.ts', raisons: ['modifiée depuis abc1234'] },
+      { spec: 'b.spec.ts', raisons: ['modifiée ou importe un fichier modifié depuis abc1234'] },
+    ]);
   });
   it('aucune spec modifiée, aucun domaine : sélection vide', async () => {
     const { selectionnerE2e } = await lib();
@@ -222,6 +230,33 @@ describe('TC-10 --only-changed de Playwright (dépôt temporaire)', () => {
       'a.spec.ts',
       'b.spec.ts',
     ]);
+  });
+});
+
+describe('TC-14 specs elles-mêmes modifiées (dépôt temporaire)', () => {
+  const dossier = mkdtempSync(join(RACINE, 'e2e', '.tmp-tc14-'));
+  afterAll(() => rmSync(dossier, { recursive: true, force: true }));
+
+  it('un helper modifié n’est pas une spec modifiée ; une spec modifiée l’est', async () => {
+    const { specsModifieesGit } = await lib();
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@exemple.test', ...args], {
+        cwd: dossier,
+        encoding: 'utf8',
+      }).trim();
+    mkdirSync(join(dossier, 'tests'));
+    for (const f of ['helper.ts', 'a.spec.ts', 'b.spec.ts']) {
+      writeFileSync(join(dossier, 'tests', f), 'export const v = 1;\n');
+    }
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-q', '-m', 'initial');
+    const depuis = git('rev-parse', 'HEAD');
+    writeFileSync(join(dossier, 'tests/helper.ts'), 'export const v = 2;\n');
+    writeFileSync(join(dossier, 'tests/b.spec.ts'), 'export const v = 2;\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'modifs');
+    expect(specsModifieesGit({ depuis, racineE2e: dossier })).toEqual(['b.spec.ts']);
   });
 });
 

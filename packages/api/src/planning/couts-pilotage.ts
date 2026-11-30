@@ -2,6 +2,7 @@ import type { Db } from '../db/erreurs.js';
 import { coutsMensuels, sommeMensuelle, totalMensuel } from './couts-mensuels.js';
 import type { ChargeJour, CoutMensuel, CoutTotal } from './couts-mensuels.js';
 import { lireOtpProjets } from './otp.js';
+import { MAX_ID } from './identifiant.js';
 import { listerMois, type FiltreEquipe } from './plan-de-charge.js';
 import { projetsVisibles, type Acteur } from './projets.js';
 import { lireTauxRessources } from './taux.js';
@@ -32,8 +33,6 @@ export interface CoutsPilotage {
   projets: LigneProjetCouts[];
   total: { mois: CoutMensuel[]; total: CoutTotal };
 }
-
-const MAX_ID = 2147483647;
 
 const comparer = (x: string, y: string): number => {
   const a = x.toLowerCase();

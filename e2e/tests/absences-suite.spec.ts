@@ -2,6 +2,8 @@
 // E2E-730. Base « administrateur seul » avant et après chaque test. Données préparées par l'API, sauf l'entité
 // dont l'écran est l'objet du test. Horloge du navigateur figée au vendredi 15/01/2027.
 // Valeurs attendues recopiées de SPEC §4 : message du point 21 ; aide du point 15 ; PCA-1 (disponible 01/2027 : 16).
+// Précondition « 5 j » d'E2E-728 (infobulle « Alice AS — 5 j ») : cas CT-1 de SPEC §4 (REGUL du 04 au 15/01/2027, taux 50 %,
+// charge depuis le taux, aucune absence ni imputation).
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';

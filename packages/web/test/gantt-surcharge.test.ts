@@ -38,27 +38,27 @@ describe('Jours en surcharge du Gantt (lot 3g)', () => {
     expect(joursSurcharge([]).size).toBe(0);
   });
 
-  it('GEO-34 : géométrie d’un jour rouge aux trois zooms ; y et hauteur de la barre ; un jour hors de la barre est calculé quand même', () => {
+  it('GEO-34-r1 (barre de 13 px à y 6, D-306) : géométrie d’un jour rouge aux trois zooms ; y et hauteur de la barre ; un jour hors de la barre est calculé quand même', () => {
     expect(rectSurcharge(ORIGINE, '2027-01-09', 'jour', 0)).toEqual({
       x: 120,
-      y: 8,
+      y: 6,
       largeur: 24,
-      hauteur: 16,
+      hauteur: 13,
     });
     expect(rectSurcharge(ORIGINE, '2027-01-09', 'semaine', 0)).toEqual({
       x: 40,
-      y: 8,
+      y: 6,
       largeur: 8,
-      hauteur: 16,
+      hauteur: 13,
     });
     expect(rectSurcharge(ORIGINE, '2027-01-09', 'mois', 0)).toEqual({
       x: 20,
-      y: 8,
+      y: 6,
       largeur: 4,
-      hauteur: 16,
+      hauteur: 13,
     });
-    expect(rectSurcharge(ORIGINE, '2027-01-09', 'jour', 3).y).toBe(104);
-    expect(rectSurcharge(ORIGINE, '2027-01-09', 'jour', 3).hauteur).toBe(16);
+    expect(rectSurcharge(ORIGINE, '2027-01-09', 'jour', 3).y).toBe(84);
+    expect(rectSurcharge(ORIGINE, '2027-01-09', 'jour', 3).hauteur).toBe(13);
     expect(rectSurcharge(ORIGINE, '2027-01-02', 'jour', 0).x).toBe(-48);
   });
 

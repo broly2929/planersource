@@ -26,6 +26,9 @@ import {
   saisieValide,
   VARIANTE_STATUT,
   semaineAffichee,
+  semaineSuivanteDesactivee,
+  soumissionPossibleA,
+  texteSoumissionPossible,
   titreFeuille,
   type JourFeuille,
   type LigneFeuille,
@@ -109,6 +112,7 @@ function FeuilleAdmin({
   const liste = (
     <Select
       label="Ressource"
+      className="w-56"
       value={ressource === null ? '' : String(ressource)}
       onChange={(e) => {
         const cible = e.target.value === '' ? null : Number(e.target.value);
@@ -204,6 +208,7 @@ function Feuille({
   );
   const valide = saisieValide(saisie);
   const modifiee = modifications.length > 0 || !valide;
+  const dateSoumission = vue ? soumissionPossibleA(vue.lignes, aujourdhui) : null;
   const erreurs = useMemo(
     () => (vue ? erreursSaisie(vue.lignes, saisie, vue.jours) : []),
     [vue, saisie],
@@ -275,7 +280,12 @@ function Feuille({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        <NavigationSemaine semaine={semaine} aujourdhui={aujourdhui} onChanger={changerSemaine} />
+        <NavigationSemaine
+          semaine={semaine}
+          aujourdhui={aujourdhui}
+          onChanger={changerSemaine}
+          suivantDesactive={semaineSuivanteDesactivee(semaine, aujourdhui)}
+        />
         <div className="ml-auto flex flex-nowrap items-center gap-2">
           <span data-statut-feuille={statut}>
             <Badge statut={VARIANTE_STATUT[statut]}>{libelleStatut(statut)}</Badge>
@@ -291,10 +301,16 @@ function Feuille({
               >
                 Enregistrer
               </Button>
+              {dateSoumission !== null && (
+                <span id="soumission-possible" className="text-petit text-gray-700">
+                  {texteSoumissionPossible(dateSoumission)}
+                </span>
+              )}
               <Button
                 className="px-2!"
                 onClick={() => agir('soumettre')}
-                disabled={modifiee}
+                disabled={modifiee || dateSoumission !== null}
+                aria-describedby={dateSoumission !== null ? 'soumission-possible' : undefined}
                 enCours={enCours}
               >
                 Soumettre

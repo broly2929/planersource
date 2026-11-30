@@ -1,5 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { api } from '../../api';
 import { BoutonIcone } from '../../components/BoutonIcone';
 import { Button } from '../../components/Button';
@@ -8,7 +8,8 @@ import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Notification } from '../../components/Notification';
 import { Select } from '../../components/Select';
-import { candidatsDependance, type LigneArbo } from '../../saisieActivites';
+import type { LienExterne } from '../../gantt/reperes';
+import { candidatsDependance, type LigneArbo, type OptionListe } from '../../saisieActivites';
 import { libelleType, SelectTypeDependance } from '../../typesDependance';
 import { messageErreur, useListe } from './commun';
 import { FormulaireModifDependance } from './FormulairesEdition';
@@ -19,6 +20,15 @@ interface Dep {
   successeur_id: number;
   type: string;
   delai: number;
+  /** Lien vers un autre projet (D-305) : l'autre extrémité n'est pas dans la liste de ce projet. */
+  externe?: LienExterne;
+}
+interface ProjetListe {
+  id: number;
+  code: string;
+  nom: string;
+  parent_id: number | null;
+  clos?: boolean;
 }
 type Sens = 'predecesseur' | 'successeur';
 
@@ -28,22 +38,60 @@ export function useDependancesActivite(
   activiteId: number,
   lignes: LigneArbo[] | null,
   onChangement: () => void,
+  /** Parent choisi dans le dialogue et non enregistré (D-311) : exclu des candidats avec ses ancêtres. */
+  parentChoisi?: number | null,
 ) {
   const [liste, recharger] = useListe<Dep[]>(`/api/projets/${projetId}/dependances`);
   const [edition, setEdition] = useState<Dep | null>(null);
   const [suppression, setSuppression] = useState<Dep | null>(null);
+  const [externes, rechargerExternes] = useListe<{ liens_externes: LienExterne[] }>(
+    `/api/projets/${projetId}/liens-externes`,
+  );
+  const [projets] = useListe<ProjetListe[]>('/api/projets');
+  const [modeles] = useListe<ProjetListe[]>('/api/modeles');
   const toutes = liste.statut === 'ok' ? liste.donnees : [];
   const nom = (id: number) => lignes?.find((l) => l.id === id)?.nom ?? '…';
   const apres = () => {
     recharger();
+    rechargerExternes();
     onChangement();
   };
+  // Prédécesseurs d'un autre projet : liens « après » portés par cette activité.
+  const predecesseursExternes: Dep[] =
+    externes.statut === 'ok'
+      ? externes.donnees.liens_externes
+          .filter((l) => l.sens === 'apres' && l.element_id === activiteId)
+          .map((l) => ({
+            id: l.id,
+            predecesseur_id: l.autre?.element_id ?? 0,
+            successeur_id: activiteId,
+            type: l.type,
+            delai: l.delai,
+            externe: l,
+          }))
+      : [];
+  const nomLien = (d: Dep) =>
+    `la dépendance ${d.externe ? (d.externe.autre?.nom ?? 'un autre projet') : nom(d.predecesseur_id)} → ${nom(d.successeur_id)}`;
+  const optionsProjets = optionsProjetsDependance(
+    projetId,
+    projets.statut === 'ok' ? projets.donnees : [],
+    modeles.statut === 'ok' ? modeles.donnees : [],
+  );
   return {
     activiteId,
     projetId,
     lignes,
+    parentChoisi,
     predecesseurs: toutes.filter((d) => d.successeur_id === activiteId),
     successeurs: toutes.filter((d) => d.predecesseur_id === activiteId),
+    predecesseursExternes,
+    optionsProjets,
+    nomProjet: (id: number) =>
+      [
+        ...(projets.statut === 'ok' ? projets.donnees : []),
+        ...(modeles.statut === 'ok' ? modeles.donnees : []),
+      ].find((p) => p.id === id)?.nom,
+    nomLien,
     nom,
     apres,
     edition,
@@ -52,7 +100,98 @@ export function useDependancesActivite(
     setSuppression,
   };
 }
+/**
+ * Liste « Projet » (SPEC §6 « Saisie des activités » 2) : le projet courant, puis les autres projets lisibles
+ * hors modèles, hors clos et hors sous-projets d'un projet clos, par code. Courant modèle ou clos : lui seul.
+ */
+function optionsProjetsDependance(
+  courantId: number,
+  projets: ProjetListe[],
+  modeles: ProjetListe[],
+): OptionListe[] {
+  const libelle = (p: ProjetListe) => ({ value: String(p.id), label: `${p.code} — ${p.nom}` });
+  const parId = new Map(projets.map((p) => [p.id, p]));
+  const sousClos = (p: ProjetListe): boolean => {
+    for (
+      let c: ProjetListe | undefined = p;
+      c;
+      c = c.parent_id ? parId.get(c.parent_id) : undefined
+    ) {
+      if (c.clos) return true;
+    }
+    return false;
+  };
+  const courant = parId.get(courantId) ?? modeles.find((m) => m.id === courantId);
+  const exclu = !courant || !parId.has(courantId) || sousClos(courant);
+  const autres = exclu ? [] : projets.filter((p) => p.id === courantId || !sousClos(p));
+  const liste = exclu ? (courant ? [courant] : []) : autres;
+  if (liste.length === 0) return [{ value: String(courantId), label: 'Projet courant' }];
+  return [...liste].sort((a, b) => a.code.localeCompare(b.code)).map(libelle);
+}
+
 export type DependancesCtl = ReturnType<typeof useDependancesActivite>;
+
+/** Ligne d'une dépendance : élément de l'autre extrémité, type, délai ; boutons seulement si modifiable. */
+function Rangee({
+  ctl,
+  d,
+  nomAutre,
+  modifiable,
+}: {
+  ctl: DependancesCtl;
+  d: Dep;
+  nomAutre: string;
+  modifiable: boolean;
+}) {
+  const nomDep = ctl.nomLien(d);
+  return (
+    <li className="flex items-center justify-between gap-2">
+      <span className="min-w-0 break-words">
+        {nomAutre} · {libelleType(d.type)} · délai {d.delai}
+      </span>
+      {modifiable && (
+        <span className="flex gap-1">
+          <BoutonIcone
+            libelle={`Modifier ${nomDep}`}
+            icone={Pencil}
+            onClick={() => ctl.setEdition(d)}
+          />
+          <BoutonIcone
+            libelle={`Supprimer ${nomDep}`}
+            icone={Trash2}
+            onClick={() => ctl.setSuppression(d)}
+          />
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** Prédécesseurs d'un même autre projet : région « <nom> (<code>) », « Autre projet » si masqué (D-305). */
+function GroupeExterne({ ctl, liste }: { ctl: DependancesCtl; liste: Dep[] }) {
+  const idTitre = useId();
+  const autre = liste[0]!.externe?.autre ?? null;
+  return (
+    <section aria-labelledby={idTitre} className="flex flex-col gap-1">
+      <h4 id={idTitre} className="font-semibold text-gray-900 text-petit">
+        {autre
+          ? `${ctl.nomProjet(autre.projet_id) ?? autre.projet_code} (${autre.projet_code})`
+          : 'Autre projet'}
+      </h4>
+      <ul className="flex flex-col gap-1">
+        {liste.map((d) => (
+          <Rangee
+            key={d.id}
+            ctl={ctl}
+            d={d}
+            nomAutre={d.externe?.autre?.nom ?? 'Autre projet'}
+            modifiable={d.externe?.peut_modifier === true}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
   const pred = sens === 'predecesseur';
@@ -64,10 +203,39 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const rangees = pred ? ctl.predecesseurs : ctl.successeurs;
-  const options = [
-    { value: '', label: 'Choisir un élément' },
-    ...(ctl.lignes ? candidatsDependance(ctl.lignes, ctl.activiteId) : []),
-  ];
+  const externes = pred ? ctl.predecesseursExternes : [];
+  // Projet du prédécesseur à ajouter : le projet courant par défaut ('' tant qu'aucun autre n'est choisi).
+  const [projet, setProjet] = useState('');
+  const [lignesAutre, setLignesAutre] = useState<LigneArbo[] | null>(null);
+  const autreProjet = projet !== '' && projet !== String(ctl.projetId);
+  useEffect(() => {
+    setLignesAutre(null);
+    if (!autreProjet) return;
+    let actuel = true;
+    api<LigneArbo[]>(`/api/projets/${projet}/planning`)
+      .then((l) => actuel && setLignesAutre(l))
+      .catch(() => actuel && setLignesAutre([]));
+    return () => {
+      actuel = false;
+    };
+  }, [projet, autreProjet]);
+  const candidats = autreProjet
+    ? (lignesAutre ?? []).map((l) => ({ value: String(l.id), label: `${l.wbs} ${l.nom}` }))
+    : ctl.lignes
+      ? candidatsDependance(ctl.lignes, ctl.activiteId, ctl.parentChoisi)
+      : [];
+  // D-312 : un élément choisi puis exclu des candidats (parent changé, autre projet choisi) est désélectionné.
+  const retenu = candidats.some((c) => c.value === autre);
+  useEffect(() => {
+    if (autre !== '' && !retenu) setAutre('');
+  }, [autre, retenu]);
+  const options = [{ value: '', label: 'Choisir un élément' }, ...candidats];
+  const groupesMap = new Map<number, Dep[]>();
+  for (const d of externes) {
+    const cle = d.externe?.autre?.projet_id ?? 0;
+    groupesMap.set(cle, [...(groupesMap.get(cle) ?? []), d]);
+  }
+  const groupes = [...groupesMap];
 
   const ajouter = async () => {
     if (autre === '') {
@@ -105,34 +273,27 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
       <h3 id={idTitre} className="font-semibold text-gray-900">
         {titre}
       </h3>
-      {rangees.length === 0 ? (
+      {rangees.length === 0 && externes.length === 0 ? (
         <p className="text-petit text-gray-600">Aucun {pred ? 'prédécesseur' : 'successeur'}.</p>
       ) : (
-        <ul className="flex flex-col gap-1">
-          {rangees.map((d) => {
-            const nomDep = `la dépendance ${ctl.nom(d.predecesseur_id)} → ${ctl.nom(d.successeur_id)}`;
-            return (
-              <li key={d.id} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 break-words">
-                  {ctl.nom(pred ? d.predecesseur_id : d.successeur_id)} · {libelleType(d.type)} ·
-                  délai {d.delai}
-                </span>
-                <span className="flex gap-1">
-                  <BoutonIcone
-                    libelle={`Modifier ${nomDep}`}
-                    icone={Pencil}
-                    onClick={() => ctl.setEdition(d)}
-                  />
-                  <BoutonIcone
-                    libelle={`Supprimer ${nomDep}`}
-                    icone={Trash2}
-                    onClick={() => ctl.setSuppression(d)}
-                  />
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {rangees.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {rangees.map((d) => (
+                <Rangee
+                  key={d.id}
+                  ctl={ctl}
+                  d={d}
+                  nomAutre={ctl.nom(pred ? d.predecesseur_id : d.successeur_id)}
+                  modifiable
+                />
+              ))}
+            </ul>
+          )}
+          {groupes.map(([cle, liste]) => (
+            <GroupeExterne key={cle} ctl={ctl} liste={liste} />
+          ))}
+        </>
       )}
       <div
         className="flex flex-col gap-2 rounded-ui border border-gray-200 bg-gray-50 p-3"
@@ -144,6 +305,17 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
           }
         }}
       >
+        {pred && (
+          <Select
+            label="Projet"
+            value={projet === '' ? String(ctl.projetId) : projet}
+            onChange={(e) => {
+              setProjet(e.target.value);
+              setAutre('');
+            }}
+            options={ctl.optionsProjets}
+          />
+        )}
         <Select
           label={`${pred ? 'Prédécesseur' : 'Successeur'} à ajouter`}
           value={autre}
@@ -210,7 +382,7 @@ export function DialoguesDependances({ ctl }: { ctl: DependancesCtl }) {
       )}
       {ctl.suppression && (
         <Confirmation
-          nom={`la dépendance ${ctl.nom(ctl.suppression.predecesseur_id)} → ${ctl.nom(ctl.suppression.successeur_id)}`}
+          nom={ctl.nomLien(ctl.suppression)}
           action={() => api(`/api/dependances/${ctl.suppression!.id}`, { method: 'DELETE' })}
           onSucces={() => {
             ctl.setSuppression(null);

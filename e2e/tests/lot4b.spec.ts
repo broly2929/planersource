@@ -143,7 +143,7 @@ test('E2E-222 : adresse absente ou invalide → lundi courant, adresse corrigée
   ).toBeVisible();
 });
 
-test('E2E-223 : colonnes, valeurs à la virgule décimale, tri par projet ; boutons de semaine', async ({
+test('E2E-223-r1 : colonnes, valeurs à la virgule décimale, tri par projet ; boutons de semaine', async ({
   page,
   request,
   playwright,
@@ -155,14 +155,22 @@ test('E2E-223 : colonnes, valeurs à la virgule décimale, tri par projet ; bout
   ]);
   await ouvrir(page);
 
-  await expect(tableauFeuille(page).locator('thead th')).toHaveText([
+  // Révision D-031 (D-295 (3)) : noms accessibles ; en-tête d'un jour futur « <jour>, à venir » (D-294 (2)).
+  const nomsEntetes = [
     'Projet',
     'Activité',
     'Assigné',
     'Réel cumulé',
-    ...JOURS_S,
+    LUN,
+    MAR,
+    MER,
+    ...JOURS_S.slice(3).map((j) => `${j}, à venir`),
     'Reste à faire',
-  ]);
+  ];
+  const entetes = tableauFeuille(page).locator('thead th');
+  await expect(entetes).toHaveCount(nomsEntetes.length);
+  for (const [i, nom] of nomsEntetes.entries())
+    await expect(entetes.nth(i)).toHaveAccessibleName(nom);
   const rangs = tableauFeuille(page).locator('tbody tr[data-ligne-assignation]');
   await expect(rangs).toHaveCount(2);
   await expect(rangs.nth(0)).toHaveAttribute('data-ligne-assignation', String(m.sa.id));
@@ -348,17 +356,21 @@ test('E2E-228 : jour à capacité 0 (samedi, dimanche) : colonne marquée, saisi
   expect(imputationsDe(f, 'Tâche A')).toEqual([{ jour: jS(10), charge: 0.5 }]);
 });
 
-test('E2E-229 : jours postérieurs à la date du navigateur : cases désactivées', async ({
+test('E2E-229-r1 : jours postérieurs à la date du navigateur : cases saisissables (borne de 52 semaines), en-tête « à venir » (D-294 (2))', async ({
   page,
   request,
 }) => {
+  // Révision D-031 (D-294 (5)) : les cases des jours futurs ne sont plus désactivées.
   await monde4b(request);
   await ouvrir(page);
   for (const act of [A, B]) {
-    for (const jour of [LUN, MAR, MER]) await expect(caseCharge(page, act, jour)).toBeEnabled();
-    for (const jour of JOURS_S.slice(3)) await expect(caseCharge(page, act, jour)).toBeDisabled();
+    for (const jour of JOURS_S) await expect(caseCharge(page, act, jour), jour).toBeEnabled();
     await expect(caseReste(page, act)).toBeEnabled();
   }
+  for (const n of [12, 13, 14])
+    await expect(page.locator(`th[data-jour="${jS(n)}"]`)).not.toContainText('à venir');
+  for (const n of [15, 16, 17, 18])
+    await expect(page.locator(`th[data-jour="${jS(n)}"]`)).toContainText('à venir');
 });
 
 test('E2E-230 : ligne non modifiable (activité close après imputation) : cases de la ligne désactivées', async ({
@@ -624,7 +636,7 @@ test('E2E-241 : refus 400 (corps altéré en route) : « Données invalides. »,
   expect(imputationsDe(f, 'Tâche A')).toEqual([]);
 });
 
-test('E2E-242 : refus jour_futur (navigateur en avance sur le serveur) : texte, saisie gardée, base inchangée', async ({
+test('E2E-242-r1 : refus jour_trop_lointain (navigateur en 2099, serveur à la date du jour) : texte, saisie gardée, base inchangée (D-292)', async ({
   page,
   request,
   playwright,
@@ -636,7 +648,7 @@ test('E2E-242 : refus jour_futur (navigateur en avance sur le serveur) : texte, 
   await expect(page).toHaveURL(adresseFeuille('2099-01-05'));
   await caseCharge(page, A, 'lun. 05/01').fill('1');
   await bouton(page, 'Enregistrer').click();
-  await expect(alerte(page, 'Impossible d’imputer un jour futur.')).toBeVisible();
+  await expect(alerte(page, 'Impossible d’imputer plus de 52 semaines à l’avance.')).toBeVisible();
   await expect(caseCharge(page, A, 'lun. 05/01')).toHaveValue('1');
   const f = await lireFeuilleApi(await sessionDe(playwright, EMAIL_ALICE), '2099-01-05');
   expect(f.feuille.id).toBeNull();

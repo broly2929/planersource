@@ -416,7 +416,7 @@ describe('Lot couts-1 : OTP (SPEC §12.2, D-225)', () => {
       await affecter(ctx, p.id, alice.id);
       const act = await creerActivite(ctx, a, p.id, { otp });
       const asg = await creerAssignation(ctx, a, act.id, alice.id, { charge_assignee: 3 });
-      const res = await calculer(ctx, a, { projets: [p.id] });
+      const res = await calculer(ctx, a, {});
       expect(res.statusCode, res.body).toBe(200);
       releves.push(await travail(ctx, asg.id));
       await ctx.pool.query('DELETE FROM travail_planifie');

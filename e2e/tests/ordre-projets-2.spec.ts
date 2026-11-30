@@ -68,7 +68,7 @@ const debutDe = (page: Page, nom: string) =>
     .getByRole('row')
     .filter({ has: page.getByRole('link', { name: nom, exact: true }) });
 
-test('E2E-744 : parcours de l’administrateur : Monter, Descendre, glisser-déposer dans Projets, ordre lu dans l’Accueil, calcul (ORD-1, ORD-2)', async ({
+test('E2E-744-r1 : parcours de l’administrateur : Monter, Descendre, glisser-déposer dans Projets, ordre lu dans l’Accueil, calcul (ORD-1, ORD-2)', async ({
   page,
   request,
 }) => {
@@ -113,12 +113,14 @@ test('E2E-744 : parcours de l’administrateur : Monter, Descendre, glisser-dép
   await expect(debutDe(page, m.alpha)).toContainText('2027-01-06');
   await expect(debutDe(page, m.beta)).toContainText('2027-01-08');
 
-  // Boutons de l'Accueil : Monter Beta → Beta puis Alpha.
+  // Révision D-316 : plus de « Monter » sur l'Accueil ; le geste est refait par l'écran Projets, l'ordre est lu dans l'Accueil.
+  await page.goto('/projets');
+  await expect(t.getByRole('link', { name: m.beta, exact: true })).toBeVisible();
+  await t.getByRole('button', { name: `Monter ${m.beta}`, exact: true }).click();
+  await expect.poll(() => ordreAffiche(t, noms)).toEqual([m.beta, m.alpha]);
   await page.goto('/');
-  await tableauAccueil(page)
-    .getByRole('button', { name: `Monter ${m.beta}`, exact: true })
-    .click();
-  await expect.poll(() => ordreAffiche(tableauAccueil(page), noms)).toEqual([m.beta, m.alpha]);
+  await expect(tableauAccueil(page).getByRole('link', { name: m.beta, exact: true })).toBeVisible();
+  expect(await ordreAffiche(tableauAccueil(page), noms)).toEqual([m.beta, m.alpha]);
   expect(await rangs(request)).toMatchObject({ [m.beta]: 1, [m.alpha]: 2 });
 });
 
@@ -215,7 +217,7 @@ test('E2E-747 : refus du PUT (422) : message en alerte, ordre précédent rétab
   expect(await rangs(request)).toMatchObject({ [m.alpha]: 1, [m.beta]: 2 });
 });
 
-test('E2E-748 : sous-projets : Monter passe devant le frère visible (clos masqué à l’Accueil), Gantt du projet en ordre de rang', async ({
+test('E2E-748-r1 : sous-projets : le glisser passe devant le frère visible (clos masqué à l’Accueil), Gantt du projet en ordre de rang', async ({
   page,
   request,
 }) => {
@@ -232,8 +234,14 @@ test('E2E-748 : sous-projets : Monter passe devant le frère visible (clos masqu
   const noms = ['Sous 1 748', 'Sous 2 748', 'Sous 3 748'];
   await expect(t.getByRole('link', { name: 'Sous 2 748', exact: true })).toBeVisible();
   expect(await ordreAffiche(t, noms)).toEqual(['Sous 1 748', 'Sous 2 748']);
-  await expect(t.getByRole('button', { name: 'Monter Sous 1 748', exact: true })).toBeDisabled();
-  await t.getByRole('button', { name: 'Monter Sous 2 748', exact: true }).click();
+  // Révision D-316 : ni « Monter » ni « Descendre » sur l'Accueil ; la poignée glissée sur le frère visible passe devant lui.
+  await expect(t.getByRole('button', { name: /^(Monter|Descendre) / })).toHaveCount(0);
+  await t.getByRole('button', { name: 'Déplacer Sous 2 748', exact: true }).dragTo(
+    t
+      .getByRole('row')
+      .filter({ has: page.getByRole('link', { name: 'Sous 1 748', exact: true }) })
+      .locator('[data-ordre-cible]'),
+  );
   await expect.poll(() => ordreAffiche(t, noms)).toEqual(['Sous 2 748', 'Sous 1 748']);
   const r = await rangs(request);
   expect(r['Sous 2 748']).toBeLessThan(r['Sous 1 748']!);

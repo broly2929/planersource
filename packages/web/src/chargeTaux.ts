@@ -7,6 +7,10 @@ export const AIDE_CHARGE_TAUX =
   'Recalculée à chaque calcul : taux × capacité × jours ouvrés restants, absences déduites.';
 export const AIDE_CHARGE = 'Effet sur le planning : oui.';
 
+/** Modes où la case « Charge depuis le taux » est proposée (SPEC §4 point 15, D-299). */
+export const chargeDepuisTauxPermise = (mode: string): boolean =>
+  mode === 'REGUL' || mode === 'ETAL';
+
 /** Texte d'un refus du dialogue d'assignation : codes de la charge depuis le taux, sinon texte commun. */
 export function texteRefusAssignation(err: unknown): string {
   if (err instanceof ApiError && err.status === 422) {

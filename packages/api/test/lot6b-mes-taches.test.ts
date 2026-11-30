@@ -184,7 +184,7 @@ describe('Mes tâches : GET /api/mes-taches (lot 6b, D-148 (3))', () => {
     const t = await tache(ctx, m.chef, m.projet.id, m.alice.id, 2, { nom: 'Calculée' });
     const [avant] = await mesTaches(ctx, m.alice);
     expect(avant).toMatchObject({ debut_planifie: null, fin_planifiee: null });
-    const res = await calculer(ctx, m.chef, { projets: [m.projet.id], d0: '2027-01-04' });
+    const res = await calculer(ctx, m.chef, { d0: '2027-01-04' });
     expect(res.statusCode, res.body).toBe(200);
     const { rows } = await ctx.pool.query<{ debut: string; fin: string }>(
       'SELECT debut_planifie::text AS debut, fin_planifiee::text AS fin FROM activite WHERE id = $1',

@@ -118,7 +118,7 @@ test('E2E-434 : annuaire retardé : liste visible et désactivée pendant le cha
   expect(apres.titre?.x, 'abscisse du titre').toBe(avant.titre?.x);
 });
 
-test('E2E-435 : option « Choisir… » désactivée, présente avant et après le choix ; administrateur ressource', async ({
+test('E2E-435-r1 : option « Choisir… » sélectionnable, présente avant et après le choix ; administrateur ressource', async ({
   page,
   request,
 }) => {
@@ -128,13 +128,13 @@ test('E2E-435 : option « Choisir… » désactivée, présente avant et après 
   await page.goto(adresseAutrui(S));
   const invite = listeRessource(page).locator('option[value=""]');
   await expect(invite).toHaveText('Choisir…');
-  await expect(invite).toBeDisabled();
+  await expect(invite).toBeEnabled();
   await expect(listeRessource(page)).toHaveValue('');
   await listeRessource(page).selectOption({ label: 'Alice 4B' });
   await expect(titreFeuilleDe(page, 'Alice 4B')).toBeVisible();
   await expect(invite).toHaveCount(1);
   await expect(invite).toHaveText('Choisir…');
-  await expect(invite).toBeDisabled();
+  await expect(invite).toBeEnabled();
   await expect(listeRessource(page)).toHaveValue(String(m.alice.id));
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
@@ -142,5 +142,5 @@ test('E2E-435 : option « Choisir… » désactivée, présente avant et après 
   await page.goto(adresseAutrui(S));
   await expect(listeRessource(page)).toHaveValue(String(m.adminRessource.id));
   await expect(invite).toHaveCount(1);
-  await expect(invite).toBeDisabled();
+  await expect(invite).toBeEnabled();
 });

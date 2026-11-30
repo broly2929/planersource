@@ -144,7 +144,11 @@ export function avecLargeur(d: Disposition, id: string, largeur: number | undefi
   return { ...d, largeurs };
 }
 
-const cle = (vue: VueGantt) => `planersource.gantt.${vue}`;
+/** Ancienne clé, commune à tous les comptes du navigateur : repli de lecture seulement (D-308). */
+const cleCommune = (vue: VueGantt) => `planersource.gantt.${vue}`;
+/** Clé d'un compte (D-308) : suffixée par l'identifiant de l'utilisateur ; sans identifiant : clé commune. */
+const cle = (vue: VueGantt, utilisateurId?: number | string) =>
+  utilisateurId === undefined ? cleCommune(vue) : `${cleCommune(vue)}.${utilisateurId}`;
 
 /** Largeur bornée : au moins 200 px, au plus 80 % de la vue (arrondi inférieur). */
 export function bornerLargeur(largeur: number, vue: number): number {
@@ -174,13 +178,19 @@ function filtrer<T>(
 const estNombre = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const estBooleen = (v: unknown): v is boolean => typeof v === 'boolean';
 
-/** Réglages de la vue ; stockage absent, en panne ou valeur illisible : {} ; identifiant inconnu ignoré. */
+/**
+ * Réglages de la vue ; stockage absent, en panne ou valeur illisible : {} ; identifiant inconnu ignoré.
+ * Compte donné : sa clé, sinon l'ancienne clé commune en repli (D-308), laissée en place.
+ */
 export function lireDisposition(
   stockage: Pick<Storage, 'getItem'> | null,
   vue: VueGantt,
+  utilisateurId?: number | string,
 ): Disposition {
   try {
-    const brut = stockage?.getItem(cle(vue));
+    const brut =
+      stockage?.getItem(cle(vue, utilisateurId)) ??
+      (utilisateurId === undefined ? null : stockage?.getItem(cleCommune(vue)));
     if (!brut) return {};
     const lu: unknown = JSON.parse(brut);
     if (!estObjet(lu)) return {};
@@ -206,9 +216,10 @@ export function ecrireDisposition(
   stockage: Pick<Storage, 'setItem'> | null,
   vue: VueGantt,
   disposition: Disposition,
+  utilisateurId?: number | string,
 ): void {
   try {
-    stockage?.setItem(cle(vue), JSON.stringify(disposition));
+    stockage?.setItem(cle(vue, utilisateurId), JSON.stringify(disposition));
   } catch {
     /* stockage indisponible */
   }

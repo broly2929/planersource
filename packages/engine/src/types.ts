@@ -48,7 +48,7 @@ export interface Projet {
   affectations: AffectationProjet[];
 }
 
-export type Mode = 'ASAP' | 'START' | 'STARR' | 'ALAP' | 'FDUR' | 'DDUR' | 'REGUL' | 'MAN';
+export type Mode = 'ASAP' | 'START' | 'STARR' | 'ALAP' | 'FDUR' | 'DDUR' | 'REGUL' | 'MAN' | 'ETAL';
 
 export interface Activite {
   type: 'activite';
@@ -62,6 +62,12 @@ export interface Activite {
   debutValide?: Jour;
   finValide?: Jour;
   dureeValidee?: number;
+  /**
+   * Bornes « Après » et « Avant » d'une feuille ouverte ETAL (SPEC §5.6 « ETAL », D-296) : identifiants
+   * d'éléments de l'entrée. Ignorées sur un parent, une activité close ou hors ETAL.
+   */
+  borneApres?: number;
+  borneAvant?: number;
 }
 
 export interface Jalon {
@@ -116,6 +122,16 @@ export interface Saisie {
   charge: Cs;
 }
 
+/**
+ * Prédécesseur externe (SPEC §5.1, §5.3, D-303) : élément hors de l'entrée, prédécesseur d'une dépendance dont
+ * le successeur est un élément de l'entrée ; dates planifiées enregistrées, toutes deux présentes ou absentes.
+ */
+export interface PredecesseurExterne {
+  id: number;
+  debut?: Jour;
+  fin?: Jour;
+}
+
 export interface Entree {
   d0: Jour;
   /** dernier jour posable */
@@ -130,6 +146,8 @@ export interface Entree {
   travailReel: TravailReel[];
   travailExterne: TravailExterne[];
   saisies: Saisie[];
+  /** Prédécesseurs hors de l'entrée (D-303) ; absent : aucun. */
+  predecesseursExternes?: PredecesseurExterne[];
 }
 
 export type Drapeau = 'retard' | 'debut_non_respecte' | 'surcharge' | 'dependance_non_respectee';

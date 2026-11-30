@@ -42,6 +42,11 @@ export const MODES_PLANIFICATION: readonly ModePlanification[] = [
     aide: 'Charge répartie également sur chaque jour ouvré entre les dates de début et de fin saisies.',
   },
   {
+    code: 'ETAL',
+    libelle: 'Étalé entre deux éléments',
+    aide: 'Charge répartie également sur chaque jour ouvré entre la fin de « Après » et le début de « Avant ».',
+  },
+  {
     code: 'MAN',
     libelle: 'Planning manuel',
     aide: 'Charge saisie à la main, par ressource et par demi-journée.',

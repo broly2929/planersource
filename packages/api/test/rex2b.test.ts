@@ -24,7 +24,7 @@ describe('REX-2 R2-B : début et fin planifiés du projet (D-078 5)', () => {
     expect(dansListeAvant).toHaveProperty('debut_planifie', null);
     expect(dansListeAvant).toHaveProperty('fin_planifiee', null);
 
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
 
     const gantt = corps(await appel(ctx, m.admin).get(`/api/projets/${m.projet.id}/gantt`))
@@ -53,7 +53,7 @@ describe('REX-2 R2-B : début et fin planifiés du projet (D-078 5)', () => {
     }
     expect((await appel(ctx, m.admin).get(adresse)).body).toBe(avant);
 
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const historique = liste(await appel(ctx, m.admin).get(`${adresse}/historique`));
     const champs = historique.map((e) => e.champ);

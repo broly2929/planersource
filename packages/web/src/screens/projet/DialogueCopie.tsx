@@ -12,6 +12,18 @@ export interface SourceCopie {
   date_debut: string;
 }
 
+/**
+ * Avis de la copie en cours d'affichage : nombre de liens vers un autre projet non copiés, pour le projet copié
+ * (D-305). Lu par la fiche du projet après la navigation, effacé à son démontage.
+ */
+const avisCopie: { projetId: number; liensNonCopies: number } = { projetId: 0, liensNonCopies: 0 };
+export const liensNonCopies = (projetId: number): number =>
+  avisCopie.projetId === projetId ? avisCopie.liensNonCopies : 0;
+export const effacerAvisCopie = () => {
+  avisCopie.projetId = 0;
+  avisCopie.liensNonCopies = 0;
+};
+
 function FormulaireCopie({
   source,
   depuisModele,
@@ -33,7 +45,7 @@ function FormulaireCopie({
     <FormulaireDialogue
       libelle={depuisModele ? 'Créer' : 'Copier'}
       envoyer={() =>
-        api<{ id: number }>(`/api/projets/${source.id}/copie`, {
+        api<{ id: number; liens_externes_non_copies?: number }>(`/api/projets/${source.id}/copie`, {
           method: 'POST',
           body: {
             nom,
@@ -45,7 +57,11 @@ function FormulaireCopie({
           },
         })
       }
-      onSucces={(projet: { id: number }) => navigate(`/projets/${projet.id}`)}
+      onSucces={(projet: { id: number; liens_externes_non_copies?: number }) => {
+        avisCopie.projetId = projet.id;
+        avisCopie.liensNonCopies = projet.liens_externes_non_copies ?? 0;
+        navigate(`/projets/${projet.id}`);
+      }}
       onAnnuler={onAnnuler}
       conflit={CODE_UTILISE}
     >

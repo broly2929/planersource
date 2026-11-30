@@ -15,7 +15,11 @@ const J06 = '2027-01-06T10:00:00';
 /** Remet la base dans l'état « administrateur seul », par le nom. Refuse toute base hors *_test. */
 async function remettreAdminSeul(): Promise<void> {
   const url = process.env.TEST_DATABASE_URL ?? '';
-  if (!url || !new URL(url).pathname.slice(1).endsWith('_test')) {
+  if (
+    !url ||
+    !new URL(url).pathname.slice(1).endsWith('_test') ||
+    new URL(url).pathname.slice(1) === '_test'
+  ) {
     throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
   }
   const client = new pg.Client({ connectionString: url });
@@ -224,7 +228,7 @@ test('E2E-90-r1 projets non calculés : bandeau, lignes visibles, aucune barre',
   await expect(zoneCalendrier(page).getByRole('img')).toHaveCount(0);
 });
 
-test('E2E-91-r3 chef affecté à un sous-projet seulement (lecture seule) : le parent est affiché comme racine (D-265), sans bouton', async ({
+test('E2E-91-r4 chef affecté à un sous-projet seulement (lecture seule) : le parent est affiché comme racine (D-265), bouton « Calculer » visible (D-318)', async ({
   page,
   request,
 }) => {
@@ -242,14 +246,15 @@ test('E2E-91-r3 chef affecté à un sous-projet seulement (lecture seule) : le p
   expect(await codesAffiches(page)).toEqual(['Parent91']);
   // Révision G3 (D-031) : « Déplier » arrive en G3 ; « Calculer » reste absent (ressource, et G4).
   await expect(page.getByRole('button', { name: 'Déplier Parent91', exact: true })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Calculer' })).toHaveCount(0);
+  // Révision D-318 (règle (b), SPEC « Calcul global » point 5) : « Calculer » visible pour le chef de projet.
+  await expect(page.getByRole('button', { name: 'Calculer' })).toHaveCount(1);
   await expect(zoneTableau(page).getByRole('link', { name: 'Parent91' })).toHaveAttribute(
     'href',
     `/projets/${parent.id}`,
   );
 });
 
-test('E2E-92-r11 zones focalisables nommées et ordre de tabulation', async ({ page, request }) => {
+test('E2E-92-r13 zones focalisables nommées et ordre de tabulation', async ({ page, request }) => {
   await colonnesCompletes(page);
   const api = await preparer(request);
   await api.projet('P92', 'Projet92', await adminId(request));
@@ -278,9 +283,11 @@ test('E2E-92-r11 zones focalisables nommées et ordre de tabulation', async ({ p
   // Révision -r7 (D-216 (3)) : « Colonnes » après « Initiales » ; poignées de largeur des colonnes après la zone
   // du tableau, dans l'ordre des en-têtes, avant le contenu des lignes.
   // Révision D-285 : plus de colonne Code, donc plus de poignée « Largeur de la colonne Code ».
+  // Révision D-309 (E2E-92-r12) : la poignée « Déplacer <nom> » n'est plus dans l'ordre de tabulation (tabindex -1).
   // Révision D-289 : la poignée « Déplacer <nom> » précède le bouton « Déplier » (administrateur ; boutons Monter et
   // Descendre désactivés pour un projet seul, donc hors tabulation).
-  for (let i = 0; i < 18; i++) {
+  // Révision D-316 : le crayon « Modifier le projet <nom> » est retiré de l'Accueil, il sort de l'ordre de tabulation.
+  for (let i = 0; i < 16; i++) {
     await page.keyboard.press('Tab');
     ordre.push(await libelle());
   }
@@ -298,10 +305,8 @@ test('E2E-92-r11 zones focalisables nommées et ordre de tabulation', async ({ p
     'Largeur de la colonne Fin',
     'Largeur de la colonne Ressources',
     'Largeur de la colonne Drapeaux',
-    'Déplacer Projet92',
     'Déplier Projet92',
     'Projet92',
-    'Modifier le projet Projet92',
     'Largeur du tableau',
     'Calendrier du Gantt global',
   ]);

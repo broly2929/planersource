@@ -1,7 +1,5 @@
 import { calculer, type Entree, type Mode, type Sortie } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
-import { accesProjet, type Acteur } from './projets.js';
-import type { Verdict } from './acces.js';
 import { joursAbsence, type Portion } from './absences.js';
 
 /** Horizon du calcul : D0 + 3 ans (le 29 février devient le 28 février). */
@@ -23,50 +21,20 @@ export interface Ignore {
   motif: 'clos' | 'modele';
 }
 
-export interface Selection {
-  /** Projets calculés : sélection retenue et sous-projets non clos. */
-  effectifs: number[];
-  ignores: Ignore[];
-}
-
 /**
- * Sélection effective (D-044 2, D-047) : tous les 404 avant les 403 ; 404 si un projet est inconnu ou illisible, 403 s'il est en
- * lecture seule ; un modèle est ignoré avant le contrôle d'écriture, un projet clos après. Les
- * refus sortent avant toute écriture.
+ * Ensemble calculé (D-318, SPEC §6 « Calcul global » point 1) : projets ordinaires dont ni le projet ni un
+ * ancêtre n'est clos, sous-projets compris. Seule fonction de cet ensemble : calcul et nombre de projets.
  */
-export async function selectionner(
-  db: Db,
-  user: Acteur,
-  demandes: number[],
-): Promise<Selection | { verdict: Verdict }> {
-  const retenus: number[] = [];
-  const ignores: Ignore[] = [];
-  const acces = [];
-  for (const id of new Set(demandes)) {
-    const a = await accesProjet(db, user, id);
-    if (!a) return { verdict: 'introuvable' };
-    acces.push({ id, ...a });
-  }
-  for (const { id, projet, peutEcrire } of acces) {
-    if (projet.est_modele) {
-      ignores.push({ id, motif: 'modele' });
-      continue;
-    }
-    if (!peutEcrire) return { verdict: 'interdit' };
-    if (projet.clos) ignores.push({ id, motif: 'clos' });
-    else retenus.push(id);
-  }
-  if (retenus.length === 0) return { effectifs: [], ignores };
+export async function ensembleCalcule(db: Db): Promise<number[]> {
   const { rows } = await db.query<{ id: number }>(
-    `WITH RECURSIVE effectifs (id) AS (
-       SELECT id FROM projet WHERE id = ANY($1)
+    `WITH RECURSIVE ouverts (id) AS (
+       SELECT id FROM projet WHERE parent_id IS NULL AND NOT clos AND NOT est_modele
        UNION
-       SELECT p.id FROM projet p JOIN effectifs e ON p.parent_id = e.id
+       SELECT p.id FROM projet p JOIN ouverts o ON p.parent_id = o.id
         WHERE NOT p.clos AND NOT p.est_modele)
-     SELECT id FROM effectifs ORDER BY id`,
-    [retenus],
+     SELECT id FROM ouverts ORDER BY id`,
   );
-  return { effectifs: rows.map((r) => r.id), ignores };
+  return rows.map((r) => r.id);
 }
 
 /**
@@ -141,12 +109,14 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
     debut_valide: string | null;
     fin_valide: string | null;
     duree_validee: number | null;
+    borne_apres_id: number | null;
+    borne_avant_id: number | null;
     nature: 'flottant' | 'fixe' | null;
     date_validee: string | null;
   }>(
     `SELECT e.id, e.projet_id, e.type, e.parent_id, e.rang,
             a.mode, a.priorite, a.close, a.debut_valide, a.fin_valide, a.duree_validee,
-            j.type AS nature, j.date_validee
+            a.borne_apres_id, a.borne_avant_id, j.type AS nature, j.date_validee
        FROM element e LEFT JOIN activite a ON a.id = e.id LEFT JOIN jalon j ON j.id = e.id
       WHERE e.projet_id = ANY($1) ORDER BY e.id`,
     [effectifs],
@@ -159,6 +129,18 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
   }>(
     `SELECT predecesseur_id, successeur_id, type, delai
        FROM dependance WHERE projet_id = ANY($1) ORDER BY id`,
+    [effectifs],
+  );
+  // Prédécesseurs externes (SPEC §5.1, D-303) : prédécesseurs hors des projets calculés de dépendances dont
+  // le successeur est calculé ; dates planifiées enregistrées (jalon : sa date ; parent : ses dates
+  // agrégées), ou aucune date.
+  const externes = await lire<{ id: number; debut: string | null; fin: string | null }>(
+    `SELECT e.id, COALESCE(a.debut_planifie, j.date_planifiee)::text AS debut,
+            COALESCE(a.fin_planifiee, j.date_planifiee)::text AS fin
+       FROM element e LEFT JOIN activite a ON a.id = e.id LEFT JOIN jalon j ON j.id = e.id
+      WHERE NOT (e.projet_id = ANY($1))
+        AND e.id IN (SELECT predecesseur_id FROM dependance WHERE projet_id = ANY($1))
+      ORDER BY e.id`,
     [effectifs],
   );
   const assignations = await lire<{
@@ -246,6 +228,9 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
             ...(e.debut_valide ? { debutValide: e.debut_valide } : {}),
             ...(e.fin_valide ? { finValide: e.fin_valide } : {}),
             ...(e.duree_validee !== null ? { dureeValidee: e.duree_validee } : {}),
+            // bornes d'une activité étalée (D-296, SPEC §5.1) ; borne manquante : entree_invalide du moteur
+            ...(e.borne_apres_id !== null ? { borneApres: e.borne_apres_id } : {}),
+            ...(e.borne_avant_id !== null ? { borneAvant: e.borne_avant_id } : {}),
           }
         : {
             type: 'jalon' as const,
@@ -289,6 +274,9 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
       demiJournee: x.demi_journee as 'matin' | 'apres_midi',
       charge: 50,
     })),
+    predecesseursExternes: externes.map((x) =>
+      x.debut !== null && x.fin !== null ? { id: x.id, debut: x.debut, fin: x.fin } : { id: x.id },
+    ),
   };
 }
 
@@ -397,30 +385,59 @@ export interface Reponse {
   avertissements: { code: string; assignation_id: number | null; reste: number | null }[];
 }
 
-export async function lancerCalcul(
-  db: Db,
-  user: Acteur,
-  demandes: number[],
-  d0: string,
-): Promise<Reponse | { verdict: Verdict }> {
-  const selection = await selectionner(db, user, demandes);
-  if ('verdict' in selection) return selection;
-  const reponse = {
-    d0,
-    horizon: horizonDe(d0),
-    projets: selection.effectifs,
-    ignores: selection.ignores,
-  };
-  if (selection.effectifs.length === 0) return { ...reponse, lignes: 0, avertissements: [] };
-  const sortie = calculer(await charger(db, selection.effectifs, d0));
-  await ecrire(db, selection.effectifs, sortie);
+export async function lancerCalcul(db: Db, utilisateurId: number, d0: string): Promise<Reponse> {
+  const effectifs = await ensembleCalcule(db);
+  const reponse = { d0, horizon: horizonDe(d0), projets: effectifs, ignores: [] as Ignore[] };
+  let resultat: Reponse = { ...reponse, lignes: 0, avertissements: [] };
+  if (effectifs.length > 0) {
+    const sortie = calculer(await charger(db, effectifs, d0));
+    await ecrire(db, effectifs, sortie);
+    resultat = {
+      ...reponse,
+      lignes: sortie.travail.length,
+      avertissements: sortie.avertissements.map((w) => ({
+        code: w.code,
+        assignation_id: w.assignationId ?? null,
+        reste: w.reste === undefined ? null : w.reste / 100,
+      })),
+    };
+  }
+  // Dernier calcul (D-318 point 4) : écrit dans la transaction du calcul réussi, et seulement là.
+  await db.query(
+    `INSERT INTO dernier_calcul (id, date, utilisateur_id, d0) VALUES (true, now(), $1, $2)
+     ON CONFLICT (id) DO UPDATE SET date = EXCLUDED.date, utilisateur_id = EXCLUDED.utilisateur_id,
+                                    d0 = EXCLUDED.d0`,
+    [utilisateurId, d0],
+  );
+  return resultat;
+}
+
+export interface DernierCalcul {
+  dernier: { date: string; utilisateur_id: number | null; nom: string | null; d0: string } | null;
+  nombre_projets: number;
+}
+
+/** Dernier calcul réussi et nombre de projets de l'ensemble calculé (D-318 point 4) ; aucune écriture. */
+export async function lireDernierCalcul(db: Db): Promise<DernierCalcul> {
+  const { rows } = await db.query<{
+    date: Date;
+    utilisateur_id: number | null;
+    nom: string | null;
+    d0: string;
+  }>(
+    `SELECT d.date, d.utilisateur_id, u.nom, d.d0::text AS d0
+       FROM dernier_calcul d LEFT JOIN utilisateur u ON u.id = d.utilisateur_id`,
+  );
+  const ligne = rows[0];
   return {
-    ...reponse,
-    lignes: sortie.travail.length,
-    avertissements: sortie.avertissements.map((w) => ({
-      code: w.code,
-      assignation_id: w.assignationId ?? null,
-      reste: w.reste === undefined ? null : w.reste / 100,
-    })),
+    dernier: ligne
+      ? {
+          date: ligne.date.toISOString(),
+          utilisateur_id: ligne.utilisateur_id,
+          nom: ligne.nom,
+          d0: ligne.d0,
+        }
+      : null,
+    nombre_projets: (await ensembleCalcule(db)).length,
   };
 }

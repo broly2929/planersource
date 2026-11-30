@@ -13,11 +13,14 @@ async function envoyer(
   return (await r.json()) as { id: number };
 }
 
-/** Calcul par l'API (D0 = 2027-01-04, D-066) ; l'administrateur est connecté sur `request`. */
-export async function calculer(request: APIRequestContext, projets: number[]): Promise<void> {
+/**
+ * Calcul par l'API (D0 = 2027-01-04, D-066) ; l'administrateur est connecté sur `request`. Révision D-318
+ * (règle (a)) : calcul global, `projets` retiré du corps ; le paramètre reste pour les appelants.
+ */
+export async function calculer(request: APIRequestContext, _projets: number[]): Promise<void> {
   const r = await request.fetch('/api/calcul', {
     method: 'POST',
-    data: { projets, d0: '2027-01-04' },
+    data: { d0: '2027-01-04' },
   });
   expect(r.ok(), `POST /api/calcul : ${r.status()} ${await r.text()}`).toBeTruthy();
 }

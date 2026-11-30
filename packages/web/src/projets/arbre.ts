@@ -9,6 +9,8 @@ export interface ProjetArbre {
   est_modele: boolean;
   /** Rang dans la fratrie (SPEC §5.10) ; absent : rangé après les projets à rang, par code. */
   rang?: number;
+  /** Aucune assignation dans le projet ni ses sous-projets (D-316), calculé par l'API. */
+  sans_ressource?: boolean;
 }
 
 export interface ElementArbre {
@@ -16,6 +18,8 @@ export interface ElementArbre {
   type: string;
   wbs: string;
   nom: string;
+  /** Aucune assignation sur l'activité ni ses sous-activités ; jamais pour un jalon (D-316). */
+  sans_ressource?: boolean;
 }
 
 export type LigneArbre<P extends ProjetArbre = ProjetArbre, E extends ElementArbre = ElementArbre> =
@@ -99,7 +103,9 @@ export function optionsProjetParent(
 
 export const PAS_INDENTATION = 4;
 // Bouton de dépliage (size-8) + gap-2 = 10 pas : les lignes sans chevron s'alignent sur le nom du projet.
+// Accueil (D-306) : chevron `serre` (size-6) + gap-2 = 8 pas, voir PAS_CHEVRON_SERRE.
 export const PAS_CHEVRON = 10;
-export const indentation = (profondeur: number, sansChevron = false) => ({
-  paddingLeft: `calc(var(--spacing) * ${PAS_INDENTATION * profondeur + (sansChevron ? PAS_CHEVRON : 0)})`,
+export const PAS_CHEVRON_SERRE = 8;
+export const indentation = (profondeur: number, sansChevron = false, serre = false) => ({
+  paddingLeft: `calc(var(--spacing) * ${PAS_INDENTATION * profondeur + (sansChevron ? (serre ? PAS_CHEVRON_SERRE : PAS_CHEVRON) : 0)})`,
 });

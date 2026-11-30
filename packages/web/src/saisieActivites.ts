@@ -63,9 +63,20 @@ export function optionsParent(lignes: LigneArbo[], id: number | null): OptionLis
 export const parentChange = (initial: number | null, choisi: string): boolean =>
   (choisi === '' ? null : Number(choisi)) !== initial;
 
-/** Éléments proposés pour une dépendance : sans l'activité, ses ancêtres ni ses descendants (SPEC §3). */
-export function candidatsDependance(lignes: LigneArbo[], id: number): OptionListe[] {
+/**
+ * Éléments proposés pour une dépendance : sans l'activité, ses ancêtres ni ses descendants (SPEC §3) ; avec un
+ * parent choisi dans le dialogue et non enregistré (`parent` défini), sans ce parent ni ses ancêtres (D-311).
+ */
+export function candidatsDependance(
+  lignes: LigneArbo[],
+  id: number,
+  parent?: number | null,
+): OptionListe[] {
   const exclus = new Set([id, ...ancetresDe(lignes, id), ...descendantsDe(lignes, id)]);
+  if (parent !== undefined && parent !== null) {
+    exclus.add(parent);
+    for (const a of ancetresDe(lignes, parent)) exclus.add(a);
+  }
   return lignes
     .filter((l) => !exclus.has(l.id))
     .map((l) => ({ value: String(l.id), label: libelle(l) }));

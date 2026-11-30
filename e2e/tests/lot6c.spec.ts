@@ -271,7 +271,7 @@ test('E2E-360 : dialogue de jalon : champ « Date client » (modification), enre
   );
 });
 
-test('E2E-361-r1 : refus : sous-activité sous une activité vendue (écran) et 422 activite_parente (intercepté) : texte exact, dialogue ouvert, rien créé', async ({
+test('E2E-361-r2 : refus : sous-activité sous une activité vendue (écran) et 422 activite_parente (intercepté) : texte exact, dialogue ouvert, rien créé', async ({
   page,
   request,
 }) => {
@@ -284,6 +284,9 @@ test('E2E-361-r1 : refus : sous-activité sous une activité vendue (écran) et 
 
   await page.getByRole('button', { name: 'Ajouter une sous-activité à Vendue 361' }).click();
   const dialogue = page.getByRole('dialog', { name: 'Nouvelle sous-activité' });
+  // D-315 : formulaire prêt (liste « Activité parente » lue) avant le premier geste ; un geste fait pendant
+  // la lecture ne fixe pas la référence de la garde (D-188 (10) b).
+  await expect(dialogue.getByLabel('Activité parente', { exact: true })).toBeVisible();
   await dialogue.getByLabel('Nom').fill('Enfant refusé');
   await dialogue.getByRole('button', { name: 'Créer' }).click();
   await expect(

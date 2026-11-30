@@ -17,7 +17,7 @@ Un identifiant peut couvrir plusieurs tests : une ligne par titre de test.
 | AUTH-7 | session de plus de 12 h → 401 | 2 | 0 | packages/api/test/auth.test.ts |
 | AUTH-8 | le jeton de session est stocké haché en base (SHA-256 hexadécimal) | 2 | 0 | packages/api/test/auth.test.ts |
 | AUTH-9 | un changement de mot de passe par l’administrateur révoque les sessions de l’utilisateur | 2 | 0bis | packages/api/test/lot0bis.test.ts |
-| AUTH-9 | un changement de rôle révoque les sessions de l’utilisateur | 2 | 0bis | packages/api/test/lot0bis.test.ts |
+| AUTH-9 | un changement de rôle révoque les sessions de l’utilisateur ; renommé en AUTH-17 (D-307) | 2 | 0bis | packages/api/test/lot0bis.test.ts |
 | AUTH-10 | à la connexion, les sessions de plus de 12 h sont supprimées de la table | 2 | 0bis | packages/api/test/lot0bis.test.ts |
 | AUTH-11 | la désactivation d’un utilisateur supprime ses sessions ; réactivé ensuite, son ancien cookie reste refusé (401) | 2 | correctifs | packages/api/test/correctifs.test.ts |
 | USR-1 | l’administrateur crée, modifie, désactive et liste les utilisateurs | 2 | 0 | packages/api/test/users.test.ts |
@@ -29,11 +29,11 @@ Un identifiant peut couvrir plusieurs tests : une ligne par titre de test.
 | USR-7 | GET, POST et PATCH sur /api/utilisateurs sans session → 401 | 2 | 0 | packages/api/test/users.test.ts |
 | USR-8 | un administrateur ne peut ni se désactiver ni changer son propre rôle → 409 | 2 | 0bis | packages/api/test/lot0bis.test.ts |
 | USR-9 | désactiver ou rétrograder le dernier administrateur actif → 409 | 2 | 0bis | packages/api/test/lot0bis.test.ts |
-| USR-9 | deux administrateurs qui se visent en même temps → il en reste un actif | 2 | 0bis | packages/api/test/lot0bis.test.ts |
+| USR-9 | deux administrateurs qui se visent en même temps → il en reste un actif ; renommé en USR-31 (D-307) | 2 | 0bis | packages/api/test/lot0bis.test.ts |
 | USR-10 | l’email est normalisé en minuscules à la création ; doublon de casse → 409 | 2 | 0bis | packages/api/test/lot0bis.test.ts |
-| USR-10 | l’email est normalisé en minuscules à la modification | 2 | 0bis | packages/api/test/lot0bis.test.ts |
-| USR-10 | la connexion ignore la casse de l’email | 2 | 0bis | packages/api/test/lot0bis.test.ts |
-| USR-10 | create-admin normalise aussi l’email | 2 | 0bis | packages/api/test/lot0bis.test.ts |
+| USR-10 | l’email est normalisé en minuscules à la modification ; renommé en USR-32 (D-307) | 2 | 0bis | packages/api/test/lot0bis.test.ts |
+| USR-10 | la connexion ignore la casse de l’email ; renommé en USR-33 (D-307) | 2 | 0bis | packages/api/test/lot0bis.test.ts |
+| USR-10 | create-admin normalise aussi l’email ; renommé en USR-34 (D-307) | 2 | 0bis | packages/api/test/lot0bis.test.ts |
 | USR-11 | createAdmin sur un email existant rejette avec un message contenant l’email ; rien n’est créé | 2 | 0bis | packages/api/test/lot0bis.test.ts |
 | USR-12 | createAdmin avec un email mal formé → erreur, rien n’est créé | 2 | correctifs | packages/api/test/correctifs.test.ts |
 | USR-13-r1 | createAdmin avec un mot de passe vide → erreur, rien n’est créé (révision D-076) | 2, D-076 | correctifs | packages/api/test/correctifs.test.ts |
@@ -1311,12 +1311,12 @@ Rouges attendus : les 52 (routes /api/feuilles et /api/validations, tables de la
 | IMP-13 | Ligne fermée (activité close) : charges inchangées → 200, base inchangée ; charge modifiée ou ajoutée → 422 `ligne_fermee`, base inchangée | §7 4a (6) | 4a | lot4a-imputations.test.ts |
 | IMP-14 | `ligne_fermee` : assignation d'un modèle, projet clos, ancêtre clos ; base inchangée | §7 4a (6) | 4a | lot4a-imputations.test.ts |
 | IMP-15 | `assignation_invalide` : assignation de Bob, assignation inconnue ; base inchangée | §7 4a (6) | 4a | lot4a-imputations.test.ts |
-| IMP-16 | `jour_futur` : 14/01 refusé (date du jour 13/01), base inchangée ; 13/01 accepté | §7 4a (6) | 4a | lot4a-imputations.test.ts |
+| IMP-16 | (révisé en IMP-16-r1, D-292) `jour_futur` : 14/01 refusé (date du jour 13/01), base inchangée ; 13/01 accepté | §7 4a (6) | 4a | lot4a-imputations.test.ts |
 | IMP-17 | `feuille_verrouillee` : feuille soumise, puis validée ; base inchangée | §7 4a (6) | 4a | lot4a-imputations.test.ts |
 | IMP-18 | 400, base inchangée : semaine absente, mal formée, pas un lundi, 1999, 2100 ; corps vide, clés inconnues, types faux, jour hors semaine ou mal formé, doublon de jour, doublon d'assignation, charge −1, 10,01, 0,333, chaîne ; reste −1 ou 1,234 | §7 4a (2), (6) | 4a | lot4a-imputations.test.ts |
 | IMP-19 | Bornes acceptées : charge 10 et 0,01, reste 0 | §7 4a (6), §3 Imputations | 4a | lot4a-imputations.test.ts |
 | IMP-20 | Sans session : GET et PUT 401, base inchangée | §2, §7 4a (6) | 4a | lot4a-imputations.test.ts |
-| IMP-21 | Ordre des refus : 401 avant 400 ; 400 avant 422 ; `assignation_invalide` avant `ligne_fermee`, avant `jour_futur`, avant `feuille_verrouillee` | §7 4a (6) | 4a | lot4a-imputations.test.ts |
+| IMP-21 | (révisé en IMP-21-r1, D-292) Ordre des refus : 401 avant 400 ; 400 avant 422 ; `assignation_invalide` avant `ligne_fermee`, avant `jour_futur`, avant `feuille_verrouillee` | §7 4a (6) | 4a | lot4a-imputations.test.ts |
 | IMP-22 | Feuille d'autrui : administrateur toutes les lignes, chef de P lignes de P, chef de Q lignes de Q ; Bob et chef sans projet de la feuille 404 ; `ressource_id` = soi = sa feuille | §7 4a (4) | 4a | lot4a-imputations.test.ts |
 | IMP-23 | GET semaine invalide (absente, pas un lundi, 1999, 2100, texte) : 400 | §7 4a (2) | 4a | lot4a-imputations.test.ts |
 | IMP-24 | DELETE d'une assignation à réel imputé : 409, base inchangée | §3, D-118 (11) | 4a | lot4a-imputations.test.ts |
@@ -1368,7 +1368,7 @@ Rouges attendus : IMP-26 à IMP-30 et FDT-16. Fichiers : lot4a-complements.test.
 
 | ID | Test | Spec | Lot | Fichier |
 |---|---|---|---|---|
-| IMP-26 | `jour_futur` : charge 0 sur le 14/01 (futur) acceptée, aucune imputation écrite, feuille non créée ; charge > 0 le même jour : 422 `jour_futur`, base inchangée | §7 4a (10a), D-119 (2) | 4a | lot4a-complements.test.ts |
+| IMP-26 | (révisé en IMP-26-r1, D-292) `jour_futur` : charge 0 sur le 14/01 (futur) acceptée, aucune imputation écrite, feuille non créée ; charge > 0 le même jour : 422 `jour_futur`, base inchangée | §7 4a (10a), D-119 (2) | 4a | lot4a-complements.test.ts |
 | IMP-27 | Ligne fermée (activité close, 1 j imputé le 11/01, reste 4) : `reste` 3 envoyé avec charges inchangées → 422 `ligne_fermee`, base inchangée ; `reste` 4 (égal) avec charges inchangées → 200 | §7 4a (10b), D-119 (3) | 4a | lot4a-complements.test.ts |
 | IMP-28 | `ressource_id` : inconnu (999999), mal formé (abc), hors plage entier (99999999999) : 404 en GET, y compris pour l'administrateur ; base inchangée | §7 4a (10c), D-119 (4) | 4a | lot4a-complements.test.ts |
 | IMP-29 | Feuille absente : PUT `{ lignes: [] }`, charges 0 seules, `reste` égal au reste actuel : 200, `feuille.id` null, aucune ligne en `feuille_temps`, base inchangée ; un `reste` différent crée la feuille | §7 4a (10e), D-119 (6) | 4a | lot4a-complements.test.ts |
@@ -1637,7 +1637,7 @@ Corrections A à F arbitrées par claude.ai (2026-11-19) ; G (`pile` obligatoire
 | E2E-285 | E : Gantt du projet (1440 px), écart horizontal ≥ 8 px (l'arbitrage disait 4 px, déjà mesurés : seuil relevé à 8 px pour que le test voie le défaut, comme `gap-2` de l'Accueil) entre la boîte du crayon « Modifier le projet … » et la boîte du lien du sous-projet | D-131 | REX-3b-r2 | e2e/tests/rex3b-r2.spec.ts |
 | E2E-286 | F : Accueil, survol de la ligne projet : le fond de chaque cellule est identique et la somme des largeurs des cellules fond égale celle de la ligne du tableau (cellule Drapeaux comprise) | D-131 | REX-3b-r2 | e2e/tests/rex3b-r2.spec.ts |
 | E2E-287 | Gantt du projet, survol d'une ligne : le fond de la cellule Drapeaux est identique à celui des autres cellules de la ligne (vert d'emblée, D-131 (6) déjà codé ; rouge provoqué en retirant `group-hover:bg-gray-50`) | D-131 (6) | REX-3b-r3 | e2e/tests/rex3b-r2.spec.ts |
-| E2E-288 | (a) 1024 px, Gantt du projet et Accueil : `box-shadow` calculé de l'en-tête Drapeaux et d'une cellule Drapeaux ≠ `none` ; largeur de la cellule Drapeaux inchangée (92 px, mesure de l'état avant D-132) | D-132 (a) | REX-3b-r4 | e2e/tests/rex3b-r4.spec.ts |
+| E2E-288-r3 | Révision de E2E-288 (D-306, tag `tests-taille-affichage-r9`) : (a) 1024 px, Gantt du projet et Accueil : `box-shadow` calculé de l'en-tête Drapeaux et d'une cellule Drapeaux ≠ `none` ; la largeur mesurée de 92 px (état avant D-132, pas une règle de la SPEC) est remplacée par les critères de SPEC §6 3b point 15 : cellule au plus 176 px, entièrement dans la zone visible, page sans défilement horizontal | D-132 (a) | REX-3b-r4 | e2e/tests/rex3b-r4.spec.ts |
 | E2E-289 | (d) 1440 px, Gantt du projet avec une activité « Pas avant une date » : à `scrollLeft` 0, bord droit de chaque en-tête (WBS à Avancement) ≤ bord gauche de l'en-tête Drapeaux, et `scrollWidth` = `clientWidth` de la zone du tableau | D-132 (d) | REX-3b-r4 | e2e/tests/rex3b-r4.spec.ts |
 | E2E-290 | (b) Captures sans assertion fonctionnelle (vert d'emblée) : Accueil 1440 et 1024 avec une activité FDUR en retard calculée, Gantt du projet 1440 et 1024 après correction ; e2e/captures/rex3b-r4-*.png | D-132 (b) | REX-3b-r4 | e2e/tests/rex3b-r4.spec.ts |
 
@@ -2724,12 +2724,12 @@ Fichier : packages/api/test/autrui.test.ts. Date du jour du serveur : mercredi 1
 |---|---|---|---|---|
 | AUT-1 | PUT de l'administrateur pour Alice : feuille d'Alice, imputations, charge réelle ; égale au GET | D-181 (2) | AUT-I | autrui.test.ts |
 | AUT-2 | Reste modifié : auteur administrateur ; témoin : auteur Alice | D-181 (3) | AUT-I | autrui.test.ts |
-| AUT-3 | Pour autrui : `jour_futur` 422, base inchangée | D-181 (2) | AUT-I | autrui.test.ts |
+| AUT-3 | (révisé en AUT-3-r1, D-292) Pour autrui : `jour_futur` 422, base inchangée | D-181 (2) | AUT-I | autrui.test.ts |
 | AUT-4 | Pour autrui : `ligne_fermee` 422, base inchangée | D-181 (2) | AUT-I | autrui.test.ts |
 | AUT-5 | Pour autrui : `feuille_verrouillee` soumise puis validée | D-181 (2) | AUT-I | autrui.test.ts |
 | AUT-6 | Pour autrui : `assignation_invalide` de Bob ; corps invalide 400 | D-181 (2) | AUT-I | autrui.test.ts |
 | AUT-7 | Droits : 401, 404 (inconnu, mal formé, hors plage, Bob), chef 403, Alice soi-même 200 | D-181 (2) | AUT-I | autrui.test.ts |
-| AUT-8 | Ordre des refus : 401, 400, 404, 403, puis 422 | D-181 (2) | AUT-I | autrui.test.ts |
+| AUT-8 | (révisé en AUT-8-r1, D-292) Ordre des refus : 401, 400, 404, 403, puis 422 | D-181 (2) | AUT-I | autrui.test.ts |
 | AUT-9 | `ressource_id` non ressource : ligne 422, `lignes: []` 200 id null | D-182 (1) | AUT-I | autrui.test.ts |
 | AUT-10 | (révisé en AUT-10-r1, D-183) Administrateur soumet pour autrui : 200, `feuille_vide`, `statut_invalide` | D-181 (4) | AUT-I | autrui.test.ts |
 | AUT-10-r1 | Révision d'AUT-10 (D-031, D-183) : mise en place de `feuille_vide` : imputer 1 pour Alice puis remettre 0 (la feuille existe, aucune imputation > 0) ; le reste est inchangé | D-181 (4), D-119 (6) | AUT-I | autrui.test.ts |
@@ -3011,7 +3011,7 @@ Fichiers : `scripts/test/tests-cibles.test.ts` (TC), `scripts/test/suite-complet
 
 | id | énoncé | décision | lot | fichier |
 |---|---|---|---|---|
-| TC-1 | sélection par commit : une spec modifiée est retenue avec la raison « modifiée depuis <commit> » | D-194 (1) | Optimisation des tests 2b | scripts/test/tests-cibles.test.ts |
+| TC-1 | sélection par commit : une spec modifiée est retenue avec la raison « modifiée depuis <commit> » ; révisé en TC-1-r1 (D-307) | D-194 (1) | Optimisation des tests 2b | scripts/test/tests-cibles.test.ts |
 | TC-2 | sélection par domaine : les specs du domaine sont retenues avec la raison « domaine <nom> » | D-194 (1) | Optimisation des tests 2b | scripts/test/tests-cibles.test.ts |
 | TC-3 | union sans doublon : une spec modifiée et d'un domaine, ou de deux domaines, apparaît une fois avec toutes ses raisons, triée par nom | D-194 (1) | Optimisation des tests 2b | scripts/test/tests-cibles.test.ts |
 | TC-4 | domaine inconnu : erreur explicite qui nomme le domaine et liste les domaines connus ; en ligne de commande, code 1 et rien n'est lancé | D-194 (1) | Optimisation des tests 2b | scripts/test/tests-cibles.test.ts |
@@ -4494,3 +4494,594 @@ Fondés sur SPEC §5.10 points 7 à 10 (marque « modifié par D-289 »). Valeur
 - `tests-ordre-projets-2-r2` : E2E-744-r1 (test nouveau du lot, ligne de projet repérée par son lien, attente de l'Accueil ; D-271, non D-289 (4)).
 - `tests-ordre-projets-2-r3` : E2E-86-r5 (ordre par rang) et E2E-92-r11 (poignée « Déplacer <nom> » dans la tabulation), `accueil-g2.spec.ts`. r4 : E2E-100-r9, `accueil-g3.spec.ts`. r5 : E2E-109-r8, `accueil-g4.spec.ts`. r6 : E2E-54-r1 (champ Priorité retiré), `rex1.spec.ts`.
 
+
+## Lot imputation-future-1 (D-292)
+
+Fondés sur SPEC §4 points 4 et 12 (CT-17 à CT-20), §5.1, §7 4a points 6, 7 et 10 (a), D-181 (marque « modifié par D-292 »). Valeurs de SPEC.md et de D-292. Date du jour du serveur fixée par le mécanisme existant des tests : jeudi 07/01/2027 sauf mention. Domaines des passes ciblées : feuille-de-temps, validation. Tag rouge : `tests-imputation-future-1` ; révisions `tests-imputation-future-1-r1`, -r2…
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| CT-17 | Fenêtre 04–15/01, taux 50 %, charge d'entrée 2 j, réel 1 j le 12/01 : charge 5 j, reste 4 j | §4 point 19 | imputation-future-1 | packages/engine/test/charge-taux.test.ts |
+| CT-18 | D0 = 06/01, fenêtre 04–15/01, taux 100 %, réel 1 j le 04/01, 1 j le 06/01, 0,5 j le 13/01, charge d'entrée 10 j : charge 9 j, reste 6,5 j | §4 point 19 | imputation-future-1 | packages/engine/test/charge-taux.test.ts |
+| CT-19 | Fenêtre 04–08/01, taux 20 %, réel 1,5 j le 07/01 : charge 1,5 j, reste 0 | §4 point 19 | imputation-future-1 | packages/engine/test/charge-taux.test.ts |
+| CT-20 | Fenêtre 04–15/01, taux 50 %, Alice absente le 07/01 (journée), réel 0,5 j le 13/01 : charge 4,5 j, reste 4 j | §4 point 19 | imputation-future-1 | packages/engine/test/charge-taux.test.ts |
+| IFU-1 | PUT 1 j le vendredi 08/01/2027 sur une assignation à reste 5 j : 200, imputation écrite, reste 4 j | §7 4a point 6 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-2 | 1 j le dimanche 09/01/2028 : 200 ; 1 j le lundi 10/01/2028 : 422 `jour_trop_lointain`, base inchangée ; charge 0 le 10/01/2028 : 200 sans écriture | §7 4a points 6 et 10 (a) | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-3 | Ordre des refus : semaine 10/01/2028 avec une ligne `assignation_invalide` : 422 `assignation_invalide` ; feuille soumise et jour trop lointain : 422 `jour_trop_lointain` ; base inchangée | §7 4a point 6 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-4 | Soumettre la feuille de la semaine du 04/01/2027 qui porte 1 j le 08/01 : 422 `imputation_future` ; même feuille avec aujourd'hui = 08/01/2027 : 200 ; feuille avec du passé seulement et une charge future remise à 0 : 200 ; base inchangée au refus | §7 4a point 7 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-5 | Administrateur pour autrui : mêmes réponses qu'IFU-1, IFU-2 et IFU-4 | D-181 point 2 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-6 | Absence en journée entière le 08/01/2027 avec 1 j imputé ce jour-là : 422 `jour_impute`, absence non créée | §4 point 4 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-7 | Calcul après IFU-1 : disponibilité d'Alice le 08/01 consommée par le réel, rien d'autre posé ce jour-là pour elle ; dates de l'activité couvrant le 08/01 | §5.1 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFU-8 | Plan de charge et coûts (`debut=2027-01`) : réel de janvier = 1 j, coût imputé au taux du 08/01 | §12.3 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFW-1 | `messageRefusFeuille` : `jour_trop_lointain` « Impossible d’imputer plus de 52 semaines à l’avance. », `imputation_future` « Impossible de soumettre : la semaine contient des imputations futures. » ; `jour_futur` n'a plus de texte propre | §7 4b | imputation-future-1 | packages/web/test/imputations.test.ts |
+
+### Couverture des champs, imputation-future-1
+
+- `imputations[].jour` (PUT feuille) : champ d'écran existant (cases de la feuille de temps) ; cases des jours futurs désactivées dans ce lot, saisie à l'écran au lot imputation-future-2 ; refus et textes : IFW-1, E2E-242-r1.
+
+### Révisions D-031 du lot imputation-future-1 (D-292 (7))
+
+- `-r1` à `-r7` (un tag par révision) : IMP-16-r1, IMP-21-r1, IMP-26-r1 (`lot4a-imputations`, `lot4a-complements`), AUT-3-r1, AUT-8-r1 (`autrui`), FTE-19-r1 (`imputations.test.ts` du web), E2E-242-r1 (`lot4b.spec.ts` : navigateur en 2099, message « Impossible d’imputer plus de 52 semaines à l’avance. », saisie gardée, base inchangée).
+
+## Lot imputation-future-2 (D-294)
+
+Fondés sur SPEC §4 points 12 et 19 (CT-21, CT-22), §7 4b points 2, 3 et 7 (marque « modifié par D-294 »). Valeurs de SPEC.md et de D-294. Horloge du navigateur fixée par `page.clock` ; date du jour du serveur : date réelle en e2e (aucun mécanisme de date serveur dans la pile e2e), fixée par `useTestApp` en API. Domaines des passes ciblées : feuille-de-temps, validation. Tag rouge : `tests-imputation-future-2` ; révisions `tests-imputation-future-2-r1`, -r2…
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| CT-21 | Fenêtre 04–08/01, taux 50 %, réel 1 j le 13/01 : charge 3,5 j, reste 2,5 j | §4 point 19 | imputation-future-2 | packages/engine/test/charge-taux.test.ts |
+| CT-22 | Début validé 11/01, fin validée 15/01, taux 50 %, réel 1 j le 05/01 et 0,5 j le 12/01 : charge 3,5 j, reste 2 j | §4 point 19 | imputation-future-2 | packages/engine/test/charge-taux.test.ts |
+| IFU-9 | (renommé, ex « IFU-4 (suite) ») du passé seulement et une charge future remise à 0 : soumission acceptée | §7 4a point 7 | imputation-future-1 | packages/api/test/imputation-future.test.ts |
+| IFW-2 | Borne d'imputation : jeudi 07/01/2027 et dimanche 10/01/2027 → 09/01/2028 ; lundi 11/01/2027 → 16/01/2028 | §7 4b point 3 | imputation-future-2 | packages/web/test/imputations.test.ts |
+| IFW-3 | État d'un jour : 07/01/2027 « actuel ou passé », 08/01/2027 « à venir », 09/01/2028 « à venir », 10/01/2028 « au-delà » (navigateur 07/01/2027) | §7 4b point 3 | imputation-future-2 | packages/web/test/imputations.test.ts |
+| IFW-4 | Date de soumission possible : charge > 0 sur un jour futur → lendemain du dernier ; charge 0 ou jours passés → aucune ; texte « Soumission possible à partir du 09/01/2027. » | §7 4b point 7 | imputation-future-2 | packages/web/test/imputations.test.ts |
+| IFW-5 | « Semaine suivante » désactivé : semaine 03/01/2028 (lundi suivant 10/01/2028 > borne 09/01/2028) ; actif sur la semaine 27/12/2027 | §7 4b point 2 | imputation-future-2 | packages/web/test/imputations.test.ts |
+| IFW-6 | Jeton `avenir-bg` de index.css : contraste ≥ 4,5 du texte (gray-900) et du texte secondaire (gray-600) sur ce fond | §7 4b point 3 ; D-294 (2) | imputation-future-2 | packages/web/test/imputations.test.ts |
+| IFW-7 | Textes : `title` « Au-delà de 52 semaines », mention « à venir » | §7 4b point 3 | imputation-future-2 | packages/web/test/imputations.test.ts |
+| E2E-749-r1 | (D-295) Navigateur jeudi 07/01/2027 : vendredi 08/01 saisissable, en-tête « à venir » ; jeudi 07/01 sans cette mention ; en-tête du vendredi de nom accessible « ven. 08/01, à venir », jeudi « jeu. 07/01 », nom des cases inchangé ; saisie 1 le 08/01, Enregistrer : « Feuille enregistrée. », reste diminué de 1 dans le tableau | §7 4b points 3 et 6 | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+| E2E-750 | Après E2E-749 : « Soumettre » désactivé, texte « Soumission possible à partir du 09/01/2027. » relié par `aria-describedby` ; navigateur au 09/01/2027 (serveur à la date réelle, désaccord) : bouton actif, refus `imputation_future` affiché, base inchangée. La soumission réussie à date commune est couverte par IFU-4 (aucune date serveur en e2e) | §7 4b point 7 | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+| E2E-751 | Semaine du 03/01/2028 : dimanche 09/01/2028 saisissable ; semaine du 10/01/2028 par l'adresse : cases désactivées, `title` « Au-delà de 52 semaines », adresse inchangée ; « Semaine suivante » désactivé sur la semaine du 03/01/2028 | §7 4b points 2 et 3 | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+| E2E-752-r1 | Jour futur d'absence en journée : case désactivée, `title` « Absence (Congé) » | §7 4b point 3 ; §4 point 10 | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+| E2E-753 | Administrateur saisissant pour Alice : mêmes cases futures saisissables, « Soumettre » désactivé et même texte | D-181 point 5 ; §7 4b point 7 | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+| E2E-754 | Parcours IHM : Alice saisit un jour futur à l'écran et enregistre ; le Plan de charge (onglet du Pilotage) montre la charge du mois | §7 4b point 9 ; §7 Plan de charge | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+| E2E-755 | Contraste AA mesuré (couleurs calculées) de l'en-tête « à venir » : texte et texte secondaire sur le fond teinté ≥ 4,5, à 1440 et 1024 px | D-294 (2) | imputation-future-2 | e2e/tests/imputation-future-2.spec.ts |
+
+### Couverture des champs, imputation-future-2
+
+- `imputations[].jour` (PUT feuille) : cases des jours futurs saisissables jusqu'à la borne, E2E-749, E2E-751, E2E-753, E2E-754.
+
+### Révisions D-031 du lot imputation-future-2 (D-294 (5), D-295)
+
+- `-r1` E2E-752-r1 (D-271 : la case de contrôle « lun. 11/01 » n'est pas dans la semaine du 04/01 ; remplacée par « sam. 09/01 »).
+- `-r2` E2E-229-r1 (`lot4b.spec.ts` : jours futurs saisissables, en-tête « à venir »), D-294 (5).
+- `-r3` E2E-497-r1 (`recette-auto-alice.spec.ts` : cases des jours futurs saisissables), D-294 (5).
+- `-r4` E2E-749-r1 (nom accessible de l'en-tête d'un jour à venir, rouge avant la correction), D-295 (2).
+- `-r5` E2E-223-r1 (`lot4b.spec.ts` : noms accessibles des en-têtes, jours futurs « <jour>, à venir »), D-295 (3).
+
+## Lot etale-1 (D-296) : identifiants prévus pour etale-2
+
+Fondés sur SPEC §3 (« Activité étalée »), §4 points 11 à 13, §5.1, §5.2, §5.3, §5.6 « ETAL », §5.9, §11.2 (marque « modifié par D-296 »). Valeurs de SPEC.md et de D-296. Aucun test écrit au lot etale-1 (SPEC seule) ; tests rouges, tag et domaines des passes ciblées déclarés à l'ouverture d'etale-2. Écrans et e2e : à cadrer au lot etale-3, rien d'inscrit.
+
+Cas moteur : ETAL-1 à ETAL-13 (SPEC §5.6 « ETAL », tableau), fichier prévu `packages/engine/test/etal.test.ts`.
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| ETA-1 | Succès : POST d'une activité ETAL bornée par un jalon, une activité feuille et une activité parente du même projet → 201, `borne_apres_id` et `borne_avant_id` renvoyés ; activité hors ETAL : champs null ; PATCH des bornes → 200 | §3 Activité étalée | etale-2 | packages/api/test/etale.test.ts |
+| ETA-2 | Ordre des refus (POST et PATCH, état fusionné) : 400 et 422 existants d'abord ; mode ETAL sans l'une des bornes, ou borne null → 422 `bornes_requises` ; borne non null hors ETAL → 422 `mode_incompatible` ; base inchangée, historique compris | §3 Activité étalée (1), (2) | etale-2 | packages/api/test/etale.test.ts |
+| ETA-3 | Borne inconnue, d'un autre projet, l'activité elle-même, un ancêtre, un descendant → 422 `borne_invalide` chacun ; base inchangée | §3 Activité étalée (3) | etale-2 | packages/api/test/etale.test.ts |
+| ETA-4 | Cycle à la saisie : X après J1, avant A, dépendance FD X → A existante ; PATCH qui pose « Avant » = A → 422 « Règle de planning non respectée » ; création de la dépendance FD X → A quand X a « Avant » = A → même refus ; base inchangée | §3 Activité étalée (4) ; §5.2 | etale-2 | packages/api/test/etale.test.ts |
+| ETA-5 | Déplacement qui fait d'une borne un descendant (ou un ancêtre) de son activité étalée → 422 `borne_invalide`, base inchangée | §3 Activité étalée | etale-2 | packages/api/test/etale.test.ts |
+| ETA-6 | Suppression d'un jalon puis d'une activité qui servent de borne à deux activités étalées → 422 `borne_etalee`, message avec le nom de la première dans l'ordre WBS ; base inchangée ; même refus si l'activité étalée est close ; suppression de l'activité étalée elle-même → 204 | §3 Activité étalée | etale-2 | packages/api/test/etale.test.ts |
+| ETA-7 | Changement de mode ETAL → ASAP : bornes null, historisées ; `charge_depuis_taux` repassé à faux ; ETAL → REGUL : `charge_depuis_taux` gardé ; REGUL → ETAL avec bornes : gardé | §3 Activité étalée ; §4 point 13 | etale-2 | packages/api/test/etale.test.ts |
+| ETA-8 | Historique : création d'une activité ETAL et PATCH d'une borne → entrées `borne_apres_id` / `borne_avant_id` (ancienne et nouvelle valeur) ; valeur inchangée non historisée | §3 Activité étalée | etale-2 | packages/api/test/etale.test.ts |
+| ETA-9 | Copie de projet, création depuis un modèle, enregistrement comme modèle : bornes reportées sur les éléments copiés correspondants | §11.2 | etale-2 | packages/api/test/etale.test.ts |
+| ETA-10 | `charge_depuis_taux` vrai sur une assignation d'activité ETAL (POST et PATCH) → 201 et 200 ; sur une ASAP → 422 `mode_incompatible`, base inchangée | §4 point 11 | etale-2 | packages/api/test/etale.test.ts |
+| ETA-11 | `POST /api/calcul` : bornes lues et passées au moteur ; données d'ETAL-1 → travail planifié 0,5 j/jour du 11 au 21/01 ; données d'ETAL-8 → `charge_assignee` et `reste_a_faire` 1,8 j écrits sans historique (D-298 : dans le test, l'assignation d'ETAL-8 est celle de Bob, même calendrier et même capacité qu'Alice, pour ne pas partager Alice avec ETAL-1 ; valeur de la SPEC inchangée) | §5.1 ; §4 point 12 | etale-2 | packages/api/test/etale.test.ts |
+| ETA-12 | Migration 024 : mode ETAL accepté par la contrainte de mode ; colonnes `borne_apres_id` et `borne_avant_id` nullables, clé étrangère vers l'élément ON DELETE RESTRICT (suppression SQL directe d'une borne refusée) ; suppression du projet entier qui porte une activité étalée → 204 (ajouté à l'ouverture d'etale-2, D-297) | D-297 (1) | etale-2 | packages/api/test/etale.test.ts |
+| ETA-13 | Lecture : `borne_apres_id` et `borne_avant_id` renvoyés par `GET /api/projets/:id/activites` et par le Gantt (`GET /api/projets/:id/gantt`), null hors ETAL (ajouté à l'ouverture d'etale-2, D-297) | §3 Activité étalée | etale-2 | packages/api/test/etale.test.ts |
+| ETA-14 | Entrée du moteur depuis la base : activité ETAL dont une borne est null en base (écriture SQL directe) → `POST /api/calcul` 422 `entree_invalide`, ids [id de l'activité], rien n'est écrit (ajouté à l'ouverture d'etale-2, D-297) | §5.1 | etale-2 | packages/api/test/etale.test.ts |
+| ETA-15 | (révisé en ETA-15-r1, D-300) Jeu de démonstration (D-117, D-297 (3)) : dans DEMO-R, une activité ETAL « Accompagnement » bornée par deux jalons fixes (« Mise en service », « Revue finale »), assignée à alice à 20 % ; après `POST /api/calcul`, dates planifiées entre les deux jalons (ajouté en phase verte d'etale-2, tag `tests-etale-2-demo`) | D-297 (3) | etale-2 | packages/api/test/demo-etale.test.ts |
+
+### Couverture des champs, etale-1
+
+- `borne_apres_id`, `borne_avant_id` (POST et PATCH d'activité) : hors écran au lot etale-2 (API seule) ; champs d'écran du dialogue d'activité à cadrer au lot etale-3.
+- (D-297 (2)) `borne_apres_id`, `borne_avant_id` : hors écran jusqu'au lot etale-3 (remplace la ligne précédente).
+- (D-298) `mode` = `ETAL` (absent de la liste « Mode de planification ») et `charge_depuis_taux` sur une activité ETAL (case visible en REGUL seulement) : hors écran jusqu'au lot etale-3.
+
+## Lot etale-2 (D-297, D-298)
+
+- Tests : ETAL-1 à ETAL-13 et trois cas d'entrée (§5.1) dans `packages/engine/test/etal.test.ts` ; ETA-1 à ETA-14 dans `packages/api/test/etale.test.ts` ; ETA-15 dans `packages/api/test/demo-etale.test.ts`.
+- Tags : `tests-etale-2` (24bdf59, rouges : moteur 16 sur 18, API 14 sur 14) ; `tests-etale-2-demo` (4b6806a, ETA-15 rouge, ajouté en phase verte, sur le modèle de `tests-charge-taux-demo`) ; `tests-etale-2-r1` (dbc7e09).
+- Révision (D-031, règle de D-297 (6)) : `tests-etale-2-r1` : GANTT-1-r5 → GANTT-1-r6 (clés `borne_apres_id` et `borne_avant_id` à null dans la forme complète du Gantt). Aucune autre casse.
+- Tests verts avant le code (D-297 (5)) : « bornes d'une activité close ou hors ETAL : ignorées » (mutation : contrôle des bornes sur toute feuille ouverte → rouge) ; « J2 lu après X » (mutation : arc « Avant » inversé → reste vert ; un jalon fixe est posé à sa date validée quel que soit l'ordre : test de garde sans valeur de preuve, D-298).
+
+
+## Lot etale-3 (D-299) : écran du mode Étalé
+
+Fondés sur SPEC §6 Affichage 7, 12, 17 et tableau des gestes, §4 points 15 et 17 (marque « modifié par D-299 »). Tests de composants web : fonctions pures, comme les autres tests de `packages/web/test`. Domaines e2e : gantt, dialogues, captures.
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| ETW-1 | Table des modes : ETAL entre REGUL et MAN, libellé « Étalé entre deux éléments », aide « Charge répartie également sur chaque jour ouvré entre la fin de « Après » et le début de « Avant ». » ; `libelleMode`, `aideMode`, libellé du Gantt ; `champsDuMode('ETAL')` n'affiche ni dates ni durée | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-2 | Candidats des listes « Après » et « Avant » : jalons et activités du projet, sauf l'activité, ses ancêtres et ses descendants ; ordre WBS ; indentation par niveau ; homonymes départagés par le numéro WBS ; option vide en tête | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-3 | Texte d'aide en sortie d'ETAL : « Les bornes (après <nom Après>, avant <nom Avant>) seront retirées à l'enregistrement. » seulement si l'activité était ETAL avec ses deux bornes et que le mode choisi n'est plus ETAL | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-4 | Listes visibles seulement en ETAL ; les valeurs de départ sont rendues telles quelles au retour à ETAL (corps identique avant et après un passage par un autre mode) | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-5 | Corps envoyé : ETAL → `borne_apres_id` et `borne_avant_id` (entiers) ; hors ETAL → aucune des deux clés ; ETAL avec une liste vide : saisie incomplète | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-6 | Case « Charge depuis le taux » permise en REGUL et en ETAL, pas en ASAP, START, STARR, ALAP, FDUR, DDUR, MAN | §4 point 15 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-7 | Nom accessible d'une barre ETAL ouverte feuille : « <nom>, du JJ/MM/AAAA au JJ/MM/AAAA, après <nom Après>, avant <nom Avant> », puis les drapeaux ; inchangé pour une ETAL close, parente ou une autre activité | §6 Affichage 12 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-8 | Traits des bornes : deux traits (tracé FD sans flèche) pour une feuille ETAL ouverte dont les deux bornes sont affichées et datées ; un trait seul si une borne n'est pas affichée ; aucun pour une ETAL close ou parente ; aucun hors ETAL | §6 Affichage 7 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-9 | Barre ETAL : aucun geste permis (corps, poignées), aucun PATCH de geste ; infobulle « Dates fixées par les bornes » pour une ETAL ouverte feuille, aucune autre | §6 tableau des gestes | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-10 | Refus 422 dans le dialogue d'activité : `bornes_requises`, `mode_incompatible`, `borne_invalide` → message de l'API ; cycle (sans code) → message de l'API en mode ETAL, message générique sinon | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| ETW-11 | Refus de suppression `borne_etalee` : message de l'API ; les autres refus gardent leurs textes (403, 404, 409, 422 sans ce code) | §6 Affichage 17 | etale-3 | packages/web/test/etale-3.test.ts |
+| E2E-756 | Parcours par l'écran, sans appel API pour l'activité : deux jalons et une activité créés, activité passée en « Étalé entre deux éléments » avec ses bornes, enregistrée, « Calculer » ; Gantt : colonne Planification « Étalé entre deux éléments », barre entre les deux jalons, deux traits en pointillés, nom accessible « …, après … , avant … », infobulle « Dates fixées par les bornes » | §6 Affichage 7, 12, 17 | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-757 | Après E2E-756 : glisser la barre étalée ne change rien (dates et historique inchangés), aucune poignée | §6 tableau des gestes | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-758 | Rouvrir le dialogue : bornes pré-remplies ; « Dès que possible » : listes disparues et texte d'aide relié par `aria-describedby` ; retour à « Étalé entre deux éléments » : bornes rétablies ; Annuler : rien d'écrit | §6 Affichage 17 | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-759 | Passer en « Dès que possible » et enregistrer : plus de traits dans le Gantt, bornes à null en base | §6 Affichage 7, 17 | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-760 | Remettre en Étalé, supprimer le jalon « Après » : refus affiché avec le nom de l'activité étalée, jalon toujours présent | §6 Affichage 17 ; §3 | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-761 | Dialogue d'assignation d'une activité ETAL : case « Charge depuis le taux » visible, cochée « Charge assignée » passe en lecture seule | §4 point 15 | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-762 | Refus 422 `borne_invalide` (réponse interceptée) affiché dans le dialogue avec le message de l'API, dialogue ouvert, rien d'écrit | §6 Affichage 17 | etale-3 | e2e/tests/etale-3.spec.ts |
+| E2E-763 | Parcours complet, base avec le seul administrateur : tout à l'écran (ressource, projet, jalons, activité étalée, assignation en charge depuis le taux, calcul), Gantt vérifié | D-299 | etale-3 | e2e/tests/etale-3.spec.ts |
+| CTT-8-r1 | (D-299) Démo : une assignation REGUL et une assignation ETAL d'alice au champ `charge_depuis_taux` vrai (révision de CTT-8, commit seul) | §4 point 17 | etale-3 | packages/api/test (fichier de CTT-8) |
+
+### Couverture des champs, etale-3
+
+- `borne_apres_id`, `borne_avant_id` (POST et PATCH d'activité) → listes « Après » et « Avant » du dialogue d'activité (création et modification), ETW-2, ETW-5, E2E-756, E2E-758, E2E-759 (remplace « hors écran jusqu'au lot etale-3 »).
+- `mode` = `ETAL` → option « Étalé entre deux éléments » de la liste « Mode de planification » (création et modification), ETW-1, E2E-756.
+- `charge_depuis_taux` sur une activité ETAL → case « Charge depuis le taux » des dialogues d'assignation, ETW-6, E2E-761 (remplace « hors écran jusqu'au lot etale-3 »).
+
+### Révisions D-031 du lot etale-3 (D-299 (6), D-271, D-300)
+
+- `-r1` E2E-756-r1, E2E-760-r1, E2E-763-r1 (tests du lot faux : valeur d'un champ numérique `4.5`, apostrophe droite du message de l'API, colonne Planification masquée par défaut : `colonnesCompletes`), D-271.
+- `-r2` MODL-1-r1 (`rex3a.test.ts` : neuf modes, ETAL entre REGUL et MAN), D-299 (6) (1).
+- `-r3` CTT-8-r1 (`demo-absences.test.ts` : une assignation REGUL et une assignation ETAL d'alice au champ vrai), D-299 (6) (8).
+- `-r4` ETA-15-r1 (`demo-etale.test.ts` : assignation ETAL en charge depuis le taux ; la fin n'est plus bornée par « Revue finale » : alice saturée, la fin passe le jalon avec `retard`), D-299 (6) (8).
+- `-r5` E2E-251-r1 (`rex3a.spec.ts` : neuf options de la liste des modes), D-299 (6) (1).
+- Tests verts avant le code : E2E-757 et E2E-759 l'étaient avant renforcement (assertions sur l'infobulle et sur le mode d'ouverture ajoutées avant le tag) ; ETW-9, partie « aucun geste », reste un test de garde (`gestesPermis` donnait déjà AUCUN).
+
+
+## Lot etale-4 (D-301) : corrections de la relecture d'etale-3
+
+Fondés sur SPEC §6 Affichage 12 et 17, §4 point 17 (marque « modifié par D-301 »). Domaines e2e : gantt, dialogues, captures.
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| ETW-12 | Nom accessible d'une feuille ETAL ouverte dont une borne n'est pas dans les lignes affichées : « …, après <nom Après>, avant <nom Avant> » complet, noms lus dans les éléments du projet ; aucun trait vers la borne absente ; sans bornes seulement si un nom est inconnu des données | §6 Affichage 7, 12 | etale-4 | packages/web/test/etale-4.test.ts |
+| ETW-13 | Candidats à la création selon le parent choisi : le parent et ses ancêtres exclus, ses autres descendants et les autres éléments gardés ; sans parent : tous les éléments | §6 Affichage 17 | etale-4 | packages/web/test/etale-4.test.ts |
+| ETW-14 | Changement du parent à la création : une borne choisie devenue interdite est vidée, une borne encore permise est gardée ; saisie alors incomplète | §6 Affichage 17 | etale-4 | packages/web/test/etale-4.test.ts |
+| E2E-764 | Gantt du projet : feuille ETAL dont la borne « Après » est une activité MAN sans saisie (ligne sans barre) : nom accessible de la barre complet (« après <nom>, avant <nom> »), trait « Après » absent, trait « Avant » présent | §6 Affichage 7, 12 | etale-4 | e2e/tests/etale-4.spec.ts |
+| E2E-765 | Création à l'écran d'une activité sous un parent, mode Étalé : le parent absent des listes « Après » et « Avant » ; borne choisie puis parent changé vers cette borne : liste vidée, bouton inactif ; deux bornes permises : création réussie, bornes en base | §6 Affichage 17 | etale-4 | e2e/tests/etale-4.spec.ts |
+| ETA-15-r2 | (D-301) Démo : « Accompagnement » ETAL d'alice à 20 % en charge depuis le taux, entre « Mise en service » et « Revue finale » : début après « Mise en service », fin avant la date de « Revue finale », sans drapeau `retard` (révision d'ETA-15-r1, commit seul) | §4 point 17 | etale-4 | packages/api/test/demo-etale.test.ts |
+
+### Révisions D-031 du lot etale-4 (D-301 (6), D-271, D-302)
+
+- `-r1` ETA-15-r2 (`demo-etale.test.ts` : fin avant « Revue finale », sans `retard`, `charge_depuis_taux` vrai), D-301 (6).
+- `-r2` ETW-13-r1 (`etale-4.test.ts` : indentation en espaces insécables, comme ETW-2 et D-299 (7) (ii) ; le test du lot employait un espace ordinaire ; titres du fichier gardés « ETW-13 »), D-271.
+- Tests verts avant le code (gardes) : E2E-764 (aucun écran ne masque une borne : les noms étaient déjà trouvés dans les lignes affichées, D-301 (7) (iii)) ; ETW-12, parties « traits » et « nom inconnu des données » ; ETW-13, « sans parent ».
+- Démo : `demo.test.ts`, `demo-absences.test.ts`, `securite-2.test.ts` et `demo-etale.test.ts` verts après le déplacement de « Mise en service » (passe ciblée vitest, 106 sur 106) ; aucune autre révision.
+
+
+## Lot dep-projets-1 (D-303) : identifiants prévus pour le lot moteur et API
+
+Fondés sur SPEC §2 (« Dépendances entre projets »), §3 (« Dépendance entre projets »), §5.1, §5.3, §5.7 (DEPX-n), §6 « Dépendances entre projets (dep-projets, D-303) » point 1, §11.2 (marque « modifié par D-303 »). Valeurs de SPEC.md et de D-303. Aucun test écrit au lot dep-projets-1 (SPEC seule) ; tests rouges, tag et domaines des passes ciblées déclarés à l'ouverture du lot suivant. Écrans et e2e (§6 points 2 à 7) : à inscrire au lot d'écran.
+
+Cas moteur : DEPX-1 à DEPX-9 (SPEC §5.7, tableau « Dépendances entre projets »), plus les cas d'entrée de §5.1 (id externe en double ou égal à un élément, une seule date, fin antérieure au début : `entree_invalide`) ; fichier prévu `packages/engine/test/dependances-externes.test.ts`. (modifié par D-304 : cas d'entrée nommés DEPX-E1 à DEPX-E5 dans le fichier : id en double, id égal à un élément, une seule date, fin antérieure au début, successeur hors de l'entrée ; plus un cas d'entrée externe non citée, ignorée, DEPX-E6.) Tag `tests-dep-projets-2` ; domaines des passes ciblées : projets, gantt, planning-manuel (D-304).
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| DPA-1 | Succès : `POST /api/projets/:Q/dependances` { predecesseur_id: A de P, successeur_id: B de Q, FD, 0 } par l'administrateur, par le chef de Q (lecture de P) et par un leader → 201 ; la dépendance a `projet_id` = Q ; entrée d'historique de création dans Q seulement | §3 Dépendance entre projets ; §2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-2 | Refus : successeur qui n'est pas un élément du projet de l'adresse (par exemple `POST /api/projets/:P/dependances` avec B de Q en successeur) → 422 { erreur: 'Règle de planning non respectée' } sans code ; base inchangée, historique compris | §2 ordre des refus | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-3 | Refus : prédécesseur inconnu → 422, corps identique à celui de DPA-2 (même réponse que pour un prédécesseur d'un projet illisible) ; base inchangée | §2 ordre des refus | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-4 | Refus : prédécesseur dans un modèle, ou projet de l'adresse modèle avec prédécesseur d'un autre projet → 422 sans code ; base inchangée | §3 Extrémités ; §2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-5 | Refus : prédécesseur dans un projet clos, ou dans un sous-projet d'un projet clos ; projet de l'adresse clos avec prédécesseur d'un autre projet → 422 sans code ; base inchangée | §3 Extrémités ; §2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-6 | Refus de droits : chef de P hors portée de Q (`POST /api/projets/:Q/dependances`) → 403 { erreur: 'Interdit' } ; projet de l'adresse inconnu → 404 ; ordre 401, 404, 403, 400, 422 ; base inchangée | §2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-7 | Refus : doublon d'une dépendance entre projets → 409 ; base inchangée | §3 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-8 | Refus de cycle entre projets : A (P) → B (Q) existante, création de B → A (route de P) → 422 { erreur: 'Règle de planning non respectée' } exactement (aucun nom ni identifiant d'élément) ; même refus pour un cycle à trois projets P → Q → R → P et pour un cycle fermé par l'arc d'une borne d'activité étalée ; base inchangée, historique compris | §3 Cycles ; §5.2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-9 | `PATCH` et `DELETE /api/dependances/:id` d'une dépendance entre projets : chef de Q → 200 et 204 ; chef de P hors portée de Q → 403 { erreur: 'Interdit' } ; dépendance inconnue → 404 ; base inchangée pour chaque refus | §2 PATCH et DELETE | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-10 | Lecture : `GET /api/projets/:P/gantt` et `GET /api/projets/:Q/gantt` : `dependances` sans la dépendance entre projets ; `liens_externes` avec { id, type, delai, drapeaux, element_id, sens, peut_modifier, autre } (P : `sens` 'avant' ; Q : `sens` 'apres') ; `autre` { projet_id, projet_code, element_id, nom, type_element, debut_planifie, fin_planifiee } (jalon : date planifiée en début et en fin) ; `GET /api/projets/:id/liens-externes` → même liste ; `GET …/dependances` inchangé ; 404 pour un projet inconnu ; rien n'est écrit | §6 dep-projets point 1 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-11 | Masquage : fonction de masquage des `liens_externes`, lecteur simulé qui ne lit pas l'autre projet (aucun rôle ne l'est aujourd'hui, D-265, D-303 (5) (iii)) : `autre` null, `drapeaux` [], `peut_modifier` faux ; la réponse sérialisée ne contient ni l'identifiant, ni le nom, ni les dates de l'autre élément, ni le code ou l'identifiant de l'autre projet | §2 Lecture ; §6 dep-projets point 1 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-12 | Refus par masquage : avec le même lecteur simulé, `PATCH` et `DELETE` d'une dépendance dont le prédécesseur est dans un projet illisible → 403 ; `POST` avec un tel prédécesseur → 422 identique à DPA-3 ; base inchangée | §2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-13 | Suppression d'un élément : supprimer A (P), prédécesseur de B (Q) → 204, dépendance supprimée ; historique : une entrée de suppression de la dépendance dans P et une dans Q, plus celle de A ; même chose en supprimant B | §3 Suppression | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-14 | Suppression d'un projet : `DELETE /api/projets/:P` (sans sous-projet) → 204, dépendances entre P et Q supprimées ; entrée de suppression de chaque dépendance dans l'historique de Q | §3 Suppression | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-15 | Copie : P avec sous-projet P1, dépendances A (P) → B (P1) et C (P) → D (R) ; copie avec sous-projets → A' → B' recréée, aucune dépendance depuis C', `liens_externes_non_copies` 1 ; copie sans sous-projets → aucune dépendance, `liens_externes_non_copies` 2 ; dépendance E (R) → A (P), copie de P → aucune dépendance vers A', compte 1 de plus ; variantes de 11.3 (modèle) de même ; source et R inchangés | §11.2 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-16 | Calcul partiel, `POST /api/calcul` { projets: [Q] }, prédécesseur A (P) à dates planifiées enregistrées (données de DEPX-1) → B les 11 et 12/01 ; P inchangé (travail planifié, dates, drapeaux, reste) ; drapeaux de la dépendance écrits (projet du successeur) | §5.1 ; §5.3 Persistance ; DEPX-1 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-17 | Calcul partiel, `POST /api/calcul` { projets: [P] } seul : drapeaux de la dépendance A (P) → B (Q) inchangés (valeur posée en SQL avant le calcul), rien n'est écrit dans Q | §5.3 Persistance | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-18 | Calcul partiel, prédécesseur sans date planifiée enregistrée (données de DEPX-5) → B les 04 et 05/01, drapeaux de B et de la dépendance vides ; successeur REGUL (données de DEPX-8) → `dependance_non_respectee` sur B et sur la dépendance | §5.3 ; DEPX-5 ; DEPX-8 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-19 | Calcul de P et Q ensemble (données de DEPX-6) → A du 04 au 06/01, B les 07 et 08/01 ; cycle entre projets écrit en SQL (DEPX-7) → 422 `cycle_dependances`, rien n'est écrit | §5.3 ; DEPX-6 ; DEPX-7 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-20 | Historique : `PATCH` d'une dépendance entre projets → entrée de modification dans Q seulement ; valeur inchangée non historisée ; `GET /api/projets/:P/historique` sans la création ni la modification | §3 Historique | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-21 | Masquage par les routes, pas seulement par la fonction (D-303 (5) (iii)) : la règle de lecture est remplacée dans le test par un lecteur qui ne lit pas P (point d'injection `lectureProjets` d'`AppDeps`, prévu pour le test seulement, sans effet en production). `GET /api/projets/:Q/liens-externes` et `GET /api/projets/:Q/gantt` → `autre` null, `drapeaux` [], `peut_modifier` faux. La réponse sérialisée ne contient ni l'identifiant, ni le nom, ni les dates de A, ni le code ou l'identifiant de P | §2 Lecture ; §6 dep-projets point 1 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-22 | SEC-33 : une chaîne de 10 000 dépendances dans un projet, et une chaîne entre deux projets → création refusée pour cycle ou acceptée selon le cas, jamais de 500 ; parcours itératifs à pile explicite dans l'API (planning/bornes.ts) ; base inchangée pour le refus | §3 Cycles ; SEC-33 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-23 | SEC-34 : suppression d'activité ou de jalon sur une erreur 23001 sans nom de borne retrouvé → 422 { code: 'borne_etalee' } sans nom ; base inchangée, historique compris | §3 Activité étalée ; SEC-34 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-24 | SEC-33, moteur : chaîne de 10 000 dépendances (et chaîne de 10 000 parents imbriqués) → calcul sans débordement de pile ; cycle fermé au bout de la chaîne → `cycle_dependances` ; parcours itératifs dans graphe.ts | §5.2 ; SEC-33 | dep-projets-2 | packages/engine/test/dependances-externes.test.ts |
+| DPA-25 | SEC-35 : cycle entre projets passant par l'agrégation d'un parent, créé par les routes sans borne : Par (P) → B (Q) acceptée, puis B (Q) → Enf (P, enfant de Par) → 422 { erreur: 'Règle de planning non respectée' } ; base inchangée, historique compris | §3 Cycles ; §5.3 ; SEC-35 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+| DPA-26 | SEC-36 : suppression d'une activité dont l'assignation porte du réel (imputation) → 409 comme avant D-304, jamais 422 `borne_etalee` ; base inchangée | §3 Suppression ; SEC-36 | dep-projets-2 | packages/api/test/dep-projets.test.ts |
+
+Révisions du lot dep-projets-2 (D-304 (5)) : LIEN-13-r1 (lot1-lien.test.ts, tag `tests-dep-projets-2-r1`), GANTT-1-r7 (lot3a-gantt.test.ts, tag `tests-dep-projets-2-r2`). DPA-19 : le cycle écrit en SQL passe par un parent (D-304 (6) (v)).
+
+### Couverture des champs, dep-projets-1
+
+- `predecesseur_id` d'un élément d'un autre projet (`POST /api/projets/:id/dependances`) : hors écran au lot dep-projets-2 (API seule) ; liste « Projet » de la section « Prédécesseurs » du dialogue « Modifier l'activité » au lot d'écran (§6 dep-projets point 5).
+- `type`, `delai` d'une dépendance entre projets (`PATCH /api/dependances/:id`) : hors écran au lot dep-projets-2 ; dialogue du lien ouvert depuis un repère et section « Prédécesseurs » au lot d'écran (§6 dep-projets points 4 et 5).
+
+## Lot dep-projets-3 (D-305) : écrans et e2e des dépendances entre projets
+
+Fondés sur SPEC §6 « Dépendances entre projets (dep-projets, D-303) » points 2 à 8, §6 « Saisie des activités » point 2, §6 Édition point 11, §11.2, §5.1 (modifié par D-305). Valeurs de SPEC.md et de D-303 (textes recopiés). Base « administrateur seul » avant et après chaque e2e (sauf mention), horloge du navigateur figée au 06/01/2027, données préparées par l'API (sauf E2E-772, E2E-773, E2E-780, tout à l'écran pour l'entité créée). Tag `tests-dep-projets-3` ; domaines des passes ciblées : gantt, accueil, dialogues, projets, captures. Révision -rN : D-305 (2). Fichiers : packages/engine/test/dependances-externes.test.ts, packages/web/test/dep-projets-3.test.ts, e2e/tests/dep-projets-3.spec.ts.
+
+Point d'injection `AppDeps.lectureProjets` : inutilisable en e2e (la pile e2e lance l'API réelle dans un autre processus) ; le rendu de « Autre projet » est couvert par DPW-1 (fonction pure du libellé) et E2E-769 (réponse du Gantt interceptée côté navigateur : `autre` null, `drapeaux` [], `peut_modifier` faux, comme le produit l'API pour un lecteur qui ne lit pas l'autre projet, DPA-21).
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| DEPX-E7 | Moteur : une entrée externe mal formée qu'aucune dépendance ne cite (fin antérieure au début, une seule date, identifiant en double, identifiant égal à un élément) → `entree_invalide` (id de l'entrée externe) ; une entrée bien formée non citée reste ignorée (DEPX-E6) | §5.1 (modifié par D-305) | dep-projets-3 | packages/engine/test/dependances-externes.test.ts |
+| DPW-1 | Fonction pure `libelleRepere(lien)` : « Après <nom> (<code>), fin le JJ/MM/AAAA » pour FD et FF, « … début le JJ/MM/AAAA » pour DD, « Après <nom> (<code>) » sans date planifiée de l'autre élément, « Avant <nom> (<code>) », « Autre projet » si `autre` est null (sans nom ni date) ; jalon : sa date en fin | §6 dep-projets point 3 | dep-projets-3 | packages/web/test/dep-projets-3.test.ts |
+| E2E-766 | Gantt du projet du successeur : repère « Après » au début de la barre du successeur (`role="img"`, hors tabulation) ; FD, FF et DD : nom accessible et infobulle exacts (« Après <nom> (<code>), fin le 08/01/2027 », début pour DD) ; sans date planifiée de l'autre élément : « Après <nom> (<code>) » ; aucune ligne ajoutée, aucune flèche | §6 dep-projets points 2 et 3 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-767 | Gantt du projet du prédécesseur : repère « Avant » à la fin de la barre du prédécesseur, « Avant <nom> (<code>) » (nom accessible et infobulle) ; pas de repère « Après » dans ce projet | §6 dep-projets points 2 et 3 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-768 | Repère en couleur flag quand `drapeaux` contient `dependance_non_respectee` (successeur REGUL, DEPX-8), couleur ordinaire sinon | §6 dep-projets point 2 ; §5.9 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-769 | « Autre projet » : réponse du Gantt interceptée (`autre` null, `drapeaux` [], `peut_modifier` faux) : repère « Autre projet », sans nom ni date ; un clic n'ouvre aucun dialogue | §6 dep-projets points 3 et 4 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-770 | Clic sur un repère avec `peut_modifier` : dialogue « Modifier la dépendance » (type, délai) ; délai modifié et enregistré : Gantt rechargé (nom accessible, dates, API : délai) ; clic, « Supprimer » avec confirmation : dépendance supprimée (API), repère disparu, historique de Q ; annulation de la confirmation : rien n'est supprimé | §6 dep-projets point 4 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-771 | Clic sur un repère sans `peut_modifier` (chef de P, sans écriture sur Q, ouvre le Gantt de Q) : aucun dialogue, base inchangée ; repères hors de l'ordre de tabulation | §6 dep-projets points 3 et 4 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-772 | Création à l'écran : dialogue « Modifier l'activité » du successeur, section « Prédécesseurs » : liste « Projet » (courant par défaut ; ordre par code ; libellé « <code> — <nom> » ; modèle, projet clos et sous-projet d'un projet clos absents) ; choix d'un autre projet puis d'un de ses éléments (WBS) ; ajout ; la dépendance est listée dans la section « <nom> (<code>) » ; effet : repères dans les Gantt des deux projets ; aucun appel API pour la dépendance hors de l'écran | §6 dep-projets point 5 ; §6 Saisie des activités 2 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-773 (révisé -r1) | Projet courant clos (le cas modèle n'est pas couvert, voir D-305) : la liste « Projet » ne propose que lui ; section « <nom> (<code>) » : type et délai modifiables et suppression à l'écran si `peut_modifier`, en lecture seule (aucun bouton) sinon (`peut_modifier` forcé à faux par la réponse interceptée de la route des liens) | §6 dep-projets point 5 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-774 | Accueil : les deux projets dépliés, flèche entre les deux éléments (comme une flèche ordinaire, drapeaux compris) ; aucun repère ; clic sur la flèche : aucun dialogue | §6 dep-projets point 7 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-775 | Refus de cycle : A (P) → B (Q) existante, ajout de B comme prédécesseur de A depuis le dialogue : `role="alert"` avec le texte de l'écran pour un 422 sans code (« Cette opération enfreint une règle du planning. », comme aujourd'hui ; le corps de l'API reste « Règle de planning non respectée », DPA-8), dialogue ouvert, base inchangée (API, historique) | §6 dep-projets point 5 ; §3 Cycles | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-776 | Restent au seul projet : section « Successeurs » sans successeur d'un autre projet, sans liste « Projet » ; onglet Planning : section Dépendances sans lien d'un autre projet ; glisser d'une barre vers une autre : le lien se crée dans le projet seul (aucune cible hors projet) | §6 dep-projets point 6 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-777 | Copie d'un projet portant un lien vers un projet hors de la copie : notification « 1 lien(s) vers un autre projet non copié(s) » ; copie d'un projet sans lien entre projets : aucune notification de ce type | §11.2 ; §6 dep-projets | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+| E2E-778 | Parcours complet, base « administrateur seul », tout à l'écran : deux projets, une activité chacun, lien de l'une vers l'autre depuis « Prédécesseurs » (liste « Projet »), calcul, repère « Après » vérifié dans le Gantt du successeur (étendu à chaque tranche d'écran) | §6 dep-projets points 2 et 5 | dep-projets-3 | e2e/tests/dep-projets-3.spec.ts |
+
+### Couverture des champs, dep-projets-3
+
+- `predecesseur_id` d'un élément d'un autre projet (`POST /api/projets/:id/dependances`) → liste « Projet », puis liste « Prédécesseur à ajouter » de la section « Prédécesseurs » (E2E-772, E2E-778) ; remplace « hors écran jusqu'à dep-projets-3 ».
+- `type`, `delai` d'une dépendance entre projets (`PATCH /api/dependances/:id`) → dialogue « Modifier la dépendance » ouvert par le repère du Gantt (E2E-770) ou par la section « <nom> (<code>) » (E2E-773) ; suppression (`DELETE`) : mêmes écrans.
+- `sous_projets` et `affectations` de la copie : inchangés ; `liens_externes_non_copies` (réponse) → notification (E2E-777).
+
+## Lot taille-affichage (D-306) : taille d'affichage réduite
+
+Fondés sur D-306 (valeurs du porteur : texte 11, 12 et 16 px ; lignes du Gantt 26 px, barre 13 px) et docs/ui.md, « Taille d'affichage (D-306) » (géométrie : `DECALAGE_BARRE` 6, `CENTRE_BARRE` 12,5, barre fine 5, demi-jalon 6, repère 6 et pas 12, zone de clic 12 × 6). Valeurs recopiées de D-306 et de docs/ui.md, jamais lues sur l'écran. Les critères (a) à (d) de SPEC §6 3b point 15 sont inchangés et revérifiés (E2E-783). Base « administrateur seul » avant et après chaque e2e, horloge figée au 06/01/2027.
+
+| ID | Énoncé | Réf. SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| TAF-1 | `echelle.ts` : `HAUTEUR_LIGNE` 26, `HAUTEUR_BARRE` 13, `DECALAGE_BARRE` 6, `CENTRE_BARRE` 12,5 (= `DECALAGE_BARRE` + `HAUTEUR_BARRE` / 2), `HAUTEUR_BARRE_FINE` 5, `DEMI_JALON` 6 | §6 3b point 2 ; D-306 | taille-affichage | packages/web/test/taille-affichage.test.ts |
+| TAF-2 | `index.css` : `--text-petit` 0.6875rem, `--text-normal` 0.75rem, `--text-titre` 1rem, hauteurs de ligne 1rem, 1rem, 1.5rem ; `--spacing-ligne-gantt` 26px ; `--spacing-entete-gantt` = 2 lignes | D-306 ; docs/ui.md | taille-affichage | packages/web/test/taille-affichage.test.ts |
+| TAF-3 | `echelle.ts` : `TAILLE_REPERE` 6, `PAS_REPERE` 12 | D-305 point 1 retouché par D-306 | taille-affichage | packages/web/test/taille-affichage.test.ts |
+| E2E-779 | Tailles de texte calculées dans la page (Gantt d'un projet) : corps 12 px, titre h1 16 px, un texte `text-petit` 11 px | D-306 | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+| E2E-780-r1 | Révision de E2E-780 (D-271, tag `tests-taille-affichage-r1`) : la hauteur de la barre se lit dans l'attribut `height` (13), la boîte mesurée comptant le trait de 1 px ; reste inchangé. Gantt d'un projet, Accueil, planning d'une ressource : chaque ligne du tableau mesure 26 px, l'en-tête 52 px, et la barre d'une ligne est centrée dans la ligne du tableau (écart au plus 1 px) | §6 3b point 2 ; §6 Accueil point 3 | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+| E2E-781 | Géométrie du SVG (attributs) : barre d'activité y ≡ 6 et hauteur 13 (modulo 26), barre fine (parent) y ≡ 10 et hauteur 5, jalon : sommets en y ≡ 6,5, 12,5 et 18,5 (demi-diagonale 6) | D-306 ; docs/ui.md | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+| E2E-782 | Repère entre projets : triangle de 6 × 6 px dans la bande y 0 à 6, au-dessus de la barre (sans la recouvrir) ; zone de clic 12 × 6 px | D-305 point 1 ; D-306 | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+| E2E-783 | À 1440 et à 1024 px : (a) badges de Drapeaux entièrement visibles ; (b) WBS et Nom visibles, non recouverts, dont le nom de 60 caractères ; (c) la page ne défile pas en horizontal ; (d) une ligne à badge a la hauteur d'une ligne sans badge (26 px) | §6 3b point 15 | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+| E2E-784 | Captures `e2e/captures/taille-affichage-{projet,accueil,ressource}-{1440,1024}.png` (sans assertion fonctionnelle, relecture visuelle) | D-306 ; docs/ui.md | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+| E2E-785 | Lignes de 26 px avec boutons : Gantt d'un projet avec un sous-projet modifiable (crayon « Modifier le projet ») ; Accueil de l'administrateur avec poignée, « Monter » et « Descendre » (deux projets) : toutes les lignes du tableau mesurent 26 px | §6 3b point 2 ; §6 Accueil point 3 ; docs/ui.md D-306 point 2 | taille-affichage | e2e/tests/taille-affichage.spec.ts |
+
+## Lot hygiene-tests (D-307) : identifiants en double, tests manquants, outillage
+
+Fondé sur D-307 (outillage : pas de section de `SPEC.md`, sauf mention). Tags : `tests-hygiene-tests` (rouges), révisions `-rN`. Famille IDU : nouvelle (identifiants uniques), choix à ratifier D-307.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| AUTH-17 | un changement de rôle révoque les sessions de l'utilisateur (ancien AUTH-9, second test, titre seul) | 2 | hygiene-tests | packages/api/test/lot0bis.test.ts |
+| USR-31 | deux administrateurs qui se visent en même temps → il en reste un actif (ancien USR-9, second test, titre seul) | 2 | hygiene-tests | packages/api/test/lot0bis.test.ts |
+| USR-32 | l'email est normalisé en minuscules à la modification (ancien USR-10, titre seul) | 2 | hygiene-tests | packages/api/test/lot0bis.test.ts |
+| USR-33 | la connexion ignore la casse de l'email (ancien USR-10, titre seul) | 2 | hygiene-tests | packages/api/test/lot0bis.test.ts |
+| USR-34 | create-admin normalise aussi l'email (ancien USR-10, titre seul) | 2 | hygiene-tests | packages/api/test/lot0bis.test.ts |
+| IDU-1 | un identifiant de test (premier mot du titre d'un `it` ou d'un `test` de packages/*/test, scripts/test, e2e/tests) n'apparaît pas deux fois, hors liste figée des doublons antérieurs au lot (D-307) ; la liste ne grandit pas | D-307 A | hygiene-tests | scripts/test/identifiants-uniques.test.ts |
+| NOT-11 | activité jalon avec `notes` : POST et PATCH → 400, base inchangée | §3 point 1 | hygiene-tests | packages/api/test/notes.test.ts |
+| SECT-6 | après l'installation (`creerAdminInitial`), la table `utilisateur` n'a qu'une ligne | CPI-1 | hygiene-tests | packages/api/test/securite.test.ts |
+| ASU-7 | absences, ordre des refus du point 21 : `duree_excessive` après `non_ressource`, avant `jour_impute` ; base inchangée | §4 point 21 | hygiene-tests | packages/api/test/absences-suite.test.ts |
+| E2E-786 | dialogue « Modifier l'absence », durée excessive : message de `messageRefusAbsence`, absence inchangée | §4 point 21 | hygiene-tests | e2e/tests/hygiene-tests.spec.ts |
+| NCO-9 | NON ÉCRIT : valeur absolue d'`otp_effectif` d'une copie ; la SPEC §12.2 point 8 ne donne aucune valeur absolue (« l'OTP propre est copié »), NCO-1 couvre déjà la copie en relatif (D-307, choix à ratifier) | §12.1 | hygiene-tests | packages/api/test/copie-projet.test.ts |
+| PIL-15 | période de taux qui commence ou finit le jour d'une imputation : coût de ce jour au taux de la période (valeurs de SPEC) | §12.3 COUT-2 ; §12.5 PIL-A | hygiene-tests | packages/api/test/pilotage-couts.test.ts |
+| E2E-787 | onglet Équipes : « Taux du jour » rafraîchi à la fermeture du dialogue « Taux de l'équipe » | §12.6 | hygiene-tests | e2e/tests/hygiene-tests.spec.ts |
+| E2E-788 | NON ÉCRIT : numéro WBS sur l'Accueil ; la SPEC §6 Accueil ne dit rien d'un numéro WBS (REX-6 point 7 : plus de colonne Code, « le numéro WBS reste dans le Gantt d'un projet »), (D-307, choix à ratifier) | §6 Accueil | hygiene-tests | e2e/tests/hygiene-tests.spec.ts |
+| E2E-789 | `loginAsAdmin` : fichier d'état illisible ou corrompu → repli sur la connexion à l'écran, la spec n'échoue pas | D-194 (4) ; D-307 C1 | hygiene-tests | e2e/tests/session-partagee.spec.ts |
+| TC-1-r1 | `--depuis` : libellé « modifiée depuis <commit> » pour une spec modifiée, « modifiée ou importe un fichier modifié depuis <commit> » pour une spec retenue par import (révise TC-1, décision du porteur D-307) | D-194 (1) ; D-307 C2 | hygiene-tests | scripts/test/tests-cibles.test.ts |
+| TC-14 | `specsModifieesGit` : seules les specs elles-mêmes modifiées depuis <commit> (dépôt temporaire) | D-307 C2 | hygiene-tests | scripts/test/tests-cibles.test.ts |
+| BPW-12 | `VITEST_POOL_ID` absente : le message d'erreur nomme la variable | D-307 C3 | hygiene-tests | scripts/test/bases-worker.test.ts |
+| GBT-10 | gardes en ligne des helpers e2e : nom de base qui vaut exactement `_test` refusé ; révisé en GBT-10-r1 (D-271, D-307) | D-193 ; D-307 C4 | hygiene-tests | scripts/test/garde-base-test.test.ts |
+
+## Lot couverture-ecrans (D-308) : cas sans test, dialogue depuis l'Accueil, chef de projet, restes de D-226, colonnes par compte
+
+Fondé sur D-308. Tag `tests-couverture-ecrans`, révisions `-rN`. Valeurs de SPEC §6 « Dépendances entre projets (dep-projets, D-303) » points 5 et 7, §6 Accueil, §6 « Saisie des activités », §2 point 8 (DE-10), §6 « Colonnes et défilement » point 6, §12.1 point 7, §12.2. Cas A (E2E-790 à E2E-793) : comportement existant, verts d'emblée, preuve par mutation sans commit (D-308).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-790 | Projet courant modèle (« Modifier l'activité » d'une activité du modèle) : la liste « Projet » de « Prédécesseurs » ne propose que le projet courant | §6 dep-projets point 5 | couverture-ecrans | e2e/tests/couverture-ecrans.spec.ts |
+| E2E-791 | Sous-projet non clos sous un parent clos : absent de la liste « Projet » ; le parent clos et le sous-projet clos aussi | §6 dep-projets point 5 | couverture-ecrans | e2e/tests/couverture-ecrans.spec.ts |
+| E2E-792 | Accueil : la flèche entre deux projets porte les drapeaux de la dépendance (`dependance_non_respectee` : `data-drapeaux`, couleur flag) ; sans drapeau : `data-drapeaux` vide, couleur ordinaire | §6 dep-projets point 7 ; §6 3b point 7 | couverture-ecrans | e2e/tests/couverture-ecrans.spec.ts |
+| E2E-793 | Captures `e2e/captures/couverture-ecrans-{jalon,reperes-multiples}.png` : repère d'un jalon ; plusieurs repères sur une même barre (sans assertion fonctionnelle sur l'image, relecture visuelle ; le nombre et la position des repères sont vérifiés par attributs) | §6 dep-projets point 2 | couverture-ecrans | e2e/tests/couverture-ecrans-captures.spec.ts |
+| E2E-794 | Parcours : dialogue « Modifier l'activité » ouvert depuis l'Accueil (D-224), nom modifié à l'écran, enregistré ; effet dans l'Accueil et dans le Gantt du projet | §6 Accueil ; §6 Saisie des activités | couverture-ecrans | e2e/tests/couverture-ecrans.spec.ts |
+| E2E-795 | Chef de projet désigné à l'écran (« Modifier le projet ») : la liste « Chef de projet » exclut l'utilisateur inactif et la simple ressource, propose administrateurs, chefs et leaders actifs ; le chef choisi apparaît dans l'écran Projets | §2 point 8, DE-10 | couverture-ecrans | e2e/tests/couverture-ecrans.spec.ts |
+| GDK-1 | Colonnes du Gantt : la clé de stockage est suffixée par l'identifiant de l'utilisateur (`planersource.gantt.<vue>.<id>`) ; deux comptes ne se voient pas | §6 Colonnes et défilement point 6 | couverture-ecrans | packages/web/test/gantt-disposition.test.ts |
+| GDK-2 | Première lecture d'un compte : repli sur l'ancienne clé `planersource.gantt.<vue>`, laissée en place ; l'écriture va à la clé suffixée seulement | §6 Colonnes et défilement point 6 | couverture-ecrans | packages/web/test/gantt-disposition.test.ts |
+| E2E-796 | Deux comptes sur le même navigateur : un choix de colonnes du Gantt par compte, l'autre garde les défauts | §6 Colonnes et défilement point 6 | couverture-ecrans | e2e/tests/couverture-ecrans.spec.ts |
+| E2E-772-r1 | E2E-772 : attend l'option attendue avant de lire la liste « Projet » (même assertion) | §6 dep-projets point 5 | couverture-ecrans | e2e/tests/dep-projets-3.spec.ts |
+| E2E-546-r4, E2E-547-r5, E2E-548-r3, E2E-570-r3 | Clé de stockage du compte (`planersource.gantt.<vue>.<id>`) : seul le nom de la clé change (règle (b) de D-308) ; tags `tests-couverture-ecrans-r1` (E2E-546 à E2E-548, commit 9490237) et `-r2` (E2E-570, commit e3e97e4) ; identifiants renommés au tag `-r5` | §6 Colonnes et défilement point 6 | couverture-ecrans | e2e/tests/gantt-colonnes-2.spec.ts, e2e/tests/retouches-rex6.spec.ts |
+| E2E-711-r1 | E2E-711 : le leader coche lui-même la colonne « Notes » (`afficherNotes`) ; assertions et parcours inchangés (règle (d) de D-308) ; tag `-r3` | §3 point 7, NO-6 | couverture-ecrans | e2e/tests/notes.spec.ts |
+
+Restes de D-226 (point D du prompt) : déjà couverts par le lot nettoyage-couts (D-233) : CHECK de la migration 015 en base = NCO-2 à NCO-6 ; ordre 400 → 422 → 409 des écritures de taux = NCO-7 et NCO-8 ; aide d'héritage de l'OTP qui suit « Projet parent » = E2E-641. Aucun test dupliqué ; la ligne du backlog n'avait pas été marquée (D-308). Identifiants MIG15-1, TXO-1 et E2E-796 abandonnés avant écriture.
+
+Couverture des champs (D-308) : aucun champ d'API nouveau.
+
+## Lot focus-dialogues (D-309) : ordre des projets au clavier, focus des dialogues, confirmations
+
+Fondé sur D-309. Tag `tests-focus-dialogues`, révisions `-rN`. Valeurs : SPEC §6 point 8 (modifié par D-309), docs/ui.md section « Confirmations : titre, croix et description (D-309) ».
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-797-r2 | Accueil, administrateur : Tab ne s'arrête jamais sur la poignée « Déplacer » (témoin : Tab atteint « Monter » et « Descendre ») ; la poignée reste déplaçable à la souris | §6 point 8 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+| E2E-798-r2 | Écran Projets, administrateur : même vérification de la tabulation | §6 point 8 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+| E2E-799 | Accueil : « Monter » réussi → « Ordre enregistré. » en `role="status"` ; ordre en base changé | §6 point 8 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+| E2E-800 | Écran Projets : glisser un projet réussi → « Ordre enregistré. » en `role="status"` ; ordre en base changé | §6 point 8 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+| E2E-801 | Refus du PUT (422), Accueil et écran Projets : alerte seule, aucun « Ordre enregistré. », rangs en base inchangés | §6 point 8 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+| FDW-1 | `focusPris` : cible qui prend le focus → vrai ; cible désactivée (le focus ne bouge pas) → faux | D-309 B1 | focus-dialogues | packages/web/test/focus-dialogues.test.ts |
+| FDW-2 | `creerDemandeFocus` : deux instances indépendantes ; deux demandes de suite ne se consomment qu'une fois | D-309 B2 | focus-dialogues | packages/web/test/focus-dialogues.test.ts |
+| E2E-803 | Écran Projets : un geste réussi affiche « Ordre enregistré. », le geste suivant refusé (422) le fait disparaître et laisse l'alerte seule | §6 point 8 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+| E2E-802-r1 | Confirmation (suppression d'une équipe) à 1440 et 1024 px : espace titre-croix, largeur et lignes de la description, selon les seuils de docs/ui.md | docs/ui.md D-309 | focus-dialogues | e2e/tests/focus-dialogues.spec.ts |
+
+| E2E-804 | Feuille de temps à 1024 et 1440 px : aucun en-tête ne déborde de sa cellule ni ne chevauche son voisin ; valeurs d'Assigné et de Réel cumulé non tronquées ; « 1 Tâche A » entier en Activité (largeur au moins 128 px) | docs/ui.md D-310 points 2 à 4 | feuille-1024 | e2e/tests/feuille-1024.spec.ts |
+| E2E-805 | Case invalide à 1440 et 1024 px, avec focus : `border-top-color` flag, `box-shadow` inset flag, contour 2 px décalé de 2 px | docs/ui.md D-310 point 5 | feuille-1024 | e2e/tests/feuille-1024.spec.ts |
+| E2E-806 | Administrateur, Imputations, à 1440 et 1024 px : x, y, largeur, hauteur de l'en-tête, de la liste « Ressource » et des onglets identiques avant et après l'arrivée de l'annuaire | docs/ui.md D-310 point 6 | feuille-1024 | e2e/tests/feuille-1024.spec.ts |
+| E2E-807 | « Choisir… » est sélectionnable après un choix : adresse sans `ressource`, titre « Feuille de temps », « Choisissez une ressource. » ; aucune écriture | docs/ui.md D-310 point 7 ; §6 4b | feuille-1024 | e2e/tests/feuille-1024.spec.ts |
+| E2E-808 | Même geste avec une saisie non enregistrée : confirmation ; « Annuler » garde ressource, saisie et adresse ; « Abandonner » rétablit l'état initial ; rien en base | docs/ui.md D-310 point 7 ; §6 4b point 8 | feuille-1024 | e2e/tests/feuille-1024.spec.ts |
+| E2E-810 | Administrateur ressource : choisit Alice puis « Choisir… » : adresse sans `ressource`, liste et titre sur lui-même (défaut), aucune écriture | docs/ui.md D-310 point 7 ; §6 4b | feuille-1024 | e2e/tests/feuille-1024.spec.ts |
+| E2E-809 | Captures de la Feuille de temps (choix, feuille, case invalide) à 1440 et 1024 px | docs/ui.md D-310 point 8 | feuille-1024 | e2e/tests/feuille-1024-captures.spec.ts |
+
+B3 (prise de référence sur `beforeinput`) : recherche consignée dans D-309 à la clôture. Couverture des champs : aucun champ d'API nouveau.
+
+Révisions du lot (D-271, D-309) : `-r1` E2E-802-r1 (locator de la description, stable après remplacement du texte) ; `-r2` E2E-797-r2 et E2E-798-r2 (témoin de tabulation depuis « Descendre » du premier projet : « Monter » du dernier est désactivé, donc non atteint) ; `-r3` non employé ; `-r4` E2E-92-r12, `-r5` E2E-100-r10, `-r6` E2E-109-r9 (règle (b) : la ligne « Déplacer <projet> » retirée de l'ordre attendu, boucle de 18 à 17 Tab) ; `-r7` crochets de focus-dialogues.spec.ts (`remettreAdminSeul6a`, équipes comprises ; aucune assertion changée).
+
+
+## Lot dep-robustesse (D-311) : verrou du déplacement, candidats après changement de parent, bornes du planning d'une ressource, `useListe`
+
+Fondé sur D-311. Tag `tests-dep-robustesse`, révisions `tests-dep-robustesse-rN`. Valeurs : SPEC §3 « Activité étalée », §6 Affichage 12 et 17, §6 « Saisie des activités » point 2, §6 « Accueil : planning d'une ressource » points 3 et 9 (modifiés par D-311).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-805-r1 | E2E-805, plus : `outline-style` différent de `none` au focus de la case invalide | docs/ui.md D-310 point 5 | dep-robustesse | e2e/tests/feuille-1024.spec.ts |
+| E2E-807-r1 | E2E-807, l'assertion inerte `m.alice.id > 0` remplacée par une assertion d'écran : avant « Choisir… », la feuille d'Alice est affichée (titre et ligne de sa tâche) ; après, plus de ligne de sa tâche | docs/ui.md D-310 point 7 ; §6 4b | dep-robustesse | e2e/tests/feuille-1024.spec.ts |
+| DRA-1 | Course déplacement / pose de borne entre deux projets reliés : une transaction tient le verrou `planning_graphe` et pose une borne non encore validée qui, avec le déplacement, ferait un cycle ; le déplacement attend le verrou, voit la borne et répond 422 { erreur: 'Règle de planning non respectée' } ; parent et rang de l'élément, historique inchangés | §3 « Activité étalée » ; §3 Cycles ; D-298 | dep-robustesse | packages/api/test/dep-robustesse.test.ts |
+| DRA-4 | Déplacement à la racine pendant qu'une autre transaction tient le verrou `planning_graphe` : le déplacement attend (non terminé après 500 ms, élément inchangé), puis répond 200 après la libération | §3 « Activité étalée » ; D-298 ; D-311 (1) | dep-robustesse | packages/api/test/dep-robustesse.test.ts |
+| DRA-2 | `GET /api/ressources/:id/planning`, administrateur et chef : ligne d'une feuille ETAL ouverte, `activite.mode` 'ETAL' et `activite.bornes` = { apres: { id, nom }, avant: { id, nom } } ; ligne ASAP : `mode` 'ASAP', `bornes` null | §6 « Accueil : planning d'une ressource » point 3 (D-311) | dep-robustesse | packages/api/test/dep-robustesse.test.ts |
+| DRA-3 | Ligne masquée (lecture par un acteur qui ne lit pas le projet, `lirePlanningRessource`) : `activite` null, le JSON ne contient ni le mode ni le nom d'une borne | §6 « Accueil : planning d'une ressource » points 3 et 5 (D-311) | dep-robustesse | packages/api/test/dep-robustesse.test.ts |
+| RPL-3-r1 | RPL-3, clés et objets de `activite` complétés par `mode` ('ASAP') et `bornes` (null) | §6 « Accueil : planning d'une ressource » point 3 (D-311) | dep-robustesse | packages/api/test/lot6e-planning.test.ts |
+| RPL-9-r1 | RPL-9, objet `activite` complété par `mode` ('ASAP') et `bornes` (null) | idem | dep-robustesse | packages/api/test/lot6e-planning.test.ts |
+| DRW-1 | `candidatsBornes` en modification avec un parent choisi : l'activité, ses descendants, le parent choisi et ses ancêtres exclus ; l'ancien parent (non ancêtre du nouveau) proposé ; `bornesApresParent` en modification vide une borne devenue interdite | §6 Affichage 17 (D-311) | dep-robustesse | packages/web/test/dep-robustesse.test.ts |
+| DRW-2 | `candidatsDependance` avec un parent choisi : exclus l'activité, ses descendants, ses ancêtres actuels, le parent choisi et ses ancêtres | §6 « Saisie des activités » point 2 (D-311) | dep-robustesse | packages/web/test/dep-robustesse.test.ts |
+| DRW-3 | `useListe` : deux `charger` successifs sans `modifier`, réponses reçues dans l'ordre inverse : seule la réponse du dernier `charger` est appliquée | D-209 (7) ; D-311 | dep-robustesse | packages/web/test/dep-robustesse-chargements.test.ts |
+| DRW-4 | `nomBarreRessource` : ligne d'une feuille ETAL ouverte « <code> · <wbs> <nom>, du … au …, après <Après>, avant <Avant> », puis les drapeaux ; ligne sans bornes inchangée | §6 « Accueil : planning d'une ressource » point 9 (D-311) | dep-robustesse | packages/web/test/dep-robustesse.test.ts |
+| E2E-811-r1 | « Modifier l'activité », changement de parent sans enregistrer : la liste des éléments de « Prédécesseurs » ne propose plus le nouveau parent ni ses ancêtres ; puis « Enregistrer » accepté, parent changé dans le Planning | §6 « Saisie des activités » point 2 (D-311) | dep-robustesse | e2e/tests/dep-robustesse.spec.ts |
+| E2E-812 | « Modifier l'activité » d'une activité étalée, changement de parent : listes « Après » et « Avant » sans le nouveau parent ni ses ancêtres, l'ancien parent proposé, borne devenue interdite vidée ; nouvelle borne choisie, « Enregistrer » accepté ; parent et bornes vérifiés dans le Gantt (nom accessible de la barre) | §6 Affichage 17 (D-311) | dep-robustesse | e2e/tests/dep-robustesse.spec.ts |
+| E2E-813 | Accueil, « Planning de » une ressource : barre de la feuille ETAL au nom accessible « <code> · <wbs> <nom>, du … au …, après <Après>, avant <Avant> » ; barre d'une activité ASAP sans « après » | §6 « Accueil : planning d'une ressource » point 9 (D-311) | dep-robustesse | e2e/tests/dep-robustesse.spec.ts |
+| E2E-814 | « Modifier l'activité », « Prédécesseur à ajouter » choisi (B1) puis exclu par un changement de parent vers B1 : sélection vidée, « Ajouter un prédécesseur » inopérant (« Choisissez un élément. »), aucune dépendance en base, parent de l'activité inchangé en base | §6 « Saisie des activités » point 2 (D-311, D-312 (1)) | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-815 | « Modifier l'activité », déplacement réussi puis PATCH en échec (500 sur l'URL exacte `/api/activites/<id>`, méthode PATCH seule) : message « Le déplacement est fait… », parent changé en base, liste « Prédécesseur à ajouter » relue : B1 et B exclus, A et A1 proposés ; aucune dépendance en base | §6 « Saisie des activités » points 1 et 2 (D-311, D-312 (1)) | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-813-r1 | E2E-813, plus : la barre de la feuille ETAL porte l'infobulle « Dates fixées par les bornes », la barre ASAP n'en porte pas | §6 « Accueil : planning d'une ressource » point 9 (D-311) | surcharge-accueil | e2e/tests/dep-robustesse.spec.ts |
+| E2E-816 | Accueil, M (MAN, saisie d'Alice le samedi 09/01, MAN-5) en surcharge, N (saisie du 05/01 matin, MAN-9) sans : aux zooms jour, semaine, mois, un seul rect `data-surcharge-jour` 2027-01-09, `data-surcharge-element` = M, largeur 24, 8, 4, mêmes x, y et hauteur que la barre, aria-hidden, pointer-events none, après la barre ; rien pour N ; aria-label des barres inchangés | §6 « Jours rouges » (D-312) ; MAN-5, MAN-9 | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-817 | Accueil, aucune activité en surcharge : aucun GET /api/projets/:id/travail, aucun jour rouge | §6 « Jours rouges » (D-312) | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-818 | Accueil, deux projets dont un seul en surcharge : un seul GET /travail, pour ce projet ; un seul jour rouge, celui de M | §6 « Jours rouges » (D-312) | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-819 | Accueil, trois projets en surcharge, GET /travail du premier en 500 et du deuxième en 404 : les trois Gantt affichés, un seul jour rouge (celui du troisième), aucune alerte | §6 « Jours rouges » (D-312) | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-820 | Accueil, sous-projet en surcharge (racine sans drapeau) : jour rouge de M du 09/01 affiché, un seul GET /travail, pour le sous-projet | §6 « Jours rouges » (D-312) ; MAN-5 | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| E2E-821 | Accueil, projet non calculé : ni jour rouge ni GET /travail ; « Calculer » par le dialogue de l'Accueil : jour rouge du 09/01 de M, un seul GET /travail | §6 « Jours rouges » (D-312) ; MAN-5 | surcharge-accueil | e2e/tests/surcharge-accueil.spec.ts |
+| SAW-1 | `porteSurcharge` : vrai pour une activité feuille au drapeau « surcharge » ; faux pour un parent seul, un jalon, aucun drapeau, une liste vide | §6 « Jours rouges » (D-312) | surcharge-accueil | packages/web/test/surcharge-accueil.test.ts |
+| SAW-2 | `planifierLectures` : lit les projets nouveaux ou rechargés qui portent la surcharge, efface les autres changés ou disparus, ne touche pas aux listes inchangées | §6 « Jours rouges » (D-312) | surcharge-accueil | packages/web/test/surcharge-accueil.test.ts |
+
+Couverture des champs : aucun champ modifiable nouveau (`mode` et `bornes` de la route du planning d'une ressource sont en lecture seule, affichés dans le nom accessible de la barre).
+
+Couverture des champs (surcharge-accueil, D-312) : aucun champ modifiable nouveau ; les jours rouges de l'Accueil sont en lecture seule (aucune route ni champ ajouté).
+
+## Lot priorites (D-313) : onglet « Priorités » de l'écran Projets
+
+Fondé sur D-313. Tag `tests-priorites`, révisions `tests-priorites-rN`. Valeurs : SPEC « Onglet Priorités (priorites, D-313) » ; §3 « Écrans Projets et Imputations : onglets Modèles et Validation » point 1 (modifié par D-313).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| PRI-1 | `GET /api/priorites` (administrateur) : lignes dans l'ordre priorité, ordre de projet (rang, Q avant P), WBS ; champs `projet`, `activite`, `priorite` | « Onglet Priorités » points 1 à 3 ; PRI-1 | priorites | packages/api/test/priorites.test.ts |
+| PRI-2 | `derniere_modification` : la plus récente modification de la priorité (600 → 700, pas le renommage), auteur = nom affiché ; auteur d'un chef | point 2 ; PRI-2 | priorites | packages/api/test/priorites.test.ts |
+| PRI-3 | Priorité posée à la création : `derniere_modification` null | point 2 ; PRI-3 | priorites | packages/api/test/priorites.test.ts |
+| PRI-4 | Exclusions : retour à 500, activité close, modèle, projet clos | point 1 ; PRI-4 | priorites | packages/api/test/priorites.test.ts |
+| PRI-5 | Chef : lignes de sa portée seulement (C : P et P1 ; H : Q) | point 1 ; PRI-5 | priorites | packages/api/test/priorites.test.ts |
+| PRI-6 | Leader métier : toutes les lignes des projets ordinaires | point 1 ; PRI-6 | priorites | packages/api/test/priorites.test.ts |
+| PRI-7 | 401 sans session ; 403 { erreur: 'Interdit' } pour la ressource ; base inchangée | point 4 ; PRI-7 | priorites | packages/api/test/priorites.test.ts |
+| PRI-8 | Aucune écriture : empreinte de la base identique après la lecture | point 4 ; PRI-8 | priorites | packages/api/test/priorites.test.ts |
+| PRI-9 | Aucune priorité modifiée : `{ lignes: [] }` | PRI-9 | priorites | packages/api/test/priorites.test.ts |
+| PRI-10 | Copie d'un projet : la copie est listée, `derniere_modification` null ; l'original garde la sienne | point 2 ; PRI-10 | priorites | packages/api/test/priorites.test.ts |
+| PRW-1 | `phraseDerniereModification` : « <date> par <auteur> : <ancienne> → <nouvelle> » ; « — » si null | « Onglet Priorités » point 5 | priorites | packages/web/test/priorites.test.ts |
+| E2E-822 | Parcours : l'administrateur modifie la priorité d'une activité par son dialogue (Gantt du projet), ouvre l'onglet Priorités : ligne et dernière modification (auteur, 500 → valeur) ; remettre 500 par le dialogue : la ligne disparaît | point 5 ; D-313 (1) | projets | e2e/tests/priorites.spec.ts |
+| E2E-823 | Onglet « Priorités » : liste d'onglets Projets, Modèles, Priorités ; `?onglet=priorites` ; valeur invalide : Projets ; liste vide : message ; lien de l'activité vers le Gantt du projet | point 5 ; §3 onglets point 1 | projets | e2e/tests/priorites.spec.ts |
+| E2E-824 | Chef de projet : l'onglet ne montre que les lignes de ses projets (pas celles du projet d'un autre chef) | point 1 ; PRI-5 | projets | e2e/tests/priorites.spec.ts |
+
+Couverture des champs (priorites, D-313) : aucun champ modifiable nouveau ; la route `GET /api/priorites` et l'onglet sont en lecture seule ; le champ `priorite` d'une activité (existant) reste modifiable par le dialogue de l'activité (E2E-822).
+
+## Lot mes-taches (D-314) : Mes tâches groupé par projet
+
+Fondé sur D-314. Tag `tests-mes-taches`, révisions `tests-mes-taches-rN`. Valeurs : SPEC §3 « Vue restreinte de la ressource (lot 6b, D-148) », point « Écran « Mes tâches » » (modifié par D-314) ; jeux de données des tests.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-518-r1 | E2E-518, le GET retenu est le premier du montage (celui que D-311 périme), et non le second (seul appliqué depuis D-311) ; mêmes gestes et mêmes inverses (12/01 puis 11/01) | Gantt point 17 ; D-208 (4) ; D-311 ; D-314 (0) | mes-taches | e2e/tests/correctif-inverse.spec.ts |
+| E2E-519-r1 | E2E-519, même changement ; mêmes inverses (6 puis 5) | idem | mes-taches | e2e/tests/correctif-inverse.spec.ts |
+| MTW-1 | `grouperParProjet` : un groupe par projet dans l'ordre de première apparition de la liste de l'API ; lignes de chaque groupe dans l'ordre de l'API ; nom, code et nombre de tâches du groupe ; liste vide → aucun groupe | point « Écran « Mes tâches » » (D-314 (c)) | mes-taches | packages/web/test/mes-taches.test.ts |
+| MTW-2 | `lireReplis` et `ecrireReplis` : clé `planersource.mes-taches.replis.<id>` par compte ; projet absent de la liste ignoré ; deux comptes indépendants ; stockage absent, en panne ou valeur illisible : aucun repli, aucune erreur | point « Écran « Mes tâches » » (D-314 (d)) | mes-taches | packages/web/test/mes-taches.test.ts |
+| E2E-825 | Rôle ressource, deux projets : en-têtes de colonnes Activité, Début, Fin, Assigné, Réel, Reste (sans Projet) ; groupes dans l'ordre de première apparition (projet ZZ avant AA) ; en-tête « <nom du projet> (<n>) » ; lignes de chaque groupe dans l'ordre de l'API ; tout déplié à l'ouverture | D-314 (a) à (c) | mes-taches | e2e/tests/mes-taches.spec.ts |
+| E2E-826 | Repli et dépli d'un groupe à la souris, puis au clavier (Entrée, Espace) : `aria-expanded`, `aria-controls` vers les lignes du groupe, lignes masquées puis affichées ; l'autre groupe inchangé | D-314 (1) | mes-taches | e2e/tests/mes-taches.spec.ts |
+| E2E-827 | Repli gardé après rechargement de la page ; dépli gardé aussi | D-314 (d) | mes-taches | e2e/tests/mes-taches.spec.ts |
+| E2E-828 | Deux comptes sur le même navigateur : le repli fait par l'un ne s'applique pas à l'autre, et inversement | D-314 (d) | mes-taches | e2e/tests/mes-taches.spec.ts |
+| E2E-829 | Chef de projet `est_ressource` (rôle non ressource) : Mes tâches groupé (en-tête, sans colonne Projet), repli | D-148 (11) ; D-314 (1) | mes-taches | e2e/tests/mes-taches.spec.ts |
+| E2E-349-r1 | E2E-349 sans la colonne Projet : en-têtes Activité, Début, Fin, Assigné, Réel, Reste ; lignes de tâche lues sans les en-têtes de groupe ; le nom du projet dans l'en-tête de groupe (au lieu du `title` du code) ; autres valeurs inchangées | D-314 (b) | mes-taches | e2e/tests/lot6b.spec.ts |
+| E2E-352-r2 | E2E-352-r1, lignes de tâche comptées sans l'en-tête de groupe | D-314 (1) | mes-taches | e2e/tests/lot6b.spec.ts |
+| E2E-353-r4 | E2E-353-r3, ligne de tâche sans la cellule Projet, comptée sans l'en-tête de groupe ; autres valeurs inchangées | D-314 (b) | mes-taches | e2e/tests/lot6b.spec.ts |
+| E2E-725-r2 | E2E-725-r1, ligne de tâche comptée sans l'en-tête de groupe ; « Assigné » lu à sa nouvelle position (colonne Projet retirée) ; valeurs 5 et 4,5 inchangées | D-314 (b) ; CT-16 | mes-taches | e2e/tests/charge-taux.spec.ts |
+
+Révisions faites (tests cassés par le retrait de la colonne Projet et les en-têtes de groupe) : E2E-518-r1 et E2E-519-r1 (tag `tests-mes-taches-r1`), E2E-349-r1 (`-r2`), E2E-352-r2 (`-r3`), E2E-353-r4 (`-r4`), E2E-725-r2 (`-r5`) ; un commit seul chacune.
+
+Couverture des champs (mes-taches, D-314) : aucun champ modifiable de l'API nouveau ; le repli d'un groupe est un réglage d'affichage du navigateur (localStorage), hors API.
+
+## Lot intermittents (D-315)
+
+Fondé sur D-315. Tag rouge `tests-intermittents`, révisions `tests-intermittents-rN`. Valeurs : D-188 (10) b, D-262 (2) (outillage, pas `SPEC.md`).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-577-r2 | E2E-577-r1, « Activité parente » visible (formulaire prêt) avant le premier geste de chacun des deux dialogues ; gestes et valeurs inchangés | D-188 (10) b ; D-315 (a) | intermittents | e2e/tests/charge-lisible.spec.ts |
+| E2E-361-r2 | E2E-361-r1, « Activité parente » visible avant la saisie du nom de la sous-activité ; textes et valeurs inchangés | D-188 (10) b ; D-315 (a) | intermittents | e2e/tests/lot6c.spec.ts |
+| BPW-13 | Nettoyage, client simulé : 42501 au premier DROP (avec FORCE) : la tentative suivante est un DROP sans FORCE (PostgreSQL arrête lui-même un autovacuum) ; succès, une attente de 500 ms | D-262 (2) ; D-315 (c) | intermittents | scripts/test/bases-worker.test.ts |
+| BPW-14 | Préparation du modèle (empreinte différente), client simulé : 42501 au DROP avec FORCE, puis succès du DROP sans FORCE : modèle recréé (CREATE, migration, COMMENT) ; 42501 trois fois : rejet 42501 après 3 tentatives, aucun CREATE | D-196 (2) ; D-315 (c) | intermittents | scripts/test/bases-worker.test.ts |
+| BPW-15 | Base de worker `neuve`, client simulé : 42501 au DROP avec FORCE, puis succès du DROP sans FORCE : base recréée depuis le modèle | D-199 (1) ; D-315 (c) | intermittents | scripts/test/bases-worker.test.ts |
+
+## Lot rex-accueil (D-316) : Accueil sans boutons d'ordre, lignes sans ressource
+
+Fondé sur D-316. Tag rouge `tests-rex-accueil`, révisions `tests-rex-accueil-rN`. Valeurs : SPEC « Lignes sans ressource (rex-accueil, D-316) » ; §5.10 point 8 (modifié par D-316) ; REX-3b point 18 (modifié par D-316).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| SRA-1 | gantt de P : `sans_ressource` par élément (feuille assignée/non, parent dont une sous-activité est assignée, parent sans assignation, jalon) et `projet` | « Lignes sans ressource » point 1, SRA-1 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-2 | gantt de S (un jalon, aucune activité) : jalon faux, projet vrai | point 1, SRA-2 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-3 | `GET /api/projets` : P, S, Q, R, R1, R2, T, U | point 1, SRA-3 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-4 | gantt de R : projet faux (seul un sous-projet est assigné) ; `sous_projets` R1 faux, R2 vrai | point 1, SRA-4 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-5 | gantt de Q (vide) : projet vrai, éléments vides | point 1, SRA-5 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-6 | projet clos T et activités closes de U : même règle | point 1, SRA-6 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-7 | `GET /api/modeles` et gantt d'un modèle | point 1, SRA-7 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-8 | `GET /api/priorites` : `sans_ressource` sur la ligne | point 2, SRA-8 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-9 | `GET /api/projets/:id/planning` : mêmes valeurs que SRA-1 | point 2, SRA-9 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-10 | assignation créée puis supprimée : `fb` faux puis vrai | point 1, SRA-10 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-11 | refus 401, 403, projet illisible : statuts inchangés, base inchangée ; leader : champ présent, aucune clé de montant ajoutée | point 2, SRA-11 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRA-12 | champ booléen présent sur chaque route de l'inventaire | point 2, SRA-12 | rex-accueil | packages/api/test/sans-ressource.test.ts |
+| SRW-1 | `attributsSansRessource` : `data-sans-ressource="true"` si vrai, rien sinon | point 3 | rex-accueil | packages/web/test/sans-ressource.test.ts |
+| SRW-2 | `sansRessourceDeLigne` : projet, activité, jalon jamais | points 1 et 3 | rex-accueil | packages/web/test/sans-ressource.test.ts |
+| SRW-3 | jeton `--fond-sans-ressource` défini dans `index.css` | point 3 | rex-accueil | packages/web/test/sans-ressource.test.ts |
+| E2E-830 | Accueil, administrateur : ni « Monter », ni « Descendre », ni « Modifier le projet » ; poignée « Déplacer » présente | §5.10 point 8 ; REX-3b point 18 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-831 | Accueil : réordonnancement à la souris par la poignée, « Ordre enregistré. », ordre vérifié dans l'écran Projets | §5.10 point 8 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-832 | Écran Projets : Monter, Descendre, Modifier le projet présents et fonctionnels | §5.10 point 8 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-833 | Parcours : ligne grise puis non grise après une assignation créée par le dialogue ; Accueil et Gantt du projet | « Lignes sans ressource » points 1 et 3 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-834 | Jalon jamais gris (Accueil et Gantt du projet) | point 1 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-835 | Gantt d'un projet : cellules du tableau et fond de ligne du calendrier grisés, barre inchangée | point 3 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-836 | Écran Projets : arborescence dépliée, projet et activités grisés | point 4 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-837 | Onglet Modèles : modèle sans ressource grisé | point 4 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-838 | Onglet Priorités : activité sans assignation grisée, activité assignée non | point 4 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-839 | Onglet Planning d'un projet : activité sans assignation grisée, activité assignée et jalon non | point 4 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+| E2E-840 | Accueil : projet dont seul un sous-projet est assigné non gris ; sous-projet sans assignation gris | point 1 | rex-accueil | e2e/tests/rex-accueil.spec.ts |
+
+Couverture des champs (rex-accueil, D-316) : `sans_ressource` est un champ calculé en lecture seule (aucune écriture, aucun champ d'écran de saisie) ; la poignée « Déplacer » de l'Accueil envoie le même `PUT /api/projets/ordre` (couvert par E2E-831). Aucun champ modifiable nouveau.
+
+### Révisions D-031 / D-271 du lot rex-accueil (D-316, règle de révision)
+
+| id | révision | tag |
+|---|---|---|
+| GANTT-1-r8, GANTT-7-r1, ORP-13-r1, PRI-1-r1 | règle (b) : seul `sans_ressource` ajouté (forme, entrée de `sous_projets`, clés) ; valeurs inchangées | `-r1` à `-r4` |
+| E2E-92-r13, E2E-100-r11, E2E-109-r10 | règle (a) : le crayon « Modifier le projet » sort de l'ordre de tabulation de l'Accueil | `-r5` à `-r7` |
+| E2E-797-r3, E2E-797-r4 | règle (a) : Accueil sans « Monter » ni « Descendre », poignée hors tabulation ; r4 : bouton « Replier » (Accueil déplié par défaut) | `-r8`, `-r15` |
+| E2E-799-r1 | règle (a) : « Monter » refait par l'écran Projets | `-r9` |
+| E2E-801-r1 | règle (a) : refus du PUT sur l'Accueil par la poignée, écran Projets inchangé | `-r10` |
+| E2E-744-r1 | règle (a) : « Monter » de l'Accueil refait par l'écran Projets, ordre lu dans l'Accueil | `-r11` |
+| E2E-748-r1 | règle (a) : frère visible dépassé par la poignée sur l'Accueil | `-r12` |
+| E2E-785-r1 | règle (a) : flèches absentes de l'Accueil, lignes de 26 px inchangées | `-r13` |
+| E2E-275-r1 | règle (a) : crayon du projet refait par l'écran Projets, absent de l'Accueil ; sous-projet du Gantt inchangé | `-r14` |
+
+
+## Lot plan-de-charge-detail (D-317) : vues de charge en trois briques
+
+Fondé sur D-317. Tag rouge `tests-plan-de-charge-detail`, révisions `tests-plan-de-charge-detail-rN`. Valeurs : SPEC §7 « Vues de charge (plan-de-charge-detail, D-317) » ; exemples du point 3 de « Exports CSV » (D-160) et du point 7 de « Vues de charge ».
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| VCF-1 | `GET /api/charge` sur le jeu de l'exemple : clés exactes (réponse et chaque élément), `mois`, ressources, projets, activités (WBS), disponibles, lignes (activité × mois, valeurs nulles omises) ; aucune clé de coût, taux, vendu ou marge | « Vues de charge » point 2 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-2 | filtre d'équipe : `equipe=<id>`, `aucune`, équipe inconnue (listes vides, `mois` rempli) | point 2 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-3 | ressources : inactive à charge listée (avec ses lignes), inactive sans charge absente, non-ressource sans charge absente ; tri par nom sans casse | point 2 ; « Plan de charge » point 4 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-4 | absences déduites du disponible (journée entière, demi-journée) | point 2 ; §4 point 24 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-5 | projet clos et activité close compris ; modèle exclu (lignes, projets, activités) ; activité d'un sous-projet rattachée au sous-projet | point 2 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-6 | chef de projet (hors de sa portée) et leader métier lisent la même réponse que l'administrateur | point 2 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-7 | refus : 401 sans session, 403 rôle ressource (même avec paramètres invalides), 400 (`debut` absent, mal formé, année hors 2000 à 2099, `equipe` invalide) ; base inchangée | point 2 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCF-8 | 200 sans écriture : base inchangée | point 2 | plan-de-charge-detail | packages/api/test/vues-charge.test.ts |
+| VCR-1 | `synthese` sur le jeu fixe de l'exemple : réponse de la forme de `GET /api/plan-de-charge`, valeurs de l'exemple (charge 21,5, écart -0,5, P1 2, P2 19,5) | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
+| VCR-2 | `detailParActivite` sur le même jeu : arbre ressource › projet › activité, valeurs par activité | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
+| VCR-3 | totaux de ressource et de projet du détail égaux à ceux de la synthèse (deux ressources, trois projets, plusieurs mois) | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
+| VCR-4 | ordre WBS des activités (1, 1.2, 1.10, 2), quel que soit l'ordre d'entrée ; ordre des projets de la synthèse | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
+| VCR-5 | activité d'un sous-projet sous le sous-projet, jamais sous le parent | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
+| VCP-1 | `vue` invalide : 400 sur la lecture et l'export, base inchangée ; ordre 401, 403 avant 400 | point 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-2 | `vue` absent et `vue=synthese` : même corps (JSON et CSV), même nom de fichier | point 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-3 | export `vue=detail-activite` : fichier exact de l'exemple du point 7, nom `plan-de-charge-detail-2027-01.csv`, en-têtes HTTP | point 7 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-4 | `GET /api/plan-de-charge?vue=detail-activite` : clés exactes et valeurs de l'exemple | points 3 et 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-5 | leader métier : vue détail lue et exportée (200), sans clé de montant | points 2 et 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCW-1 | choix de vue gardé par compte (`planersource.pilotage.vue.<id>`) : un compte ne lit pas le choix d'un autre | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
+| VCW-2 | valeur inconnue, illisible, stockage absent ou en panne : « synthese », aucune erreur | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
+| VCW-3 | adresse d'export : rien pour Synthèse, `&vue=detail-activite` pour le détail | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
+| E2E-841 | liste « Vue » : choisir « Détail par activité », déplier la ressource puis le projet, lignes « <wbs> <nom> » avec charge et `title` ; changement de vue : replis remis à zéro | points 5 et 6 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
+| E2E-842 | choix gardé après rechargement et après déconnexion et reconnexion, propre à chaque compte ; valeur inconnue en stockage : Synthèse ; adresse sans `vue` | point 5 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
+| E2E-843 | export : le fichier téléchargé suit la vue (Synthèse puis Détail, lignes d'activité) | points 5 et 7 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
+| E2E-844 | leader métier : Détail visible, aucun montant à l'écran ni dans le fichier | points 1 et 5 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
+| E2E-845 | parcours IHM : activité et assignation créées par l'écran, calcul par l'écran, effet lu dans le Détail | point 6 ; CLAUDE.md « Parcours IHM » | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
+
+Couverture des champs (plan-de-charge-detail, D-317) : `GET /api/charge` est une route en lecture seule, hors saisie ; le paramètre `vue` est un réglage de lecture (liste « Vue », gardée dans le navigateur), sans écriture. Aucun champ modifiable nouveau.
+
+Révisions du lot plan-de-charge-detail (D-317) : aucune.
+
+## Lot calcul-global (D-318) : calcul global, dernier calcul, retrait du recalcul automatique
+
+Fondé sur D-318. Tag rouge `tests-calcul-global`, révisions `tests-calcul-global-rN`. Valeurs : SPEC §6 « Calcul global (calcul-global, D-318) », cas CG-1 à CG-7 (jeu de 5.5, D0 = 04/01/2027).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| CGL-1 | CG-1 : P1 (rang 1) avant P2 (rang 2), P2 calculé seul la veille ; le chef de P2, sans écriture sur P1, lance le calcul global : 200, a1 les 04 et 05/01, a2 les 06 et 07/01, dates des projets, `projets` = [P1, P2] | « Calcul global » points 1, 2, 3 ; CG-1 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-2 | CG-2 : dépendance P1 → P2 calculée dans le même calcul (A du 04 au 06/01, B les 07 et 08/01) | point 1 ; CG-2 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-3 | CG-3 : projet clos hors calcul, travail planifié et dates inchangés, consommé comme travail externe (a1 les 06 et 07/01) | point 1 ; CG-3 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-4 | CG-4 : modèle hors calcul (aucun travail, dates null), `projets` = [P1] | point 1 ; CG-4 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-5 | CG-5 : sous-projets compris, sous-projet d'un projet clos exclu ; `nombre_projets` = 2 avant et après le calcul | points 1 et 4 ; CG-5 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-6 | corps strict : `projets` (non vide, vide), clé inconnue, `d0` mal formé → 400, base inchangée | point 3 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-12 | `{}` → 200, d0 = date du serveur (titré « CGL-6 (suite) » au tag, renommé à la révision -r44, IDU-1) | point 3 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-7 | droits : leader métier 200 ; ressource 403 (même avec un corps invalide) et 401 sans session, base inchangée | point 2 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-8 | 409 sous verrou (délai injecté) : base inchangée, dernier calcul inchangé | points 3 et 4 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-9 | CG-6 : `GET /api/calcul/dernier` null avant tout calcul ; après un calcul réussi, { date, utilisateur_id, nom, d0 } ; inchangé après un refus 422 et un refus 400 | point 4 ; CG-6 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-10 | CG-7 : utilisateur supprimé : `utilisateur_id` null, `nom` null | point 4 ; CG-7 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGL-11 | `GET /api/calcul/dernier` : administrateur, leader, chef 200 ; ressource 403 ; 401 ; la route n'écrit rien | point 4 | calcul-global | packages/api/test/calcul-global.test.ts |
+| CGW-1 | texte de la mention : « Dernier calcul : JJ/MM/AAAA à HH:MM, par <nom> » (heure locale), « par un utilisateur supprimé », « Aucun calcul » | point 7 | calcul-global | packages/web/test/calcul-global.test.ts |
+| CGW-2 | phrase du dialogue « Tous les projets ouverts sont recalculés (N projets). », singulier pour 0 et 1 | point 6 | calcul-global | packages/web/test/calcul-global.test.ts |
+| CGW-3 | préférence `planersource.recalculAuto` supprimée si présente ; stockage en panne : aucune erreur | point 8 | calcul-global | packages/web/test/calcul-global.test.ts |
+| CGW-4 | bouton « Calculer » selon le rôle : administrateur, leader métier, chef de projet oui ; ressource non | point 5 | calcul-global | packages/web/test/calcul-global.test.ts |
+| E2E-846 | CG-1 à l'écran : le chef de P2 calcule depuis le Gantt de P2 ; dates de P1 changées, lues dans le Gantt de P1 et sur l'Accueil | points 1, 2, 5 ; CG-1 | calcul-global | e2e/tests/calcul-global.spec.ts |
+| E2E-847 | dialogue « Calculer le planning » sans cases ni « Tout cocher », phrase avec N, champ « Date de début du calcul » ; envoi sans `projets` | point 6 | calcul-global | e2e/tests/calcul-global.spec.ts |
+| E2E-848 | mention « Dernier calcul » : « Aucun calcul » puis date, heure et nom après un calcul, sur le Gantt d'un projet et sur l'Accueil | point 7 | calcul-global | e2e/tests/calcul-global.spec.ts |
+| E2E-849 | case « Recalcul automatique » absente ; préférence `planersource.recalculAuto` supprimée ; un geste donne le bandeau « Planning à recalculer » sans POST /api/calcul | point 8 | calcul-global | e2e/tests/calcul-global.spec.ts |
+| E2E-850 | leader métier et administrateur calculent depuis l'Accueil ; ressource : aucun bouton « Calculer » | points 2 et 5 | calcul-global | e2e/tests/calcul-global.spec.ts |
+| E2E-851 | chef sur un projet dont il n'est pas chef : « Calculer » visible, « Copier » absent, calcul accepté | points 2 et 5 | calcul-global | e2e/tests/calcul-global.spec.ts |
+
+Couverture des champs (calcul-global, D-318) : `d0` de `POST /api/calcul` → champ « Date de début du calcul » du dialogue « Calculer le planning » (inchangé) ; `projets` retiré du corps (400) ; dernier calcul (`GET /api/calcul/dernier`) en lecture seule, écrit par le seul calcul réussi, affiché par la mention « Dernier calcul » ; aucun autre champ modifiable nouveau.
+
+Révisions du lot calcul-global (D-318, règle de révision du prompt, lettres (a) à (f) ; un commit et un tag `tests-calcul-global-rN` chacune) :
+
+| tag | tests | règle |
+|---|---|---|
+| -r1 | CGL-9-r1 (cycle posé par l'agrégation d'un parent) | D-271 |
+| -r2 | aide `calculer` de e2e/tests/lot3b-helpers.ts | (a) |
+| -r3 | DEMO-2-r2 | (a), (b) |
+| -r4 | DPA-16-r1, DPA-17-r1, DPA-18-r1 | (a), (b) |
+| -r5 | LCH-5-r1 | (a), (b) |
+| -r6 | absences-suite, absences, charge-taux, couts-otp, droits-leader, etale, imputation-future, lot3a-gantt, lot3c-calcul, lot3g-travail, lot6b-mes-taches, lot6c-vendu, ordre-projets, rex2b (API) | (a) |
+| -r7 | CALC-1-r1, CALC-2-r1, CALC-3-r2, CALC-6-r1, CALC-8-r1, CALC-14-r1, CALC-16-r1, CALC-18-r1, CALC-20-r1, CALC-23-r1, MOD-1-r1 | (a), (b) |
+| -r8 | CALC-25-r1 | (a), (b) |
+| -r9 | CALC-28-r1 | (a), (b) |
+| -r10 | CALC-34-r1 | (a), (b) |
+| -r11 | CALC-35-r1, CALC-43-r1, CALC-44-r1 | (a), (b) |
+| -r12 | CALC-49-r1 (valeurs de CALC-48) | (a), (b) |
+| -r13 | CALC-51-r2 | (a), (b) |
+| -r14 | CALR-3-r1 | (a), (b) |
+| -r15 | lot2b-calcul (API) | (a) |
+| -r16 | CLC-1-r1, CLC-2-r1, CLC-3-r1, CLC-6-r1 à CLC-10-r1 | (b) |
+| -r17 | ACC-14-r1 | (b) |
+| -r18 | RECALC-1a-r1 à RECALC-1f-r1, RECALC-2b-r1 à RECALC-2d-r1 | (c) |
+| -r19 | ANL-9-r1 | (c) |
+| -r20 à -r23 | CALC-24-r1, CALC-27-r1, CALC-30-r1, CALC-35-r2 | (f) |
+| -r24 | E2E-91-r4 | (b) |
+| -r25 | E2E-102-r1, E2E-104-r1, E2E-105-r2, E2E-110-r4 | (b) |
+| -r26 | E2E-655-r1 | (c) |
+| -r27 | E2E-766-r1 | (b) |
+| -r28 | captures du Gantt (lot3b-captures) | (b) |
+| -r29 | E2E-43-r11 | (d) |
+| -r30 | E2E-38-r5 | (b), (d) |
+| -r31 | E2E-60-r1, E2E-61-r1, E2E-62-r1, E2E-63-r1, E2E-64-r2, E2E-68-r1 | (b) |
+| -r32 | E2E-158-r2, E2E-159-r1, E2E-160-r1, E2E-161-r2, E2E-162-r1 à E2E-168-r1, E2E-170-r3 | (c) |
+| -r33 | E2E-174-r1, E2E-180-r3 ; E2E-179-r9 | (c) ; (d) |
+| -r34 | E2E-187-r1, E2E-188-r1, E2E-192-r3 ; E2E-191-r9 | (c) ; (d) |
+| -r35 | E2E-209-r3 | (d) |
+| -r36 | E2E-202-r1, E2E-203-r4, E2E-208-r3 | (c) |
+| -r37 | E2E-219-r1 ; E2E-220-r1 | (b) ; (c) |
+| -r38 | E2E-349-r2 | (b) |
+| -r39 | E2E-76 | (a) |
+| -r40 | E2E-80 | (a) |
+| -r41 | E2E-265-r1, E2E-270-r2 | (c) |
+| -r42, -r43 | E2E-848, E2E-766-r1 : garde de base par `exigerBaseTest` (GBT-9) | D-271 |
+| -r44 | CGL-12 (identifiant unique, IDU-1) | D-271 |

@@ -21,7 +21,11 @@ const SOURCE_DB = 'planersource_backup_test';
 const TARGET_DB = 'planersource_restore_test';
 
 // Garde-fou : ne jamais toucher une base dont le nom ne finit pas par _test.
-if (!TEST_URL || !new URL(TEST_URL).pathname.slice(1).endsWith('_test')) {
+if (
+  !TEST_URL ||
+  !new URL(TEST_URL).pathname.slice(1).endsWith('_test') ||
+  new URL(TEST_URL).pathname.slice(1) === '_test'
+) {
   throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
 }
 for (const name of [SOURCE_DB, TARGET_DB]) {

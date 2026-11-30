@@ -517,7 +517,7 @@ test('E2E-186 : lâcher sur une cible interdite, hors du tableau ou Échap : auc
   expect(await etatBase(request, m.projet.id)).toEqual(base);
 });
 
-test('E2E-187 : refus réels (parent assigné, parent clos, dépendance) et 403 intercepté : texte, ordre et base inchangés, ni bandeau ni calcul', async ({
+test('E2E-187-r1 : refus réels (parent assigné, parent clos, dépendance) et 403 intercepté : texte, ordre et base inchangés, ni bandeau ni calcul', async ({
   page,
   request,
 }) => {
@@ -525,7 +525,8 @@ test('E2E-187 : refus réels (parent assigné, parent clos, dépendance) et 403 
   await lier(request, m.projet.id, m.p.id, m.r.id);
   const r = suivreRequetes(page);
   await ouvrir(page, m);
-  await caseAuto(page).check();
+  // Révision D-318 (règle (c)) : recalcul automatique retiré ; la case est absente (aucun calcul possible).
+  await expect(caseAuto(page)).toHaveCount(0);
   const base = await etatBase(request, m.projet.id);
 
   const cas: [string, string, number, unknown, string][] = [
@@ -559,22 +560,22 @@ test('E2E-187 : refus réels (parent assigné, parent clos, dépendance) et 403 
   expect(await etatBase(request, m.projet.id)).toEqual(base);
 });
 
-test('E2E-188 : « Recalcul automatique » cochée : un POST de déplacement, puis un seul calcul, pas de bandeau', async ({
+test('E2E-188-r1 : pas de case « Recalcul automatique » : un POST de déplacement, aucun calcul, bandeau (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await mondeArbo(request, 'E2E188');
   const r = suivreRequetes(page);
   await ouvrir(page, m);
-  await caseAuto(page).check();
+  await expect(caseAuto(page)).toHaveCount(0);
 
   await glisser(page, 'Tâche R', 'Phase P', BAS);
-  await expect.poll(() => r.ordre.length).toBe(2);
-  expect(r.ordre).toEqual(['POST deplacer', 'POST calcul']);
+  await expect.poll(() => r.ordre.length).toBe(1);
+  expect(r.ordre).toEqual(['POST deplacer']);
   expect(r.deplacements[0]).toEqual({ id: m.r.id, corps: { parent_id: null, rang: 2 } });
-  expect(r.calculs[0]).toEqual({ projets: [m.projet.id], d0: '2027-01-06' });
   await expect(enCours(page)).toHaveCount(0);
-  await expect(bandeau(page)).toHaveCount(0);
+  await expect(bandeau(page)).toBeVisible();
   await expect
     .poll(() => ordre(page))
     .toEqual([
@@ -588,7 +589,7 @@ test('E2E-188 : « Recalcul automatique » cochée : un POST de déplacement, pu
       SOUS_PROJET,
     ]);
   await laisserPasser(page);
-  expect(r.ordre.length).toBe(2);
+  expect(r.ordre.length).toBe(1);
 });
 
 const dialogueDeplacer = (page: Page, nom: string) =>
@@ -731,7 +732,7 @@ test('E2E-190 : refus dans le dialogue « Déplacer » : texte affiché, dialogu
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
 });
 
-test('E2E-191-r8 : poignées hors tabulation, ordre de tabulation de la fiche inchangé', async ({
+test('E2E-191-r9 : poignées hors tabulation, ordre de tabulation de la fiche inchangé', async ({
   page,
   request,
 }) => {
@@ -751,7 +752,8 @@ test('E2E-191-r8 : poignées hors tabulation, ordre de tabulation de la fiche in
   const calculerBouton = page.getByRole('button', { name: 'Calculer', exact: true });
   await calculerBouton.focus();
   await page.keyboard.press('Tab');
-  await expect(caseAuto(page)).toBeFocused();
+  // Révision D-318 (règle (d)) : case « Recalcul automatique » retirée ; le premier bouton de zoom suit.
+  await expect(page.getByRole('group', { name: 'Zoom' }).getByRole('button').first()).toBeFocused();
   const dernierZoom = page.getByRole('group', { name: 'Zoom' }).getByRole('button').last();
   await dernierZoom.focus();
   await page.keyboard.press('Tab');
@@ -829,7 +831,7 @@ test('E2E-191-r8 : poignées hors tabulation, ordre de tabulation de la fiche in
   expect(await surPoignee()).toBe(false);
 });
 
-test('E2E-192-r2 : parcours complet à l’écran (chaîne d’E2E-180), puis changement de parent par le glisser et par le dialogue', async ({
+test('E2E-192-r3 : parcours complet à l’écran (chaîne d’E2E-180), puis changement de parent par le glisser et par le dialogue', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -936,8 +938,9 @@ test('E2E-192-r2 : parcours complet à l’écran (chaîne d’E2E-180), puis ch
   ).toBe(true);
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(0);
 
-  await caseAuto(page).check();
-  // Lien de la seconde vers la première par le connecteur (D-105), recalcul automatique.
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : plus de case ; le lien est suivi de « Calculer ».
+  await expect(caseAuto(page)).toHaveCount(0);
+  // Lien de la seconde vers la première par le connecteur (D-105).
   const cibleLien = await centre(premiere);
   const connecteur = page.locator(`svg [data-connecteur-element="${idSeconde}"]`);
   await expect(connecteur).toHaveCount(1);
@@ -949,6 +952,10 @@ test('E2E-192-r2 : parcours complet à l’écran (chaîne d’E2E-180), puis ch
   await page.mouse.up();
   await laisserPasser(page);
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(1);
+  await bandeau(page).getByRole('button', { name: 'Calculer', exact: true }).click();
+  const recalcul = page.getByRole('dialog', { name: 'Calculer le planning' });
+  await recalcul.getByRole('button', { name: 'Calculer', exact: true }).click();
+  await expect(recalcul).toHaveCount(0);
   await expect
     .poll(
       async () =>

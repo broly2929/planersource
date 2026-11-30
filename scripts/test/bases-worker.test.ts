@@ -64,6 +64,15 @@ describe('BPW-2 refus des noms hors règle', () => {
   });
 });
 
+describe('BPW-12 variable VITEST_POOL_ID absente', () => {
+  it("le message d'erreur nomme la variable", async () => {
+    const { nomsBases } = await bw();
+    expect(() => nomsBases('postgres://u:p@h:5432/x_test', { worker: '' })).toThrow(
+      /VITEST_POOL_ID/,
+    );
+  });
+});
+
 describe('BPW-3 empreinte', () => {
   const dossier = (fichiers: Record<string, string>) => {
     const d = mkdtempSync(join(tmpdir(), 'bpw3-'));
@@ -333,5 +342,103 @@ describe('BPW-9 à BPW-11 nettoyage et SQLSTATE 42501', () => {
     });
     expect(s.drops).toHaveLength(1);
     expect(s.attentes).toEqual([]);
+  });
+});
+
+// D-315 (c) : un worker autovacuum connecté à la base fait refuser `DROP … WITH (FORCE)` (42501, le rôle de
+// test ne peut pas le terminer) ; un DROP sans FORCE l'arrête et attend (PostgreSQL). Client simulé.
+describe('BPW-13 à BPW-15 DROP refusé par un autovacuum (42501)', () => {
+  const MAINTENANCE = 'postgres://u:p@h:5432/planersource_test';
+  const erreur = (code: string) => Object.assign(new Error(`erreur ${code}`), { code });
+
+  /** Client simulé : `reponsesDrop` donne l'erreur de chaque DROP (null = succès) ; toutes les requêtes sont relevées. */
+  function simuler(reponsesDrop: (string | null)[], opts: { modeleExiste?: string } = {}) {
+    const requetes: string[] = [];
+    const drops: string[] = [];
+    const client = {
+      async query(sql: string) {
+        requetes.push(sql);
+        if (/pg_advisory_lock/.test(sql)) return { rows: [], rowCount: 0 };
+        if (/shobj_description/.test(sql)) {
+          return { rows: [{ e: opts.modeleExiste ?? 'empreinte:ancienne' }], rowCount: 1 };
+        }
+        if (/^SELECT datname FROM pg_database/.test(sql)) {
+          return { rows: [{ datname: 'planersource_vitest_w3_test' }], rowCount: 1 };
+        }
+        if (/^SELECT 1 FROM pg_database/.test(sql)) return { rows: [], rowCount: 0 };
+        if (/^DROP DATABASE/.test(sql)) {
+          drops.push(sql);
+          const code = reponsesDrop[drops.length - 1] ?? null;
+          if (code) throw erreur(code);
+          return { rows: [], rowCount: 0 };
+        }
+        if (/^(CREATE|COMMENT ON) DATABASE/.test(sql)) return { rows: [], rowCount: 0 };
+        throw new Error(`requête inattendue : ${sql}`);
+      },
+      async end() {},
+    };
+    const attentes: number[] = [];
+    const migrations: string[] = [];
+    const o = {
+      connecter: async () => client,
+      attente: async (ms: number) => {
+        attentes.push(ms);
+      },
+      migrer: async (u: string) => {
+        migrations.push(u);
+      },
+    };
+    return { requetes, drops, attentes, migrations, opts: o };
+  }
+
+  it('BPW-13 nettoyage : 42501 au DROP avec FORCE, puis DROP sans FORCE : succès', async () => {
+    const { nettoyerBasesWorker } = await bw();
+    const s = simuler(['42501', null]);
+    const resultat = await nettoyerBasesWorker(MAINTENANCE, s.opts);
+    expect(s.drops).toEqual([
+      'DROP DATABASE IF EXISTS planersource_vitest_w3_test WITH (FORCE)',
+      'DROP DATABASE IF EXISTS planersource_vitest_w3_test',
+    ]);
+    expect(s.attentes).toEqual([500]);
+    expect(resultat).toEqual(['planersource_vitest_w3_test']);
+  });
+
+  it('BPW-14 préparation du modèle : 42501 au DROP avec FORCE, reprise sans FORCE ; trois refus : rejet', async () => {
+    const { preparerModele } = await bw();
+    const s = simuler(['42501', null]);
+    await expect(preparerModele(MAINTENANCE, { empreinte: 'nouvelle', ...s.opts })).resolves.toBe(
+      'construit',
+    );
+    expect(s.drops).toEqual([
+      'DROP DATABASE IF EXISTS planersource_vitest_modele_test WITH (FORCE)',
+      'DROP DATABASE IF EXISTS planersource_vitest_modele_test',
+    ]);
+    expect(s.requetes.filter((q) => /^CREATE DATABASE/.test(q))).toEqual([
+      'CREATE DATABASE planersource_vitest_modele_test TEMPLATE template0',
+    ]);
+    expect(s.migrations).toHaveLength(1);
+    expect(s.requetes.some((q) => /^COMMENT ON DATABASE/.test(q))).toBe(true);
+
+    const r = simuler(['42501', '42501', '42501']);
+    await expect(
+      preparerModele(MAINTENANCE, { empreinte: 'nouvelle', ...r.opts }),
+    ).rejects.toMatchObject({ code: '42501' });
+    expect(r.drops).toHaveLength(3);
+    expect(r.requetes.some((q) => /^CREATE DATABASE/.test(q))).toBe(false);
+    expect(r.migrations).toEqual([]);
+  });
+
+  it('BPW-15 base de worker neuve : 42501 au DROP avec FORCE, reprise sans FORCE : base recréée', async () => {
+    const { creerBaseWorker } = await bw();
+    const s = simuler(['42501', null]);
+    const u = await creerBaseWorker(MAINTENANCE, { worker: '3', neuve: true, ...s.opts });
+    expect(u).toBe('postgres://u:p@h:5432/planersource_vitest_w3_test');
+    expect(s.drops).toEqual([
+      'DROP DATABASE IF EXISTS planersource_vitest_w3_test WITH (FORCE)',
+      'DROP DATABASE IF EXISTS planersource_vitest_w3_test',
+    ]);
+    expect(s.requetes.filter((q) => /^CREATE DATABASE/.test(q))).toEqual([
+      'CREATE DATABASE planersource_vitest_w3_test TEMPLATE planersource_vitest_modele_test',
+    ]);
   });
 });

@@ -104,10 +104,6 @@ export function depiler(pile: Inverse[]): { inverse: Inverse | null; pile: Inver
   return { inverse: pile[pile.length - 1]!, pile: pile.slice(0, -1) };
 }
 
-/** Recalcul automatique (D-131) : les contours mémorisés sont périmés, les entrées « barre » n'en gardent aucun. */
-export const sansContours = (pile: Inverse[]): Inverse[] =>
-  pile.map((i) => (i.genre === 'barre' ? { ...i, contour: null } : i));
-
 /** Lien recréé : son nouvel identifiant remplace l'ancien dans les inverses « supprimer le lien » de la pile. */
 export const renumeroterLien = (pile: Inverse[], ancien: number, nouveau: number): Inverse[] =>
   pile.map((i) => (i.genre === 'supprimer-lien' && i.id === ancien ? { ...i, id: nouveau } : i));

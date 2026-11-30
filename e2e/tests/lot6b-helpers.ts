@@ -41,7 +41,11 @@ export const jjmmaaaa = (jour: string): string => jour.split('-').reverse().join
 /** Charges assignées (texte SQL) des assignations de l'utilisateur d'email `email`, relues en base. */
 export async function chargesEnBase(email: string): Promise<string[]> {
   const url = process.env.TEST_DATABASE_URL ?? '';
-  if (!url || !new URL(url).pathname.slice(1).endsWith('_test')) {
+  if (
+    !url ||
+    !new URL(url).pathname.slice(1).endsWith('_test') ||
+    new URL(url).pathname.slice(1) === '_test'
+  ) {
     throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
   }
   const client = new pg.Client({ connectionString: url });

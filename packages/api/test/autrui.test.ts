@@ -161,16 +161,22 @@ describe('Saisie pour autrui par l’administrateur, API (AUT-I)', () => {
     ]);
   });
 
-  it('AUT-3 : pour autrui, jour postérieur au jour du serveur : 422 jour_futur, base inchangée', async () => {
+  it('AUT-3-r1 : pour autrui, jour au-delà de la borne (17/01/2028) : 422 jour_trop_lointain, base inchangée ; un jour futur proche est accepté (D-292)', async () => {
     const { m, a } = await base(ctx);
     await refusePour(
       ctx,
       m.admin,
       m.alice.id,
-      { lignes: [ligne(a.assignation.id, 14, 1)] },
+      {
+        lignes: [
+          { assignation_id: a.assignation.id, imputations: [{ jour: '2028-01-17', charge: 1 }] },
+        ],
+      },
       422,
-      'jour_futur',
+      'jour_trop_lointain',
+      '2028-01-17',
     );
+    await imputerPour(ctx, m.admin, m.alice.id, [ligne(a.assignation.id, 14, 1)]);
   });
 
   it('AUT-4 : pour autrui, ligne fermée : 422 ligne_fermee (charge modifiée, puis reste modifié), base inchangée', async () => {
@@ -262,9 +268,14 @@ describe('Saisie pour autrui par l’administrateur, API (AUT-I)', () => {
     ]);
   });
 
-  it('AUT-8 : ordre des refus : 401, puis 400, puis 404, puis 403, puis 422', async () => {
+  it('AUT-8-r1 : ordre des refus : 401, puis 400, puis 404, puis 403, puis 422', async () => {
     const { m, a } = await base(ctx);
-    const futur = { lignes: [ligne(a.assignation.id, 14, 1)] };
+    const futur = {
+      lignes: [
+        { assignation_id: a.assignation.id, imputations: [{ jour: '2028-01-17', charge: 1 }] },
+      ],
+    };
+    const loin = '2028-01-17';
     // 401 avant 400 et 404 : sans session, corps invalide, ressource inconnue
     await refusePour(ctx, undefined, 999999, { lignes: 'x' }, 401);
     // 400 avant 404 : administrateur, corps invalide, ressource inconnue
@@ -274,13 +285,13 @@ describe('Saisie pour autrui par l’administrateur, API (AUT-I)', () => {
     // 400 avant 403 : chef qui voit la feuille d'Alice, corps invalide
     await refusePour(ctx, m.chef, m.alice.id, { lignes: 'x' }, 400);
     // 404 avant 403 : chef, ressource inconnue
-    await refusePour(ctx, m.chef, 999999, futur, 404);
-    // 403 avant 422 : chef, corps qui donnerait jour_futur
-    await refusePour(ctx, m.chef, m.alice.id, futur, 403);
-    // 404 avant 422 : Bob, corps qui donnerait jour_futur
-    await refusePour(ctx, m.bob, m.alice.id, futur, 404);
+    await refusePour(ctx, m.chef, 999999, futur, 404, undefined, loin);
+    // 403 avant 422 : chef, corps qui donnerait jour_trop_lointain
+    await refusePour(ctx, m.chef, m.alice.id, futur, 403, undefined, loin);
+    // 404 avant 422 : Bob, corps qui donnerait jour_trop_lointain
+    await refusePour(ctx, m.bob, m.alice.id, futur, 404, undefined, loin);
     // enfin le 422 pour l'administrateur
-    await refusePour(ctx, m.admin, m.alice.id, futur, 422, 'jour_futur');
+    await refusePour(ctx, m.admin, m.alice.id, futur, 422, 'jour_trop_lointain', loin);
   });
 
   it('AUT-9 : ressource_id d’un utilisateur existant non ressource (chef) : une ligne 422 assignation_invalide ; lignes vides 200, id null, rien n’est écrit', async () => {

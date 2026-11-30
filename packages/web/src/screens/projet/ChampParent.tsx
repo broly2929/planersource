@@ -6,9 +6,9 @@ import { optionsParent, parentChange, type LigneArbo } from '../../saisieActivit
 import { messageErreur, texteRefusDeplacement, useListe } from './commun';
 
 /** Éléments du projet en ordre WBS, ou null tant qu'ils ne sont pas chargés. */
-export function useArbo(projetId: number): LigneArbo[] | null {
-  const [etat] = useListe<LigneArbo[]>(`/api/projets/${projetId}/planning`);
-  return etat.statut === 'ok' ? etat.donnees : null;
+export function useArbo(projetId: number) {
+  const [etat, relire] = useListe<LigneArbo[]>(`/api/projets/${projetId}/planning`);
+  return { lignes: etat.statut === 'ok' ? etat.donnees : null, relire };
 }
 
 /** Liste « Activité parente » ; absente tant que les éléments du projet ne sont pas chargés. */
@@ -56,7 +56,7 @@ export function texteErreurSaisie(err: unknown, cible?: 'element'): string {
 
 /** Parent d'un élément modifié : champ, et déplacement (dernier de la nouvelle fratrie) avant le PATCH. */
 export function useParentModif(projetId: number, id: number, onChangement: () => void) {
-  const lignes = useArbo(projetId);
+  const { lignes, relire } = useArbo(projetId);
   const serveur = lignes?.find((l) => l.id === id)?.parent_id ?? null;
   // Parent après un déplacement réussi : un nouvel essai ne déplace pas une seconde fois.
   const [fait, setFait] = useState<number | null | undefined>(undefined);
@@ -66,8 +66,15 @@ export function useParentModif(projetId: number, id: number, onChangement: () =>
   const aDeplacer = lignes !== null && parentChange(actuel, valeur);
   return {
     champ: <ChampParent lignes={lignes} id={id} valeur={valeur} onChange={setChoix} />,
+    /** Valeur de la liste ('' : racine) et changement, pour un champ composé par l'appelant (D-311). */
+    valeur,
+    choisir: setChoix,
+    /** Parent choisi et non enregistré (null : racine) ; undefined si la liste n'a pas changé (D-311). */
+    choisi: aDeplacer ? (valeur === '' ? null : Number(valeur)) : undefined,
     lignes,
     dejaDeplace: fait !== undefined,
+    /** Relit l'arbre du projet : après un déplacement suivi d'un enregistrement refusé (D-312). */
+    relire,
     /** Déplace si le parent a changé ; renvoie vrai si un déplacement a eu lieu. */
     async deplacer(): Promise<boolean> {
       if (!aDeplacer) return false;

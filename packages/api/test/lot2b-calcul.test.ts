@@ -89,9 +89,9 @@ describe('Calcul : START, STARR, ALAP en base (lot 2b-I)', () => {
     });
   }
 
-  it('CALC-24 : START-1, STARR-1, STARR-5 et ALAP-3 persistés ; un second calcul laisse la base identique', async () => {
+  it('CALC-24-r1 : START-1, STARR-1, STARR-5 et ALAP-3 persistés ; un second calcul laisse la base identique', async () => {
     const s = await monter(ctx);
-    const res = await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    const res = await calculer(ctx, s.m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     await verifier(s);
     expect(await travail(ctx, s.alap.assignation.id)).toEqual(
@@ -102,23 +102,28 @@ describe('Calcul : START, STARR, ALAP en base (lot 2b-I)', () => {
       fin_planifiee: '2027-01-08',
       drapeaux: ['retard'],
     });
-    const avant = await empreinte(ctx);
-    expect(
-      (await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul })).statusCode,
-    ).toBe(200);
-    expect(await empreinte(ctx)).toEqual(avant);
+    // Révision D-318 (règle (f)) : le dernier calcul (date du calcul, SPEC « Calcul global » point 4) change à
+    // chaque calcul réussi ; empreinte comparée sans la table `dernier_calcul`.
+    const sansDernier = async () => {
+      const e = await empreinte(ctx);
+      delete e.dernier_calcul;
+      return e;
+    };
+    const avant = await sansDernier();
+    expect((await calculer(ctx, s.m.admin, { ...calcul })).statusCode).toBe(200);
+    expect(await sansDernier()).toEqual(avant);
   });
 
   it('CALC-26 : fin validée de l’ALAP portée au 08/01 puis recalcul : travail du 04 au 08/01, retard retiré', async () => {
     const s = await monter(ctx);
-    await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    await calculer(ctx, s.m.admin, { ...calcul });
     expect((await datesActivite(ctx, s.alap.activite.id)).drapeaux).toEqual(['retard']);
     const maj = await appel(ctx, s.m.admin).patch(url.activite(s.alap.activite.id), {
       fin_valide: '2027-01-08',
     });
     expect(maj.statusCode).toBe(200);
     expect(corps(maj)).toMatchObject({ fin_valide: '2027-01-08' });
-    const res = await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    const res = await calculer(ctx, s.m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     expect(await travail(ctx, s.alap.assignation.id)).toEqual(
       jours(4, 5, 6, 7, 8).map((j) => ligne(j, 1)),

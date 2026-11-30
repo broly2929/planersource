@@ -59,7 +59,7 @@ describe('Travail par jour : GET /api/projets/:id/travail (lot 3g)', () => {
        VALUES ($1, '2027-01-09', 'matin'), ($1, '2027-01-09', 'apres_midi')`,
       [man.assignation.id],
     );
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
 
     const reponse = await appel(ctx, m.admin).get(adresse(m.projet.id));
@@ -81,7 +81,7 @@ describe('Travail par jour : GET /api/projets/:id/travail (lot 3g)', () => {
       ...journee(z.assignation.id, '2027-01-12'),
       ...journee(z.assignation.id, '2027-01-11'),
     ]);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
 
     expect(await lire(ctx, m.admin, m.projet.id)).toEqual([
@@ -107,7 +107,7 @@ describe('Travail par jour : GET /api/projets/:id/travail (lot 3g)', () => {
     await affecter(ctx, p1.id, m.alice.id);
     const a = await tache(ctx, m.admin, m.projet.id, m.bob.id, 2);
     const c = await tache(ctx, m.admin, p1.id, m.alice.id, 3);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
 
     expect(await lire(ctx, m.admin, m.projet.id)).toEqual([
@@ -124,7 +124,7 @@ describe('Travail par jour : GET /api/projets/:id/travail (lot 3g)', () => {
   it('TRAV-5-r1 : le chef du projet : 200, mêmes lignes que l’administrateur ; Alice (ressource affectée) 404', async () => {
     const m = await creerMonde(ctx);
     const a = await tache(ctx, m.admin, m.projet.id, m.alice.id, 1);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const attendu = [ligne(a.activite, a.assignation, m.alice.id, '2027-01-04', 1)];
 
@@ -138,7 +138,7 @@ describe('Travail par jour : GET /api/projets/:id/travail (lot 3g)', () => {
     const m = await creerMonde(ctx);
     const carole = await creerActeur(ctx, 'carole@example.test', 'ressource', true);
     await tache(ctx, m.admin, m.projet.id, m.alice.id, 2);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const avant = await empreinte(ctx);
 
@@ -176,7 +176,7 @@ describe('Travail par jour : GET /api/projets/:id/travail (lot 3g)', () => {
   it('TRAV-8 : lecture seule : la base est identique avant et après un GET qui renvoie des lignes', async () => {
     const m = await creerMonde(ctx);
     await tache(ctx, m.admin, m.projet.id, m.alice.id, 2);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     const avant = await empreinte(ctx);
 

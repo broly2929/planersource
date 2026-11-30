@@ -1,5 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { decocherChargeDepuisTaux } from './assignations.js';
+import { historiserLiensExternesSupprimes } from './dependances.js';
 import { enregistrer, verrouiller } from './historique.js';
 import { champsActivite, champsJalon, lireVendu } from './vendu.js';
 
@@ -23,6 +24,9 @@ export interface Activite {
   notes: string | null;
   /** OTP propre (D-225, SPEC §12.2). */
   otp: string | null;
+  /** Bornes d'une activité étalée (D-296, SPEC §3) ; null hors ETAL. */
+  borne_apres_id: number | null;
+  borne_avant_id: number | null;
   /** Calculé à la lecture : l'activité a des enfants (jamais historisé). */
   est_parent: boolean;
 }
@@ -56,7 +60,7 @@ export interface LignePlanning {
 
 const ACTIVITE = `e.id, e.projet_id, e.parent_id, e.rang, e.nom, a.mode, a.priorite, a.debut_valide,
   a.fin_valide, a.duree_validee, a.debut_planifie, a.fin_planifiee, a.drapeaux, a.close,
-  a.charge_vendue, a.otp, a.notes,
+  a.charge_vendue, a.otp, a.notes, a.borne_apres_id, a.borne_avant_id,
   EXISTS (SELECT 1 FROM element f WHERE f.parent_id = e.id) AS est_parent
   FROM element e JOIN activite a ON a.id = e.id`;
 const JALON = `e.id, e.projet_id, e.parent_id, e.rang, e.nom, j.type, j.date_validee, j.date_planifiee,
@@ -219,14 +223,42 @@ export interface NouvelleActivite {
   charge_vendue: number | null;
   otp: string | null;
   notes: string | null;
+  /** Bornes d'une activité étalée (D-296) ; absentes : null. */
+  borne_apres_id?: number | null;
+  borne_avant_id?: number | null;
 }
 
-/** Sans transaction interne : l'appelant ouvre la transaction (plusieurs écritures). */
+/** Contrôles de l'appelant, exécutés après l'écriture des champs et avant celle des bornes (D-297). */
+export type Controle = (id: number) => Promise<void>;
+
+/** Écrit les bornes si l'une d'elles change (après les contrôles de l'appelant). */
+async function poserBornes(
+  db: Db,
+  id: number,
+  avant: { borne_apres_id: number | null; borne_avant_id: number | null } | null,
+  d: { borne_apres_id?: number | null | undefined; borne_avant_id?: number | null | undefined },
+): Promise<void> {
+  const apres = d.borne_apres_id ?? null;
+  const avantId = d.borne_avant_id ?? null;
+  if (apres === (avant?.borne_apres_id ?? null) && avantId === (avant?.borne_avant_id ?? null))
+    return;
+  await db.query('UPDATE activite SET borne_apres_id = $2, borne_avant_id = $3 WHERE id = $1', [
+    id,
+    apres,
+    avantId,
+  ]);
+}
+
+/**
+ * Sans transaction interne : l'appelant ouvre la transaction (plusieurs écritures). `controle` est
+ * appelé après l'écriture des champs, avant celle des bornes et de l'historique (D-297).
+ */
 export async function creerActivite(
   db: Db,
   par: number,
   projetId: number,
   d: NouvelleActivite,
+  controle?: Controle,
 ): Promise<Activite> {
   const id = await insererElement(db, projetId, 'activite', d.parent_id, d.nom, d.rang);
   await db.query(
@@ -245,6 +277,8 @@ export async function creerActivite(
       d.notes,
     ],
   );
+  await controle?.(id);
+  await poserBornes(db, id, null, d);
   const activite = (await lireActivite(db, id))!;
   await enregistrer(db, {
     utilisateurId: par,
@@ -290,12 +324,19 @@ export async function creerJalon(
 
 export type ModifActivite = Omit<NouvelleActivite, 'parent_id' | 'rang'> & { close?: boolean };
 
-/** Dans une transaction : plusieurs écritures (élément, activité) et l'historique, atomiques. */
+/** Modes où la case « Charge depuis le taux » est permise (D-276 point 11, D-296). */
+export const MODES_CHARGE_TAUX: readonly string[] = ['REGUL', 'ETAL'];
+
+/**
+ * Dans une transaction : plusieurs écritures (élément, activité) et l'historique, atomiques.
+ * `controle` : comme pour `creerActivite`.
+ */
 export async function modifierActivite(
   db: Db,
   par: number,
   id: number,
   d: ModifActivite,
+  controle?: Controle,
 ): Promise<Activite> {
   await verrouiller(db, 'element', id);
   const avant = (await lireActivite(db, id))!;
@@ -318,9 +359,12 @@ export async function modifierActivite(
   if (d.close !== undefined) {
     await db.query('UPDATE activite SET close = $2 WHERE id = $1', [id, d.close]);
   }
-  if (avant.mode === 'REGUL' && d.mode !== 'REGUL') {
+  // D-276 point 13, modifié par D-296 : faux quand le nouveau mode n'est ni REGUL ni ETAL
+  if (MODES_CHARGE_TAUX.includes(avant.mode) && !MODES_CHARGE_TAUX.includes(d.mode)) {
     await decocherChargeDepuisTaux(db, par, id);
   }
+  await controle?.(id);
+  await poserBornes(db, id, avant, d);
   const apres = (await lireActivite(db, id))!;
   await enregistrer(db, {
     utilisateurId: par,
@@ -372,6 +416,8 @@ export async function supprimerElement(
   type: 'activite' | 'jalon',
 ): Promise<boolean> {
   const avant = type === 'activite' ? await lireActivite(db, id) : await lireJalon(db, id);
+  // dépendances vers d'autres projets : suppression historisée dans les deux projets (§3, D-303 (d))
+  if (avant) await historiserLiensExternesSupprimes(db, par, [id]);
   const { rowCount } = await db.query('DELETE FROM element WHERE id = $1 AND type = $2', [
     id,
     type,

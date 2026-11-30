@@ -104,3 +104,47 @@
 {"evenement":"fin","date":"2026-11-28T18:42:58.936Z","commit":"3166bb7","lot":"ordre-projets-1","vitest":{"statut":"vert","duree_s":332.8},"e2e":{"statut":"vert","duree_s":975.2},"resultat":"vert"}
 {"evenement":"debut","date":"2026-11-28T19:22:44.853Z","commit":"a44e566","arbre_propre":false,"lot":"ordre-projets-2"}
 {"evenement":"fin","date":"2026-11-28T19:43:31.957Z","commit":"a44e566","lot":"ordre-projets-2","vitest":{"statut":"vert","duree_s":323.1},"e2e":{"statut":"vert","duree_s":924},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-28T22:40:33.235Z","commit":"6e89a66","arbre_propre":true,"lot":"imputation-future-1"}
+{"evenement":"fin","date":"2026-11-28T23:02:18.470Z","commit":"6e89a66","lot":"imputation-future-1","vitest":{"statut":"vert","duree_s":330.7},"e2e":{"statut":"vert","duree_s":974.6},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T05:26:04.203Z","commit":"b532728","arbre_propre":false,"lot":"imputation-future-2"}
+{"evenement":"fin","date":"2026-11-29T05:47:24.819Z","commit":"b532728","lot":"imputation-future-2","vitest":{"statut":"vert","duree_s":324.6},"e2e":{"statut":"vert","duree_s":956},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T09:38:35.810Z","commit":"dbc7e09","arbre_propre":false,"lot":"etale-2"}
+{"evenement":"fin","date":"2026-11-29T10:00:46.851Z","commit":"dbc7e09","lot":"etale-2","vitest":{"statut":"vert","duree_s":342.7},"e2e":{"statut":"vert","duree_s":988.4},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T10:49:51.333Z","commit":"9a8b303","arbre_propre":false,"lot":"etale-3"}
+{"evenement":"fin","date":"2026-11-29T11:11:33.908Z","commit":"9a8b303","lot":"etale-3","vitest":{"statut":"vert","duree_s":340.1},"e2e":{"statut":"vert","duree_s":962.5},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T11:55:54.351Z","commit":"192353f","arbre_propre":false,"lot":"etale-4"}
+{"evenement":"fin","date":"2026-11-29T12:17:20.437Z","commit":"192353f","lot":"etale-4","vitest":{"statut":"vert","duree_s":345.2},"e2e":{"statut":"vert","duree_s":940.9},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T14:08:35.083Z","commit":"c6731f5","arbre_propre":false,"lot":"dep-projets-2"}
+{"evenement":"fin","date":"2026-11-29T14:30:20.885Z","commit":"c6731f5","lot":"dep-projets-2","vitest":{"statut":"vert","duree_s":357.5},"e2e":{"statut":"vert","duree_s":948.3},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T15:07:22.038Z","commit":"ac0b31e","arbre_propre":false,"lot":"dep-projets-3"}
+{"evenement":"fin","date":"2026-11-29T15:30:40.418Z","commit":"ac0b31e","lot":"dep-projets-3","vitest":{"statut":"vert","duree_s":399.2},"e2e":{"statut":"vert","duree_s":999.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T17:11:34.349Z","commit":"61af756","arbre_propre":true,"lot":"taille-affichage","justification":"TC-5 : spec non classée dans e2e/domaines.json, la suite s'est arrêtée au premier fichier"}
+{"evenement":"fin","date":"2026-11-29T17:34:57.697Z","commit":"61af756","lot":"taille-affichage","vitest":{"statut":"vert","duree_s":355.7},"e2e":{"statut":"vert","duree_s":1047.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T18:55:55.498Z","commit":"0f42b27","arbre_propre":false,"lot":"hygiene-tests"}
+{"evenement":"fin","date":"2026-11-29T19:18:54.686Z","commit":"0f42b27","lot":"hygiene-tests","vitest":{"statut":"vert","duree_s":360.6},"e2e":{"statut":"vert","duree_s":1018.6},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T20:25:11.231Z","commit":"8a465df","arbre_propre":true,"lot":"couverture-ecrans"}
+{"evenement":"fin","date":"2026-11-29T20:49:01.036Z","commit":"8a465df","lot":"couverture-ecrans","vitest":{"statut":"vert","duree_s":371.7},"e2e":{"statut":"vert","duree_s":1058.1},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T21:20:20.853Z","commit":"93ee64d","arbre_propre":false,"lot":"focus-dialogues"}
+{"evenement":"fin","date":"2026-11-29T21:44:20.868Z","commit":"93ee64d","lot":"focus-dialogues","vitest":{"statut":"vert","duree_s":372.7},"e2e":{"statut":"vert","duree_s":1067.4},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T22:09:44.795Z","commit":"f22f49d","arbre_propre":true,"lot":"feuille-1024"}
+{"evenement":"fin","date":"2026-11-29T22:32:50.494Z","commit":"f22f49d","lot":"feuille-1024","vitest":{"statut":"vert","duree_s":369.8},"e2e":{"statut":"vert","duree_s":1015.9},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-29T23:20:58.917Z","commit":"7120290","arbre_propre":false,"lot":"dep-robustesse"}
+{"evenement":"fin","date":"2026-11-29T23:26:53.874Z","commit":"7120290","lot":"dep-robustesse","vitest":{"statut":"rouge","duree_s":355},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-11-29T23:27:23.053Z","commit":"7120290","arbre_propre":false,"lot":"dep-robustesse","justification":"BPW-6 interrompu par un processus non terminable au DROP DATABASE WITH (FORCE), hors lot, vert seul (26 sur 26) ; e2e non exécutés"}
+{"evenement":"fin","date":"2026-11-29T23:50:06.827Z","commit":"7120290","lot":"dep-robustesse","vitest":{"statut":"vert","duree_s":352.6},"e2e":{"statut":"vert","duree_s":1011.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-30T07:00:23.443Z","commit":"d0d551b","arbre_propre":true,"lot":"surcharge-accueil"}
+{"evenement":"fin","date":"2026-11-30T07:24:24.908Z","commit":"d0d551b","lot":"surcharge-accueil","vitest":{"statut":"vert","duree_s":353.8},"e2e":{"statut":"rouge","duree_s":1087.6},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-11-30T08:01:21.652Z","commit":"a37861b","arbre_propre":true,"lot":"priorites"}
+{"evenement":"fin","date":"2026-11-30T08:25:28.983Z","commit":"a37861b","lot":"priorites","vitest":{"statut":"vert","duree_s":356.7},"e2e":{"statut":"rouge","duree_s":1090.7},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-11-30T09:47:48.554Z","commit":"1a581e3","arbre_propre":true,"lot":"mes-taches"}
+{"evenement":"fin","date":"2026-11-30T10:11:12.467Z","commit":"1a581e3","lot":"mes-taches","vitest":{"statut":"vert","duree_s":357},"e2e":{"statut":"rouge","duree_s":1047},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-11-30T11:33:28.082Z","commit":"cd75e6c","arbre_propre":false,"lot":"intermittents"}
+{"evenement":"fin","date":"2026-11-30T11:57:33.821Z","commit":"cd75e6c","lot":"intermittents","vitest":{"statut":"vert","duree_s":360.3},"e2e":{"statut":"vert","duree_s":1085.5},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-30T13:33:50.716Z","commit":"c8b494c","arbre_propre":true,"lot":"rex-accueil"}
+{"evenement":"fin","date":"2026-11-30T13:58:11.331Z","commit":"c8b494c","lot":"rex-accueil","vitest":{"statut":"vert","duree_s":363.3},"e2e":{"statut":"vert","duree_s":1097.3},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-30T14:40:29.743Z","commit":"0168a23","arbre_propre":true,"lot":"plan-de-charge-detail"}
+{"evenement":"fin","date":"2026-11-30T15:04:12.331Z","commit":"0168a23","lot":"plan-de-charge-detail","vitest":{"statut":"vert","duree_s":366.9},"e2e":{"statut":"vert","duree_s":1055.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-11-30T17:39:25.534Z","commit":"9ab9d01","arbre_propre":false,"lot":"calcul-global"}
+{"evenement":"fin","date":"2026-11-30T17:45:35.824Z","commit":"9ab9d01","lot":"calcul-global","vitest":{"statut":"rouge","duree_s":370.3},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-11-30T17:46:14.045Z","commit":"31822f6","arbre_propre":false,"lot":"calcul-global","justification":"première suite rouge sur IDU-1 (identifiant CGL-6 en double, test du lot), corrigé par la révision -r44"}
+{"evenement":"fin","date":"2026-11-30T18:11:02.337Z","commit":"31822f6","lot":"calcul-global","vitest":{"statut":"vert","duree_s":368.5},"e2e":{"statut":"vert","duree_s":1119.8},"resultat":"vert"}

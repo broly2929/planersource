@@ -229,12 +229,12 @@ function suivreErreurs(p: Page): string[] {
 }
 
 const numeros: Record<Vue, Record<'a' | 'b' | 'c' | 'd' | 'e', string>> = {
-  projet: { a: 'E2E-540-r6', b: 'E2E-543-r1', c: 'E2E-546-r3', d: 'E2E-549-r3', e: 'E2E-552-r3' },
-  accueil: { a: 'E2E-541-r7', b: 'E2E-544-r2', c: 'E2E-547-r4', d: 'E2E-550-r4', e: 'E2E-553-r4' },
+  projet: { a: 'E2E-540-r6', b: 'E2E-543-r1', c: 'E2E-546-r4', d: 'E2E-549-r3', e: 'E2E-552-r3' },
+  accueil: { a: 'E2E-541-r7', b: 'E2E-544-r2', c: 'E2E-547-r5', d: 'E2E-550-r4', e: 'E2E-553-r4' },
   ressource: {
     a: 'E2E-542-r3',
     b: 'E2E-545-r1',
-    c: 'E2E-548-r2',
+    c: 'E2E-548-r3',
     d: 'E2E-551-r2',
     e: 'E2E-554-r2',
   },
@@ -464,7 +464,7 @@ for (const v of VUES) {
       await p.clock.setFixedTime(J06);
       await p.setViewportSize({ width: 1440, height: 900 });
       const erreurs = suivreErreurs(p);
-      await p.addInitScript(c.script, CLES[v]);
+      await p.addInitScript(c.script, `${CLES[v]}.${m.chef.id}`); // clé du compte (D-308)
       await p.goto(adresse(m, v));
       await attendre(p, v);
       expect(await entetes(p, v), c.quoi).toEqual(c.attendus);

@@ -69,7 +69,7 @@ async function glisserVers(page: Page, depart: Locator, cible: Locator, fy: numb
   await page.mouse.up();
 }
 
-test('E2E-209-r2 captures du lot 3f-2 : menu contextuel et captures pour la séance UX', async ({
+test('E2E-209-r3 captures du lot 3f-2 : menu contextuel et captures pour la séance UX', async ({
   page,
   request,
 }) => {
@@ -94,9 +94,10 @@ test('E2E-209-r2 captures du lot 3f-2 : menu contextuel et captures pour la séa
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
 
-    // Barre d'outils avec « Copier » et la case « Recalcul automatique » cochée.
-    const caseAuto = page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true });
-    await caseAuto.check();
+    // Barre d'outils avec « Copier ». Révision D-318 (règle (d)) : case « Recalcul automatique » retirée.
+    await expect(
+      page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }),
+    ).toHaveCount(0);
     const copier = page.getByRole('button', { name: 'Copier', exact: true });
     // Focus clavier (Tab) pour que le contour de focus visible apparaisse.
     await page.getByRole('checkbox', { name: 'Initiales', exact: true }).focus();
@@ -108,8 +109,7 @@ test('E2E-209-r2 captures du lot 3f-2 : menu contextuel et captures pour la séa
       path: cheminCapture(`ux-barre-outils-copier-${l}.png`),
       clip: { x: 0, y: 0, width: l, height: 260 },
     });
-    await page.screenshot({ path: cheminCapture(`ux-recalcul-automatique-coche-${l}.png`) });
-    await caseAuto.uncheck();
+    // Révision D-318 (règle (d)) : plus de capture de la case « Recalcul automatique », retirée.
 
     // Poignées d'une barre FDUR (survol de la poignée droite), zoom jour.
     await barre(page, m.f.id).scrollIntoViewIfNeeded();

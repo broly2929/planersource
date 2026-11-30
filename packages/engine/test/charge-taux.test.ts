@@ -169,4 +169,99 @@ describe('charge depuis le taux (SPEC §4 D-276, CT-n)', () => {
     );
     expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(4.5), charge: cs(4.5) });
   });
+
+  // CT-17 à CT-20 (D-292) : le réel des jours ≥ D0 est déduit de la part taux ; le jour D0 n'est plus compté deux fois.
+  it('CT-17 : fenêtre 04–15/01, taux 50 %, charge d’entrée 2 j, réel 1 j le 12/01 : charge 5 j, reste 4 j', () => {
+    const s = calculer(
+      regul(
+        4,
+        15,
+        2,
+        { taux: 5000, chargeReelle: cs(1), resteAFaire: cs(1) },
+        { travailReel: [{ assignationId: 1, jour: J(12), charge: 100 }] },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(4), charge: cs(5) });
+  });
+
+  it('CT-18 : D0 = 06/01, fenêtre 04–15/01, taux 100 %, réel 1 j le 04/01, 1 j le 06/01, 0,5 j le 13/01, charge d’entrée 10 j : charge 9 j, reste 6,5 j', () => {
+    const s = calculer(
+      regul(
+        4,
+        15,
+        10,
+        { chargeReelle: cs(2.5), resteAFaire: cs(7.5) },
+        {
+          d0: J(6),
+          travailReel: [
+            { assignationId: 1, jour: J(4), charge: 100 },
+            { assignationId: 1, jour: J(6), charge: 100 },
+            { assignationId: 1, jour: J(13), charge: 50 },
+          ],
+        },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(6.5), charge: cs(9) });
+  });
+
+  it('CT-19 : fenêtre 04–08/01, taux 20 %, réel 1,5 j le 07/01 : charge 1,5 j, reste 0', () => {
+    const s = calculer(
+      regul(
+        4,
+        8,
+        2,
+        { taux: 2000, chargeReelle: cs(1.5), resteAFaire: cs(0.5) },
+        { travailReel: [{ assignationId: 1, jour: J(7), charge: 150 }] },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: 0, charge: cs(1.5) });
+  });
+
+  it('CT-20 : fenêtre 04–15/01, taux 50 %, Alice absente le 07/01 (journée), réel 0,5 j le 13/01 : charge 4,5 j, reste 4 j', () => {
+    const s = calculer(
+      regul(
+        4,
+        15,
+        2,
+        { taux: 5000, chargeReelle: cs(0.5), resteAFaire: cs(1.5) },
+        {
+          ressources: ressources({ absences: [{ jour: J(7), portion: 'journee' }] }),
+          travailReel: [{ assignationId: 1, jour: J(13), charge: 50 }],
+        },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(4), charge: cs(4.5) });
+  });
+
+  // CT-21 et CT-22 (D-294 (1), SEC-31) : seul le réel des jours comptés dans la part taux est déduit.
+  it('CT-21 : fenêtre 04–08/01, taux 50 %, réel 1 j le 13/01 : charge 3,5 j, reste 2,5 j', () => {
+    const s = calculer(
+      regul(
+        4,
+        8,
+        2,
+        { taux: 5000, chargeReelle: cs(1), resteAFaire: cs(1) },
+        { travailReel: [{ assignationId: 1, jour: J(13), charge: 100 }] },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2.5), charge: cs(3.5) });
+  });
+
+  it('CT-22 : début validé 11/01, fin validée 15/01, taux 50 %, réel 1 j le 05/01 et 0,5 j le 12/01 : charge 3,5 j, reste 2 j', () => {
+    const s = calculer(
+      regul(
+        11,
+        15,
+        2,
+        { taux: 5000, chargeReelle: cs(1.5), resteAFaire: cs(0.5) },
+        {
+          travailReel: [
+            { assignationId: 1, jour: J(5), charge: 100 },
+            { assignationId: 1, jour: J(12), charge: 50 },
+          ],
+        },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2), charge: cs(3.5) });
+  });
 });

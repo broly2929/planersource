@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { empiler as empilerPile, sansContours, vider, type Inverse } from '../../gantt/annulation';
+import { empiler as empilerPile, vider, type Inverse } from '../../gantt/annulation';
 
 export interface PileAnnulation {
   entrees: Inverse[];
@@ -10,8 +10,6 @@ export interface PileAnnulation {
   videParCalcul: boolean;
   /** Calcul demandé par l'utilisateur : la pile est vidée. */
   viderParCalcul: () => void;
-  /** Recalcul automatique d'un geste : la pile reste, ses contours mémorisés sont périmés. */
-  neutraliserContours: () => void;
 }
 
 /**
@@ -49,11 +47,6 @@ export function usePileAnnulation(projetId: number): PileAnnulation {
     () => setEtat({ projetId, entrees: vider(), videParCalcul: true }),
     [projetId],
   );
-  const neutraliserContours = useCallback(
-    () =>
-      setEtat((e) => (e.projetId === projetId ? { ...e, entrees: sansContours(e.entrees) } : e)),
-    [projetId],
-  );
   return {
     entrees: etat.projetId === projetId ? etat.entrees : [],
     empiler,
@@ -61,6 +54,5 @@ export function usePileAnnulation(projetId: number): PileAnnulation {
     vider: effacer,
     videParCalcul: etat.projetId === projetId && etat.videParCalcul,
     viderParCalcul,
-    neutraliserContours,
   };
 }

@@ -5,18 +5,21 @@ export function BoutonIcone({
   libelle,
   icone: Icone,
   className = '',
+  serre = false,
   type = 'button',
   ...rest
 }: {
   libelle: string;
   icone: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  /** Cible de 24 px au lieu de 32 px : lignes de 26 px des tableaux Gantt (D-306). */
+  serre?: boolean;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'title' | 'children'>) {
   return (
     <button
       type={type}
       aria-label={libelle}
       title={libelle}
-      className={`inline-flex size-8 items-center justify-center rounded-ui border border-gray-300 bg-white text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex ${serre ? 'size-6' : 'size-8'} items-center justify-center rounded-ui border border-gray-300 bg-white text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       {...rest}
     >
       <Icone aria-hidden className="size-4" />

@@ -28,7 +28,7 @@ describe('Calcul : plafond de projet par POST /api/calcul (lot 2f-I)', () => {
     const m = await creerMonde(ctx);
     await tauxAlice(ctx, m.projet.id, m.alice.id, 50);
     const t = await tache(ctx, m.admin, m.projet.id, m.alice.id, 5);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, t.assignation.id)).toEqual(
       plan({ 4: 1, 5: 1, 6: 0.5, 11: 1, 12: 1, 13: 0.5 }),
@@ -47,17 +47,19 @@ describe('Calcul : plafond de projet par POST /api/calcul (lot 2f-I)', () => {
 
   it('CALC-48 : P (Alice à 50 %) : A ASAP Alice 2 j ; sous-projet P1 (Alice à 100 %) : C ASAP Alice 3 j, priorité 600 ; calcul de P → A les 04 et 05/01 ; C 0,5 j le 06/01, 1 j les 11 et 12/01, 0,5 j le 13/01', async () => {
     const { m, a, c } = await donnees();
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
     expect(await travail(ctx, a.assignation.id)).toEqual(plan({ 4: 1, 5: 1 }));
     expect(await travail(ctx, c.assignation.id)).toEqual(plan({ 6: 0.5, 11: 1, 12: 1, 13: 0.5 }));
   });
 
-  it('CALC-49 : mêmes données, jamais calculées ; calcul de P1 seul → C 1 j par jour du 04 au 06/01 ; aucun travail pour A', async () => {
-    const { m, p1, a, c } = await donnees();
-    const res = await calculer(ctx, m.admin, { projets: [p1.id], ...calcul });
+  it('CALC-49-r1 : mêmes données, jamais calculées ; le calcul global calcule P1 avec son parent P (D-318) : valeurs de CALC-48', async () => {
+    const { m, a, c } = await donnees();
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode, res.body).toBe(200);
-    expect(await travail(ctx, c.assignation.id)).toEqual(plan({ 4: 1, 5: 1, 6: 1 }));
-    expect(await travail(ctx, a.assignation.id)).toEqual([]);
+    // Révision D-318 (règle (b), SPEC « Calcul global » point 11) : un sous-projet n'est plus calculé sans son
+    // parent ouvert ; valeurs du calcul de l'arbre entier (CALC-48).
+    expect(await travail(ctx, a.assignation.id)).toEqual(plan({ 4: 1, 5: 1 }));
+    expect(await travail(ctx, c.assignation.id)).toEqual(plan({ 6: 0.5, 11: 1, 12: 1, 13: 0.5 }));
   });
 });

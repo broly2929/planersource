@@ -54,7 +54,7 @@ describe('Durcissement du socle (lot 0bis)', () => {
     expect(await etat(ctx, seul)).toEqual({ role: 'administrateur', actif: true });
   });
 
-  it('USR-9 : deux administrateurs qui se visent en même temps → il en reste un actif', async () => {
+  it('USR-31 : deux administrateurs qui se visent en même temps → il en reste un actif', async () => {
     const { a, b, ca, cb } = await deuxAdmins();
     const [r1, r2] = await Promise.all([
       patch(ctx, ca, b, { actif: false }),
@@ -91,7 +91,7 @@ describe('Durcissement du socle (lot 0bis)', () => {
     expect(rows).toEqual([{ email: 'bob@example.test' }]);
   });
 
-  it('USR-10 : l’email est normalisé en minuscules à la modification', async () => {
+  it('USR-32 : l’email est normalisé en minuscules à la modification', async () => {
     const { b, ca } = await deuxAdmins();
     const res = await patch(ctx, ca, b, { email: 'Carl@Example.TEST' });
     expect(res.statusCode).toBe(200);
@@ -100,13 +100,13 @@ describe('Durcissement du socle (lot 0bis)', () => {
     expect(rows[0].email).toBe('carl@example.test');
   });
 
-  it('USR-10 : la connexion ignore la casse de l’email', async () => {
+  it('USR-33 : la connexion ignore la casse de l’email', async () => {
     await seedUser(ctx.pool, { email: 'alice@example.test' });
     const res = await login(ctx.app, 'Alice@Example.TEST');
     expect(res.status).toBe(200);
   });
 
-  it('USR-10 : create-admin normalise aussi l’email', async () => {
+  it('USR-34 : create-admin normalise aussi l’email', async () => {
     await createAdmin(ctx.pool, {
       nom: 'Admin',
       email: 'Admin@Example.test',
@@ -130,7 +130,7 @@ describe('Durcissement du socle (lot 0bis)', () => {
     expect(relogin.status).toBe(200);
   });
 
-  it('AUTH-9 : un changement de rôle révoque les sessions de l’utilisateur', async () => {
+  it('AUTH-17 : un changement de rôle révoque les sessions de l’utilisateur', async () => {
     const { ca } = await deuxAdmins();
     const bob = await seedUser(ctx.pool, { email: 'bob@example.test', role: 'chef_de_projet' });
     const cb = (await login(ctx.app, 'bob@example.test')).cookie ?? '';

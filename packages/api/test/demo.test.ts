@@ -162,18 +162,18 @@ describe('Jeu de démonstration (D-117)', () => {
     await connecter(ctx, 'chefb');
   });
 
-  it('DEMO-2-r1 : chefb calcule S seul (200), calcule R (403, travail de R inchangé)', async () => {
+  it('DEMO-2-r2 : chefb lance le calcul global (200), puis encore (200, même travail) (D-318 : calcul global, sans condition d’écriture)', async () => {
     await demarrer(ctx);
     const chefb = await connecter(ctx, 'chefb');
-    const ids = await lire(ctx, 'SELECT id, code FROM projet');
-    const id = (code: string) => ids.find((p) => p.code === code)!.id as number;
 
-    const surS = await calculer(ctx, chefb, { projets: [id('DEMO-S')], d0: LUNDI });
+    const surS = await calculer(ctx, chefb, { d0: LUNDI });
     expect(surS.statusCode, surS.body).toBe(200);
 
+    // Révision D-318 (règle (b)) : chefb, sans écriture sur R, lance le calcul global : 200 ; mêmes
+    // entrées, mêmes sorties (SPEC §5.1) : travail planifié inchangé.
     const avant = (await empreinte(ctx)).travail_planifie;
-    const surR = await calculer(ctx, chefb, { projets: [id('DEMO-R')], d0: LUNDI });
-    expect(surR.statusCode).toBe(403);
+    const surR = await calculer(ctx, chefb, { d0: LUNDI });
+    expect(surR.statusCode, surR.body).toBe(200);
     expect((await empreinte(ctx)).travail_planifie).toEqual(avant);
   });
 

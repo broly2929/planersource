@@ -42,7 +42,7 @@ async function ouvrir(
 }
 
 for (const largeur of LARGEURS) {
-  test(`E2E-43-r10 (${largeur} px) : zones à défilement en région focalisable, ordre de tabulation, barres et jalons hors tabulation`, async ({
+  test(`E2E-43-r11 (${largeur} px) : zones à défilement en région focalisable, ordre de tabulation, barres et jalons hors tabulation`, async ({
     page,
     request,
   }) => {
@@ -69,12 +69,13 @@ for (const largeur of LARGEURS) {
       );
 
     // Révision -r2 (D-031, D-101 (8)) : la case « Recalcul automatique » suit « Calculer » dans l'ordre de focus.
+    // Révision D-318 (règle (d)) : case retirée ; le premier bouton de zoom suit « Calculer ».
     const calculer = page.getByRole('button', { name: 'Calculer', exact: true });
     await calculer.focus();
     await expect(calculer).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(
-      page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }),
+      page.getByRole('group', { name: 'Zoom' }).getByRole('button').first(),
     ).toBeFocused();
     expect(await horsBarre()).toBe(true);
 

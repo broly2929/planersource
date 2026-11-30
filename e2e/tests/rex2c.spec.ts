@@ -14,7 +14,11 @@ const AUCUN = 'Aucun (projet racine)';
 /** Remet la base dans l'état « administrateur seul », par le nom. Refuse toute base hors *_test. */
 async function remettreAdminSeul(): Promise<void> {
   const url = process.env.TEST_DATABASE_URL ?? '';
-  if (!url || !new URL(url).pathname.slice(1).endsWith('_test')) {
+  if (
+    !url ||
+    !new URL(url).pathname.slice(1).endsWith('_test') ||
+    new URL(url).pathname.slice(1) === '_test'
+  ) {
     throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
   }
   const client = new pg.Client({ connectionString: url });
@@ -161,7 +165,7 @@ test('E2E-80 arbre : éléments en ordre WBS puis sous-projet, lecture seule, ba
   await api.assignation(fille.id, ressource.id, 2);
   await jalonAvec(request, p.id, 'Livraison E80');
   await sousProjet(request, p.id, 'S80', 'Sous-projet S80', admin.id);
-  const calcul = await request.post('/api/calcul', { data: { projets: [p.id], d0: '2027-01-06' } });
+  const calcul = await request.post('/api/calcul', { data: { d0: '2027-01-06' } });
   expect(calcul.ok(), await calcul.text()).toBeTruthy();
   const gantt = (await (await request.get(`/api/projets/${p.id}/gantt`)).json()) as {
     elements: { id: number; wbs: string; nom: string; debut_planifie?: string | null }[];

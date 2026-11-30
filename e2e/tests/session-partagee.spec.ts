@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, request, test, type Browser, type Page } from '@playwright/test';
 import { ETAT_ADMIN as ETAT } from '../etat-session.js';
 import { URL_WEB } from '../pile-worker.js';
@@ -82,6 +82,21 @@ test('E2E-463 : E2E_CONNEXION_ECRAN=1 force la connexion par l’écran, sans la
     expect(await connexionsPourUnAppel(browser)).toBe(1);
   } finally {
     delete process.env.E2E_CONNEXION_ECRAN;
+  }
+  expect(await connexionsPourUnAppel(browser)).toBe(0);
+});
+
+// E2E-789 (D-307 C1) : un fichier d'état illisible ou corrompu ne fait pas échouer la spec.
+test('E2E-789 : état de session corrompu ou sans cookies, repli sur la connexion par l’écran puis état réécrit', async ({
+  page,
+  browser,
+}) => {
+  await loginAsAdmin(page); // garantit un état valide
+  for (const contenu of ['{ pas du json', '{}', '']) {
+    writeFileSync(ETAT, contenu);
+    expect(await connexionsPourUnAppel(browser), `contenu « ${contenu} »`).toBe(1);
+    const etat = JSON.parse(readFileSync(ETAT, 'utf8')) as { cookies: { name: string }[] };
+    expect(etat.cookies.some((c) => c.name === 'session')).toBe(true);
   }
   expect(await connexionsPourUnAppel(browser)).toBe(0);
 });

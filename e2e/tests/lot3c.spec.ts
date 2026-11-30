@@ -14,9 +14,7 @@ import {
   creerRessourceParEcran,
   D0_FIGE,
   dialogueCalcul,
-  etatsCases,
   J06,
-  libellesCases,
   lireGantt,
   notification,
   ouvrirCalendriers,
@@ -88,14 +86,15 @@ test('E2E-59-r2 parcours complet à l’écran : de l’administrateur seul au p
   await expect(barres.first()).toHaveAttribute('data-fin', '2027-01-07');
 });
 
-test('E2E-60 dialogue : projet courant coché, date figée ; la requête porte d0 et les seuls projets cochés', async ({
+test('E2E-60-r1 dialogue : sans cases, phrase avec N, date figée ; la requête porte d0 seul (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 5 et 6) : dialogue sans cases, calcul global.
   const { api, chef } = await base3c(request);
   const a = await projetPret(api, chef.id, '3C-60A');
-  const b = await projetPret(api, chef.id, '3C-60B');
-  const c = await projetPret(api, chef.id, '3C-60C');
+  await projetPret(api, chef.id, '3C-60B');
+  await projetPret(api, chef.id, '3C-60C');
   let envoye: unknown;
   await page.route('**/api/calcul', async (route) => {
     envoye = route.request().postDataJSON();
@@ -105,37 +104,30 @@ test('E2E-60 dialogue : projet courant coché, date figée ; la requête porte d
   await page.goto(adresseGantt(a.projet.id));
   const dialogue = await ouvrirDialogueCalcul(page);
 
-  expect(await libellesCases(dialogue)).toEqual([
-    '3C-60A — Projet 3C-60A',
-    '3C-60B — Projet 3C-60B',
-    '3C-60C — Projet 3C-60C',
-  ]);
-  expect(await etatsCases(dialogue)).toEqual([true, false, false]);
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
+  await expect(
+    dialogue.getByText('Tous les projets ouverts sont recalculés (3 projets).', { exact: true }),
+  ).toBeVisible();
   await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
 
-  await dialogue.getByRole('checkbox', { name: '3C-60B — Projet 3C-60B' }).check();
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect.poll(() => envoye).toBeTruthy();
-  const corps = envoye as { projets: number[]; d0: string };
-  expect([...corps.projets].sort((x, y) => x - y)).toEqual([a.projet.id, b.projet.id]);
-  expect(corps.d0).toBe(D0_FIGE);
-  expect(corps.projets).not.toContain(c.projet.id);
+  expect(envoye).toEqual({ d0: D0_FIGE });
 });
 
-test('E2E-61 « Tout cocher » puis « Calculer » : deux projets calculés ; « Tout décocher » décoche tout', async ({
+test('E2E-61-r1 ni « Tout cocher » ni « Tout décocher » ; « Calculer » : les deux projets calculés (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 5 et 6) : dialogue sans cases, calcul global.
   const { api, chef } = await base3c(request);
   const a = await projetPret(api, chef.id, '3C-61A');
   const b = await projetPret(api, chef.id, '3C-61B');
   await loginAsAdmin(page);
   await page.goto(adresseGantt(a.projet.id));
   const dialogue = await ouvrirDialogueCalcul(page);
-  await dialogue.getByRole('button', { name: 'Tout décocher' }).click();
-  expect(await etatsCases(dialogue)).toEqual([false, false]);
-  await dialogue.getByRole('button', { name: 'Tout cocher' }).click();
-  expect(await etatsCases(dialogue)).toEqual([true, true]);
+  await expect(dialogue.getByRole('button', { name: 'Tout décocher' })).toHaveCount(0);
+  await expect(dialogue.getByRole('button', { name: 'Tout cocher' })).toHaveCount(0);
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
@@ -149,10 +141,11 @@ test('E2E-61 « Tout cocher » puis « Calculer » : deux projets calculés ; «
   }
 });
 
-test('E2E-62 aucune case cochée : bouton « Calculer » du dialogue inactif', async ({
+test('E2E-62-r1 sans cases : bouton « Calculer » du dialogue inactif seulement si la date est vide (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 5 et 6) : dialogue sans cases, calcul global.
   const { api, chef } = await base3c(request);
   const a = await projetPret(api, chef.id, '3C-62A');
   await projetPret(api, chef.id, '3C-62B');
@@ -160,21 +153,19 @@ test('E2E-62 aucune case cochée : bouton « Calculer » du dialogue inactif', a
   await page.goto(adresseGantt(a.projet.id));
   const dialogue = await ouvrirDialogueCalcul(page);
   const valider = dialogue.getByRole('button', { name: 'Calculer', exact: true });
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
   await expect(valider).toBeEnabled();
-  await dialogue.getByRole('checkbox', { name: '3C-62A — Projet 3C-62A' }).uncheck();
+  await dialogue.getByLabel('Date de début du calcul').fill('');
   await expect(valider).toBeDisabled();
-  await dialogue.getByRole('checkbox', { name: '3C-62A — Projet 3C-62A' }).check();
-  await expect(valider).toBeEnabled();
-  await dialogue.getByRole('button', { name: 'Tout décocher' }).click();
-  await expect(valider).toBeDisabled();
-  await dialogue.getByRole('button', { name: 'Tout cocher' }).click();
+  await dialogue.getByLabel('Date de début du calcul').fill(D0_FIGE);
   await expect(valider).toBeEnabled();
 });
 
-test('E2E-63 liste : ni modèle, ni projet clos, ni sous-projet ; racine cochée depuis un sous-projet', async ({
+test('E2E-63-r1 nombre de projets : ni modèle, ni projet clos ; sous-projet compris ; même dialogue depuis un sous-projet (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (b), SPEC « Calcul global » points 5 et 6) : dialogue sans cases, calcul global.
   const { api, chef } = await base3c(request);
   const c = await api.projet('C-3', 'Racine C', chef.id);
   await api.projet('A-1', 'Racine A', chef.id);
@@ -185,20 +176,19 @@ test('E2E-63 liste : ni modèle, ni projet clos, ni sous-projet ; racine cochée
   expect(r.ok(), `PATCH clos : ${r.status()}`).toBeTruthy();
   await loginAsAdmin(page);
 
-  for (const [depart, attendu] of [
-    [c.id, [false, true]],
-    [sous.id, [false, true]],
-  ] as const) {
+  for (const depart of [c.id, sous.id]) {
     await page.goto(adresseGantt(depart));
     const dialogue = await ouvrirDialogueCalcul(page);
-    expect(await libellesCases(dialogue)).toEqual(['A-1 — Racine A', 'C-3 — Racine C']);
-    expect(await etatsCases(dialogue)).toEqual(attendu);
+    await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
+    await expect(
+      dialogue.getByText('Tous les projets ouverts sont recalculés (3 projets).', { exact: true }),
+    ).toBeVisible();
     await dialogue.getByRole('button', { name: 'Annuler' }).click();
     await expect(dialogueCalcul(page)).toHaveCount(0);
   }
 });
 
-test('E2E-64-r1 pas de bouton « Calculer » pour un chef en lecture seule, ni sur un modèle', async ({
+test('E2E-64-r2 bouton « Calculer » pour un chef en lecture seule ; jamais sur un modèle (D-318)', async ({
   page,
   request,
   browser,
@@ -238,7 +228,8 @@ test('E2E-64-r1 pas de bouton « Calculer » pour un chef en lecture seule, ni s
     await autre.goto(adresseGantt(p.id));
     await expect(bandeauNonCalcule(autre)).toBeVisible();
     expect((await lireGantt(autre.request, p.id)).projet.peut_ecrire, email).toBe(false);
-    await expect(boutonsCalculer(autre)).toHaveCount(0);
+    // Révision D-318 (règle (b), SPEC « Calcul global » point 5) : visible même sans écriture.
+    await expect(boutonsCalculer(autre).first()).toBeVisible();
   }
 });
 
@@ -340,7 +331,7 @@ test('E2E-67 avertissements reste_non_pose simulés : une ligne par avertissemen
   );
 });
 
-test('E2E-68 le bouton du bandeau « Planning non calculé » ouvre le même dialogue', async ({
+test('E2E-68-r1 le bouton du bandeau « Planning non calculé » ouvre le même dialogue, sans cases (D-318)', async ({
   page,
   request,
 }) => {
@@ -352,6 +343,10 @@ test('E2E-68 le bouton du bandeau « Planning non calculé » ouvre le même dia
   await bandeauNonCalcule(page).getByRole('button', { name: 'Calculer', exact: true }).click();
   const dialogue = dialogueCalcul(page);
   await expect(dialogue).toBeVisible();
-  expect(await etatsCases(dialogue)).toEqual([true]);
+  // Révision D-318 (règle (b), SPEC « Calcul global » point 6) : sans cases, phrase avec N.
+  await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
+  await expect(
+    dialogue.getByText('Tous les projets ouverts sont recalculés (1 projet).', { exact: true }),
+  ).toBeVisible();
   await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
 });

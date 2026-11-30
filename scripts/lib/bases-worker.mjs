@@ -51,7 +51,9 @@ export function nomsBases(urlMaintenance, opts = {}) {
   if ('worker' in opts) {
     const w = opts.worker;
     if (typeof w !== 'string' || !/^[1-9]\d*$/.test(w)) {
-      throw new Error(`Base par worker : identifiant de worker invalide (« ${w} »), D-196 (1).`);
+      throw new Error(
+        `Base par worker : identifiant de worker invalide (« ${w} »), D-196 (1) ; la variable VITEST_POOL_ID doit valoir un entier à partir de 1.`,
+      );
     }
     r.worker = base(urlMaintenance, `${prefixe}_w${w}_test`);
   }
@@ -103,7 +105,7 @@ export async function preparerModele(urlMaintenance, opts) {
       [modele.nom],
     );
     if (r.rows[0]?.e === attendu) return 'reutilise';
-    await c.query(`DROP DATABASE IF EXISTS ${modele.nom} WITH (FORCE)`);
+    await supprimerBase(c, modele.nom, opts.attente ?? attendreParDefaut, { exiger: true });
     await c.query(`CREATE DATABASE ${modele.nom} TEMPLATE template0`);
     await opts.migrer(modele.url);
     await c.query(`COMMENT ON DATABASE ${modele.nom} IS ${pg.escapeLiteral(attendu)}`);
@@ -120,7 +122,9 @@ export async function creerBaseWorker(urlMaintenance, opts) {
   const { worker } = nomsBases(urlMaintenance, { famille: opts.famille, worker: opts.worker });
   const { modele } = nomsBases(urlMaintenance, { famille: opts.familleModele ?? opts.famille });
   return sousVerrou(urlMaintenance, opts, async (c) => {
-    if (opts.neuve) await c.query(`DROP DATABASE IF EXISTS ${worker.nom} WITH (FORCE)`);
+    if (opts.neuve) {
+      await supprimerBase(c, worker.nom, opts.attente ?? attendreParDefaut, { exiger: true });
+    }
     if (!(await existe(c, worker.nom))) {
       await c.query(`CREATE DATABASE ${worker.nom} TEMPLATE ${modele.nom}`);
     }
@@ -148,7 +152,7 @@ export async function nettoyerBasesWorker(urlMaintenance, opts = {}) {
       // Nom recalculé et revérifié : seule une base de worker exacte de la famille est supprimée.
       const { worker } = nomsBases(urlMaintenance, { famille: opts.famille, worker: n });
       if (worker.nom !== datname) continue;
-      if (await supprimerAvecReprise(c, worker.nom, attente)) supprimees.push(worker.nom);
+      if (await supprimerBase(c, worker.nom, attente)) supprimees.push(worker.nom);
     }
     return supprimees;
   });
@@ -160,17 +164,23 @@ const ATTENTE_DROP_MS = 500;
 const attendreParDefaut = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * DROP repris sur SQLSTATE 42501 (D-262, RCI-2) : 3 tentatives, 500 ms entre elles ; après le
- * dernier refus, avertissement sur stderr et `false`. Toute autre erreur est relancée.
+ * DROP repris sur SQLSTATE 42501 (D-262, RCI-2) : 3 tentatives, 500 ms entre elles. Un refus 42501 de
+ * `WITH (FORCE)` vient d'un processus que le rôle de test ne peut pas terminer, en pratique un worker
+ * autovacuum (D-315 (c)) : la tentative suivante est un DROP sans FORCE, que PostgreSQL fait aboutir en
+ * arrêtant lui-même l'autovacuum ; elle peut échouer en 55006 (autre session connectée), et la suivante
+ * reprend FORCE. Après le dernier refus : avertissement sur stderr et `false`, ou l'erreur relancée si
+ * `exiger` (préparation). Toute autre erreur est relancée.
  */
-async function supprimerAvecReprise(c, nom, attente) {
+async function supprimerBase(c, nom, attente, { exiger = false } = {}) {
   for (let i = 1; ; i++) {
+    const force = i % 2 === 1;
     try {
-      await c.query(`DROP DATABASE IF EXISTS ${nom} WITH (FORCE)`);
+      await c.query(`DROP DATABASE IF EXISTS ${nom}${force ? ' WITH (FORCE)' : ''}`);
       return true;
     } catch (e) {
-      if (e?.code !== '42501') throw e;
+      if (e?.code !== '42501' && (force || e?.code !== '55006')) throw e;
       if (i === TENTATIVES_DROP) {
+        if (exiger) throw e;
         process.stderr.write(
           `Avertissement : base ${nom} non supprimée après ${i} tentatives (SQLSTATE ${e.code}).\n`,
         );

@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { api } from '../api';
+import { useAuth } from '../auth';
 import { Chargement, Vide } from '../components/Etat';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
-import { Table, type Colonne } from '../components/Table';
+import { stockageNavigateur } from '../gantt/disposition';
 import { formaterDate, formaterNombre } from '../gantt/libelles';
+import { ecrireReplis, grouperParProjet, lireReplis } from './mesTaches';
 
 /** Ligne de GET /api/mes-taches (lot 6b, D-148 (3)). */
 interface MaTache {
@@ -20,11 +23,8 @@ interface MaTache {
 
 type Etat = { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'ok'; taches: MaTache[] };
 
-const COLONNES: Colonne<MaTache>[] = [
-  {
-    titre: 'Projet',
-    cellule: (t) => <span title={t.projet.nom}>{t.projet.code}</span>,
-  },
+/** Colonnes (D-314 (b) : la colonne Projet est retirée, le projet est porté par l'en-tête de groupe). */
+const COLONNES: { titre: string; cellule: (t: MaTache) => ReactNode }[] = [
   { titre: 'Activité', cellule: (t) => t.activite.nom },
   { titre: 'Début', cellule: (t) => formaterDate(t.debut_planifie) },
   { titre: 'Fin', cellule: (t) => formaterDate(t.fin_planifiee) },
@@ -33,9 +33,102 @@ const COLONNES: Colonne<MaTache>[] = [
   { titre: 'Reste', cellule: (t) => formaterNombre(t.reste_a_faire) },
 ];
 
-/** Écran « Mes tâches » (lot 6b, D-148 (4)) : les assignations ouvertes de l'utilisateur, en lecture seule. */
+/**
+ * Tableau « Mes tâches » groupé par projet (D-314) : par projet, une ligne d'en-tête (bouton « <nom> (<n>) »,
+ * `aria-expanded`, `aria-controls` vers le corps des lignes du projet), puis ses lignes. Groupes dépliés par
+ * défaut ; replis gardés en localStorage par compte.
+ */
+function TableauGroupe({
+  taches,
+  utilisateurId,
+}: {
+  taches: MaTache[];
+  utilisateurId: number | string | undefined;
+}) {
+  const groupes = grouperParProjet(taches);
+  const prefixe = useId();
+  const [replis, setReplis] = useState<Set<string>>(() =>
+    utilisateurId === undefined
+      ? new Set()
+      : lireReplis(
+          stockageNavigateur(),
+          utilisateurId,
+          groupes.map((g) => g.code),
+        ),
+  );
+  const basculer = (code: string) => {
+    const suivant = new Set(replis);
+    if (suivant.has(code)) suivant.delete(code);
+    else suivant.add(code);
+    setReplis(suivant);
+    if (utilisateurId !== undefined) ecrireReplis(stockageNavigateur(), utilisateurId, suivant);
+  };
+  return (
+    <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui">
+      <table className="w-full border-collapse text-left">
+        <caption className="sr-only">Mes tâches</caption>
+        <thead className="bg-gray-100 text-gray-700">
+          <tr>
+            {COLONNES.map((c) => (
+              <th
+                key={c.titre}
+                scope="col"
+                className="border-b border-gray-200 px-3 py-2 font-semibold whitespace-nowrap"
+              >
+                {c.titre}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {groupes.map((g, i) => {
+          const ouvert = !replis.has(g.code);
+          const id = `${prefixe}-groupe-${i}`;
+          return (
+            <Fragment key={g.code}>
+              <tbody>
+                <tr className="border-b border-gray-200 bg-gray-50">
+                  <th scope="rowgroup" colSpan={COLONNES.length} className="px-1 py-1 text-left">
+                    <button
+                      type="button"
+                      aria-expanded={ouvert}
+                      aria-controls={id}
+                      onClick={() => basculer(g.code)}
+                      className="flex min-h-8 w-full cursor-pointer items-center gap-1 rounded-ui px-2 text-left font-semibold text-gray-900 hover:bg-gray-200"
+                    >
+                      {ouvert ? (
+                        <ChevronDown aria-hidden className="size-4 shrink-0 text-gray-700" />
+                      ) : (
+                        <ChevronRight aria-hidden className="size-4 shrink-0 text-gray-700" />
+                      )}
+                      {g.nom} ({g.taches.length})
+                    </button>
+                  </th>
+                </tr>
+              </tbody>
+              <tbody id={id} hidden={!ouvert}>
+                {g.taches.map((t) => (
+                  <tr key={t.assignation_id} className="border-b border-gray-200 hover:bg-gray-50">
+                    {COLONNES.map((c) => (
+                      <td key={c.titre} className="px-3 py-2">
+                        {c.cellule(t)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </Fragment>
+          );
+        })}
+      </table>
+    </div>
+  );
+}
+
+/** Écran « Mes tâches » (lot 6b, D-148 (4) ; groupé par projet, D-314) : les assignations ouvertes de l'utilisateur, en lecture seule. */
 export function MesTaches() {
   const [etat, setEtat] = useState<Etat>({ statut: 'chargement' });
+  const { etat: session } = useAuth();
+  const utilisateurId = session.statut === 'connecte' ? session.user.id : undefined;
 
   useEffect(() => {
     api<MaTache[]>('/api/mes-taches')
@@ -53,12 +146,7 @@ export function MesTaches() {
         (etat.taches.length === 0 ? (
           <Vide>Aucune tâche en cours.</Vide>
         ) : (
-          <Table
-            legende="Mes tâches"
-            colonnes={COLONNES}
-            lignes={etat.taches}
-            cle={(t) => t.assignation_id}
-          />
+          <TableauGroupe key={utilisateurId} taches={etat.taches} utilisateurId={utilisateurId} />
         ))}
     </Layout>
   );

@@ -316,7 +316,7 @@ describe('absences, effets (SPEC §4 D-276, AB-8 à AB-10)', () => {
     const act = await creerActivite(ctx, m.admin, m.p.id, { nom: 'ASAP' });
     const ass = await creerAssignation(ctx, m.admin, act.id, m.alice.id, { charge_assignee: 2 });
     await poserOk(ctx, m.alice, absence(m.alice.id, { debut: j(5), fin: j(5) }));
-    const r = await calculer(ctx, m.admin, { projets: [m.p.id], d0: j(4) });
+    const r = await calculer(ctx, m.admin, { d0: j(4) });
     expect(r.statusCode, r.body).toBe(200);
     expect((await travail(ctx, ass.id)).map((t) => [t.jour, Number(t.charge)])).toEqual([
       [j(4), 1],

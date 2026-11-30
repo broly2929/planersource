@@ -36,10 +36,11 @@ describe('Démarrage réel du serveur (D-071)', () => {
   let fils: ChildProcess | undefined;
 
   afterEach(async () => {
-    if (fils && fils.exitCode === null) {
+    if (fils && fils.exitCode === null && fils.signalCode === null) {
       fils.kill('SIGTERM');
       await once(fils, 'exit');
     }
+    fils = undefined;
   });
 
   async function demarrer(nodeEnv: string | undefined, initialAdmin?: string): Promise<void> {

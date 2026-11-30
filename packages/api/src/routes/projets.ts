@@ -25,6 +25,7 @@ import type { Db } from '../db/erreurs.js';
 import { transaction } from '../db/transaction.js';
 import { idCorps, identifiant } from '../planning/identifiant.js';
 import { avecOtp, lireOtpProjets } from '../planning/otp.js';
+import { projetsAvecRessource } from '../planning/sans-ressource.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
@@ -132,7 +133,8 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       request.user!,
       projets.map((p) => p.id),
     );
-    return projets.map((p) => avecOtp(p, p.id, herite));
+    const avec = await projetsAvecRessource(pool);
+    return projets.map((p) => ({ ...avecOtp(p, p.id, herite), sans_ressource: !avec.has(p.id) }));
   });
 
   app.get('/api/modeles', opts, async (request, reply) => {
@@ -143,7 +145,8 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       request.user!,
       modeles.map((p) => p.id),
     );
-    return modeles.map((p) => avecOtp(p, p.id, herite));
+    const avec = await projetsAvecRessource(pool);
+    return modeles.map((p) => ({ ...avecOtp(p, p.id, herite), sans_ressource: !avec.has(p.id) }));
   });
 
   app.post('/api/modeles', opts, async (request, reply) => {
@@ -254,10 +257,13 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       (!d.est_modele && estChef(user.role) && (acces.projet.est_modele || acces.peutEcrire));
     if (!autorise) return reply.code(403).send({ erreur: 'Interdit' });
     try {
-      const cree = await transaction(pool, (db) => copierProjet(db, user.id, acces.projet, d));
-      return reply
-        .code(201)
-        .send(avecOtp(cree, cree.id, await lireOtpProjets(pool, user, [cree.id])));
+      const { projet: cree, liensExternesNonCopies } = await transaction(pool, (db) =>
+        copierProjet(db, user.id, acces.projet, d),
+      );
+      return reply.code(201).send({
+        ...avecOtp(cree, cree.id, await lireOtpProjets(pool, user, [cree.id])),
+        liens_externes_non_copies: liensExternesNonCopies,
+      });
     } catch (err) {
       if (err instanceof DateApres2099) {
         return reply.code(422).send({ erreur: 'Date validée au-delà du 31/12/2099' });

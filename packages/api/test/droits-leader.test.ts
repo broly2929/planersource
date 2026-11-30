@@ -192,7 +192,7 @@ describe('Lot droits-1 : rôle leader métier (SPEC §2, D-265)', () => {
     });
     expect(j.statusCode, j.body).toBe(201);
     expect(corps(j).date_client).toBe('2027-03-01');
-    const calcul = await appel(ctx, l).post('/api/calcul', { projets: [m.p.id, m.q.id], d0: JOUR });
+    const calcul = await appel(ctx, l).post('/api/calcul', { d0: JOUR });
     expect(calcul.statusCode, calcul.body).toBe(200);
     for (const id of [m.p.id, m.q.id]) {
       const h = await appel(ctx, l).get(`/api/projets/${id}/historique`);

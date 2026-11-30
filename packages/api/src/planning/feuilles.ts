@@ -51,7 +51,8 @@ export type Introuvable = { verdict: 'introuvable' | 'interdit' };
 const MESSAGES: Record<string, string> = {
   assignation_invalide: 'Assignation invalide',
   ligne_fermee: 'Ligne fermée',
-  jour_futur: 'Jour futur',
+  jour_trop_lointain: 'Jour trop lointain',
+  imputation_future: 'Imputation future',
   feuille_verrouillee: 'Feuille verrouillée',
   feuille_vide: 'Feuille vide',
   deja_validee: 'Feuille déjà validée en partie',
@@ -74,6 +75,13 @@ const cs = (x: number): number => Math.round(x * 100);
 export function ajouter(jour: string, n: number): string {
   const [a, m, j] = jour.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10);
+}
+
+/** Dimanche de la semaine (lundi à dimanche) qui contient le jour donné (D-292). */
+export function dimancheDeLaSemaine(jour: string): string {
+  const [a, m, j] = jour.split('-').map(Number) as [number, number, number];
+  const jourSemaine = new Date(Date.UTC(a, m - 1, j)).getUTCDay(); // 0 = dimanche
+  return ajouter(jour, (7 - jourSemaine) % 7);
 }
 
 /** Un lundi réel, année 2000 à 2099 (D-118 (3)). */
@@ -341,9 +349,11 @@ export async function ecrireFeuille(
       return refus('ligne_fermee');
     }
   }
+  // D-292 : imputer à l'avance jusqu'au dimanche de la semaine courante plus 52 semaines
+  const borne = ajouter(dimancheDeLaSemaine(aujourdhui), 52 * 7);
   for (const l of lignes) {
-    if (nouvelles.get(l.assignation_id)!.some((i) => i.jour > aujourdhui)) {
-      return refus('jour_futur');
+    if (nouvelles.get(l.assignation_id)!.some((i) => i.jour > borne)) {
+      return refus('jour_trop_lointain');
     }
   }
   if (feuille && (feuille.statut === 'soumise' || feuille.statut === 'validee')) {
@@ -437,6 +447,22 @@ async function projetsConcernes(db: Db, ressourceId: number, lundi: string): Pro
   return rows.map((r) => r.projet_id);
 }
 
+/** Imputation > 0 de la semaine sur un jour postérieur à la date du jour du serveur (D-292 (3)). */
+async function imputationFuture(
+  db: Db,
+  ressourceId: number,
+  lundi: string,
+  aujourdhui: string,
+): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM assignation s JOIN imputation i ON i.assignation_id = s.id
+      WHERE s.ressource_id = $1 AND i.charge > 0
+        AND i.jour BETWEEN $2::date AND $2::date + 6 AND i.jour > $3::date LIMIT 1`,
+    [ressourceId, lundi, aujourdhui],
+  );
+  return rows.length > 0;
+}
+
 /** Cycle (D-118 (8), D-119 (5)) : 404 feuille invisible, 403 sans droit, 422 statut, rien d'écrit sur un refus. */
 export async function agir(
   db: Db,
@@ -487,6 +513,9 @@ export async function agir(
     case 'soumettre':
       if (f.statut !== 'brouillon' && f.statut !== 'rejetee') return refus('statut_invalide');
       if (concernes.length === 0) return refus('feuille_vide');
+      if (await imputationFuture(db, f.ressource_id, f.lundi, aujourdhui)) {
+        return refus('imputation_future');
+      }
       await db.query(
         `UPDATE feuille_temps SET statut = 'soumise', commentaire = NULL WHERE id = $1`,
         [id],

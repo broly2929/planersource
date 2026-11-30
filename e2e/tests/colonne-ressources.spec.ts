@@ -303,30 +303,34 @@ test('E2E-654-r1 : menu « Colonnes » : « Ressources » après « Fin », coch
   expect(titres).not.toContain('Ressources');
 });
 
-test('E2E-655 : « Recalcul automatique » cochée, modification par une initiale : calcul déclenché, bandeau effacé', async ({
+test('E2E-655-r1 : pas de case « Recalcul automatique » ; modification par une initiale : aucun calcul, bandeau « Planning à recalculer » (D-318)', async ({
   page,
   request,
 }) => {
+  // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await monde(request, 'E2E655');
   await connecterAdmin(page);
   await ouvrir(page, m, 'projet');
-  await page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }).check();
+  await expect(
+    page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }),
+  ).toHaveCount(0);
+  const calculs: string[] = [];
+  page.on('request', (q) => {
+    if (q.method() === 'POST' && new URL(q.url()).pathname === '/api/calcul') calculs.push(q.url());
+  });
   const r = await cellule(page, 'projet', 'Tâche R');
   await r
     .getByRole('button', { name: "Modifier l'assignation de Alice Bernard à Tâche R", exact: true })
     .click();
   const modif = page.getByRole('dialog', { name: 'Modifier l’assignation' });
   await modif.getByLabel('Charge assignée (j)').fill('4');
-  const calcul = page.waitForRequest(
-    (q) => q.method() === 'POST' && new URL(q.url()).pathname === '/api/calcul',
-  );
   await modif.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await calcul;
   await expect(modif).toHaveCount(0);
-  await expect(bandeau(page)).toHaveCount(0);
+  await expect(bandeau(page)).toBeVisible();
   await expect(
     (await cellule(page, 'projet', 'Tâche R')).getByTitle('Alice Bernard — 4 j', { exact: true }),
   ).toBeVisible();
+  expect(calculs).toEqual([]);
 });
 
 for (const v of ['projet', 'accueil'] as const) {

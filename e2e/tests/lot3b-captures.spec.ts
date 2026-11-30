@@ -61,13 +61,15 @@ async function montage(request: APIRequestContext) {
 
 test('captures du Gantt : calculé (trois zooms) puis non calculé', async ({ page, request }) => {
   const m = await montage(request);
+  await page.clock.setFixedTime(J06);
+  await connecterAvec(page, m.emailChef);
+  await calculer(request, [m.projet.id]);
+  // Révision D-318 (règle (b), SPEC « Calcul global » point 1) : le calcul est global ; le projet non calculé
+  // est créé après le calcul.
   const vide = await m.api.projet('P-CAPV', 'Projet non calculé', m.chef.id);
   const b = await activiteAvec(request, vide.id, 'Activité sans date');
   await m.api.affectation(vide.id, m.gens.Alice!.id);
   await m.api.assignation(b.id, m.gens.Alice!.id, 2);
-  await page.clock.setFixedTime(J06);
-  await connecterAvec(page, m.emailChef);
-  await calculer(request, [m.projet.id]);
 
   for (const largeur of LARGEURS) {
     await page.setViewportSize({ width: largeur, height: 800 });

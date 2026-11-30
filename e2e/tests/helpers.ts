@@ -12,6 +12,19 @@ async function connexionParEcran(page: Page): Promise<void> {
   await expect(page).toHaveURL('/');
 }
 
+/** Cookies de l'état partagé, ou null si le fichier manque, est illisible ou corrompu (D-307 C1) : repli sur l'écran. */
+function lireCookiesAdmin(): Parameters<BrowserContext['addCookies']>[0] | null {
+  if (!existsSync(ETAT_ADMIN)) return null;
+  try {
+    const etat = JSON.parse(readFileSync(ETAT_ADMIN, 'utf8')) as {
+      cookies?: Parameters<BrowserContext['addCookies']>[0];
+    };
+    return Array.isArray(etat.cookies) ? etat.cookies : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Connecte l'administrateur. D'abord par la session partagée du global-setup (D-194 (4)) : le cookie
  * est posé puis « / » est ouvert. Si la session a été révoquée (déconnexion, changement de mot de passe
@@ -20,11 +33,9 @@ async function connexionParEcran(page: Page): Promise<void> {
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
   const forcee = process.env.E2E_CONNEXION_ECRAN === '1';
-  if (!forcee && existsSync(ETAT_ADMIN)) {
-    const etat = JSON.parse(readFileSync(ETAT_ADMIN, 'utf8')) as {
-      cookies: Parameters<BrowserContext['addCookies']>[0];
-    };
-    await page.context().addCookies(etat.cookies);
+  const cookies = forcee ? null : lireCookiesAdmin();
+  if (cookies) {
+    await page.context().addCookies(cookies);
     await page.goto('/');
     const accueil = page.getByRole('link', { name: 'Accueil', exact: true });
     await accueil.or(page.getByLabel('Identifiant')).first().waitFor();

@@ -450,18 +450,28 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
     await refuse(ctx, m.alice, S2, ligne(999999), 422, 'assignation_invalide');
   });
 
-  it('IMP-16 : jour postérieur à la date du jour du serveur : 422 jour_futur, base inchangée ; le jour même est accepté', async () => {
+  it('IMP-16-r1 : jour au-delà du dimanche de la semaine courante + 52 semaines (16/01/2028) : 422 jour_trop_lointain, base inchangée ; ce dimanche, le jour même et un jour futur sont acceptés (D-292)', async () => {
     const { m, a } = await base(ctx);
     await refuse(
       ctx,
       m.alice,
-      S2,
-      { lignes: [{ assignation_id: a.assignation.id, imputations: [{ jour: j(14), charge: 1 }] }] },
+      '2028-01-17',
+      {
+        lignes: [
+          { assignation_id: a.assignation.id, imputations: [{ jour: '2028-01-17', charge: 1 }] },
+        ],
+      },
       422,
-      'jour_futur',
+      'jour_trop_lointain',
     );
     await imputer(ctx, m.alice, S2, [
       { assignation_id: a.assignation.id, imputations: [{ jour: j(13), charge: 1 }] },
+    ]);
+    await imputer(ctx, m.alice, S2, [
+      { assignation_id: a.assignation.id, imputations: [{ jour: j(14), charge: 1 }] },
+    ]);
+    await imputer(ctx, m.alice, '2028-01-10', [
+      { assignation_id: a.assignation.id, imputations: [{ jour: '2028-01-16', charge: 1 }] },
     ]);
   });
 
@@ -559,7 +569,7 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
     );
   });
 
-  it('IMP-21 : ordre des refus : 401, 400, puis assignation_invalide, ligne_fermee, jour_futur, feuille_verrouillee', async () => {
+  it('IMP-21-r1 : ordre des refus : 401, 400, puis assignation_invalide, ligne_fermee, jour_trop_lointain, feuille_verrouillee (D-292)', async () => {
     const { m, a, b } = await base(ctx);
     const bob = await tache(ctx, m.chef, m.projet.id, m.bob.id, 2);
     const ferme = await tache(ctx, m.chef, m.projet.id, m.alice.id, 2);
@@ -589,7 +599,27 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
       422,
       'ligne_fermee',
     );
-    await refuse(ctx, m.alice, S2, { lignes: [l(b.assignation.id, j(14))] }, 422, 'jour_futur');
+    // feuille de la semaine du 17/01/2028 soumise : le jour trop lointain est refusé avant la feuille verrouillée
+    await ctx.pool.query(
+      `INSERT INTO feuille_temps (ressource_id, lundi, statut) VALUES ($1, '2028-01-17', 'soumise')`,
+      [m.alice.id],
+    );
+    await refuse(
+      ctx,
+      m.alice,
+      '2028-01-17',
+      { lignes: [l(b.assignation.id, '2028-01-17')] },
+      422,
+      'jour_trop_lointain',
+    );
+    await refuse(
+      ctx,
+      m.alice,
+      S2,
+      { lignes: [l(b.assignation.id, j(14))] },
+      422,
+      'feuille_verrouillee',
+    );
   });
 
   it('IMP-22 : feuille d’autrui : administrateur toutes les lignes ; chef les lignes de ses projets ; ressource ou chef sans projet de la feuille : 404', async () => {

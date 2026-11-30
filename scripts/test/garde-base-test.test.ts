@@ -236,3 +236,38 @@ describe('GBT-9 inventaire des fichiers qui lisent TEST_DATABASE_URL', () => {
     expect(faux).toEqual([]);
   });
 });
+
+describe('GBT-10-r1 gardes en ligne des helpers hérités : le nom « _test » seul est refusé', () => {
+  // Les fichiers de GBT-9 portent leur garde en ligne ; on évalue la condition de chacune.
+  const FICHIERS = execFileSync('git', ['ls-files', 'e2e/tests', 'scripts/test'], {
+    cwd: RACINE,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((f) => /\.(ts|mjs)$/.test(f));
+  const GARDE =
+    /if \(\s*(!(\w+) \|\|[^{]*endsWith\(['"]_test['"]\)[^{]*)\) \{\s+throw new Error\('TEST_DATABASE_URL doit désigner/g;
+  const gardes = FICHIERS.flatMap((f) =>
+    [...readFileSync(resolve(RACINE, f), 'utf8').matchAll(GARDE)].map((m) => ({
+      f,
+      cond: m[1] as string,
+      variable: m[2] as string,
+    })),
+  );
+
+  it('les gardes en ligne sont trouvées (au moins une par fichier hérité de GBT-9)', () => {
+    expect(new Set(gardes.map((g) => g.f)).size).toBeGreaterThanOrEqual(15);
+  });
+  it('chaque garde refuse « _test » seul, vide et absent, accepte « x_test »', () => {
+    const faux = gardes.filter(({ cond, variable }) => {
+      const refuse = new Function(variable, `return Boolean(${cond});`) as (v?: string) => boolean;
+      return !(
+        refuse('postgres://u:p@h:5432/_test') &&
+        refuse(undefined) &&
+        refuse('') &&
+        !refuse('postgres://u:p@h:5432/x_test')
+      );
+    });
+    expect(faux.map((g) => g.f)).toEqual([]);
+  });
+});

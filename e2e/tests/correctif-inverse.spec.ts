@@ -2,6 +2,8 @@
 // valeurs d'avant le geste. Une réponse de `GET /api/projets/:id/gantt` partie avant un geste et reçue après sa
 // réponse ne doit pas faire calculer l'inverse du geste suivant sur l'élément d'avant. La réponse périmée est
 // retenue par `page.route` (`route.fetch`, puis `route.fulfill` à la main, aucun délai) (E2E-518 à E2E-520).
+// Révision E2E-518-r1, E2E-519-r1 (D-314 (0)) : le montage lance deux GET …/gantt (double effet de StrictMode) ;
+// depuis D-311, seul le dernier lancé s'applique : le GET retenu est le premier, celui que D-311 périme.
 import {
   expect,
   test,
@@ -209,13 +211,13 @@ async function ouvrir(page: Page, m: { emailChef: string; projet: { id: number }
   await page.locator('svg[data-zoom]').waitFor();
 }
 
-test('E2E-518 : second GET du montage reçu après le geste 1 : inverses du geste 2 puis du geste 1 (12/01, 11/01)', async ({
+test('E2E-518-r1 : premier GET du montage reçu après le geste 1 : inverses du geste 2 puis du geste 1 (12/01, 11/01)', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E518');
   const e = suivreEcritures(page);
-  const r = await retenueGantt(page, m.projet.id, 2);
+  const r = await retenueGantt(page, m.projet.id, 1);
   await ouvrir(page, m);
   await r.retenue();
   await glisserApplique(page, m.a.id, barre(page, m.a.id), PX_JOUR);
@@ -248,13 +250,13 @@ test('E2E-518 : second GET du montage reçu après le geste 1 : inverses du gest
   );
 });
 
-test('E2E-519 : poignée de fin d’une FDUR, second GET du montage reçu après le geste 1 : inverses 6 puis 5', async ({
+test('E2E-519-r1 : poignée de fin d’une FDUR, premier GET du montage reçu après le geste 1 : inverses 6 puis 5', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E519');
   const e = suivreEcritures(page);
-  const r = await retenueGantt(page, m.projet.id, 2);
+  const r = await retenueGantt(page, m.projet.id, 1);
   await ouvrir(page, m);
   await r.retenue();
   await etirerApplique(page, m.f.id, 72);

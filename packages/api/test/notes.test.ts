@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { useTestApp } from './helpers.js';
 import { appel, corps, liste, type Corps } from './lot1-helpers.js';
-import { creerActivite, url } from './lot1-t2-helpers.js';
+import { creerActivite, creerJalon, url } from './lot1-t2-helpers.js';
 import {
   clesProfondes,
   creerMondeDroits,
@@ -257,5 +257,24 @@ describe('Lot notes : notes des activités (SPEC §3, D-270)', () => {
       expect(res.body, adresse).not.toContain('NOTE-SECRETE');
       expect(res.body.split('\n')[0]!.toLowerCase(), adresse).not.toContain('note');
     }
+  });
+
+  it('NOT-11 : jalon avec notes → 400, en POST et en PATCH, base inchangée (SPEC §3, point 1)', async () => {
+    const m = await creerMondeDroits(ctx, { sansLeader: true });
+    const jalon = await creerJalon(ctx, m.admin, m.p.id, { nom: 'Jalon sans note' });
+    await refusSansEffet(
+      ctx,
+      400,
+      () => appel(ctx, m.admin).post(url.jalons(m.p.id), { nom: 'Jalon', notes: 'Une note' }),
+      undefined,
+      'POST',
+    );
+    await refusSansEffet(
+      ctx,
+      400,
+      () => appel(ctx, m.admin).patch(url.jalon(jalon.id as number), { notes: 'Une note' }),
+      undefined,
+      'PATCH',
+    );
   });
 });

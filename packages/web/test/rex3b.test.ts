@@ -10,10 +10,10 @@ import {
   inverseLigne,
   renumeroterLien,
   requeteInverse,
-  sansContours,
   vider,
   type Inverse,
 } from '../src/gantt/annulation.js';
+import * as annulation from '../src/gantt/annulation.js';
 
 const ligne = (id: number): Inverse => inverseLigne({ id, parent_id: null, rang: id });
 
@@ -114,17 +114,10 @@ describe('Requêtes inverses (REX-3b)', () => {
     expect(ligne(1)).not.toHaveProperty('contour');
   });
 
-  it('ANL-9 : sansContours met à null le contour des entrées « barre », sans toucher le reste ni la pile reçue', () => {
-    const contour = { debut: '2027-01-12', fin: '2027-01-18' };
-    const barre = inverseBarre(
-      { id: 5, debut_valide: '2027-01-11' },
-      { debut_valide: '2027-01-14' },
-      contour,
-    );
-    const pile = empiler(empiler(empiler(vider(), ligne(1)), barre), inverseLienCree(9));
-    const resultat = sansContours(pile);
-    expect(resultat).toEqual([ligne(1), { ...barre, contour: null }, inverseLienCree(9)]);
-    expect(pile[1]).toMatchObject({ contour });
+  it('ANL-9-r1 : sansContours retiré avec le recalcul automatique (D-318)', () => {
+    // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : sansContours ne servait qu'au recalcul
+    // automatique (D-131) ; il n'existe plus.
+    expect('sansContours' in annulation).toBe(false);
   });
 
   it('ANL-4 : lien créé → DELETE de la dépendance, sans corps', () => {

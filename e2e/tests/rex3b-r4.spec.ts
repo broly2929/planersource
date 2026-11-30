@@ -7,7 +7,7 @@ import { cheminCapture } from './captures.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
-const LARGEUR_DRAPEAUX = 92; // mesure de la cellule Drapeaux avant D-132 (badge « Retard »)
+const LARGEUR_MAX_DRAPEAUX = 176; // SPEC §6 3b point 15 (D-086) : colonne Drapeaux au plus 176 px
 
 test.use({
   locale: 'fr-FR',
@@ -75,13 +75,24 @@ async function verifierOmbre(tableau: Locator, quoi: string) {
   const cellule = tableau.getByRole('row').filter({ hasText: 'Retard FDUR' }).locator('td').last();
   expect(await ombre(entete), `${quoi} : en-tête`).not.toBe('none');
   expect(await ombre(cellule), `${quoi} : cellule`).not.toBe('none');
-  expect((await boite(cellule)).width, `${quoi} : largeur de la cellule`).toBeCloseTo(
-    LARGEUR_DRAPEAUX,
-    0,
+  // Révision E2E-288-r3 (D-306) : critères de SPEC §6 3b point 15 à la place d'une largeur mesurée.
+  const c = await boite(cellule);
+  expect(c.width, `${quoi} : largeur de la cellule`).toBeLessThanOrEqual(LARGEUR_MAX_DRAPEAUX);
+  const zone = await boite(tableau.locator('xpath=ancestor::div[@tabindex][1]'));
+  expect(c.x, `${quoi} : bord gauche visible`).toBeGreaterThanOrEqual(zone.x - 0.5);
+  expect(c.x + c.width, `${quoi} : bord droit visible`).toBeLessThanOrEqual(
+    zone.x + zone.width + 0.5,
+  );
+  const page = await tableau.page().evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(page.scroll, `${quoi} : défilement horizontal de la page`).toBeLessThanOrEqual(
+    page.client,
   );
 }
 
-test('E2E-288-r2 : 1024 px, ombre portée sur l’en-tête et la cellule Drapeaux (Gantt du projet, Accueil), largeur inchangée', async ({
+test('E2E-288-r3 : 1024 px, ombre portée sur l’en-tête et la cellule Drapeaux (Gantt du projet, Accueil), largeur selon SPEC §6 3b point 15', async ({
   page,
   request,
 }) => {

@@ -110,7 +110,7 @@ export interface OptionListe {
 
 /**
  * Options de la liste « Ressource » (D-186 (1), (2)) : « Chargement… » seule tant que l'annuaire n'est pas lu ;
- * ensuite « Choisir… » (désactivée, toujours présente) puis une option par ressource. La ressource choisie
+ * ensuite « Choisir… » (sélectionnable, toujours présente ; la choisir rétablit l'état initial, D-310) puis une option par ressource. La ressource choisie
  * ne change pas la liste.
  */
 export function optionsListeRessource(
@@ -120,7 +120,7 @@ export function optionsListeRessource(
 ): OptionListe[] {
   if (!prete) return [{ value: '', label: 'Chargement…', disabled: true }];
   return [
-    { value: '', label: 'Choisir…', disabled: true },
+    { value: '', label: 'Choisir…' },
     ...choix.map((e) => ({ value: String(e.id), label: e.nom })),
   ];
 }
@@ -134,11 +134,59 @@ export function titreFeuille(nomRessource: string, estSoi: boolean): string {
   return estSoi ? 'Feuille de temps' : `Feuille de temps de ${nomRessource}`;
 }
 
+function ajouterJours(jour: string, n: number): string {
+  const d = versUtc(jour);
+  d.setUTCDate(d.getUTCDate() + n);
+  return depuisUtc(d);
+}
+
 export function decalerSemaine(lundi: string, delta: number): string {
   const d = versUtc(lundi);
   d.setUTCDate(d.getUTCDate() + 7 * delta);
   return depuisUtc(d);
 }
+
+/** Mention de l'en-tête d'un jour futur saisissable (D-294 (2)). */
+export const MENTION_A_VENIR = 'à venir';
+/** `title` des cases d'un jour au-delà de la borne (D-294 (2)). */
+export const TITRE_AU_DELA = 'Au-delà de 52 semaines';
+
+/** Borne d'imputation (D-294 (2)) : dimanche de la semaine de la date du navigateur + 364 jours. */
+export function borneImputation(aujourdhui: string): string {
+  return ajouterJours(joursSemaine(lundiDe(aujourdhui))[6]!, 364);
+}
+
+export type EtatJour = 'courant' | 'a_venir' | 'au_dela';
+
+/** Jour ≤ date du navigateur : courant ; au plus la borne : à venir ; au-delà de la borne : au_dela. */
+export function etatJour(jour: string, aujourdhui: string): EtatJour {
+  if (jour <= aujourdhui) return 'courant';
+  return jour <= borneImputation(aujourdhui) ? 'a_venir' : 'au_dela';
+}
+
+/** « Semaine suivante » est désactivé quand le lundi suivant est après la borne (D-294 (2)). */
+export function semaineSuivanteDesactivee(semaine: string, aujourdhui: string): boolean {
+  return decalerSemaine(semaine, 1) > borneImputation(aujourdhui);
+}
+
+/**
+ * Date à partir de laquelle la feuille enregistrée est soumissible (D-294 (3)) : lendemain du dernier jour,
+ * postérieur à la date du navigateur, qui porte une charge > 0 ; null s'il n'y en a pas.
+ */
+export function soumissionPossibleA(lignes: LigneFeuille[], aujourdhui: string): string | null {
+  let dernier: string | null = null;
+  for (const l of lignes) {
+    for (const i of l.imputations) {
+      if (i.charge > 0 && i.jour > aujourdhui && (dernier === null || i.jour > dernier)) {
+        dernier = i.jour;
+      }
+    }
+  }
+  return dernier === null ? null : ajouterJours(dernier, 1);
+}
+
+export const texteSoumissionPossible = (jour: string): string =>
+  `Soumission possible à partir du ${jjmmaaaa(jour)}.`;
 
 export function joursSemaine(lundi: string): string[] {
   return Array.from({ length: 7 }, (_, i) => {
@@ -270,7 +318,8 @@ export const libelleStatut = (statut: Statut): string => STATUTS[statut];
 const REFUS: Record<string, string> = {
   assignation_invalide: 'Cette ligne n’est plus disponible.',
   ligne_fermee: 'Cette activité ou ce projet est clos : la ligne n’est plus modifiable.',
-  jour_futur: 'Impossible d’imputer un jour futur.',
+  jour_trop_lointain: 'Impossible d’imputer plus de 52 semaines à l’avance.',
+  imputation_future: 'Impossible de soumettre : la semaine contient des imputations futures.',
   feuille_verrouillee: 'La feuille est soumise ou validée : elle n’est plus modifiable.',
   feuille_vide: 'Aucune imputation : rien à soumettre.',
   deja_validee: 'La feuille est déjà validée en partie.',

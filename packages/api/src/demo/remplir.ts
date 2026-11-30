@@ -190,10 +190,34 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     // Date client antérieure à la date planifiée : engagement dépassé (D-149 (9)).
     date_client: j(0),
   });
+  // D-301 : jeudi L+17, borne « Après » d'« Accompagnement » : sa fenêtre (L+18 à L+24) est libre pour alice ; en
+  // charge depuis le taux, la charge vaut le plafond du taux sur toute la fenêtre, et tout jour pris ailleurs passerait
+  // la fin au-delà de « Revue finale ».
   const jalonFixe = await chefa.creer(`/api/projets/${r.id}/jalons`, {
     nom: 'Mise en service',
     type: 'fixe',
-    date_validee: j(4),
+    date_validee: j(17),
+  });
+  // Activité étalée (D-296, D-297 (3)) : alice à 20 %, entre « Mise en service » et « Revue finale », en
+  // charge depuis le taux (D-299, SPEC §4 point 17).
+  const revue = await chefa.creer(`/api/projets/${r.id}/jalons`, {
+    nom: 'Revue finale',
+    type: 'fixe',
+    date_validee: j(25),
+  });
+  const accompagnement = await activite({
+    nom: 'Accompagnement',
+    mode: 'ETAL',
+    // priorité haute : posée dans sa fenêtre avant les autres activités d'alice prêtes en même temps
+    priorite: 100,
+    borne_apres_id: jalonFixe.id,
+    borne_avant_id: revue.id,
+  });
+  await chefa.creer(`/api/activites/${accompagnement.id}/assignations`, {
+    ressource_id: aliceU.id,
+    charge_assignee: 1,
+    taux: 20,
+    charge_depuis_taux: true,
   });
   await lien(cadrage, conception, 'FD');
   await lien(cadrage, maquette, 'DD');
@@ -363,5 +387,5 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
   });
 
   // Calcul de R (et S) à la date du lundi : les drapeaux viennent du moteur.
-  await chefa.envoyer('POST', '/api/calcul', { projets: [r.id, s.id], d0: lundi }, 200);
+  await chefa.envoyer('POST', '/api/calcul', { d0: lundi }, 200);
 }

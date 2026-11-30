@@ -205,7 +205,7 @@ test('E2E-37 : avant tout calcul, bandeau et tableau sans barre ; projet sans é
   await expect(page.locator('svg [data-element-id]')).toHaveCount(0);
 });
 
-test('E2E-38-r4 : parent, sous-projet en synthèse avec lien ; un chef affecté à P seul voit P et P1 (D-265), sans bouton d’écriture', async ({
+test('E2E-38-r5 : parent, sous-projet en synthèse avec lien ; un chef affecté à P seul voit P et P1 (D-265), sans bouton d’écriture hors « Calculer » (D-318)', async ({
   page,
   request,
 }) => {
@@ -244,7 +244,9 @@ test('E2E-38-r4 : parent, sous-projet en synthèse avec lien ; un chef affecté 
   await expect(page.locator(`svg [data-projet-id="${p1.id}"]`)).toHaveCount(1);
   // Révision -r1 (D-031, D-127 (4)) : le bouton « Annuler », désactivé, s'ajoute aux trois boutons de zoom.
   // Révision -r3 (D-031, décision du porteur, D-212 (4)) : le bouton « Colonnes », sans écriture, s'y ajoute.
-  await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(5);
+  // Révision D-318 (règles (b) et (d), SPEC « Calcul global » point 5) : « Calculer » visible sans écriture.
+  await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(6);
+  await expect(page.getByRole('button', { name: 'Calculer', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Colonnes', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Annuler', exact: true })).toBeDisabled();
 });

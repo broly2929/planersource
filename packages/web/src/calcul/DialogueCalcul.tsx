@@ -1,16 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
-import {
-  casesInitiales,
-  libelleProjet,
-  messageRefus,
-  projetsListes,
-  type ProjetCalcul,
-} from './logique';
+import { phraseNombreProjets, type ReponseDernierCalcul } from './dernier';
+import { messageRefus } from './logique';
 import { Button } from '../components/Button';
-import { Case } from '../components/Case';
 import { Dialog } from '../components/Dialog';
-import { Chargement, Vide } from '../components/Etat';
+import { Chargement } from '../components/Etat';
 import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
 import { dateLocale } from '../gantt/echelle';
@@ -30,11 +24,10 @@ export interface ReponseCalcul {
   avertissements: AvertissementCalcul[];
 }
 
-type Liste =
-  { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'ok'; projets: ProjetCalcul[] };
+type Lecture = { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'ok'; nombre: number };
 
 /** Noms des éléments du projet affiché, pour nommer les éléments d'un refus. */
-export async function nomsElements(projetId: number): Promise<Map<number, string>> {
+async function nomsElements(projetId: number): Promise<Map<number, string>> {
   try {
     const gantt = await api<{ elements: { id: number; nom: string }[] }>(
       `/api/projets/${projetId}/gantt`,
@@ -45,8 +38,8 @@ export async function nomsElements(projetId: number): Promise<Map<number, string
   }
 }
 
-/** Texte d'un refus de POST /api/calcul (3c points 8 et 10), partagé avec le recalcul automatique. */
-export function texteRefusCalcul(err: unknown, noms: Map<number, string>): string {
+/** Texte d'un refus de POST /api/calcul (3c points 8 et 10). */
+function texteRefusCalcul(err: unknown, noms: Map<number, string>): string {
   const refus =
     err instanceof ApiError
       ? {
@@ -58,59 +51,39 @@ export function texteRefusCalcul(err: unknown, noms: Map<number, string>): strin
   return messageRefus(refus, noms);
 }
 
-/** Dialogue « Calculer le planning » (SPEC §6, D-074). */
+/** Dialogue « Calculer le planning » (SPEC §6, D-074 ; calcul global, D-318 point 6). */
 export function DialogueCalcul({
-  precoches,
   projetId,
   noms,
   onSucces,
   onFermer,
 }: {
-  precoches: number[] | 'tous';
   projetId?: number;
   noms?: Map<number, string>;
   onSucces: (reponse: ReponseCalcul) => void;
   onFermer: () => void;
 }) {
-  const [liste, setListe] = useState<Liste>({ statut: 'chargement' });
-  const [coches, setCoches] = useState<Set<number>>(new Set());
+  const [lecture, setLecture] = useState<Lecture>({ statut: 'chargement' });
   const [d0, setD0] = useState(() => dateLocale(new Date()));
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
   useEffect(() => {
     let annule = false;
-    api<ProjetCalcul[]>('/api/projets')
-      .then((projets) => {
-        if (annule) return;
-        setCoches(casesInitiales(projets, precoches));
-        setListe({ statut: 'ok', projets: projetsListes(projets) });
-      })
-      .catch(() => !annule && setListe({ statut: 'erreur' }));
+    api<ReponseDernierCalcul>('/api/calcul/dernier')
+      .then((r) => !annule && setLecture({ statut: 'ok', nombre: r.nombre_projets }))
+      .catch(() => !annule && setLecture({ statut: 'erreur' }));
     return () => {
       annule = true;
     };
-    // précochage calculé une seule fois à l'ouverture
   }, []);
-
-  const projets = liste.statut === 'ok' ? liste.projets : [];
-  const basculer = (id: number, coche: boolean) =>
-    setCoches((avant) => {
-      const apres = new Set(avant);
-      if (coche) apres.add(id);
-      else apres.delete(id);
-      return apres;
-    });
 
   const soumettre = async (event: FormEvent) => {
     event.preventDefault();
     setErreur(null);
     setEnCours(true);
     try {
-      const reponse = await api<ReponseCalcul>('/api/calcul', {
-        method: 'POST',
-        body: { projets: projets.filter((p) => coches.has(p.id)).map((p) => p.id), d0 },
-      });
+      const reponse = await api<ReponseCalcul>('/api/calcul', { method: 'POST', body: { d0 } });
       onSucces(reponse);
     } catch (err) {
       setErreur(
@@ -130,40 +103,16 @@ export function DialogueCalcul({
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
       titre="Calculer le planning"
-      description="Choisissez les projets à calculer et la date de début du calcul."
+      description="Choisissez la date de début du calcul."
     >
-      {liste.statut === 'chargement' && <Chargement libelle="Chargement des projets…" />}
-      {liste.statut === 'erreur' && (
+      {lecture.statut === 'chargement' && <Chargement libelle="Chargement des projets…" />}
+      {lecture.statut === 'erreur' && (
         <Notification type="erreur">Impossible de charger les projets.</Notification>
       )}
-      {liste.statut === 'ok' && projets.length === 0 && <Vide>Aucun projet à calculer.</Vide>}
-      {liste.statut === 'ok' && projets.length > 0 && (
+      {lecture.statut === 'ok' && (
         <form onSubmit={soumettre} className="flex flex-col gap-4">
           {erreur && <Notification type="erreur">{erreur}</Notification>}
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 font-semibold text-gray-800">Projets à calculer</legend>
-            <div className="flex gap-2">
-              <Button
-                variante="secondaire"
-                onClick={() => setCoches(new Set(projets.map((p) => p.id)))}
-              >
-                Tout cocher
-              </Button>
-              <Button variante="secondaire" onClick={() => setCoches(new Set())}>
-                Tout décocher
-              </Button>
-            </div>
-            <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
-              {projets.map((p) => (
-                <Case
-                  key={p.id}
-                  label={libelleProjet(p)}
-                  checked={coches.has(p.id)}
-                  onChange={(e) => basculer(p.id, e.target.checked)}
-                />
-              ))}
-            </div>
-          </fieldset>
+          <p className="text-gray-800">{phraseNombreProjets(lecture.nombre)}</p>
           <Field
             label="Date de début du calcul"
             type="date"
@@ -175,7 +124,7 @@ export function DialogueCalcul({
             <Button variante="secondaire" onClick={onFermer}>
               Annuler
             </Button>
-            <Button type="submit" enCours={enCours} disabled={coches.size === 0 || d0 === ''}>
+            <Button type="submit" enCours={enCours} disabled={d0 === ''}>
               Calculer
             </Button>
           </div>

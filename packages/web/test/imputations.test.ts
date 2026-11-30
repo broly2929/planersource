@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  MENTION_A_VENIR,
+  TITRE_AU_DELA,
+  borneImputation,
+  etatJour,
+  semaineSuivanteDesactivee,
+  soumissionPossibleA,
+  texteSoumissionPossible,
   CHARGE_INVALIDE,
   RESTE_INVALIDE,
   analyserCharge,
@@ -316,7 +324,16 @@ describe('Textes (D-120 (5), (9), (10))', () => {
     expect(libelleStatut('rejetee')).toBe('Rejetée');
   });
 
-  it('FTE-19 : messageRefusFeuille : textes de D-120 par statut et code', () => {
+  it('IFW-1 : messageRefusFeuille : jour_trop_lointain et imputation_future (D-292)', () => {
+    expect(messageRefusFeuille(422, 'jour_trop_lointain')).toBe(
+      'Impossible d’imputer plus de 52 semaines à l’avance.',
+    );
+    expect(messageRefusFeuille(422, 'imputation_future')).toBe(
+      'Impossible de soumettre : la semaine contient des imputations futures.',
+    );
+  });
+
+  it('FTE-19-r1 : messageRefusFeuille : textes de D-120 par statut et code, sans jour_futur (D-292)', () => {
     expect(messageRefusFeuille(400, undefined)).toBe('Données invalides.');
     expect(messageRefusFeuille(422, 'assignation_invalide')).toBe(
       'Cette ligne n’est plus disponible.',
@@ -324,7 +341,6 @@ describe('Textes (D-120 (5), (9), (10))', () => {
     expect(messageRefusFeuille(422, 'ligne_fermee')).toBe(
       'Cette activité ou ce projet est clos : la ligne n’est plus modifiable.',
     );
-    expect(messageRefusFeuille(422, 'jour_futur')).toBe('Impossible d’imputer un jour futur.');
     expect(messageRefusFeuille(422, 'feuille_verrouillee')).toBe(
       'La feuille est soumise ou validée : elle n’est plus modifiable.',
     );
@@ -336,5 +352,81 @@ describe('Textes (D-120 (5), (9), (10))', () => {
     expect(messageRefusFeuille(422, 'code_inconnu')).toBe(
       'Action impossible pour le moment. Réessayez.',
     );
+  });
+});
+
+describe('imputation-future-2 (D-294) : jours à venir de la feuille de temps', () => {
+  const ligne = (imputations: { jour: string; charge: number }[]): LigneFeuille =>
+    ({ assignation_id: 1, imputations }) as unknown as LigneFeuille;
+
+  it('IFW-2 : borneImputation : dimanche de la semaine + 364 jours', () => {
+    expect(borneImputation('2027-01-07')).toBe('2028-01-09');
+    expect(borneImputation('2027-01-10')).toBe('2028-01-09');
+    expect(borneImputation('2027-01-11')).toBe('2028-01-16');
+  });
+
+  it('IFW-3 : etatJour (navigateur 07/01/2027) : courant jusqu’au 07/01, à venir jusqu’au 09/01/2028, au-delà ensuite', () => {
+    expect(etatJour('2027-01-06', '2027-01-07')).toBe('courant');
+    expect(etatJour('2027-01-07', '2027-01-07')).toBe('courant');
+    expect(etatJour('2027-01-08', '2027-01-07')).toBe('a_venir');
+    expect(etatJour('2028-01-09', '2027-01-07')).toBe('a_venir');
+    expect(etatJour('2028-01-10', '2027-01-07')).toBe('au_dela');
+  });
+
+  it('IFW-4 : soumissionPossibleA : lendemain du dernier jour futur imputé ; rien si passé seul ou charge 0', () => {
+    const a = '2027-01-07';
+    expect(soumissionPossibleA([ligne([{ jour: '2027-01-08', charge: 1 }])], a)).toBe('2027-01-09');
+    expect(
+      soumissionPossibleA(
+        [
+          ligne([{ jour: '2027-01-08', charge: 1 }]),
+          ligne([
+            { jour: '2027-01-11', charge: 0.5 },
+            { jour: '2027-01-06', charge: 1 },
+          ]),
+        ],
+        a,
+      ),
+    ).toBe('2027-01-12');
+    expect(soumissionPossibleA([ligne([{ jour: '2027-01-07', charge: 1 }])], a)).toBeNull();
+    expect(soumissionPossibleA([ligne([{ jour: '2027-01-08', charge: 0 }])], a)).toBeNull();
+    expect(soumissionPossibleA([], a)).toBeNull();
+    expect(texteSoumissionPossible('2027-01-09')).toBe(
+      'Soumission possible à partir du 09/01/2027.',
+    );
+  });
+
+  it('IFW-5 : semaineSuivanteDesactivee : désactivé quand le lundi suivant dépasse la borne', () => {
+    expect(semaineSuivanteDesactivee('2028-01-03', '2027-01-07')).toBe(true);
+    expect(semaineSuivanteDesactivee('2028-01-10', '2027-01-07')).toBe(true);
+    expect(semaineSuivanteDesactivee('2027-12-27', '2027-01-07')).toBe(false);
+    expect(semaineSuivanteDesactivee('2027-01-04', '2027-01-07')).toBe(false);
+  });
+
+  it('IFW-6 : jeton avenir-bg : contraste ≥ 4,5 du texte (gray-900) et du texte secondaire (gray-600)', () => {
+    const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+    const jeton = (nom: string) =>
+      new RegExp(`--color-${nom}:\\s*(#[0-9a-fA-F]{6});`).exec(css)?.[1];
+    const luminance = (hex: string): number => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string, b: string): number => {
+      const [haut, bas] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (haut! + 0.05) / (bas! + 0.05);
+    };
+    const fond = jeton('avenir-bg');
+    expect(fond, 'jeton avenir-bg').toBeDefined();
+    for (const texte of ['gray-900', 'gray-600']) {
+      expect(ratio(jeton(texte)!, fond!), texte).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('IFW-7 : textes', () => {
+    expect(TITRE_AU_DELA).toBe('Au-delà de 52 semaines');
+    expect(MENTION_A_VENIR).toBe('à venir');
   });
 });

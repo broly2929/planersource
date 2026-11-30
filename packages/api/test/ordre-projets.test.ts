@@ -345,7 +345,7 @@ describe('Ordre des projets : API (D-287)', () => {
     const a2 = (await tache(ctx, m.admin, m.autre.id, m.alice.id, 2)).assignation;
     const tousLesJours = (j: number[]) =>
       jours(...j).map((jour) => ({ jour, charge: 1, surcharge: false }));
-    const calcul = { projets: [m.projet.id, m.autre.id], d0: '2027-01-04' };
+    const calcul = { d0: '2027-01-04' };
 
     expect((await calculer(ctx, m.admin, calcul)).statusCode).toBe(200);
     expect(await travail(ctx, a1.id)).toEqual(tousLesJours([4, 5]));
@@ -427,7 +427,7 @@ describe('Ordre des projets : API (D-287)', () => {
     }
   });
 
-  it('ORP-13 : le Gantt d’un projet renvoie ses sous-projets triés par rang (identifiants à l’inverse), sans clé nouvelle', async () => {
+  it('ORP-13-r1 : le Gantt d’un projet renvoie ses sous-projets triés par rang (identifiants à l’inverse), sans clé nouvelle', async () => {
     const m = await creerMonde(ctx);
     const s1 = await creerProjet(ctx, m.admin, { parent_id: m.projet.id });
     const s2 = await creerProjet(ctx, m.admin, { parent_id: m.projet.id });
@@ -442,7 +442,7 @@ describe('Ordre des projets : API (D-287)', () => {
     const apres = await lire();
     expect(apres.map((s) => s.id)).toEqual([s2.id, s1.id]);
     expect(Object.keys(apres[0]!).sort()).toEqual(
-      ['clos', 'code', 'debut_planifie', 'fin_planifiee', 'id', 'nom'].sort(),
+      ['clos', 'code', 'debut_planifie', 'fin_planifiee', 'id', 'nom', 'sans_ressource'].sort(),
     );
   });
 

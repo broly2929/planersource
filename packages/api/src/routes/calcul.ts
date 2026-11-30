@@ -2,14 +2,12 @@ import { ErreurMoteur } from '@planersource/engine';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ErreurVerrouOccupe, transactionSerialisee } from '../db/transaction.js';
-import { refuser } from '../planning/acces.js';
-import { lancerCalcul } from '../planning/calcul.js';
+import { lancerCalcul, lireDernierCalcul } from '../planning/calcul.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 
-// strictObject : toute clé inconnue est refusée (D-044 1).
+// strictObject : toute clé inconnue, dont `projets`, est refusée (D-044 1, D-318 point 3).
 const corpsCalcul = z.strictObject({
-  projets: z.array(z.number().int().positive().max(2147483647)).min(1),
   d0: z.iso.date().optional(),
 });
 
@@ -19,7 +17,7 @@ export function calculRoutes(
 ): void {
   const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
 
-  // Calcul du planning : administrateur et chef de projet (SPEC §2, D-044).
+  // Calcul global (SPEC §6 « Calcul global », D-318) : administrateur, leader métier, chef de projet.
   app.post('/api/calcul', { preHandler: requireUser }, async (request, reply) => {
     const user = request.user!;
     if (user.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
@@ -27,14 +25,12 @@ export function calculRoutes(
     if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
     const d0 = body.data.d0 ?? jourDuServeur();
     try {
-      const resultat = await transactionSerialisee(
+      return await transactionSerialisee(
         pool,
         'calcul',
-        (db) => lancerCalcul(db, user, body.data.projets, d0),
+        (db) => lancerCalcul(db, user.id, d0),
         delaiVerrouCalcul,
       );
-      if ('verdict' in resultat) return refuser(reply, resultat.verdict);
-      return resultat;
     } catch (err) {
       if (err instanceof ErreurVerrouOccupe) {
         return reply.code(409).send({ erreur: 'Un calcul est déjà en cours' });
@@ -45,5 +41,11 @@ export function calculRoutes(
       }
       throw err;
     }
+  });
+
+  // Dernier calcul et nombre de projets de l'ensemble calculé (D-318 point 4) ; aucune écriture.
+  app.get('/api/calcul/dernier', { preHandler: requireUser }, async (request, reply) => {
+    if (request.user!.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
+    return lireDernierCalcul(pool);
   });
 }

@@ -1,42 +1,11 @@
-/* Recalcul automatique (D-101) : file pure et préférence. */
-
-export type EtatFile = { enCours: boolean; attente: boolean };
-export type EvenementFile = 'demande' | 'fin' | 'decocher';
-
-export const etatInitialFile: EtatFile = { enCours: false, attente: false };
-
-export function evenementFile(
-  etat: EtatFile,
-  evenement: EvenementFile,
-): { etat: EtatFile; lancer: boolean } {
-  switch (evenement) {
-    case 'demande':
-      return etat.enCours
-        ? { etat: { enCours: true, attente: true }, lancer: false }
-        : { etat: { enCours: true, attente: false }, lancer: true };
-    case 'fin':
-      return etat.attente
-        ? { etat: { enCours: true, attente: false }, lancer: true }
-        : { etat: etatInitialFile, lancer: false };
-    case 'decocher':
-      return { etat: { ...etat, attente: false }, lancer: false };
-  }
-}
+/* Recalcul automatique retiré (D-318 point 8) : la préférence de D-101 est supprimée si elle est présente. */
 
 export const CLE_RECALCUL_AUTO = 'planersource.recalculAuto';
 
-export function lireRecalculAuto(stockage: Pick<Storage, 'getItem'>): boolean {
+export function supprimerPreferenceRecalculAuto(stockage: Pick<Storage, 'removeItem'>): void {
   try {
-    return stockage.getItem(CLE_RECALCUL_AUTO) === '1';
+    stockage.removeItem(CLE_RECALCUL_AUTO);
   } catch {
-    return false;
-  }
-}
-
-export function ecrireRecalculAuto(stockage: Pick<Storage, 'setItem'>, valeur: boolean): void {
-  try {
-    stockage.setItem(CLE_RECALCUL_AUTO, valeur ? '1' : '0');
-  } catch {
-    /* préférence non enregistrée */
+    /* stockage indisponible : la préférence est de toute façon ignorée */
   }
 }

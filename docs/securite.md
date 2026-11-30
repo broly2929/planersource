@@ -282,3 +282,163 @@ Points vérifiés sans constat :
 ## Passe ordre-projets-2 (D-289)
 
 Aucun constat (SEC-31 non attribué). Verrous de `supprimerProjet` (ligne de la racine, puis verrou consultatif `projet_rang`) dans le même ordre que `ordonnerFratrie` et le déclencheur `projet_rang_fin` : pas de cycle ; droits contrôlés avant le verrou ; tri `rang, id` du Gantt sans fuite ni clé nouvelle ; gestes de l'écran réservés à l'administrateur côté interface, l'API reste l'autorité ; priorité inchangée côté API. Remarque basse sur `dragend` : sans objet, `onDragEnd` remet l'état de glisser à zéro.
+
+## Passe imputation-future-1 (D-292)
+
+Un constat bas, SEC-31 ; aucune élévation de droits. Borne en UTC pur à partir de la date du serveur, refus avant toute écriture, ordre des refus et verrou SEC-22 conservés, requêtes paramétrées.
+
+#### SEC-31 Charge depuis le taux : le réel déduit n'est pas borné à la fenêtre
+
+- **Gravité** : basse. **Effort** : S. `calculer.ts` (`chargesDepuisTaux`) déduit tout le réel des jours ≥ D0, y compris après la fin de la fenêtre ; une imputation très en avance peut ramener le reste d'une activité REGUL à 0. Aucune élévation de droits.
+- **Statut** : **clos** (D-294 (1), D-295) : le réel déduit est celui des seuls jours comptés dans la part taux, de max(D0, début de fenêtre) à la fin de fenêtre ; CT-21 et CT-22, preuve par mutation (retrait d'une borne : CT-21 ou CT-22 rouge). Historique : conforme à la lettre de D-292 (6), consigné en « Choix à ratifier » de D-293. Correction possible : ne déduire que les jours de max(D0, début de fenêtre) à la fin de fenêtre (les valeurs CT-17 à CT-20 restent vraies).
+
+## Passe etale-2 (D-297)
+
+Trois constats bas, SEC-32 à SEC-34 ; aucun bloquant, aucune élévation de droits. Borne d'un autre projet ou inconnue : même refus 422 `borne_invalide`, levé avant toute écriture (pas d'oracle d'existence) ; nom de `borne_etalee` lu dans le projet de l'élément ; toutes les écritures passent par `verdictProjet` en écriture ; requêtes paramétrées ; zod `idCorps.nullable()` dans des `strictObject` ; migration 024 non destructive ; suppression de projet : bornes vidées puis cascade, dans la même transaction.
+
+#### SEC-32 Détection de cycle à coût quadratique, sous verrou global
+
+- **Gravité** : basse. **Effort** : S. `planning/bornes.ts` (`aUnCycle`) : `descendants` recalculé à chaque dépendance, tableaux recopiés à chaque arc, sous le verrou consultatif global `planning_graphe`. Un très gros projet avec une borne ralentit toutes les écritures de graphe, tous projets confondus.
+- **Correction proposée** : mémoïser les descendants, `push` au lieu de recopier ; à terme un verrou par projet (déclencheurs 005 et 006 compris).
+- **Statut** : **corrigé en partie** (D-304 (2), 66b67a9) : descendants mémoïsés, `push` au lieu de recopie. Verrou consultatif global `planning_graphe` gardé : le contrôle de cycle porte sur le graphe de tous les projets reliés (D-303 (1) (c)), un verrou par projet n'est donc plus possible.
+
+#### SEC-33 Parcours en profondeur récursif : débordement de pile possible
+
+- **Gravité** : basse. **Effort** : XS. `planning/bornes.ts` (`visiter`, `descendants`), même schéma que le moteur (`graphe.ts`, avant ce lot). Une chaîne de l'ordre de 10 000 éléments dans un projet à borne donne une erreur 500, transaction annulée.
+- **Correction proposée** : parcours itératif à pile explicite (API, puis moteur).
+- **Statut** : **clos** (D-304, 66b67a9) : parcours itératifs dans `planning/bornes.ts` et dans le moteur (`graphe.ts`, `tri.ts`, `calculer.ts`) ; DPA-22 et DPA-24.
+
+#### SEC-34 Filet 23001 : réponses trompeuses dans une course rare
+
+- **Gravité** : basse. **Effort** : XS. `routes/elements.ts`, suppression d'activité et de jalon : si la borne disparaît entre l'erreur 23001 et la relecture du nom, l'activité répond 409 « L'activité a des enfants », le jalon 500 ; une pose de borne concurrente d'une suppression répond 422 sans `code` (23503). Pas de fuite ni de corruption.
+- **Correction proposée** : sur 23001 sans nom retrouvé, 422 `borne_etalee` sans nom.
+- **Statut** : **clos** (D-304) : 422 « Borne d’une activité étalée », code `borne_etalee` (DPA-23) ; restreint aux clés des bornes par SEC-36.
+
+## Passe dep-projets-2 (D-304)
+
+Cinq constats, SEC-35 à SEC-39 ; aucun bloquant au sens sécurité, aucune élévation de droits. Vérifié : ordre des refus de `POST /api/projets/:id/dependances` (401, 404, 403, 400, 422 générique levé avant toute écriture, pas d'oracle d'existence hors refus de cycle) ; `PATCH` et `DELETE` : 403 si le projet du prédécesseur est illisible ; masquage de `liens_externes` (Gantt et route nouvelle) ; point d'injection `AppDeps.lectureProjets` fourni par les seuls tests ; calcul partiel sans écriture hors des projets calculés ; historisation des suppressions dans la transaction ; copie sans fuite par `liens_externes_non_copies` ; migration 025 non destructive ; requêtes paramétrées ; zod `strictObject` ; aucune dépendance changée, `npm audit --omit=dev` : 0. SEC-32 corrigé en partie, SEC-33 et SEC-34 clos.
+
+#### SEC-35 Cycle entre projets passant par un parent : accepté à la saisie
+
+- **Gravité** : moyenne. **Effort** : XS. `planning/bornes.ts` : le cycle n'était cherché que si le graphe avait une borne ; le déclencheur `dependance_controles` ne suit pas les parents. Par (P) → B (Q) puis B (Q) → Enf (P) acceptés ; calculs séparés de P et de Q : dates qui dérivent.
+- **Statut** : **clos** (D-304, d8b42b0) : cycle cherché dès que le projet a une borne ou des liens vers d'autres projets ; DPA-25.
+
+#### SEC-36 Correction de SEC-34 : suppression d'une activité imputée en 422 `borne_etalee`
+
+- **Gravité** : basse. **Effort** : XS. `routes/elements.ts` : le RESTRICT des imputations (23001) devenait `borne_etalee`.
+- **Statut** : **clos** (D-304, d8b42b0) : seules les clés `activite_borne_apres_fk` et `activite_borne_avant_fk` donnent `borne_etalee` ; l'imputation garde son 409 d'avant le lot ; DPA-26.
+
+#### SEC-37 Contrôle de cycle : graphe relié lu sous le verrou global, même sans borne
+
+- **Gravité** : basse. **Effort** : S. `planning/bornes.ts` (`projetsRelies`, `lireGraphe`).
+- **Statut** : **corrigé en partie** (D-304, d8b42b0) : un projet sans borne ni lien vers un autre projet ne lit plus son graphe ; un ensemble relié est lu en entier sous le verrou (nécessaire pour SEC-35). Reste au backlog : coût sur un grand ensemble relié.
+
+#### SEC-38 POST dépendance : contrôles d'extrémités hors de la transaction
+
+- **Gravité** : basse. **Effort** : XS. `routes/dependances.ts` : `extremitesOuvertes` lu par le pool avant la transaction ; une clôture concurrente du projet du prédécesseur laisse créer une dépendance vers un projet clos.
+- **Correction proposée** : refaire le contrôle dans la transaction après `verrouillerRacines(db, [projetPred, projetSucc])`.
+- **Statut** : backlog (D-304) : course sans test rouge possible dans le lot.
+
+#### SEC-39 Masquage limité à `liens_externes`
+
+- **Gravité** : basse. **Effort** : S. Historique de suppression écrit dans le projet du prédécesseur avec la dépendance brute (`successeur_id`, `projet_id`) ; erreurs du calcul (`entree_invalide`, `cycle_dependances`) avec identifiants externes. Sans effet aujourd'hui (D-265 : tout lecteur lit tous les projets).
+- **Statut** : backlog (D-304), à reprendre avec toute règle de lecture restrictive.
+
+## Passe dep-robustesse (D-311)
+
+2026-11-29, commit 7120290. Deux constats bas, SEC-40 et SEC-41 ; aucun bloquant, aucune élévation de droits. Vérifié : ordre des verrous de `POST /api/elements/:id/deplacer`, désormais racine (FOR UPDATE), `planning_graphe`, `element_rangs_<projet>`, puis écriture. Aucun cycle nouveau face aux autres chemins :
+- création de dépendance : `planning_graphe` (déclencheur `dependance_controles`), puis FOR KEY SHARE sur `element` par les clés étrangères ;
+- création d'activité ou de jalon et copie : racine, `element_rangs`, `planning_graphe` dans `element_controles` ;
+- PATCH avec borne : racine, puis `controlerCycle` ;
+- suppression : ni racine ni `planning_graphe`.
+
+L'ordre `element_rangs` / `planning_graphe` est inversé entre la création et le déplacement, mais ces deux chemins tiennent d'abord la racine (FOR UPDATE), donc ils ne s'interbloquent pas. Le lot corrige un interblocage qui existait avant lui. `element_rang_unique` fait de `parent_id` et `rang` des colonnes clés, donc la recompaction des frères prenait FOR UPDATE sur leurs lignes avant que `element_controles` prenne `planning_graphe`. Une création de dépendance concurrente prenait les deux verrous dans l'ordre inverse, ce qui pouvait donner une erreur 40P01, traduite en 500. Le verrou est maintenant pris avant toute écriture (démontré par lecture du code seulement).
+
+Planning d'une ressource : 403 pour le rôle ressource avant toute lecture. `mode` et `bornes` sont lus seulement pour les lignes lisibles : le leader passe par `projetsVisibles`, le chef et l'administrateur lisent tout (D-265). Une ligne masquée ne porte ni mode ni bornes. Requête paramétrée (`ANY($1::int[])`). Web : noms des bornes rendus en texte (React, `aria-label`, `title`), aucun `dangerouslySetInnerHTML`. Les candidats des listes ne servent qu'à l'interface : `controlerDestination`, `controlerBornes` et `controlerDeplacement` restent l'autorité. Aucune dépendance changée ; `npm audit --omit=dev` : 0 vulnérabilité.
+
+#### SEC-40 Planning d'une ressource : bornes lues sans contrôle de projet
+
+- **Gravité** : basse. **Effort** : XS. `planning/planning-ressource.ts` (`lireModes`) joint `element` sur `borne_apres_id` et `borne_avant_id` sans condition de projet. La clé étrangère `activite_borne_*_fk` (migration 024) pointe sur `element (id)` seul : la règle « même projet » n'est tenue que par l'API (`controlerBornes`, copie). Si cette règle était un jour contournée (SQL manuel, régression), le nom d'un élément d'un projet illisible fuirait vers le leader. Sans effet aujourd'hui.
+- **Correction proposée** : ajouter `AND ea.projet_id = e.projet_id` (et de même pour `eb`), en joignant l'`element` de l'activité ; à terme, une clé étrangère composite `(borne_*_id, projet_id)`.
+- **Statut** : backlog (D-311).
+
+#### SEC-41 Verrou global `planning_graphe` : attente sans délai
+
+- **Gravité** : basse. **Effort** : S. `planning/bornes.ts` (`verrouillerGraphe`), déclencheurs 005, 006 et 014. `db/pool.ts` crée le pool sans `lock_timeout` ni `statement_timeout`, avec le maximum par défaut de 10 connexions. Le déplacement à la racine s'ajoute aux chemins sérialisés tous projets confondus. Un contrôle lent sous le verrou (SEC-37, grand ensemble relié) fait attendre sans limite les autres écritures de graphe ; chaque attente garde une connexion, et l'API entière, lectures comprises, peut se figer. Il faut un compte qui a le droit d'écrire.
+- **Correction proposée** : `SET LOCAL lock_timeout` (de l'ordre de 5 s) avant de prendre `planning_graphe`, avec un refus 503 ou 409. Autre voie : le délai de `transactionSerialisee` (D-074). À traiter avec SEC-37.
+- **Statut** : backlog (D-311).
+
+## Passe priorites (D-313)
+
+2026-11-30, commit d796f38. Un constat bas, SEC-42 ; aucun bloquant. Vérifié : `GET /api/priorites` applique la règle de lecture de `GET /api/projets/:id/historique` (401 sans session, 403 ressource, portée `peut_ecrire`), aucune fuite (modèles, projets et activités clos, finances, projets hors portée), requêtes paramétrées, aucune écriture ni verrou.
+
+#### SEC-42 `GET /api/priorites` : coût non borné et lectures non atomiques
+
+- **Gravité** : basse. **Effort** : S. `planning/priorites.ts` : une lecture du planning par projet, l'une après l'autre ; aucun `LIMIT` ; lecture de toute la table `projet` ; les lectures n'ont pas de transaction commune. Une suppression ou un déplacement concurrent d'activité entre deux lectures laisse un WBS manquant (`undefined`) : réponse 500, sans fuite de données.
+- **Correction proposée** : ignorer la ligne dont le WBS manque, ou lire dans une transaction `REPEATABLE READ` en lecture seule ; regrouper le calcul du WBS si le volume grandit.
+- **Statut** : backlog (D-313).
+
+## Passe rex-accueil (D-316)
+
+Périmètre : champ `sans_ressource` (lecture seule) ajouté à `GET /api/projets/:id/gantt`, `GET /api/projets`, `GET /api/modeles`, `GET /api/projets/:id/planning`, `GET /api/priorites` ; module `planning/sans-ressource.ts`. Aucune écriture, aucun montant ; droits de chaque route inchangés (champ ajouté après les gardes) ; SQL paramétré ; CTE récursives en `UNION` (un cycle se termine) ; `data-sans-ressource` vaut la constante `true`. Aucun constat critique, haut ou moyen.
+
+#### SEC-43 Un bit sur un sous-projet illisible
+
+- **Gravité** : basse. **Effort** : XS. `projetsAvecRessource` ne filtre pas sur les projets lisibles : un projet lisible est « avec ressource » à cause d'une assignation d'un sous-projet que l'utilisateur ne lit pas ; seul le bit « au moins une assignation » est révélé (ni identité, ni identifiant, ni montant), déductible de la règle documentée.
+- **Correction proposée** : confirmer ce choix, ou restreindre la montée aux projets lisibles.
+- **Statut** : choix confirmé (D-317 (0)).
+
+#### SEC-44 Même bit pour les assignations hors lecture du rôle
+
+- **Gravité** : basse. **Effort** : XS. `elementsAvecRessource` ne regarde que l'existence d'une assignation, pour des rôles qui lisent la tâche sans lire ses assignations. Aucune correction requise.
+- **Statut** : noté, confirmé (D-317 (0)).
+
+## Passe plan-de-charge-detail (D-317)
+
+Périmètre : diff `f10d755..7d8e2cd -- packages/` : route `GET /api/charge` (`charge/donnees.ts`), paramètre `vue` de `GET /api/plan-de-charge` et de son export, regroupement pur (`charge/regroupement.ts`), export CSV « Détail par activité », stockage local de la vue (`plan-de-charge/vue.ts`). Conformes : droits et ordre des refus (401, 403 ressource, 400, puis `vue`) ; aucun montant dans les données fines ni dans le détail ; SQL paramétré ; noms d'activités et WBS lus par qui lit déjà tous les projets (D-265), modèles exclus ; CTE récursive sans boucle possible (cycles refusés par trigger) ; période bornée à 12 mois ; libellé d'activité CSV dans un champ protégé par `champTexte` ; `Content-Disposition` à deux noms fixes plus `debut` validé ; vue lue du stockage comparée à une liste blanche. Aucun constat critique, haut ou moyen.
+
+#### SEC-45 Contrôle de rôle des routes de charge par liste noire
+
+- **Gravité** : basse. **Effort** : XS. `lireParametresPlan` (`routes/plan-de-charge.ts`) ne refuse que `role === 'ressource'` ; `lireChargeFine` filtre par `projetsVisibles` tout autre rôle que administrateur, chef ou leader (branche inatteignable aujourd'hui). Un rôle ajouté plus tard accéderait par défaut aux trois routes (noms des ressources, disponibles, absences déductibles).
+- **Correction proposée** : liste blanche dans `lireParametresPlan` (administrateur ou `estChef`), sinon 403 ; garder le filtre `lisibles` en seconde barrière.
+- **Statut** : au backlog (securite-3).
+
+#### SEC-46 WBS calculé sur l'arbre entier des projets à chaque lecture
+
+- **Gravité** : basse. **Effort** : S. La CTE de `charge/donnees.ts` parcourt tous les éléments des projets présents dans les lignes ; le filtrage aux activités chargées se fait ensuite. Lectures authentifiées sans limitation de débit : coût proportionnel au nombre d'éléments.
+- **Correction proposée** : vérifier qu'un index couvre `(projet_id, parent_id, rang)` ; limitation de débit par compte si les volumes l'exigent. Aucune action requise en V1.
+- **Statut** : au backlog (securite-3).
+
+## Passe calcul-global (D-318)
+
+2026-11-30, commit 2869af4. Trois constats bas, SEC-47 à SEC-49 ; aucun bloquant, aucune élévation de droits hors de la décision du porteur (SPEC §6 « Calcul global » point 2). Vérifié : ordre des refus de `POST /api/calcul` (401, 403 ressource, 400 `strictObject`, 409, 422) ; base inchangée sur refus (400 avant la transaction, 409 avant `BEGIN`, 422 avant `ecrire` ; écriture de `dernier_calcul` dans la transaction du calcul, après lui) ; POST sans corps ou `text/plain` : 400 (SEC-9 sans effet ici) ; SQL constant ou paramétré (`ensembleCalcule`, `INSERT … ON CONFLICT`, `lireDernierCalcul`) ; `GET /api/calcul/dernier` : 403 ressource, `nom` déjà lu par l'annuaire, `nombre_projets` déductible de `GET /api/projets` pour qui lit tous les projets (D-265) ; aucun montant (leader) ; migration 026 non destructive, une ligne au plus (`CHECK (id)`), clé étrangère `ON DELETE SET NULL` ; web : nom et date rendus en texte, aucun `dangerouslySetInnerHTML`. SEC-39 : les `ids` d'un 422, `projets` et `avertissements` portent désormais sur toute la base ; toujours sans effet (tout rôle autorisé lit tous les projets), reste au backlog. Aucune dépendance changée ; `npm audit --omit=dev` : 0 vulnérabilité.
+
+| Id | Titre | Gravité | Effort |
+| --- | --- | --- | --- |
+| SEC-47 | Calcul global déclenchable sans limite par tout chef ou leader | basse | S |
+| SEC-48 | Contrôle de rôle du calcul global par liste noire | basse | XS |
+| SEC-49 | Calcul global : `d0` non borné et trace limitée au dernier calcul | basse | S |
+
+#### SEC-47 Calcul global déclenchable sans limite par tout chef ou leader
+
+- **Gravité** : basse. **Effort** : S.
+- **Preuve** : `packages/api/src/routes/calcul.ts:21-32` (aucune limitation de fréquence) ; `packages/api/src/planning/calcul.ts:388-393` (chaque appel calcule et réécrit l'ensemble de la base) ; `packages/api/src/db/transaction.ts:44` et `:55` (connexion du pool prise avant l'attente du verrou, attente par essais pendant 10 s) ; `packages/api/src/db/pool.ts:3-5` (pool par défaut : 10 connexions, ni `connectionTimeoutMillis` ni `statement_timeout`).
+- **Risque** : un chef (compte ordinaire, ou session volée) lance une boucle de `POST /api/calcul`. Chaque appel tient le verrou environ 0,9 s (mesure du lot : 50 projets × 30 activités × 5 ressources) et réécrit tout le travail planifié. Les calculs légitimes reçoivent 409. Avec 10 requêtes en parallèle, les 10 connexions du pool attendent le verrou : toute l'API attend un pool libre tant que la boucle dure. Avant le lot, la saturation du pool était déjà possible, mais le coût de chaque appel se limitait aux projets du chef.
+- **Correction proposée** : (1) limiter la fréquence par compte (par exemple un calcul toutes les 5 s, sinon 429 ou 409) ; (2) exclusion en mémoire avant `pool.connect()` ; (3) `SET LOCAL statement_timeout` (30 s) dans la transaction du calcul et `connectionTimeoutMillis` sur le pool. À traiter avec SEC-41.
+- **Statut** : à décider (backlog, securite-3).
+
+#### SEC-48 Contrôle de rôle du calcul global par liste noire
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `packages/api/src/routes/calcul.ts:23` et `:48` (`role === 'ressource'` seul refusé) ; l'écran utilise une liste blanche (`packages/web/src/calcul/dernier.ts`, `peutCalculer`).
+- **Risque** : un rôle ajouté plus tard (lecture seule, audit, invité) pourrait d'office réécrire les dates planifiées de tous les projets et lire l'auteur du dernier calcul. Même motif que SEC-45, ici sur une route d'écriture de toute la base.
+- **Correction proposée** : liste blanche `administrateur`, `leader_metier`, `chef_de_projet` (fonction partagée par les deux routes), sinon 403 ; test sur un rôle inconnu injecté. À regrouper avec SEC-45.
+- **Statut** : à décider (backlog, securite-3).
+
+#### SEC-49 Calcul global : `d0` non borné et trace limitée au dernier calcul
+
+- **Gravité** : basse. **Effort** : S.
+- **Preuve** : `packages/api/src/routes/calcul.ts:9-11` (`z.iso.date()` sans borne) ; `packages/api/src/planning/calcul.ts:407-410` (une seule ligne, remplacée à chaque calcul) ; SPEC §6 « Calcul global » point 4 (« Rien n'est historisé ») ; SEC-6 (aucune journalisation applicative).
+- **Risque** : un chef lance, par erreur ou malveillance, un calcul avec un `d0` très éloigné (2099, 1900) : les dates planifiées de tous les projets sont réécrites ; le calcul suivant efface la trace de l'auteur. Réversible par un nouveau calcul, mais difficile à attribuer. Une année 0000 acceptée par le schéma donnerait probablement un 500 (non vérifié).
+- **Correction proposée** : (1) borner `d0` autour de la date du serveur (valeur à décider par le porteur), sinon 400 ; (2) journal en ajout seul des calculs (date, utilisateur, `d0`, nombre de projets), sans changer `GET /api/calcul/dernier`.
+- **Statut** : à décider par le porteur (borne de `d0` : règle de SPEC).

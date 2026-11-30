@@ -22,7 +22,13 @@ export function chargerDomaines(chemin) {
 const comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Union sans doublon, triée par nom de spec ; DomaineInconnu si un domaine demandé n'existe pas. */
-export function selectionnerE2e({ depuis, domaines = [], definitions, specsChangees = [] }) {
+export function selectionnerE2e({
+  depuis,
+  domaines = [],
+  definitions,
+  specsChangees = [],
+  specsModifiees,
+}) {
   const inconnus = domaines.filter((d) => !Object.hasOwn(definitions, d));
   if (inconnus.length > 0) {
     throw new DomaineInconnu(
@@ -35,7 +41,19 @@ export function selectionnerE2e({ depuis, domaines = [], definitions, specsChang
     if (!raisons.includes(raison)) raisons.push(raison);
     retenues.set(spec, raisons);
   };
-  if (depuis) for (const spec of specsChangees) ajouter(spec, `modifiée depuis ${depuis}`);
+  // `specsModifiees` absent : toutes les specs retenues sont supposées modifiées (D-194). Fourni (CLI) :
+  // une spec retenue seulement parce qu'elle importe un fichier modifié le dit (D-307 C2).
+  const modifiees = specsModifiees === undefined ? null : new Set(specsModifiees);
+  if (depuis) {
+    for (const spec of specsChangees) {
+      ajouter(
+        spec,
+        modifiees === null || modifiees.has(spec)
+          ? `modifiée depuis ${depuis}`
+          : `modifiée ou importe un fichier modifié depuis ${depuis}`,
+      );
+    }
+  }
   for (const domaine of domaines) {
     for (const spec of definitions[domaine]) ajouter(spec, `domaine ${domaine}`);
   }
@@ -73,6 +91,20 @@ function fichiers(suites, trouves = new Set()) {
     fichiers(s.suites, trouves);
   }
   return trouves;
+}
+
+/** Specs (noms relatifs au dossier des tests) elles-mêmes modifiées depuis `depuis` (commits et arbre de travail). */
+export function specsModifieesGit({ depuis, racineE2e }) {
+  const r = spawnSync('git', ['diff', '--name-only', '--relative', depuis, '--', 'tests'], {
+    cwd: racineE2e,
+    encoding: 'utf8',
+  });
+  if (r.status !== 0) throw new Error(`git diff --name-only ${depuis} : ${r.stderr}`.trim());
+  return r.stdout
+    .split('\n')
+    .map((l) => /^tests\/([^/]+\.spec\.ts)$/.exec(l.trim())?.[1])
+    .filter((n) => n !== undefined)
+    .sort(comparer);
 }
 
 /** Specs (noms relatifs au dossier des tests) que `--only-changed=<depuis>` retient. */

@@ -6,6 +6,7 @@ import type { Entree } from '@planersource/engine';
 import { useTestApp, type TestCtx } from './helpers.js';
 import { affecter, appel, creerActeur, creerProjet, type Acteur } from './lot1-helpers.js';
 import { creerActivite, creerAssignation } from './lot1-t2-helpers.js';
+import { imputer, S1 } from './lot4a-helpers.js';
 import { calculer, empreinte } from './lot2a-helpers.js';
 import { joursAbsence } from '../src/planning/absences.js';
 
@@ -66,7 +67,7 @@ describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', 
     await creerAssignation(ctx, admin, act.id, alice.id, { charge_assignee: 2 });
     await insererAbsenceHeritee(ctx, alice.id, '2027-01-04', '2040-12-31');
     entrees.length = 0;
-    const r = await calculer(ctx, admin, { projets: [p.id], d0: '2027-01-04' });
+    const r = await calculer(ctx, admin, { d0: '2027-01-04' });
     expect(r.statusCode, r.body).toBe(200);
     expect(entrees).toHaveLength(1);
     const entree = entrees[0] as Entree;
@@ -250,5 +251,51 @@ describe('absences-suite, plan de charge (SPEC §4 point 24, PCA-1 à PCA-8)', (
     const lignes = r.body.replace(/^\uFEFF/, '').split('\r\n');
     expect(lignes).toContain('Alice;Dev;Disponible;16;20;23;22;21;22;22;22;22;21;22;23');
     expect(lignes).toContain('Alice;Dev;Écart;16;20;23;22;21;22;22;22;22;21;22;23');
+  });
+});
+
+describe('absences-suite, ordre des refus (SPEC §4 point 21)', () => {
+  const ctx = useTestApp(() => JOUR);
+
+  it('ASU-7 : duree_excessive après non_ressource, avant jour_impute ; base inchangée', async () => {
+    const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
+    const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
+    const nora = await creerActeur(ctx, 'nora@example.test', 'ressource');
+    const p = await creerProjet(ctx, admin, {});
+    await affecter(ctx, p.id, alice.id);
+    const act = await creerActivite(ctx, admin, p.id, { nom: 'Activité' });
+    const ass = await creerAssignation(ctx, admin, act.id, alice.id, { charge_assignee: 5 });
+    await imputer(ctx, alice, S1, [
+      { assignation_id: ass.id, imputations: [{ jour: '2027-01-05', charge: 1 }] },
+    ]);
+    const trop = (ressourceId: number) => ({
+      ressource_id: ressourceId,
+      debut: '2027-01-01',
+      fin: '2028-01-02', // 367 jours
+      portion: 'journee',
+      motif: 'conge',
+    });
+
+    // Non ressource et trop longue : non_ressource passe avant.
+    const avant = await empreinte(ctx);
+    const r1 = await appel(ctx, admin).post('/api/absences', trop(nora.id));
+    expect(r1.statusCode, r1.body).toBe(422);
+    expect(r1.json()).toMatchObject({ code: 'non_ressource' });
+    expect(await empreinte(ctx), 'base inchangée').toEqual(avant);
+
+    // Ressource, trop longue et couvrant un jour imputé : duree_excessive passe avant jour_impute.
+    await refusDuree(ctx, () => appel(ctx, alice).post('/api/absences', trop(alice.id)));
+
+    // PATCH : même ordre.
+    const ok = await appel(ctx, alice).post('/api/absences', {
+      ...trop(alice.id),
+      debut: '2027-01-06',
+      fin: '2027-01-07',
+    });
+    expect(ok.statusCode, ok.body).toBe(201);
+    const id = (ok.json() as { id: number }).id;
+    await refusDuree(ctx, () =>
+      appel(ctx, alice).patch(`/api/absences/${id}`, { debut: '2027-01-01', fin: '2028-01-02' }),
+    );
   });
 });

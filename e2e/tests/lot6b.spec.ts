@@ -23,16 +23,17 @@ import {
 import {
   chargesEnBase,
   jjmmaaaa,
-  lignesMesTaches,
   nav,
   remettreAdminSeul6b,
   tableauMesTaches,
   titreMesTaches,
 } from './lot6b-helpers.js';
+import { lignesTaches } from './mes-taches-helpers.js';
 
 const EMAIL_RES = 'ressource-6b@lot6b.test';
 const EMAIL_CHEF = 'chef-6b@lot6b.test';
-const COLONNES = ['Projet', 'Activité', 'Début', 'Fin', 'Assigné', 'Réel', 'Reste'];
+// Révision E2E-349-r1 (D-314 (b)) : colonne Projet retirée.
+const COLONNES = ['Activité', 'Début', 'Fin', 'Assigné', 'Réel', 'Reste'];
 
 test.beforeEach(remettreAdminSeul6b);
 test.afterEach(remettreAdminSeul6b);
@@ -88,22 +89,24 @@ test('E2E-348 : redirections du rôle ressource vers /mes-taches : après connex
   expect(appels).toEqual([]);
 });
 
-test('E2E-349 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API, code avec le nom en title, dates JJ/MM/AAAA après calcul et « — » avant, charges à la virgule, aucun bouton', async ({
+test('E2E-349-r2 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API, nom du projet dans l’en-tête de groupe, dates JJ/MM/AAAA après calcul et « — » avant, charges à la virgule, aucun bouton hors en-têtes de groupe', async ({
   page,
   request,
   playwright,
 }) => {
   const { api, chef, res, p1, a1 } = await monde(request);
   const s1 = await api.assignation(a1.id, res.id, 2);
-  const p2 = await api.projet('MT2', 'Projet Mes tâches 2', chef.id);
-  await api.affectation(p2.id, res.id);
-  const a2 = await api.activite(p2.id, 'Recette');
-  await api.assignation(a2.id, res.id, 1.5);
   // Réel 0,5 et reste 1,5 par la feuille de temps de la ressource (semaine passée du 12/01/2026).
   await imputerApi(await sessionDe(playwright, EMAIL_RES), S, [
     { assignation_id: s1.id, imputations: [{ jour: jS(12), charge: 0.5 }] },
   ]);
   await calculer(request, [p1.id]);
+  // Révision D-318 (règle (b), SPEC « Calcul global » point 1) : le calcul est global ; le projet non calculé
+  // (MT2) est créé après le calcul.
+  const p2 = await api.projet('MT2', 'Projet Mes tâches 2', chef.id);
+  await api.affectation(p2.id, res.id);
+  const a2 = await api.activite(p2.id, 'Recette');
+  await api.assignation(a2.id, res.id, 1.5);
   const conception = (await lireGantt(request, p1.id)).elements.find(
     (e) => e.nom === 'Conception',
   )!;
@@ -112,9 +115,9 @@ test('E2E-349 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API,
   await connecterAvec(page, EMAIL_RES);
   const tableau = tableauMesTaches(page);
   await expect(tableau.getByRole('columnheader')).toHaveText(COLONNES);
-  await expect(lignesMesTaches(page)).toHaveCount(2);
-  await expect(lignesMesTaches(page).nth(0).getByRole('cell')).toHaveText([
-    'MT1',
+  // Révision E2E-349-r1 (D-314) : lignes de tâche sans les en-têtes de groupe ; sans la cellule Projet.
+  await expect(lignesTaches(page)).toHaveCount(2);
+  await expect(lignesTaches(page).nth(0).getByRole('cell')).toHaveText([
     'Conception',
     jjmmaaaa(conception.debut_planifie!),
     jjmmaaaa(conception.fin_planifiee!),
@@ -122,8 +125,7 @@ test('E2E-349 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API,
     '0,5',
     '1,5',
   ]);
-  await expect(lignesMesTaches(page).nth(1).getByRole('cell')).toHaveText([
-    'MT2',
+  await expect(lignesTaches(page).nth(1).getByRole('cell')).toHaveText([
     'Recette',
     '—',
     '—',
@@ -131,9 +133,11 @@ test('E2E-349 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API,
     '0',
     '1,5',
   ]);
-  await expect(tableau.getByTitle('Projet Mes tâches 1', { exact: true })).toHaveText('MT1');
-  await expect(tableau.getByTitle('Projet Mes tâches 2', { exact: true })).toHaveText('MT2');
-  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  // Révision E2E-349-r1 (D-314 (b)) : le nom du projet est dans l'en-tête de groupe ; seuls boutons : ces en-têtes.
+  await expect(page.getByRole('main').getByRole('button')).toHaveText([
+    'Projet Mes tâches 1 (1)',
+    'Projet Mes tâches 2 (1)',
+  ]);
 });
 
 test('E2E-350 : écran Mes tâches, état vide : « Aucune tâche en cours. », sans tableau', async ({
@@ -162,7 +166,7 @@ test('E2E-351 : écran Mes tâches, échec de chargement (500) : « Impossible d
   await expect(tableauMesTaches(page)).toHaveCount(0);
 });
 
-test('E2E-352-r1 : chef de projet ressource : « Mes tâches » en tête, Accueil, Projets et Imputations gardés, ni Validation ni Modèles, sa tâche affichée ; administrateur non ressource : pas d’entrée « Mes tâches »', async ({
+test('E2E-352-r2 : chef de projet ressource : « Mes tâches » en tête, Accueil, Projets et Imputations gardés, ni Validation ni Modèles, sa tâche affichée ; administrateur non ressource : pas d’entrée « Mes tâches »', async ({
   page,
   request,
 }) => {
@@ -189,8 +193,9 @@ test('E2E-352-r1 : chef de projet ressource : « Mes tâches » en tête, Accuei
   }
   await nav(page).getByRole('link', { name: 'Mes tâches', exact: true }).click();
   await expect(page).toHaveURL('/mes-taches');
-  await expect(lignesMesTaches(page)).toHaveCount(1);
-  await expect(lignesMesTaches(page).first()).toContainText('Tâche du chef');
+  // Révision E2E-352-r2 (D-314) : lignes de tâche comptées sans l'en-tête de groupe.
+  await expect(lignesTaches(page)).toHaveCount(1);
+  await expect(lignesTaches(page).first()).toContainText('Tâche du chef');
 
   await page.context().clearCookies();
   await loginAsAdmin(page);
@@ -198,7 +203,7 @@ test('E2E-352-r1 : chef de projet ressource : « Mes tâches » en tête, Accuei
   await expect(nav(page).getByRole('link', { name: 'Mes tâches', exact: true })).toHaveCount(0);
 });
 
-test('E2E-353-r3 : parcours complet à l’écran : l’administrateur crée ressource, chef et projet ; le chef affecte et assigne ; la ressource voit sa tâche dans Mes tâches', async ({
+test('E2E-353-r4 : parcours complet à l’écran : l’administrateur crée ressource, chef et projet ; le chef affecte et assigne ; la ressource voit sa tâche dans Mes tâches', async ({
   page,
 }) => {
   const RESSOURCE = 'Ressource 6B';
@@ -261,9 +266,9 @@ test('E2E-353-r3 : parcours complet à l’écran : l’administrateur crée res
   // La ressource voit la tâche dans Mes tâches, sans autre écran.
   await connecterAvec(page, EMAIL_RES);
   await expect(page).toHaveURL('/mes-taches');
-  await expect(lignesMesTaches(page)).toHaveCount(1);
-  await expect(lignesMesTaches(page).first().getByRole('cell')).toHaveText([
-    '6B',
+  // Révision E2E-353-r4 (D-314) : ligne de tâche sans l'en-tête de groupe, sans la cellule Projet.
+  await expect(lignesTaches(page)).toHaveCount(1);
+  await expect(lignesTaches(page).first().getByRole('cell')).toHaveText([
     'Tâche 6B',
     '—',
     '—',

@@ -1,16 +1,20 @@
 import type { Db } from '../db/erreurs.js';
-import type { Acteur } from '../planning/projets.js';
-import { lirePlanDeCharge, type FiltreEquipe } from '../planning/plan-de-charge.js';
+import type { ChargeFine, LigneActivite, LigneProjetDetail } from '../charge/regroupement.js';
+import { detailParActivite, synthese } from '../charge/regroupement.js';
 import { formaterMois, produireCsv, type Champ } from './csv.js';
 
-/** Export du plan de charge (D-241, révise D-160 (3)) : lignes Charge, Disponible, Écart, puis une par projet ; une colonne par mois. */
+export type VueCharge = 'synthese' | 'detail-activite';
+
+/**
+ * Export du plan de charge (D-241, révise D-160 (3)) : lignes Charge, Disponible, Écart, puis une par projet ; une
+ * colonne par mois. Vue « Détail par activité » (D-317, point 7) : après chaque projet, une ligne par activité.
+ */
 export async function exporterPlanDeCharge(
   db: Db,
-  acteur: Acteur,
-  debut: string,
-  filtre: FiltreEquipe,
+  fines: ChargeFine,
+  vue: VueCharge,
 ): Promise<string> {
-  const plan = await lirePlanDeCharge(db, acteur, debut, filtre);
+  const plan = vue === 'synthese' ? synthese(fines) : detailParActivite(fines);
   const { rows: equipes } = await db.query<{ id: number; nom: string }>(
     'SELECT id, nom FROM equipe',
   );
@@ -26,6 +30,11 @@ export async function exporterPlanDeCharge(
     for (const p of r.projets) {
       const libelle = p.code === null ? 'Autres projets' : `${p.code} · ${p.nom}`;
       lignes.push([ressource, equipe, libelle, ...p.mois.map((m) => m.charge)]);
+      const activites: LigneActivite[] = 'activites' in p ? (p as LigneProjetDetail).activites : [];
+      for (const a of activites) {
+        const ligne = `${p.code} · ${a.wbs} ${a.nom}`;
+        lignes.push([ressource, equipe, ligne, ...a.mois.map((m) => m.charge)]);
+      }
     }
   }
   return produireCsv(entetes, lignes);

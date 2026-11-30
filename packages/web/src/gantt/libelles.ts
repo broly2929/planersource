@@ -34,9 +34,19 @@ export function formaterAvancement(n: number | null): string {
   return n === null ? VIDE : `${formaterNombre(n)} %`;
 }
 
-/** Nom accessible d'une barre (D-066 12) : « A, du 04/01/2027 au 06/01/2027, retard ». */
-export function nomBarre(nom: string, debut: string, fin: string, drapeaux: string[]): string {
+/**
+ * Nom accessible d'une barre (D-066 12) : « A, du 04/01/2027 au 06/01/2027, retard ». Feuille ETAL ouverte
+ * (D-299) : « A, du … au …, après <Après>, avant <Avant> » avant les drapeaux.
+ */
+export function nomBarre(
+  nom: string,
+  debut: string,
+  fin: string,
+  drapeaux: string[],
+  bornes?: { apres: string; avant: string },
+): string {
   return [`${nom}, du ${formaterDate(debut)} au ${formaterDate(fin)}`]
+    .concat(bornes ? [`après ${bornes.apres}`, `avant ${bornes.avant}`] : [])
     .concat(drapeaux.map((d) => libelleDrapeau(d).toLowerCase()))
     .join(', ');
 }

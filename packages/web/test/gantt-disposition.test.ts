@@ -87,6 +87,37 @@ describe('Mémorisation (GCO-3, GCO-4)', () => {
 });
 
 /*
+ * couverture-ecrans (D-308, SPEC §6 « Colonnes et défilement » point 6) : une clé par compte, suffixée par
+ * l'identifiant de l'utilisateur ; l'ancienne clé (sans suffixe) sert de repli à la première lecture d'un compte
+ * et reste en place.
+ */
+describe('Clé par compte (GDK-1, GDK-2)', () => {
+  it('GDK-1 : clé suffixée par l’identifiant de l’utilisateur ; deux comptes ne se voient pas', () => {
+    const s = stockage();
+    ecrireDisposition(s, 'accueil', { tableau: 512 }, 7);
+    expect(Object.keys(s.valeurs)).toEqual(['planersource.gantt.accueil.7']);
+    expect(JSON.parse(s.valeurs['planersource.gantt.accueil.7']!)).toEqual({ tableau: 512 });
+    expect(lireDisposition(s, 'accueil', 7)).toEqual({ tableau: 512 });
+    expect(lireDisposition(s, 'accueil', 8)).toEqual({});
+    ecrireDisposition(s, 'accueil', { tableau: 300 }, 8);
+    expect(lireDisposition(s, 'accueil', 7)).toEqual({ tableau: 512 });
+    expect(lireDisposition(s, 'accueil', 8)).toEqual({ tableau: 300 });
+  });
+
+  it('GDK-2 : première lecture d’un compte : repli sur l’ancienne clé, laissée en place ; l’écriture va à la clé suffixée', () => {
+    const s = stockage({ 'planersource.gantt.projet': '{"tableau":320}' });
+    expect(lireDisposition(s, 'projet', 7)).toEqual({ tableau: 320 });
+    expect(s.valeurs['planersource.gantt.projet']).toBe('{"tableau":320}');
+    ecrireDisposition(s, 'projet', { tableau: 400 }, 7);
+    expect(s.valeurs['planersource.gantt.projet']).toBe('{"tableau":320}');
+    expect(JSON.parse(s.valeurs['planersource.gantt.projet.7']!)).toEqual({ tableau: 400 });
+    // la clé du compte l'emporte sur l'ancienne ; un autre compte retombe sur l'ancienne clé
+    expect(lireDisposition(s, 'projet', 7)).toEqual({ tableau: 400 });
+    expect(lireDisposition(s, 'projet', 8)).toEqual({ tableau: 320 });
+  });
+});
+
+/*
  * gantt-colonnes, tranche 2 (D-212 (4), (5), D-216) : colonnes au choix, largeurs des colonnes. Listes et
  * ordres recopiés de D-212 (4) et D-216 (1), (7) ; minimum 48 px, 120 px pour la colonne du nom.
  */

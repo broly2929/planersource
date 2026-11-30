@@ -20,6 +20,7 @@ const TABLE: Record<string, ChampsDuMode> = {
   FDUR: { debut: true, fin: false, duree: true, aideDuree: false },
   DDUR: { debut: true, fin: false, duree: true, aideDuree: false },
   REGUL: { debut: true, fin: true, duree: false, aideDuree: false },
+  ETAL: AUCUN,
   MAN: AUCUN,
 };
 

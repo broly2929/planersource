@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { api } from '../../api';
 import { Button } from '../../components/Button';
 import { Case } from '../../components/Case';
@@ -16,7 +16,21 @@ import { formaterDate } from '../../gantt/libelles';
 import { useEstLeader } from '../../droits';
 import { analyserChargeVendue } from '../../gantt/vendu';
 import { FormulaireDialogue, useListe } from './commun';
-import { ErreurApresDeplacement, texteErreurSaisie, useParentModif } from './ChampParent';
+import {
+  ChampParent,
+  ErreurApresDeplacement,
+  texteErreurSaisie,
+  useParentModif,
+} from './ChampParent';
+import {
+  bornesApresParent,
+  bornesCompletes,
+  bornesVisibles,
+  candidatsBornes,
+  corpsBornes,
+  texteBornesRetirees,
+  texteRefusBornes,
+} from './bornes';
 import {
   DialoguesDependances,
   SectionsDependances,
@@ -60,6 +74,9 @@ export interface ActiviteDetail {
   otp_source?: OtpLecture['otp_source'];
   /** Note d'activité (D-270) ; absente pour le rôle ressource. */
   notes?: string | null;
+  /** Bornes d'une activité ETAL (D-299) ; null hors ETAL. */
+  borne_apres_id?: number | null;
+  borne_avant_id?: number | null;
 }
 export interface JalonDetail {
   id: number;
@@ -169,21 +186,102 @@ export function usePlanification(initial: {
 export type Planification = ReturnType<typeof usePlanification>;
 
 /** Mode de planification seul : la liste et l'aide du mode choisi. */
-export function ChampMode({ p }: { p: Planification }) {
+export function ChampMode({
+  p,
+  aideBornes = null,
+}: {
+  p: Planification;
+  aideBornes?: string | null;
+}) {
   const idAide = useId();
+  const idBornes = useId();
   return (
     <div className="flex flex-col gap-1">
       <Select
         label="Mode de planification"
         value={p.mode}
         onChange={(e) => p.setMode(e.target.value)}
-        aria-describedby={idAide}
+        aria-describedby={aideBornes === null ? idAide : `${idAide} ${idBornes}`}
         options={MODES_PLANIFICATION.map((m) => ({ value: m.code, label: m.libelle }))}
       />
       <p id={idAide} className="text-petit text-gray-600">
         {aideMode(p.mode)}
       </p>
+      {aideBornes !== null && (
+        <p id={idBornes} className="text-petit text-gray-600">
+          {aideBornes}
+        </p>
+      )}
     </div>
+  );
+}
+
+/**
+ * État des listes « Après » et « Avant » (SPEC §6 Affichage 17, D-299). Les valeurs de départ sont gardées
+ * quand le mode change : revenir à Étalé les rétablit. `id` : activité modifiée, null à la création ; `parent` :
+ * valeur de la liste « Activité parente » ('' : racine), qui restreint les candidats (D-301) ; en modification,
+ * undefined tant qu'elle n'a pas changé (D-311).
+ */
+export function useBornes(
+  p: Planification,
+  lignes: LigneArbo[] | null,
+  id: number | null,
+  initial: { mode: string; apres: number | null; avant: number | null },
+  parent: string | undefined = '',
+) {
+  const [apres, setApres] = useState(initial.apres === null ? '' : String(initial.apres));
+  const [avant, setAvant] = useState(initial.avant === null ? '' : String(initial.avant));
+  const parentId = parent === undefined ? undefined : parent === '' ? null : Number(parent);
+  return {
+    apres,
+    avant,
+    setApres,
+    setAvant,
+    lignes,
+    id,
+    parent: parentId,
+    /** Changement du parent (création, D-301 ; modification, D-311) : une borne devenue interdite est vidée. */
+    changerParent: (valeur: string) => {
+      if (lignes === null) return;
+      const r = bornesApresParent(lignes, valeur === '' ? null : Number(valeur), apres, avant, id);
+      setApres(r.apres);
+      setAvant(r.avant);
+    },
+    mode: p.mode,
+    complet: bornesCompletes(p.mode, apres, avant),
+    corps: corpsBornes(p.mode, apres, avant),
+    /** Texte d'aide en quittant le mode Étalé (bornes enregistrées retirées à l'enregistrement). */
+    aideRetrait:
+      lignes === null
+        ? null
+        : texteBornesRetirees(initial.mode, p.mode, initial.apres, initial.avant, lignes),
+    /** Message d'un refus 422 des bornes, sinon null. */
+    refus: (err: unknown) => texteRefusBornes(err, p.mode === 'ETAL'),
+  };
+}
+export type Bornes = ReturnType<typeof useBornes>;
+
+/** Listes obligatoires « Après » et « Avant », sous l'aide du mode, en mode Étalé seulement. */
+export function ChampsBornes({ b }: { b: Bornes }): ReactNode {
+  if (!bornesVisibles(b.mode) || b.lignes === null) return null;
+  const options = candidatsBornes(b.lignes, b.id, b.parent);
+  return (
+    <>
+      <Select
+        label="Après"
+        required
+        value={b.apres}
+        onChange={(e) => b.setApres(e.target.value)}
+        options={options}
+      />
+      <Select
+        label="Avant"
+        required
+        value={b.avant}
+        onChange={(e) => b.setAvant(e.target.value)}
+        options={options}
+      />
+    </>
   );
 }
 
@@ -245,7 +343,14 @@ export function FormulaireActivite({
   const notesInitiales = activite.notes ?? '';
   const [notes, setNotes] = useState(notesInitiales);
   const parent = useParentModif(projetId, activite.id, onChangement);
-  const dependances = useDependancesActivite(projetId, activite.id, parent.lignes, onChangement);
+  // D-311 : candidats des dépendances et des bornes relus pour le parent choisi, avant l'enregistrement
+  const dependances = useDependancesActivite(
+    projetId,
+    activite.id,
+    parent.lignes,
+    onChangement,
+    parent.choisi,
+  );
   const estParent = activite.est_parent === true;
   const p = usePlanification({
     mode: activite.mode,
@@ -253,6 +358,17 @@ export function FormulaireActivite({
     fin: activite.fin_valide,
     duree: activite.duree_validee,
   });
+  const bornes = useBornes(
+    p,
+    parent.lignes,
+    activite.id,
+    {
+      mode: activite.mode,
+      apres: activite.borne_apres_id ?? null,
+      avant: activite.borne_avant_id ?? null,
+    },
+    parent.choisi === undefined ? undefined : parent.valeur,
+  );
   const [priorite, setPriorite] = useState(String(activite.priorite));
   const [close, setClose] = useState(activite.close);
   const vendue = useChargeVendue(activite.charge_vendue);
@@ -281,7 +397,7 @@ export function FormulaireActivite({
     <>
       <FormulaireDialogue
         libelle="Enregistrer"
-        inactif={avecVendue && !vendue.valide}
+        inactif={(avecVendue && !vendue.valide) || (champs.mode && !bornes.complet)}
         envoyer={async () => {
           const deplace = await parent.deplacer();
           try {
@@ -291,7 +407,7 @@ export function FormulaireActivite({
                 nom,
                 // D-270 : les notes ne sont envoyées que si elles ont changé.
                 ...(notes !== notesInitiales ? { notes: notesEnvoyees(notes) } : {}),
-                ...(champs.mode ? { mode: p.mode } : {}),
+                ...(champs.mode ? { mode: p.mode, ...bornes.corps } : {}),
                 priorite: Number(priorite),
                 // D-220 : un champ masqué n'est pas envoyé, sa valeur reste en base.
                 ...(champs.debut ? { debut_valide: vide(p.debut) } : {}),
@@ -305,16 +421,27 @@ export function FormulaireActivite({
               },
             });
           } catch (err) {
-            throw deplace || parent.dejaDeplace ? new ErreurApresDeplacement(err) : err;
+            if (!deplace && !parent.dejaDeplace) throw err;
+            parent.relire();
+            throw new ErreurApresDeplacement(err);
           }
         }}
-        texteErreur={(err) => texteErreurSaisie(err, 'element')}
+        texteErreur={(err) => bornes.refus(err) ?? texteErreurSaisie(err, 'element')}
         {...commun}
       >
         <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
         <ChampNotes valeur={notes} onChange={setNotes} />
-        {parent.champ}
-        {champs.mode && <ChampMode p={p} />}
+        <ChampParent
+          lignes={parent.lignes}
+          id={activite.id}
+          valeur={parent.valeur}
+          onChange={(v) => {
+            parent.choisir(v);
+            bornes.changerParent(v);
+          }}
+        />
+        {champs.mode && <ChampMode p={p} aideBornes={bornes.aideRetrait} />}
+        {champs.mode && <ChampsBornes b={bornes} />}
         <Field
           label="Priorité"
           type="number"
@@ -394,7 +521,9 @@ export function FormulaireJalon({
             },
           });
         } catch (err) {
-          throw deplace || parent.dejaDeplace ? new ErreurApresDeplacement(err) : err;
+          if (!deplace && !parent.dejaDeplace) throw err;
+          parent.relire();
+          throw new ErreurApresDeplacement(err);
         }
       }}
       texteErreur={(err) => texteErreurSaisie(err)}

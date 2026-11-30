@@ -2,6 +2,7 @@ import type { Db } from '../db/erreurs.js';
 import { lirePlanning } from '../planning/elements.js';
 import { projetsEcrits } from '../planning/feuilles.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
+import { MAX_ID } from '../planning/identifiant.js';
 import type { Acteur } from '../planning/projets.js';
 import { formaterDate, produireCsv, type Champ } from './csv.js';
 
@@ -15,7 +16,6 @@ const ENTETES = [
   'Jour',
   'Charge',
 ];
-const MAX_ID = 2147483647;
 
 const STATUTS: Record<string, string> = {
   brouillon: 'Brouillon',

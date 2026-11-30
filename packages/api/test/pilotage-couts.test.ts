@@ -236,4 +236,33 @@ describe('GET /api/couts', () => {
     expect((await lire(ctx, m.chef, '?debut=2027-01&equipe=aucune')).statusCode).toBe(200);
     expect(await empreinte(ctx)).toEqual(avant);
   });
+
+  it('PIL-15 : période de taux qui finit (31/01) ou commence (01/02) le jour d’une imputation : ce jour au taux de la période (COUT-2, PIL-A)', async () => {
+    const admin = await nommer(
+      ctx,
+      await creerActeur(ctx, 'a@pil15.test', 'administrateur'),
+      'Admin',
+    );
+    const alice = await nommer(
+      ctx,
+      await creerActeur(ctx, 'al@pil15.test', 'ressource', true),
+      'Alice',
+    );
+    await poserTaux(ctx, alice.id, [
+      ['2027-01-01', '2027-01-31', 600],
+      ['2027-02-01', null, 700],
+    ]);
+    const p = await projet(ctx, admin, 'P15', admin);
+    const a = await assigner(ctx, admin, p.id, alice, 'A');
+    await imputer(ctx, a, '2027-01-31', 1, 'validee');
+    await imputer(ctx, a, '2027-02-01', 1, 'validee');
+    const res = await lire(ctx, admin, '?debut=2027-01');
+    expect(res.statusCode, res.body).toBe(200);
+    const { projets } = corps(res) as { projets: { mois: unknown; total: unknown }[] };
+    expect(projets).toHaveLength(1);
+    expect(projets[0]!.mois).toEqual(
+      mensuel({ '2027-01': [600, 0, 600], '2027-02': [700, 0, 700] }),
+    );
+    expect(projets[0]!.total).toEqual(total(1300, 0, 1300));
+  });
 });

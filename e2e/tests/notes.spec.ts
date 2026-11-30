@@ -238,7 +238,7 @@ test('E2E-710 : ressource assignée : « Mes tâches » sans note ni colonne de 
   }
 });
 
-test('E2E-711 : parcours complet (administrateur seul) : projet, ressource, chef et leader créés à l’écran ; le chef saisit une note, la colonne « Notes » l’affiche ; le leader la modifie ; la ressource ne la voit pas', async ({
+test('E2E-711-r1 : parcours complet (administrateur seul) : projet, ressource, chef et leader créés à l’écran ; le chef saisit une note, la colonne « Notes » l’affiche ; le leader la modifie ; la ressource ne la voit pas', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -323,6 +323,7 @@ test('E2E-711 : parcours complet (administrateur seul) : projet, ressource, chef
   await expect(dlgModif(page)).toHaveCount(0);
   await page.getByRole('tab', { name: 'Gantt', exact: true }).click();
   await page.locator('svg[data-zoom]').waitFor();
+  await afficherNotes(page); // E2E-711-r1 (D-308 (d)) : le choix des colonnes est propre à chaque compte
   await expect(await celluleNotes(page, 'projet', 'Étude 711')).toHaveAttribute(
     'title',
     'Validé par le client',

@@ -22,6 +22,7 @@ import {
   AIDE_CHARGE_TAUX,
   CASE_CHARGE_TAUX,
   texteRefusAssignation,
+  chargeDepuisTauxPermise,
 } from '../../chargeTaux';
 import { Dialog } from '../../components/Dialog';
 import { Chargement, Vide } from '../../components/Etat';
@@ -31,7 +32,13 @@ import { Select } from '../../components/Select';
 import { Table } from '../../components/Table';
 import { navigate } from '../../router';
 import { libelleType, SelectTypeDependance } from '../../typesDependance';
-import { FormulaireDialogue, texteRefusCode, useListe, type Affectation } from './commun';
+import {
+  FormulaireDialogue,
+  messageErreur,
+  texteRefusCode,
+  useListe,
+  type Affectation,
+} from './commun';
 import { messagePosition, wbsDe } from './deplacement';
 import { ChampParent, useArbo } from './ChampParent';
 import { parentChange } from '../../saisieActivites';
@@ -44,6 +51,7 @@ import {
   ChampChargeVendue,
   ChampDuree,
   ChampMode,
+  ChampsBornes,
   ChampsDates,
   FormulaireActivite,
   FormulaireJalon,
@@ -51,6 +59,7 @@ import {
   type ActiviteDetail,
   type JalonDetail,
   useAideOtpCreation,
+  useBornes,
   useChargeVendue,
   usePlanification,
 } from './FormulairesEdition';
@@ -67,6 +76,8 @@ interface Ligne {
   rang: number;
   wbs: string;
   nom: string;
+  /** Activité sans assignation (D-316) ; jamais pour un jalon. */
+  sans_ressource?: boolean;
 }
 interface Assignation {
   id: number;
@@ -124,11 +135,12 @@ export function FormulaireNom({
   const vendue = useChargeVendue(null);
   const p = usePlanification({ mode: 'ASAP', debut: null, fin: null, duree: null });
   // D-222 (1) : parent préchoisi par `corps` (sous-activité, menu) ; changé, il remplace le rang (dernier de sa fratrie).
-  const lignes = useArbo(projetId);
+  const { lignes } = useArbo(projetId);
   const parentInitial = typeof corps.parent_id === 'number' ? corps.parent_id : null;
   const [parent, setParent] = useState(parentInitial === null ? '' : String(parentInitial));
   const [otp, setOtp] = useState('');
   const [notes, setNotes] = useState('');
+  const bornes = useBornes(p, lignes, null, { mode: 'ASAP', apres: null, avant: null }, parent);
   const aideHeritage = useAideOtpCreation(projetId, lignes, parent);
   const parentChoisi = parentChange(parentInitial, parent)
     ? { parent_id: parent === '' ? null : Number(parent), rang: undefined }
@@ -147,6 +159,7 @@ export function FormulaireNom({
             ...(avecChargeVendue
               ? {
                   mode: p.mode,
+                  ...bornes.corps,
                   ...(p.champs.debut && p.debut !== '' ? { debut_valide: p.debut } : {}),
                   ...(p.champs.fin && p.fin !== '' ? { fin_valide: p.fin } : {}),
                   ...(p.champs.duree && p.duree !== '' ? { duree_validee: Number(p.duree) } : {}),
@@ -163,17 +176,31 @@ export function FormulaireNom({
           },
         })
       }
-      inactif={avecChargeVendue && voitFinances && !vendue.valide}
+      inactif={
+        (avecChargeVendue && voitFinances && !vendue.valide) ||
+        (avecChargeVendue && !bornes.complet)
+      }
       cible="element"
+      texteErreur={(err) => bornes.refus(err) ?? messageErreur(err, undefined, 'element')}
       onSucces={onSucces}
       onAnnuler={onAnnuler}
     >
       <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
       {avecChargeVendue && <ChampNotes valeur={notes} onChange={setNotes} />}
-      <ChampParent lignes={lignes} id={null} valeur={parent} onChange={setParent} />
+      <ChampParent
+        lignes={lignes}
+        id={null}
+        valeur={parent}
+        onChange={(v) => {
+          setParent(v);
+          // D-301 : listes « Après » et « Avant » recalculées ; borne devenue interdite vidée.
+          bornes.changerParent(v);
+        }}
+      />
       {avecChargeVendue && (
         <>
           <ChampMode p={p} />
+          <ChampsBornes b={bornes} />
           <ChampsDates p={p} />
           <ChampDuree p={p} />
           {voitFinances && <ChampChargeVendue valeur={vendue.texte} onChange={vendue.setTexte} />}
@@ -359,7 +386,8 @@ export function PlanningProjet({
     activites.donnees.some((a) => a.id === l.id && a.mode === 'MAN');
   // Activité en mode REGUL : case « Charge depuis le taux » des dialogues d'assignation (D-276).
   const estRegul = (l: Ligne) =>
-    activites.statut === 'ok' && activites.donnees.some((a) => a.id === l.id && a.mode === 'REGUL');
+    activites.statut === 'ok' &&
+    activites.donnees.some((a) => a.id === l.id && chargeDepuisTauxPermise(a.mode));
   const listeAssignations = assignations.statut === 'ok' ? assignations.donnees : [];
 
   const fermer = () => setDialogue(null);
@@ -601,6 +629,7 @@ export function PlanningProjet({
             lignes={lignes}
             cle={(l) => l.id}
             attributsLigne={(l) => ({ 'data-deplacee': l.id === deplacee ? '' : undefined })}
+            sansRessource={(l) => l.type === 'activite' && l.sans_ressource === true}
           />
         )}
         <p role="status" className="sr-only">

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type PointerEvent as EvenementPointeur } from 'react';
 import {
+  CENTRE_BARRE,
+  DECALAGE_BARRE,
   DEMI_JALON,
   HAUTEUR_BARRE,
   HAUTEUR_BARRE_FINE,
   HAUTEUR_LIGNE,
   LARGEUR_POIGNEE,
+  PAS_REPERE,
   PX_PAR_JOUR,
+  TAILLE_REPERE,
   ajouterJours,
   decalageJours,
   estGlisser,
@@ -18,6 +22,7 @@ import {
   type Zoom,
 } from './echelle';
 import { rectSurcharge } from './surcharge';
+import { libelleRepere, type LienExterne } from './reperes';
 import { titreAbsence, type Motif } from '../absences/logique';
 import { entetes } from './entetes';
 import { datesApresGeste, gestesPermis, type Geste, type PermisGestes } from './gestes';
@@ -31,6 +36,8 @@ import {
   type TypeLien,
 } from './liens';
 import { verrou } from './verrou';
+import { attributsSansRessource } from './sansRessource';
+import { nomsBornes, titreBarre, traitsBornes } from './bornes';
 import { formaterEcartClient, infoClient, libelleInitiales, nomBarre, nomJalon } from './libelles';
 
 /** Assignation d'une feuille, lue par GET /api/projets/:id/gantt (D-238 (a)). */
@@ -59,6 +66,11 @@ export interface ElementGantt {
   fin_planifiee?: string | null;
   close?: boolean;
   est_parent?: boolean;
+  /** Bornes d'une activité ETAL (D-299) ; null hors ETAL. */
+  borne_apres_id?: number | null;
+  borne_avant_id?: number | null;
+  /** Noms des bornes fournis par l'écran (planning d'une ressource, D-311) : aucun trait, lignes sans les bornes. */
+  noms_bornes?: { apres: string; avant: string };
   charge_assignee?: number;
   charge_reelle?: number;
   avancement?: number | null;
@@ -83,6 +95,8 @@ export interface ElementGantt {
   engagement_depasse?: boolean;
   /** Planning d'une ressource (lot 6e, D-157 (6)) : barre pleine, accent ou grise (ligne masquée). */
   plein?: 'accent' | 'gris';
+  /** Aucune assignation sur l'activité ni ses sous-activités (D-316) ; jamais pour un jalon. */
+  sans_ressource?: boolean;
 }
 export interface DependanceGantt {
   id: number;
@@ -99,6 +113,8 @@ export interface SousProjetGantt {
   debut_planifie: string | null;
   fin_planifiee: string | null;
   clos: boolean;
+  /** Aucune assignation dans le projet ni ses sous-projets (D-316). */
+  sans_ressource?: boolean;
 }
 
 /** Ligne du Gantt : élément du projet ou synthèse d'un sous-projet (après les éléments). */
@@ -111,6 +127,20 @@ export type LigneSvg = LigneGantt | { genre: 'vide'; cle: string };
 
 const cleLigne = (l: LigneSvg) =>
   l.genre === 'element' ? `e${l.element.id}` : l.genre === 'vide' ? l.cle : `p${l.sousProjet.id}`;
+
+/** Ligne sans ressource (D-316) : fond de ligne du calendrier ; un jalon n'est jamais sans ressource. */
+const sansRessourceSvg = (l: LigneSvg): boolean =>
+  l.genre === 'element'
+    ? l.element.type !== 'jalon' && l.element.sans_ressource === true
+    : l.genre === 'sous-projet' && l.sousProjet.sans_ressource === true;
+
+/** Repère du fond de ligne (tests) : « projet-<id> » ou « element-<id> ». */
+const cleFond = (l: LigneSvg): string =>
+  l.genre === 'element'
+    ? `element-${l.element.id}`
+    : l.genre === 'sous-projet'
+      ? `projet-${l.sousProjet.id}`
+      : l.cle;
 
 /** Hauteur (px) de chacun des deux niveaux d'en-tête. */
 const HAUTEUR_ENTETE = HAUTEUR_LIGNE;
@@ -155,6 +185,7 @@ function Barre({
   zoom,
   geste,
   client = false,
+  bornes,
 }: {
   ligne: LigneSvg;
   index: number;
@@ -163,12 +194,14 @@ function Barre({
   geste?: GesteBarre | undefined;
   /** Nom accessible du jalon avec sa date client (D-149 (8e)). */
   client?: boolean;
+  /** Noms des bornes d'une feuille ETAL ouverte, pour son nom accessible (D-299). */
+  bornes?: { apres: string; avant: string } | undefined;
 }) {
   const dates =
     (geste?.dates && ligne.genre === 'element' ? geste.dates : null) ?? datesLigne(ligne);
   if (!dates || ligne.genre === 'vide') return null;
   const haut = index * HAUTEUR_LIGNE;
-  const centre = haut + HAUTEUR_LIGNE / 2;
+  const centre = haut + CENTRE_BARRE;
   const x = positionJour(origine, dates.debut, zoom);
   const largeur = largeurBarre(dates.debut, dates.fin, zoom);
 
@@ -216,7 +249,8 @@ function Barre({
     );
   }
 
-  const nom = nomBarre(e.nom, dates.debut, dates.fin, e.drapeaux);
+  const nom = nomBarre(e.nom, dates.debut, dates.fin, e.drapeaux, bornes);
+  const titre = titreBarre(e);
   if (e.est_parent) {
     return (
       <rect
@@ -237,6 +271,8 @@ function Barre({
         {...attributs}
         data-type="activite"
         aria-label={nom}
+        // Planning d'une ressource : même infobulle que le Gantt pour une activité étalée (D-311, D-312).
+        {...(titre ? { title: titre } : {})}
         x={x}
         y={centre - HAUTEUR_BARRE / 2}
         width={largeur}
@@ -258,6 +294,8 @@ function Barre({
         {...attributs}
         data-type="activite"
         aria-label={nom}
+        // `title` en attribut (infobulle) : absent des types SVG de React.
+        {...(titre ? { title: titre } : {})}
         x={x}
         y={y}
         width={largeur}
@@ -296,15 +334,79 @@ function Barre({
 }
 
 /** Rectangle de liaison (abscisse, largeur, ordonnée du centre) d'une ligne datée. */
-function rectLigne(l: LigneSvg, index: number, origine: string, zoom: Zoom): Rect | null {
+export function rectLigne(l: LigneSvg, index: number, origine: string, zoom: Zoom): Rect | null {
   const dates = datesLigne(l);
   if (!dates) return null;
-  const y = index * HAUTEUR_LIGNE + HAUTEUR_LIGNE / 2;
+  const y = index * HAUTEUR_LIGNE + CENTRE_BARRE;
   const x = positionJour(origine, dates.debut, zoom);
   if (l.genre === 'element' && l.element.type === 'jalon') {
     return { x: x + PX_PAR_JOUR[zoom] / 2 - DEMI_JALON, largeur: 2 * DEMI_JALON, y };
   }
   return { x, largeur: largeurBarre(dates.debut, dates.fin, zoom), y };
+}
+
+/**
+ * Repères des liens vers un autre projet (D-305) : triangle collé à la barre, au-dessus (y 0 à 6 de la ligne, D-306) ;
+ * « apres » au début de la barre, « avant » à sa fin. Plusieurs repères sur une barre : décalés par id croissant.
+ */
+function reperesLiens(
+  liens: LienExterne[] | undefined,
+  lignes: LigneSvg[],
+  indexElement: ReadonlyMap<number, number>,
+  origine: string,
+  zoom: Zoom,
+  onOuvrir: ((lien: LienExterne) => void) | undefined,
+) {
+  if (!liens || liens.length === 0) return null;
+  const rangs = new Map<string, number>();
+  const tries = [...liens].sort((a, b) => a.id - b.id);
+  const sortants = [
+    ...tries.filter((l) => l.sens === 'apres'),
+    ...tries.filter((l) => l.sens === 'avant'),
+  ];
+  return sortants.map((lien) => {
+    const i = indexElement.get(lien.element_id);
+    const r = i === undefined ? null : rectLigne(lignes[i]!, i, origine, zoom);
+    if (i === undefined || !r) return null;
+    const cle = `${lien.element_id}-${lien.sens}`;
+    const rang = rangs.get(cle) ?? 0;
+    rangs.set(cle, rang + 1);
+    const texte = libelleRepere(lien);
+    const apres = lien.sens === 'apres';
+    const t = TAILLE_REPERE;
+    const haut = i * HAUTEUR_LIGNE;
+    // Bord vertical : x ; la pointe s'éloigne de la barre vers l'intérieur de la ligne.
+    const bord = apres ? r.x + rang * PAS_REPERE : r.x + r.largeur - rang * PAS_REPERE;
+    const pointe = apres ? bord + t : bord - t;
+    const flag = lien.drapeaux.includes('dependance_non_respectee');
+    const modifiable = lien.peut_modifier && onOuvrir !== undefined;
+    return (
+      <g
+        key={`repere-${lien.id}`}
+        role="img"
+        aria-label={texte}
+        className="group"
+        data-repere-lien={lien.id}
+        data-sens={lien.sens}
+        data-repere-element={lien.element_id}
+        data-drapeaux={lien.drapeaux.join(' ')}
+      >
+        <title>{texte}</title>
+        <polygon
+          points={`${bord},${haut} ${bord},${haut + t} ${pointe},${haut + t / 2}`}
+          className={`group-hover:stroke-accent group-hover:stroke-2 ${flag ? 'fill-flag stroke-flag' : 'fill-gray-600 stroke-gray-600'}`}
+        />
+        <rect
+          x={apres ? bord : bord - PAS_REPERE}
+          y={haut}
+          width={PAS_REPERE}
+          height={t}
+          className={`fill-transparent ${modifiable ? 'cursor-pointer' : ''}`}
+          {...(modifiable ? { onClick: () => onOuvrir(lien) } : {})}
+        />
+      </g>
+    );
+  });
 }
 
 /** Gestes à la souris du Gantt d'un projet (3d-3a) ; absents, le diagramme est en lecture seule. */
@@ -359,6 +461,9 @@ export function GanttSvg({
   joursRouges,
   absences,
   client = false,
+  noms,
+  liensExternes,
+  onOuvrirLienExterne,
 }: {
   lignes: LigneSvg[];
   dependances: DependanceGantt[];
@@ -374,6 +479,12 @@ export function GanttSvg({
   absences?: Map<string, Motif> | undefined;
   /** Date client des jalons : losange, texte d'écart, nom accessible (lot 6c, D-149 (8c)) ; réservé au Gantt du projet. */
   client?: boolean;
+  /** Noms des éléments des projets affichés (id → nom) : bornes nommées même non affichées (D-301). */
+  noms?: ReadonlyMap<number, string> | undefined;
+  /** Liens vers un autre projet (Gantt du projet seulement) : un repère par lien (D-305). */
+  liensExternes?: LienExterne[] | undefined;
+  /** Clic sur un repère modifiable ; absent, aucun repère ne réagit au clic. */
+  onOuvrirLienExterne?: ((lien: LienExterne) => void) | undefined;
 }) {
   const [glisser, setGlisserEtat] = useState<Glisser | null>(null);
   // La référence suit l'état sans attendre le rendu : des événements pointer rapprochés la lisent.
@@ -635,6 +746,22 @@ export function GanttSvg({
         {weekends.map((i) => (
           <rect key={i} x={i * px} width={px} height={hauteurCorps} className="fill-gray-100" />
         ))}
+        {/* Fond des lignes sans ressource (D-316) : multiplié sur les week-ends, qui restent visibles. */}
+        {lignes.map((l, i) =>
+          sansRessourceSvg(l) ? (
+            <rect
+              key={`sr-${cleLigne(l)}`}
+              {...attributsSansRessource(true)}
+              data-fond-ligne={cleFond(l)}
+              aria-hidden
+              x={0}
+              y={i * HAUTEUR_LIGNE}
+              width={largeur}
+              height={HAUTEUR_LIGNE}
+              className="pointer-events-none fill-(--fond-sans-ressource) mix-blend-multiply"
+            />
+          ) : null,
+        )}
         {[...(absences ?? [])]
           .filter(([jour]) => jour >= plage.debut && jour <= plage.fin)
           .map(([jour, motif]) => (
@@ -717,6 +844,20 @@ export function GanttSvg({
           );
         })}
 
+        {traitsBornes(lignes, plage.debut, zoom).map((t) => (
+          <polyline
+            key={`${t.element}-${t.cote}`}
+            data-borne={t.cote}
+            data-borne-element={t.element}
+            aria-hidden
+            points={t.points.map((p) => `${p.x},${p.y}`).join(' ')}
+            strokeDasharray="4 3"
+            className="pointer-events-none fill-none stroke-gray-500"
+          />
+        ))}
+
+        {reperesLiens(liensExternes, lignes, indexElement, plage.debut, zoom, onOuvrirLienExterne)}
+
         {lienGlisse?.actif &&
           (() => {
             const cible = cibleLien(lienGlisse.y, lignesGantt, lienGlisse.id);
@@ -747,6 +888,7 @@ export function GanttSvg({
               zoom={zoom}
               geste={gesteBarre(l)}
               client={client}
+              bornes={nomsBornes(l, lignes, noms)}
             />
           );
           if (l.genre !== 'element') return barre;
@@ -821,7 +963,7 @@ export function GanttSvg({
             const e = l.element;
             const demiJour = PX_PAR_JOUR[zoom] / 2;
             const cx = positionJour(plage.debut, e.date_client!, zoom) + demiJour;
-            const cy = i * HAUTEUR_LIGNE + HAUTEUR_LIGNE / 2;
+            const cy = i * HAUTEUR_LIGNE + CENTRE_BARRE;
             const d = DEMI_JALON;
             const planifie = e.date_planifiee
               ? positionJour(plage.debut, e.date_planifiee, zoom) + demiJour
@@ -909,7 +1051,7 @@ export function GanttSvg({
                 data-contour-element={l.element.id}
                 aria-hidden
                 x={positionJour(plage.debut, c.debut, zoom)}
-                y={i * HAUTEUR_LIGNE + (HAUTEUR_LIGNE - HAUTEUR_BARRE) / 2}
+                y={i * HAUTEUR_LIGNE + DECALAGE_BARRE}
                 width={largeurBarre(c.debut, c.fin, zoom)}
                 height={HAUTEUR_BARRE}
                 strokeDasharray="4 2"
@@ -935,7 +1077,7 @@ export function GanttSvg({
                 key={e.id}
                 data-initiales-element={e.id}
                 x={x}
-                y={i * HAUTEUR_LIGNE + HAUTEUR_LIGNE / 2}
+                y={i * HAUTEUR_LIGNE + CENTRE_BARRE}
                 dominantBaseline="central"
                 className="fill-gray-500 text-petit"
               >
@@ -950,7 +1092,7 @@ export function GanttSvg({
           if (!e.drapeaux.includes('debut_non_respecte') || !e.debut_valide || !e.debut_planifie) {
             return null;
           }
-          const y = i * HAUTEUR_LIGNE + HAUTEUR_LIGNE / 2;
+          const y = i * HAUTEUR_LIGNE + CENTRE_BARRE;
           return (
             <line
               key={e.id}

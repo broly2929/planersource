@@ -8,25 +8,17 @@ import {
   type MouseEvent as EvenementSouris,
   type ReactNode,
 } from 'react';
+import { chargeDepuisTauxPermise } from '../../chargeTaux';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { Copy, GripVertical, Pencil, Undo2 } from 'lucide-react';
 import { useAuth } from '../../auth';
 import { useEstLeader } from '../../droits';
 import { api } from '../../api';
-import {
-  DialogueCalcul,
-  nomsElements,
-  texteRefusCalcul,
-  type ReponseCalcul,
-} from '../../calcul/DialogueCalcul';
-import {
-  ecrireRecalculAuto,
-  etatInitialFile,
-  evenementFile,
-  lireRecalculAuto,
-} from '../../calcul/auto';
-import { lignesAvertissements, racineDe, type ProjetCalcul } from '../../calcul/logique';
-import { Case } from '../../components/Case';
+import { DialogueCalcul, type ReponseCalcul } from '../../calcul/DialogueCalcul';
+import { supprimerPreferenceRecalculAuto } from '../../calcul/auto';
+import { peutCalculer as roleCalcule } from '../../calcul/dernier';
+import { lignesAvertissements } from '../../calcul/logique';
+import { MentionDernierCalcul, useDernierCalcul } from '../../calcul/MentionDernierCalcul';
 import { BoutonIcone } from '../../components/BoutonIcone';
 import { Badge } from '../../components/Badge';
 import { nomsAssignations } from '../../calcul/noms';
@@ -37,7 +29,9 @@ import { Notification } from '../../components/Notification';
 import { Table, type Colonne } from '../../components/Table';
 import { BoutonsZoom } from '../../gantt/BoutonsZoom';
 import { barresParcourables, barreSuivante, nomAccessible } from '../../gantt/clavier';
-import { joursSurcharge, texteSurcharge, type LigneTravail } from '../../gantt/surcharge';
+import { nomsDuProjet } from '../../gantt/bornes';
+import { texteSurcharge } from '../../gantt/surcharge';
+import { useJoursRouges } from '../../gantt/useJoursRouges';
 import { CaseInitiales } from '../../gantt/CaseInitiales';
 import type { Destination } from '../../gantt/arborescence';
 import { corpsCreation, entreesMenu, libelleEntree, type EntreeMenu } from '../../gantt/menu';
@@ -107,6 +101,7 @@ import type { Contours } from './contours';
 import type { PileAnnulation } from './annulation';
 import { CelluleRessources } from '../../gantt/CelluleRessources';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
+import type { LienExterne } from '../../gantt/reperes';
 import { DialogueModifProjet } from './DialogueModifProjet';
 import { DialogueCopie } from './DialogueCopie';
 import { FormulaireNom } from './PlanningProjet';
@@ -118,6 +113,8 @@ interface DonneesGantt {
   elements: ElementGantt[];
   dependances: DependanceGantt[];
   sous_projets: SousProjetGantt[];
+  /** Liens vers un autre projet (D-305) ; absent des réponses sans lien. */
+  liens_externes?: LienExterne[];
 }
 
 /** Colonnes « Vendu » et « Marge » (D-149 (8b)) : activités seulement, marge négative en couleur flag. */
@@ -247,6 +244,7 @@ const colonnes = (
             </Link>
             {modifierSousProjet(l.sousProjet) && (
               <BoutonIcone
+                serre
                 libelle={`Modifier le projet ${l.sousProjet.nom}`}
                 icone={Pencil}
                 className="shrink-0"
@@ -356,7 +354,7 @@ const colonnes = (
 type DialogueEdition =
   | { kind: 'activite'; activite: ActiviteDetail }
   | { kind: 'jalon'; jalon: JalonDetail }
-  | { kind: 'dependance'; dependance: DependanceGantt }
+  | { kind: 'dependance'; dependance: DependanceGantt; externe?: LienExterne }
   | { kind: 'projet'; id: number }
   | {
       kind: 'assignation';
@@ -372,6 +370,14 @@ const TEXTE_ECHEC_ANNULATION =
 
 interface CalendrierApi extends CalendrierGeste {
   est_defaut: boolean;
+}
+
+/** Description du dialogue d'un lien vers un autre projet : l'autre extrémité et le sens (D-305). */
+function descriptionLienExterne(lien: LienExterne, nomElement: string): string {
+  if (!lien.autre) return 'Dépendance avec un autre projet.';
+  const { nom, projet_code: code } = lien.autre;
+  const mot = lien.sens === 'apres' ? 'après' : 'avant';
+  return `Dépendance avec ${nom} (${code}) : ${nomElement} ${mot} ${nom}.`;
 }
 
 export function GanttProjet({
@@ -391,25 +397,13 @@ export function GanttProjet({
   estModele?: boolean;
 }) {
   const [etat, recharger, modifier] = useListe<DonneesGantt>(`/api/projets/${projetId}/gantt`);
-  // Jours en surcharge (3g, D-114 (3)) : GET /travail après chaque chargement, seulement si un élément porte
-  // `surcharge` ; un échec n'affiche rien.
-  const [lignesTravail, setLignesTravail] = useState<LigneTravail[]>([]);
-  const aSurcharge =
-    etat.statut === 'ok' && etat.donnees.elements.some((e) => e.drapeaux.includes('surcharge'));
-  useEffect(() => {
-    if (!aSurcharge) {
-      setLignesTravail([]);
-      return;
-    }
-    let actuel = true;
-    api<{ lignes: LigneTravail[] }>(`/api/projets/${projetId}/travail`)
-      .then((r) => actuel && setLignesTravail(r.lignes))
-      .catch(() => actuel && setLignesTravail([]));
-    return () => {
-      actuel = false;
-    };
-  }, [etat, aSurcharge, projetId]);
-  const joursRouges = useMemo(() => joursSurcharge(lignesTravail), [lignesTravail]);
+  // Jours en surcharge (3g, D-114 (3), D-312) : GET /travail après chaque chargement, seulement si une activité
+  // feuille porte `surcharge` ; un échec n'affiche rien. Code partagé avec l'Accueil (useJoursRouges).
+  const sourcesTravail = useMemo(
+    () => new Map(etat.statut === 'ok' ? [[projetId, etat.donnees.elements] as const] : []),
+    [etat, projetId],
+  );
+  const joursRouges = useJoursRouges(sourcesTravail);
   const [alerte, setAlerte] = useState<string | null>(null);
   // Sous-projets que l'utilisateur écrit (crayon « Modifier le projet », D-127 (6)) : GET /api/projets.
   const [projets, rechargerProjets] =
@@ -443,16 +437,6 @@ export function GanttProjet({
   const elementsCourants = etat.statut === 'ok' ? etat.donnees.elements : [];
   const calendrierDefaut = useRef<Promise<CalendrierGeste> | null>(null);
   const [calcul, setCalcul] = useState(false);
-  const [auto, setAuto] = useState(() => {
-    try {
-      return lireRecalculAuto(localStorage);
-    } catch {
-      return false;
-    }
-  });
-  const autoCourant = useRef(auto);
-  const file = useRef(etatInitialFile);
-  const [recalcul, setRecalcul] = useState(false);
   const [succes, setSucces] = useState(false);
   const [avertissements, setAvertissements] = useState<string[]>([]);
   const [aujourdhui] = useState(() => dateLocale(new Date()));
@@ -466,9 +450,12 @@ export function GanttProjet({
   const [suppression, setSuppression] = useState<{
     nom: string;
     dependance: DependanceGantt;
+    externe?: LienExterne | undefined;
   } | null>(null);
   const { etat: auth } = useAuth();
   const admin = auth.statut === 'connecte' && auth.user.role === 'administrateur';
+  const calculPermis = roleCalcule(auth.statut === 'connecte' ? auth.user.role : undefined);
+  const dernierCalcul = useDernierCalcul(calculPermis && !estModele);
   const [menu, setMenu] = useState<{ id: number; type: 'activite' | 'jalon' } | null>(null);
   const [creation, setCreation] = useState<{
     entree: EntreeMenu;
@@ -513,57 +500,14 @@ export function GanttProjet({
     return calendrierDefaut.current;
   };
 
-  /** Recalcul automatique (D-101) : un calcul en vol, une demande en file ; lancé via `executerRef`. */
-  const executerRef = useRef<() => Promise<void>>(async () => undefined);
-  const demanderRecalcul = () => {
-    const r = evenementFile(file.current, 'demande');
-    file.current = r.etat;
-    if (r.lancer) void executerRef.current();
-  };
-  const declencherAuto = () => {
-    if (autoCourant.current) demanderRecalcul();
-  };
-  executerRef.current = async () => {
-    setRecalcul(true);
+  // Recalcul automatique retiré (D-318 point 8) : la préférence de D-101 est supprimée si elle est présente.
+  useEffect(() => {
     try {
-      const projets = await api<ProjetCalcul[]>('/api/projets');
-      const reponse = await api<ReponseCalcul>('/api/calcul', {
-        method: 'POST',
-        body: { projets: [racineDe(projets, projetId)], d0: dateLocale(new Date()) },
-      });
-      contours.effacer();
-      pile.neutraliserContours();
-      setAlerte(null);
-      setSucces(false);
-      setAvertissements([]);
-      recharger();
-      if (reponse.avertissements.some((a) => a.code === 'reste_non_pose')) {
-        const noms = await nomsAssignations(reponse.projets);
-        setAvertissements(lignesAvertissements(reponse.avertissements, noms));
-      }
-    } catch (err) {
-      setAlerte(texteRefusCalcul(err, await nomsElements(projetId)));
-    }
-    const r = evenementFile(file.current, 'fin');
-    file.current = r.etat;
-    if (r.lancer) void executerRef.current();
-    else setRecalcul(false);
-  };
-
-  const basculerAuto = (coche: boolean) => {
-    setAuto(coche);
-    autoCourant.current = coche;
-    try {
-      ecrireRecalculAuto(localStorage, coche);
+      supprimerPreferenceRecalculAuto(localStorage);
     } catch {
       /* stockage indisponible */
     }
-    if (!coche) {
-      file.current = evenementFile(file.current, 'decocher').etat;
-    } else if (contours.signale || Object.keys(contours.parElement).length > 0) {
-      demanderRecalcul();
-    }
-  };
+  }, []);
 
   /** Envoie un geste : réponse appliquée à l'élément local, contour posé ; refus : alerte (D-094 (9), (10)). */
   const envoyerGeste = (element: ElementGantt, geste: Geste, decalage: number) =>
@@ -602,13 +546,12 @@ export function GanttProjet({
       pile.empiler(inverseBarre(element, corps, contourAvant));
       const dates = datesApresGeste(element, geste, decalage);
       if (dates) contours.poser(element.id, dates);
-      declencherAuto();
     } catch (err) {
       setAlerte(texteRefusGeste(err));
     }
   };
 
-  /** Crée un lien FD de délai 0 (D-104 (3)) ; succès : rechargement et recalcul, refus : alerte. */
+  /** Crée un lien FD de délai 0 (D-104 (3)) ; succès : rechargement et bandeau, refus : alerte. */
   const creerLien = (source: number, cible: number) =>
     enregistrer(() => creerLienEnregistre(source, cible));
   const creerLienEnregistre = async (source: number, cible: number) => {
@@ -621,13 +564,12 @@ export function GanttProjet({
       pile.empiler(inverseLienCree(creee.id));
       contours.signaler();
       recharger();
-      declencherAuto();
     } catch (err) {
       setAlerte(texteRefusCreationLien(err));
     }
   };
 
-  /** Déplace une ligne (D-108 (9), (10)) ; succès : rechargement, bandeau et recalcul, refus : alerte. */
+  /** Déplace une ligne (D-108 (9), (10)) ; succès : rechargement et bandeau, refus : alerte. */
   const deplacerLigne = (id: number, destination: Destination) =>
     enregistrer(() => deplacerLigneEnregistre(id, destination));
   const deplacerLigneEnregistre = async (id: number, destination: Destination) => {
@@ -638,7 +580,6 @@ export function GanttProjet({
       if (avant) pile.empiler(inverseLigne(avant));
       contours.signaler();
       recharger();
-      declencherAuto();
     } catch (err) {
       setAlerte(texteRefusDeplacement(err));
     }
@@ -725,14 +666,12 @@ export function GanttProjet({
     contours.signaler();
     recharger();
     fermerEdition();
-    declencherAuto();
   };
 
   // Action enregistrée tout de suite dans le dialogue (déplacement, dépendance) : même effet qu'un enregistrement, sans fermer.
   const apresChangement = () => {
     contours.signaler();
     recharger();
-    declencherAuto();
   };
 
   const fermerCreation = () => setCreation(null);
@@ -740,11 +679,11 @@ export function GanttProjet({
     contours.signaler();
     recharger();
     fermerCreation();
-    declencherAuto();
   };
 
   const apresCalcul = async (reponse: ReponseCalcul) => {
     setCalcul(false);
+    dernierCalcul.relire();
     contours.effacer();
     pile.viderParCalcul();
     setSucces(true);
@@ -761,7 +700,6 @@ export function GanttProjet({
     etat.donnees.projet.peut_ecrire &&
     !estModele &&
     pile.entrees.length > 0 &&
-    !recalcul &&
     !annulation &&
     !enregistrement;
 
@@ -787,7 +725,6 @@ export function GanttProjet({
       setAlerte(null);
       setAnnule(true);
       recharger();
-      declencherAuto();
     } catch {
       pile.vider();
       setAnnule(false);
@@ -831,22 +768,18 @@ export function GanttProjet({
   }
 
   const { projet, elements, dependances, sous_projets: sousProjets } = etat.donnees;
-  const peutCalculer = projet.peut_ecrire && !estModele;
+  const liensExternes = etat.donnees.liens_externes ?? [];
+  // Calcul global (D-318 point 5) : selon le rôle, même sans écriture ; « Copier » garde `peut_ecrire`.
+  const peutCalculer = calculPermis && !estModele;
+  const peutCopier = projet.peut_ecrire && !estModele;
   const hrefCouts =
     projet.peut_ecrire && !leader ? `/api/projets/${projet.id}/couts/export` : undefined;
   const boutonCalculer = (
-    <Button variante="secondaire" disabled={recalcul} onClick={() => setCalcul(true)}>
+    <Button variante="secondaire" onClick={() => setCalcul(true)}>
       Calculer
     </Button>
   );
-  const caseAuto = (
-    <Case
-      label="Recalcul automatique"
-      className="h-8 whitespace-nowrap"
-      checked={auto}
-      onChange={(e) => basculerAuto(e.target.checked)}
-    />
-  );
+  const mention = peutCalculer && <MentionDernierCalcul lu={dernierCalcul.lu} />;
   const aRecalculer = contours.signale || Object.keys(contours.parElement).length > 0;
   const retours = (
     <>
@@ -860,8 +793,7 @@ export function GanttProjet({
           </div>
         </Notification>
       )}
-      {recalcul && <Notification type="info">Recalcul en cours…</Notification>}
-      {aRecalculer && !recalcul && (
+      {aRecalculer && (
         <Notification type="info">
           <div className="flex flex-wrap items-center gap-4">
             <span>Planning à recalculer</span>
@@ -884,12 +816,7 @@ export function GanttProjet({
     </>
   );
   const dialogue = calcul && (
-    <DialogueCalcul
-      precoches={[projetId]}
-      projetId={projetId}
-      onSucces={apresCalcul}
-      onFermer={() => setCalcul(false)}
-    />
+    <DialogueCalcul projetId={projetId} onSucces={apresCalcul} onFermer={() => setCalcul(false)} />
   );
   if (elements.length === 0 && sousProjets.length === 0) {
     return (
@@ -902,7 +829,7 @@ export function GanttProjet({
         {peutCalculer && (
           <div className="flex items-center justify-end gap-4">
             {boutonCalculer}
-            {caseAuto}
+            {mention}
           </div>
         )}
         {dialogue}
@@ -937,6 +864,8 @@ export function GanttProjet({
     ...elements.map((element): LigneGantt => ({ genre: 'element', element })),
     ...sousProjets.map((sousProjet): LigneGantt => ({ genre: 'sous-projet', sousProjet })),
   ];
+  // D-301 : noms des bornes lus dans les éléments du projet, non dans les lignes affichées.
+  const noms = nomsDuProjet(elements);
   const parcourables = barresParcourables(lignes);
   const actif = active !== null && parcourables.includes(active) ? active : null;
   const ligneActive =
@@ -989,13 +918,12 @@ export function GanttProjet({
       )}
       <div className="flex flex-wrap items-center gap-4">
         {peutCalculer && boutonCalculer}
-        {peutCalculer && caseAuto}
         <BoutonsZoom zoom={zoom} chemin={chemin} />
         <CaseInitiales actif={initiales} chemin={chemin} />
         <MenuColonnes etat={disposition} />
         {/* Groupe qui passe à la ligne en entier, jamais un bouton seul (D-131). */}
         <div className="flex flex-nowrap items-center gap-4">
-          {peutCalculer && (
+          {peutCopier && (
             <Button variante="secondaire" onClick={() => setCopie(true)}>
               <Copy aria-hidden className="size-4" />
               Copier
@@ -1015,6 +943,7 @@ export function GanttProjet({
             Annuler
           </Button>
         </div>
+        {mention}
       </div>
       {dialogue}
       {finances && projet.totaux && (
@@ -1065,7 +994,7 @@ export function GanttProjet({
                         kind: 'assignation',
                         assignation,
                         activite: element.nom,
-                        regul: element.mode === 'REGUL',
+                        regul: chargeDepuisTauxPermise(element.mode ?? ''),
                         projetId: projet.id,
                       });
                     }
@@ -1073,6 +1002,11 @@ export function GanttProjet({
               ),
             )}
             attributsLigne={attributsLigne}
+            sansRessource={(l) =>
+              l.genre === 'element'
+                ? l.element.type !== 'jalon' && l.element.sans_ressource === true
+                : l.sousProjet.sans_ressource === true
+            }
             lignes={lignes}
             cle={(l) => (l.genre === 'element' ? `e${l.element.id}` : `p${l.sousProjet.id}`)}
           />
@@ -1087,6 +1021,25 @@ export function GanttProjet({
             initiales={initiales}
             joursRouges={joursRouges}
             client={client}
+            noms={noms}
+            liensExternes={estModele ? undefined : liensExternes}
+            onOuvrirLienExterne={(lien) => {
+              if (edition || !lien.peut_modifier) return;
+              const apres = lien.sens === 'apres';
+              origine.current = 'calendrier';
+              setEdition({
+                kind: 'dependance',
+                externe: lien,
+                dependance: {
+                  id: lien.id,
+                  predecesseur_id: apres ? (lien.autre?.element_id ?? 0) : lien.element_id,
+                  successeur_id: apres ? lien.element_id : (lien.autre?.element_id ?? 0),
+                  type: lien.type,
+                  delai: lien.delai,
+                  drapeaux: lien.drapeaux,
+                },
+              });
+            }}
             clavier={{
               active: actif,
               onActiver: activer,
@@ -1114,7 +1067,7 @@ export function GanttProjet({
       >
         <div data-annonce-gantt aria-live="polite" className="sr-only">
           {ligneActive
-            ? `${nomAccessible(ligneActive, client) ?? ''}${
+            ? `${nomAccessible(ligneActive, client, lignes, noms) ?? ''}${
                 ligneActive.genre === 'element'
                   ? texteSurcharge(joursRouges.get(ligneActive.element.id) ?? [])
                   : ''
@@ -1223,7 +1176,11 @@ export function GanttProjet({
           ouvert
           onOuvertChange={(o) => !o && !suppression && fermerEdition()}
           titre="Modifier la dépendance"
-          description="Modifiez le type et le délai."
+          description={
+            edition.externe
+              ? `${descriptionLienExterne(edition.externe, elements.find((e) => e.id === edition.externe!.element_id)?.nom ?? '')} Modifiez le type et le délai.`
+              : 'Modifiez le type et le délai.'
+          }
         >
           <FormulaireModifDependance
             id={edition.dependance.id}
@@ -1233,10 +1190,13 @@ export function GanttProjet({
             onAnnuler={fermerEdition}
             onSupprimer={() => {
               const d = edition.dependance;
-              const nom = (id: number) => elements.find((e) => e.id === id)?.nom ?? '';
+              const ext = edition.externe;
+              const nom = (id: number) =>
+                elements.find((e) => e.id === id)?.nom ?? ext?.autre?.nom ?? 'un autre projet';
               setSuppression({
                 nom: `la dépendance ${nom(d.predecesseur_id)} → ${nom(d.successeur_id)}`,
                 dependance: d,
+                externe: ext,
               });
             }}
           />
@@ -1248,7 +1208,10 @@ export function GanttProjet({
           action={() => api(`/api/dependances/${suppression.dependance.id}`, { method: 'DELETE' })}
           onSucces={() => {
             setAnnule(false);
-            pile.empiler(inverseLienSupprime(projetId, suppression.dependance));
+            // Un lien vers un autre projet ne s'annule pas depuis ce projet : pas d'entrée dans la pile.
+            if (!suppression.externe) {
+              pile.empiler(inverseLienSupprime(projetId, suppression.dependance));
+            }
             setSuppression(null);
             apresEdition();
           }}

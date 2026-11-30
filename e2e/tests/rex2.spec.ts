@@ -8,7 +8,11 @@ import { loginAsAdmin } from './helpers.js';
 /** Remet la base de test dans l'état « administrateur seul ». Refuse toute base hors *_test. */
 async function remettreAdminSeul(): Promise<void> {
   const url = process.env.TEST_DATABASE_URL ?? '';
-  if (!url || !new URL(url).pathname.slice(1).endsWith('_test')) {
+  if (
+    !url ||
+    !new URL(url).pathname.slice(1).endsWith('_test') ||
+    new URL(url).pathname.slice(1) === '_test'
+  ) {
     throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
   }
   const client = new pg.Client({ connectionString: url });

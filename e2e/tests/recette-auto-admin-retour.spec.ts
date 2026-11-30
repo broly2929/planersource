@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul6b);
 
-test('E2E-508 : ligne 170 : /imputations rechargée : liste « Ressource » présente dès l’affichage (désactivée, « Chargement… »), en-tête immobile au remplissage ; « Choisir… » grisée, non sélectionnable, en tête', async ({
+test('E2E-508-r1 : ligne 170 : /imputations rechargée : liste « Ressource » présente dès l’affichage (désactivée, « Chargement… »), en-tête immobile au remplissage ; « Choisir… » sélectionnable, en tête', async ({
   page,
   request,
 }) => {
@@ -50,7 +50,7 @@ test('E2E-508 : ligne 170 : /imputations rechargée : liste « Ressource » pré
   expect(apres?.height, 'hauteur de l’en-tête').toBe(avant?.height);
   const premiere = options.first();
   await expect(premiere).toHaveText('Choisir…');
-  await expect(premiere).toBeDisabled();
+  await expect(premiere).toBeEnabled();
   expect(await options.count()).toBeGreaterThan(1);
   await expect(listeRessource(page)).toHaveValue('');
 });

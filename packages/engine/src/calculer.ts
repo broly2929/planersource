@@ -17,6 +17,8 @@ import { drapeauxDuree, fenetreDuree, joursDeFenetre } from './modes/duree.js';
 import type { Fenetre } from './modes/duree.js';
 import { posesMan, resteMan, saisiesParJour } from './modes/man.js';
 import { barreRegul, fenetreRegul, joursRegul } from './modes/regul.js';
+import { drapeauxEtal, fenetreEtal, joursEtal } from './modes/etal.js';
+import type { FenetreEtal } from './modes/etal.js';
 import { remplirArriere, remplirAvant, remplirFenetreEtReliquat } from './remplissage.js';
 import type { Pose } from './remplissage.js';
 import type {
@@ -58,8 +60,18 @@ function idsInvalides(entree: Entree): number[] {
   const elements = new Map(entree.elements.map((e) => [e.id, e]));
   const activites = new Set(entree.elements.filter((e) => e.type === 'activite').map((e) => e.id));
   const fautifs = new Set<number>();
+  // prédécesseurs externes (SPEC §5.1, D-303) : id unique et hors de l'entrée, deux dates ou aucune, fin ≥ début
+  const externes = new Set<number>();
+  for (const x of entree.predecesseursExternes ?? []) {
+    const dates = (x.debut === undefined) === (x.fin === undefined);
+    const ordre = x.debut === undefined || x.fin === undefined || x.fin >= x.debut;
+    if (ids.has(x.id) || externes.has(x.id) || !dates || !ordre) fautifs.add(x.id);
+    externes.add(x.id);
+  }
   for (const d of entree.dependances) {
-    if (!ids.has(d.predecesseurId)) fautifs.add(d.predecesseurId);
+    if (!ids.has(d.predecesseurId) && !externes.has(d.predecesseurId)) {
+      fautifs.add(d.predecesseurId);
+    }
     if (!ids.has(d.successeurId)) fautifs.add(d.successeurId);
   }
   for (const e of entree.elements) {
@@ -78,6 +90,11 @@ function idsInvalides(entree: Entree): number[] {
     if (feuille && e.mode === 'REGUL') {
       const { debutValide: d, finValide: f } = e;
       if (d === undefined || f === undefined || joursDepuis(f) < joursDepuis(d)) fautifs.add(e.id);
+    }
+    // ETAL (SPEC §5.1, D-296) : deux bornes, éléments de l'entrée
+    if (feuille && e.mode === 'ETAL') {
+      const { borneApres: a, borneAvant: b } = e;
+      if (a === undefined || b === undefined || !ids.has(a) || !ids.has(b)) fautifs.add(e.id);
     }
   }
   // ERR-10 (SPEC 5.6, D-056) : une saisie porte sur une assignation d'une feuille MAN (close permise),
@@ -125,10 +142,48 @@ function aDatesImposees(mode: Mode): boolean {
   return mode === 'REGUL' || mode === 'MAN';
 }
 
+/** Réel regroupé une fois par assignation (D-294 (1)), sans balayage par assignation. */
+type ReelParAssignation = ReadonlyMap<number, readonly { jour: number; charge: number }[]>;
+
+function regrouperReel(entree: Entree): ReelParAssignation {
+  const reel = new Map<number, { jour: number; charge: number }[]>();
+  for (const t of entree.travailReel) {
+    const liste = reel.get(t.assignationId) ?? [];
+    liste.push({ jour: joursDepuis(t.jour), charge: t.charge });
+    reel.set(t.assignationId, liste);
+  }
+  return reel;
+}
+
+/**
+ * Charge depuis le taux d'une assignation sur les jours de `debutCompte` à `fin` (D-276, D-292, D-294) :
+ * part taux = ⌊taux × capacité × demi-jours ouvrés de la ressource⌋ ; reste = max(0, part − réel de ces
+ * jours) ; charge = réel total + reste. Jours vides (`fin` < `debutCompte`) : part 0.
+ */
+function chargeTaux(
+  a: Assignation,
+  r: RessourceCtx,
+  debutCompte: number,
+  fin: number,
+  reel: ReelParAssignation,
+): Assignation {
+  let demiJours = 0;
+  for (let j = debutCompte; j <= fin; j += 1) {
+    if (estOuvre(r.cal, j)) demiJours += r.demi?.has(j) ? 1 : 2;
+  }
+  const part = Math.floor((a.taux * r.capacite * demiJours) / 20000);
+  const reelCompte = (reel.get(a.id) ?? [])
+    .filter((t) => t.jour >= debutCompte && t.jour <= fin)
+    .reduce((somme, t) => somme + t.charge, 0);
+  const reste = Math.max(0, part - reelCompte);
+  return { ...a, charge: a.chargeReelle + reste, resteAFaire: reste };
+}
+
 /**
  * Charge depuis le taux (D-276, SPEC §4 point 12) : pour une assignation au champ vrai d'une feuille REGUL
  * ouverte, charge = réel + taux × capacité × jours ouvrés restants (du maximum de D0 et du début de fenêtre à
- * la fin validée ; demi-journée d'absence : 0,5), au centième inférieur ; reste = charge − réel, plancher 0.
+ * la fin validée ; demi-journée d'absence : 0,5), au centième inférieur ; reste = max(0, part taux − réel des
+ * jours comptés dans la part taux, D-294) ; charge = réel total + reste (D-292).
  * Renvoie les identifiants des assignations recalculées et la liste d'assignations à planifier.
  */
 function chargesDepuisTaux(
@@ -143,6 +198,7 @@ function chargesDepuisTaux(
   const elements = new Map(entree.elements.map((e) => [e.id, e]));
   const parents = new Set(entree.elements.map((e) => e.parentId));
   const projets = new Map(entree.projets.map((p) => [p.id, p]));
+  const reelParAssignation = regrouperReel(entree);
   const assignations = entree.assignations.map((a) => {
     const e = elements.get(a.activiteId);
     if (!a.chargeDepuisTaux || e?.type !== 'activite' || e.mode !== 'REGUL') return a;
@@ -151,13 +207,9 @@ function chargesDepuisTaux(
     const r = ressources.get(a.ressourceId);
     if (!projet || !r) return a;
     const f = fenetreRegul(e, Math.max(d0, joursDepuis(projet.debut)));
-    let demiJours = 0;
-    for (let j = Math.max(d0, f.debut); j <= f.fin; j += 1) {
-      if (estOuvre(r.cal, j)) demiJours += r.demi?.has(j) ? 1 : 2;
-    }
     calculees.add(a.id);
-    const charge = a.chargeReelle + Math.floor((a.taux * r.capacite * demiJours) / 20000);
-    return { ...a, charge, resteAFaire: Math.max(0, charge - a.chargeReelle) };
+    // D-292, D-294 (1) : la part taux couvre de debutCompte à la fin de fenêtre ; seul le réel de ces jours en est déduit
+    return chargeTaux(a, r, Math.max(d0, f.debut), f.fin, reelParAssignation);
   });
   return { calculees, assignations };
 }
@@ -175,6 +227,9 @@ export function calculer(brute: Entree): Sortie {
   // charge depuis le taux, calculée en entrée de passe A (D-276)
   const recalcul = chargesDepuisTaux(brute, d0, ressources);
   const entree: Entree = { ...brute, assignations: recalcul.assignations };
+  // assignations après le calcul : une feuille ETAL ouverte recalcule sa charge depuis le taux en passe B (D-296)
+  const courantes = new Map(entree.assignations.map((a) => [a.id, a]));
+  const reelParAssignation = regrouperReel(entree);
   const fenetres = new Map<string, FenetreAffectation>();
   for (const p of entree.projets) {
     for (const a of p.affectations) {
@@ -215,9 +270,23 @@ export function calculer(brute: Entree): Sortie {
   }
 
   const arbre = construireArbre(entree.elements);
+  // prédécesseurs externes (SPEC §5.3, D-303) : dates fixes, lus comme déjà traités ; sans dates, leurs
+  // dépendances sont ignorées (aucune contrainte, aucun contrôle, drapeaux vides)
+  const externes = new Set((entree.predecesseursExternes ?? []).map((x) => x.id));
+  // arcs des bornes d'une feuille ETAL ouverte (SPEC 5.2, D-296) : « Après » → X et « Avant » → X
+  const etalees = new Set<number>();
+  const arcsBornes: Dependance[] = [];
+  for (const e of entree.elements) {
+    if (e.type !== 'activite' || e.mode !== 'ETAL' || e.close || arbre.enfants.has(e.id)) continue;
+    etalees.add(e.id);
+    for (const b of [e.borneApres, e.borneAvant]) {
+      if (b !== undefined)
+        arcsBornes.push({ predecesseurId: b, successeurId: e.id, type: 'FD', delai: 0 });
+    }
+  }
   const cycle = idsEnCycle(
     entree.elements.map((e) => e.id),
-    aretesDeCycle(entree.elements, entree.dependances, arbre),
+    aretesDeCycle(entree.elements, [...entree.dependances, ...arcsBornes], arbre),
   );
   if (cycle.length > 0) throw new ErreurMoteur('cycle_dependances', cycle);
 
@@ -229,6 +298,11 @@ export function calculer(brute: Entree): Sortie {
     ]);
   }
   const dates = new Map<number, { debut: number; fin: number }>();
+  for (const x of entree.predecesseursExternes ?? []) {
+    if (x.debut !== undefined && x.fin !== undefined) {
+      dates.set(x.id, { debut: joursDepuis(x.debut), fin: joursDepuis(x.fin) });
+    }
+  }
   const datesNoeud = (id: number): { debut: number; fin: number } | null => {
     return agregerDates(arbre.feuillesDe(id).flatMap((f) => dates.get(f) ?? []));
   };
@@ -262,7 +336,9 @@ export function calculer(brute: Entree): Sortie {
   const entrants = new Map<number, number>(
     arbre.feuilles.filter((f) => !passeA.has(f)).map((f) => [f, 0]),
   );
-  for (const d of entree.dependances) {
+  for (const d of [...entree.dependances, ...arcsBornes]) {
+    // un prédécesseur externe n'entre pas dans le tri de la passe B (SPEC §5.3, D-303)
+    if (externes.has(d.predecesseurId)) continue;
     for (const src of arbre.feuillesDe(d.predecesseurId)) {
       if (passeA.has(src)) continue;
       for (const tgt of arbre.feuillesDe(d.successeurId)) {
@@ -357,8 +433,8 @@ export function calculer(brute: Entree): Sortie {
     const act = requis(elements, id);
     const projet = requis(projets, act.projetId);
     const plancher = Math.max(d0, joursDepuis(projet.debut));
-    // un REGUL ou un MAN n'est pas déplacé par ses dépendances (SPEC 5.3) : contrôle après la passe B
-    const imposee = act.type === 'activite' && aDatesImposees(act.mode);
+    // un REGUL, un MAN ou un ETAL n'est pas déplacé par ses dépendances (SPEC 5.3) : contrôle après la passe B
+    const imposee = act.type === 'activite' && (aDatesImposees(act.mode) || etalees.has(id));
     const contraintes = imposee ? [] : contraintesDe(id);
     if (act.type === 'jalon') {
       const j = dateJalon(calDefaut, act, plancher, contraintes);
@@ -368,9 +444,31 @@ export function calculer(brute: Entree): Sortie {
     }
     // une ressource n'est assignée qu'une fois à une activité : unicité (activité, ressource) garantie
     // par la base (migration 006) ; le moteur s'y appuie (un jeu de poses par ressource et par activité)
-    const mesAssignations = entree.assignations
+    let mesAssignations = entree.assignations
       .filter((a) => a.activiteId === act.id)
       .sort((a, b) => a.id - b.id);
+    // ETAL (SPEC §5.6, D-296) : fenêtre connue au traitement, charge depuis le taux calculée sur elle
+    let etal: FenetreEtal | null = null;
+    if (etalees.has(id)) {
+      const borne = (b: number | undefined) => (b === undefined ? null : datesNoeud(b));
+      const f = fenetreEtal(calDefaut, borne(act.borneApres), borne(act.borneAvant), plancher);
+      etal = f;
+      mesAssignations = mesAssignations.map((a) => {
+        const r = ressources.get(a.ressourceId);
+        if (!a.chargeDepuisTaux || !r) return a;
+        // fenêtre vide : part taux 0, reste 0, charge = réel total
+        const c = chargeTaux(
+          a,
+          r,
+          f.vide ? f.fin + 1 : Math.max(d0, f.debut),
+          f.fin,
+          reelParAssignation,
+        );
+        recalcul.calculees.add(a.id);
+        courantes.set(a.id, c);
+        return c;
+      });
+    }
     const charges: Charges = {
       charge: mesAssignations.reduce((s, a) => s + a.charge, 0),
       reel: mesAssignations.reduce((s, a) => s + a.chargeReelle, 0),
@@ -414,7 +512,34 @@ export function calculer(brute: Entree): Sortie {
     let fenetre: Fenetre | null = null;
     const duree = mode.duree;
     const regul = mode.regul;
-    if (regul) {
+    if (etal) {
+      const f = etal;
+      const jours = joursEtal(f);
+      resultats = aPoser.map((a) => ({
+        a,
+        ...(f.vide
+          ? remplirAvant(
+              dispo,
+              a.ressourceId,
+              act.projetId,
+              a.taux,
+              a.resteAFaire,
+              f.depart,
+              horizon,
+            )
+          : remplirFenetreEtReliquat(
+              dispo,
+              a.ressourceId,
+              act.projetId,
+              a.taux,
+              a.resteAFaire,
+              jours,
+              false,
+              f.fin + 1,
+              horizon,
+            )),
+      }));
+    } else if (regul) {
       const jours = joursRegul(regul);
       resultats = aPoser.map((a) => ({
         a,
@@ -475,16 +600,22 @@ export function calculer(brute: Entree): Sortie {
       if (reste > 0) avertissements.push({ code: 'reste_non_pose', assignationId: a.id, reste });
     }
     if (premier === null || dernier === null) {
-      const barre = regul
-        ? barreRegul(calDefaut, regul)
-        : positionBarre(calDefaut, debutTot, act.dureeValidee ?? 1, cible);
+      const barre = etal
+        ? etal.vide
+          ? { debut: etal.depart, fin: etal.depart }
+          : barreRegul(calDefaut, etal)
+        : regul
+          ? barreRegul(calDefaut, regul)
+          : positionBarre(calDefaut, debutTot, act.dureeValidee ?? 1, cible);
       premier = barre.debut;
       dernier = barre.fin;
     }
     dates.set(id, { debut: premier, fin: dernier });
-    const drapeaux = fenetre
-      ? drapeauxDuree(dernier, fenetre, surchargee)
-      : mode.drapeaux(premier, dernier);
+    const drapeaux = etal
+      ? drapeauxEtal(dernier, etal)
+      : fenetre
+        ? drapeauxDuree(dernier, fenetre, surchargee)
+        : mode.drapeaux(premier, dernier);
     sortieActivites.push({
       id: act.id,
       debut: versJour(premier),
@@ -507,7 +638,7 @@ export function calculer(brute: Entree): Sortie {
   for (const id of ordreA) planifier(id);
   for (const id of ordre) planifier(id);
 
-  // passe finale (SPEC 5.3) : dépendances vers une feuille à dates imposées (REGUL, MAN),
+  // passe finale (SPEC 5.3) : dépendances vers une feuille à dates imposées (REGUL, MAN, ETAL),
   // contrôlées sur les dates planifiées ; drapeau sur la feuille et sur la dépendance
   const drapeauxActivite = new Map(sortieActivites.map((a) => [a.id, a.drapeaux]));
   const sortieDependances: SortieDependance[] = entree.dependances.map((d) => {
@@ -515,7 +646,7 @@ export function calculer(brute: Entree): Sortie {
     let violee = false;
     for (const f of arbre.feuillesDe(d.successeurId)) {
       const s = dates.get(f);
-      if (!p || !s || !passeA.has(f)) continue;
+      if (!p || !s || !(passeA.has(f) || etalees.has(f))) continue;
       const c: Contrainte = { type: d.type, delai: d.delai, debutP: p.debut, finP: p.fin };
       if (dependanceRespectee(calDefaut, c, s.debut, s.fin)) continue;
       violee = true;
@@ -549,9 +680,10 @@ export function calculer(brute: Entree): Sortie {
   }
   const parentProjet = new Map(entree.projets.map((p) => [p.id, p.parentId]));
   const dansProjet = (projetId: number, racine: number): boolean => {
-    if (projetId === racine) return true;
-    const parent = parentProjet.get(projetId) ?? null;
-    return parent !== null && dansProjet(parent, racine);
+    for (let p: number | null = projetId; p !== null; p = parentProjet.get(p) ?? null) {
+      if (p === racine) return true;
+    }
+    return false;
   };
   const sortieProjets: SortieProjet[] = entree.projets.map((p) => {
     const feuilles = arbre.feuilles.filter((f) => dansProjet(requis(elements, f).projetId, p.id));
@@ -579,6 +711,7 @@ export function calculer(brute: Entree): Sortie {
     avertissements,
     dependances: sortieDependances,
     assignations: entree.assignations
+      .map((a) => requis(courantes, a.id))
       .map((a) => ({
         id: a.id,
         reste: resteDe(a),

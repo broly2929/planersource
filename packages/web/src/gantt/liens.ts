@@ -1,4 +1,4 @@
-import { DEMI_JALON, HAUTEUR_LIGNE, LARGEUR_POIGNEE } from './echelle';
+import { CENTRE_BARRE, DEMI_JALON, HAUTEUR_LIGNE, LARGEUR_POIGNEE } from './echelle';
 import { datesLigne, type LigneGantt } from './GanttSvg';
 
 export interface Point {
@@ -92,7 +92,7 @@ export function centreConnecteur(
   forme: FormeConnecteur,
   index: number,
 ): { cx: number; cy: number } {
-  const cy = index * HAUTEUR_LIGNE + HAUTEUR_LIGNE / 2;
+  const cy = index * HAUTEUR_LIGNE + CENTRE_BARRE;
   if (forme.genre === 'jalon') return { cx: forme.x + DEMI_JALON + ECART_LIEN, cy };
   const poignee = forme.poigneeDroite ? LARGEUR_POIGNEE : 0;
   return { cx: forme.x + forme.largeur + poignee + ECART_LIEN, cy };

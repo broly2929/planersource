@@ -19,6 +19,13 @@ import {
   type FiltreEquipe,
   type OngletPilotage,
 } from '../plan-de-charge/logique';
+import {
+  ecrireVue,
+  lireVue,
+  stockageNavigateur,
+  VUES,
+  type VueCharge,
+} from '../plan-de-charge/vue';
 import { navigate, Redirect, useSearch } from '../router';
 import type { Equipe } from './Equipes';
 import { ONGLET } from './projet/commun';
@@ -48,24 +55,39 @@ export function Pilotage() {
     <Layout titre="Pilotage">
       <Redirect to={adressePlan(debut, equipe, onglet)} when={canonique} />
       {role === 'ressource' || canonique ? null : (
-        <Contenu onglet={onglet} debut={debut} equipe={equipe} avecCouts={!leader} />
+        <Contenu
+          key={etat.statut === 'connecte' ? etat.user.id : 0}
+          utilisateurId={etat.statut === 'connecte' ? etat.user.id : 0}
+          onglet={onglet}
+          debut={debut}
+          equipe={equipe}
+          avecCouts={!leader}
+        />
       )}
     </Layout>
   );
 }
 
 function Contenu({
+  utilisateurId,
   onglet,
   debut,
   equipe,
   avecCouts,
 }: {
+  utilisateurId: number | string;
   onglet: OngletPilotage;
   debut: string;
   equipe: FiltreEquipe;
   avecCouts: boolean;
 }) {
   const [equipes, setEquipes] = useState<Equipe[]>([]);
+  // Vue du plan de charge (D-317) : gardée par compte dans le navigateur, hors de l'adresse.
+  const [vue, setVue] = useState<VueCharge>(() => lireVue(stockageNavigateur(), utilisateurId));
+  const choisirVue = (v: VueCharge) => {
+    setVue(v);
+    ecrireVue(stockageNavigateur(), utilisateurId, v);
+  };
   useEffect(() => {
     api<Equipe[]>('/api/equipes')
       .then(setEquipes)
@@ -107,6 +129,16 @@ function Contenu({
             ...equipes.map((e) => ({ value: String(e.id), label: e.nom })),
           ]}
         />
+        {onglet === 'charge' && (
+          <Select
+            label="Vue"
+            value={vue}
+            onChange={(e) =>
+              choisirVue(e.target.value === 'detail-activite' ? 'detail-activite' : 'synthese')
+            }
+            options={VUES}
+          />
+        )}
         <Field
           label="Mois de départ"
           type="month"
@@ -141,14 +173,14 @@ function Contenu({
           href={
             onglet === 'couts'
               ? adresseExportCouts(debut, equipe)
-              : adresseExportPlan(debut, equipe)
+              : adresseExportPlan(debut, equipe, vue)
           }
         >
           Exporter CSV
         </LienTelechargement>
       </div>
       <Tabs.Content value="charge">
-        <TableauPlan debut={debut} equipe={equipe} />
+        <TableauPlan key={vue} debut={debut} equipe={equipe} vue={vue} />
       </Tabs.Content>
       {avecCouts && (
         <Tabs.Content value="couts">

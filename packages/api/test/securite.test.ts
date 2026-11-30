@@ -71,4 +71,17 @@ describe('Compte initial : changement de mot de passe imposé (SEC-1, SPEC §8 p
     expect(r.created).toBe(true);
     expect(await doitChanger()).toEqual([false]);
   });
+
+  it('SECT-6 : après l’installation, la table utilisateur n’a qu’une ligne, un second démarrage n’en ajoute pas (CPI-1)', async () => {
+    const lignes = async () =>
+      (await ctx.pool.query<{ n: number }>('SELECT count(*)::int AS n FROM utilisateur')).rows[0]!
+        .n;
+    expect(await lignes()).toBe(0);
+    const premier = await creerAdminInitial(ctx.pool, { nodeEnv: 'production' }, journal);
+    expect(premier.created).toBe(true);
+    expect(await lignes()).toBe(1);
+    const second = await creerAdminInitial(ctx.pool, { nodeEnv: 'production' }, journal);
+    expect(second.created).toBe(false);
+    expect(await lignes()).toBe(1);
+  });
 });

@@ -15,20 +15,20 @@ import { texteRefusCreationLien } from '../src/screens/projet/commun.js';
  */
 
 describe('Centre du connecteur (GEO-20)', () => {
-  it('GEO-20 : 8 px à droite de la barre, de la poignée droite ou de la pointe du jalon', () => {
+  it('GEO-20-r2 (ligne 26 px, axe à 12,5, demi-jalon 6, D-306) : 8 px à droite de la barre, de la poignée droite ou de la pointe du jalon', () => {
     expect(
       centreConnecteur({ genre: 'barre', x: 100, largeur: 120, poigneeDroite: false }, 2),
     ).toEqual({
       cx: 228,
-      cy: 80,
+      cy: 64.5,
     });
     expect(
       centreConnecteur({ genre: 'barre', x: 100, largeur: 120, poigneeDroite: true }, 2),
     ).toEqual({
       cx: 234,
-      cy: 80,
+      cy: 64.5,
     });
-    expect(centreConnecteur({ genre: 'jalon', x: 300 }, 2)).toEqual({ cx: 316, cy: 80 });
+    expect(centreConnecteur({ genre: 'jalon', x: 300 }, 2)).toEqual({ cx: 314, cy: 64.5 });
   });
 });
 

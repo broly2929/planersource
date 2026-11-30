@@ -116,27 +116,32 @@ async function verifierCalc30(ctx: Parameters<typeof creerMonde>[0], s: Scene) {
 describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
   const ctx = useTestApp();
 
-  it('CALC-30 : REGUL-1, REGUL-2, REGUL-3 et DNR-1 persistés, drapeaux de dépendance compris ; un second calcul laisse la base identique', async () => {
+  it('CALC-30-r1 : REGUL-1, REGUL-2, REGUL-3 et DNR-1 persistés, drapeaux de dépendance compris ; un second calcul laisse la base identique', async () => {
     const s = await monter(ctx);
-    const res = await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    const res = await calculer(ctx, s.m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     await verifierCalc30(ctx, s);
-    const avant = await empreinte(ctx);
-    expect(
-      (await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul })).statusCode,
-    ).toBe(200);
-    expect(await empreinte(ctx)).toEqual(avant);
+    // Révision D-318 (règle (f)) : le dernier calcul (date du calcul, SPEC « Calcul global » point 4) change à
+    // chaque calcul réussi ; empreinte comparée sans la table `dernier_calcul`.
+    const sansDernier = async () => {
+      const e = await empreinte(ctx);
+      delete e.dernier_calcul;
+      return e;
+    };
+    const avant = await sansDernier();
+    expect((await calculer(ctx, s.m.admin, { ...calcul })).statusCode).toBe(200);
+    expect(await sansDernier()).toEqual(avant);
   });
 
   it('CALC-31 : fin validée de REGUL-3 portée au 08/01 puis recalcul : 1 j du 04 au 08/01, retard retiré', async () => {
     const s = await monter(ctx);
-    await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    await calculer(ctx, s.m.admin, { ...calcul });
     expect((await datesActivite(ctx, s.regul3.activite.id)).drapeaux).toEqual(['retard']);
     const maj = await appel(ctx, s.m.admin).patch(url.activite(s.regul3.activite.id), {
       fin_valide: '2027-01-08',
     });
     expect(maj.statusCode).toBe(200);
-    const res = await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    const res = await calculer(ctx, s.m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     expect(await travail(ctx, s.regul3.assignation.id)).toEqual(
       jours(4, 5, 6, 7, 8).map((j) => ligne(j, 1)),
@@ -152,13 +157,13 @@ describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
 
   it('CALC-32 : charge du prédécesseur de DNR-1 ramenée à 1 j puis recalcul : drapeau retiré de l’activité et de la dépendance', async () => {
     const s = await monter(ctx);
-    await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    await calculer(ctx, s.m.admin, { ...calcul });
     expect((await datesActivite(ctx, s.r.activite.id)).drapeaux).toEqual([DNR]);
     const maj = await appel(ctx, s.m.admin).patch(url.assignation(s.a.assignation.id), {
       charge_assignee: 1,
     });
     expect(maj.statusCode).toBe(200);
-    const res = await calculer(ctx, s.m.admin, { projets: [s.m.projet.id], ...calcul });
+    const res = await calculer(ctx, s.m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     expect(await travail(ctx, s.a.assignation.id)).toEqual([ligne('2027-01-04', 1)]);
     expect((await datesActivite(ctx, s.r.activite.id)).drapeaux).toEqual([]);
@@ -168,7 +173,7 @@ describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
   it('CALC-33 : REGUL-13 par l’API, d0 = 18/01 : 1 j par jour du 18 au 22/01, retard', async () => {
     const m = await creerMonde(ctx);
     const t = await tache(ctx, m.admin, m.projet.id, m.alice.id, 5, regul(4, 15));
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id], d0: '2027-01-18' });
+    const res = await calculer(ctx, m.admin, { d0: '2027-01-18' });
     expect(res.statusCode).toBe(200);
     expect(await travail(ctx, t.assignation.id)).toEqual(
       jours(18, 19, 20, 21, 22).map((j) => ligne(j, 1)),
@@ -180,7 +185,7 @@ describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
     });
   });
 
-  it('CALC-34 : un calcul de P seul laisse intacts l’activité et la dépendance de Q', async () => {
+  it('CALC-34-r1 : un calcul de P seul (Q clos en base, D-318) laisse intacts l’activité et la dépendance de Q', async () => {
     const m = await creerMonde(ctx);
     const carole = await creerActeur(ctx, 'carole@example.test', 'ressource', true);
     const dave = await creerActeur(ctx, 'dave@example.test', 'ressource', true);
@@ -188,7 +193,7 @@ describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
     await affecter(ctx, m.autre.id, dave.id);
     const p = await dnr1(ctx, m, m.projet.id, m.alice.id, m.bob.id);
     const q = await dnr1(ctx, m, m.autre.id, carole.id, dave.id);
-    const res = await calculer(ctx, m.admin, { projets: [m.projet.id, m.autre.id], ...calcul });
+    const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     for (const x of [p, q]) {
       expect((await datesActivite(ctx, x.r.activite.id)).drapeaux).toEqual([DNR]);
@@ -200,6 +205,8 @@ describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
       });
       expect(maj.statusCode).toBe(200);
     }
+    // Révision D-318 (règle (b), SPEC « Calcul global » point 11) : Q, hors de l'entrée, est clos en base.
+    await ctx.pool.query('UPDATE projet SET clos = true WHERE id = $1', [m.autre.id]);
     const avantQ = await etatDes(ctx, [m.autre.id]);
     const dependancesQ = async () =>
       (
@@ -209,7 +216,7 @@ describe('Calcul : REGUL et drapeaux de dépendance en base (lot 2d-I)', () => {
         )
       ).rows;
     const depAvantQ = await dependancesQ();
-    const seul = await calculer(ctx, m.admin, { projets: [m.projet.id], ...calcul });
+    const seul = await calculer(ctx, m.admin, { ...calcul });
     expect(seul.statusCode).toBe(200);
     expect((await datesActivite(ctx, p.r.activite.id)).drapeaux).toEqual([]);
     expect(await drapeauxDependance(ctx, p.dependance.id)).toEqual([]);
