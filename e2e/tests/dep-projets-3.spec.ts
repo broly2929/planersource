@@ -109,6 +109,8 @@ async function ouvrirModif(page: Page, projetId: number, nom: string) {
   await page.getByRole('button', { name: `Modifier ${nom}`, exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Modifier l’activité' });
   await expect(d).toBeVisible();
+  // D-323 : sections « Prédécesseurs » et « Successeurs » dans l'onglet « Planification » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   return d;
 }
 
@@ -281,7 +283,7 @@ test('E2E-771 : repère non modifiable (chef de P sur le Gantt de Q) : aucun dia
   expect(await etat(request, [m.p.id, m.q.id])).toBe(avant);
 });
 
-test('E2E-772-r1 : création par l’écran depuis « Prédécesseurs » : liste « Projet » (ordre, libellés, exclusions), effet sur les deux Gantt', async ({
+test('E2E-772-r2 : création par l’écran depuis « Prédécesseurs » : liste « Projet » (ordre, libellés, exclusions), effet sur les deux Gantt', async ({
   page,
   request,
 }) => {
@@ -351,7 +353,7 @@ test('E2E-772-r1 : création par l’écran depuis « Prédécesseurs » : liste
   void b;
 });
 
-test('E2E-773-r1 : projet courant clos : la liste « Projet » ne propose que lui ; section « <nom> (<code>) » : modifiable, lecture seule sinon', async ({
+test('E2E-773-r2 : projet courant clos : la liste « Projet » ne propose que lui ; section « <nom> (<code>) » : modifiable, lecture seule sinon', async ({
   page,
   request,
 }) => {
@@ -415,7 +417,7 @@ test('E2E-774 : Accueil : flèche entre les deux éléments, aucun repère, aucu
   void m;
 });
 
-test('E2E-775 : refus de cycle depuis le dialogue : alerte, dialogue ouvert, base inchangée', async ({
+test('E2E-775-r1 : refus de cycle depuis le dialogue : alerte, dialogue ouvert, base inchangée', async ({
   page,
   request,
 }) => {
@@ -434,7 +436,7 @@ test('E2E-775 : refus de cycle depuis le dialogue : alerte, dialogue ouvert, bas
   expect(await etat(request, [m.p.id, m.q.id])).toBe(avant);
 });
 
-test('E2E-776 : « Successeurs », onglet Planning et connecteurs du Gantt limités au seul projet', async ({
+test('E2E-776-r1 : « Successeurs », onglet Planning et connecteurs du Gantt limités au seul projet', async ({
   page,
   request,
 }) => {
@@ -491,7 +493,7 @@ test('E2E-777 : copie d’un projet portant un lien vers un autre projet : notif
   void r;
 });
 
-test('E2E-778 : parcours complet, base « administrateur seul » : deux projets, lien depuis « Prédécesseurs », calcul, repère « Après »', async ({
+test('E2E-778-r1 : parcours complet, base « administrateur seul » : deux projets, lien depuis « Prédécesseurs », calcul, repère « Après »', async ({
   page,
 }) => {
   await loginAsAdmin(page);

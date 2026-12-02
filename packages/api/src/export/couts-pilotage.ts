@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { libelleExport } from '../db/utilisateurs.js';
 import { lireCoutsPilotage } from '../planning/couts-pilotage.js';
 import type { CoutTotal } from '../planning/couts-mensuels.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
@@ -29,7 +30,7 @@ export async function exporterCoutsPilotage(
     const otp = p.otp_effectif ?? '';
     lignes.push([projet, otp, 'Total', ...p.mois.map((m) => m.cout), p.total.cout, oui(p.total)]);
     for (const r of p.ressources) {
-      const nom = r.actif ? r.nom : `${r.nom} (inactif)`;
+      const nom = libelleExport(r.nom, r.actif);
       lignes.push([projet, otp, nom, ...r.mois.map((m) => m.cout), r.total.cout, oui(r.total)]);
     }
   }

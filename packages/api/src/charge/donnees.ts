@@ -4,6 +4,7 @@
  * Aucun montant : ni coût, ni taux, ni vendu, ni marge.
  */
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { estChef } from '../auth/user.js';
 import { joursAbsence, joursEntiers, type JourAbsence } from '../planning/absences.js';
 import { MAX_ID } from '../planning/identifiant.js';
@@ -145,7 +146,7 @@ export async function lireChargeFine(
     capacite: string;
     calendrier_id: number;
   }>(
-    `SELECT u.id, u.nom, u.actif, u.equipe_id, u.capacite::text AS capacite, u.calendrier_id
+    `SELECT u.id, ${nomAffiche('u')} AS nom, u.actif, u.equipe_id, u.capacite::text AS capacite, u.calendrier_id
        FROM utilisateur u
       WHERE ((u.est_ressource AND u.actif) OR u.id = ANY($1::int[]))
         ${conditions.map((c) => `AND ${c}`).join(' ')}`,

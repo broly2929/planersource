@@ -57,7 +57,6 @@ const MAR = 'mar. 13/01';
 const MER = 'mer. 14/01';
 const JOURS_S = [LUN, MAR, MER, 'jeu. 15/01', 'ven. 16/01', 'sam. 17/01', 'dim. 18/01'];
 const CHARGE_INVALIDE = 'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.';
-const RESTE_INVALIDE = 'Saisir un nombre de jours positif ou nul, avec 2 décimales au plus.';
 const ENREGISTREE = 'Feuille enregistrée.';
 
 test.beforeEach(async ({ page }) => {
@@ -73,6 +72,14 @@ async function ouvrir(page: Page, semaine = S): Promise<void> {
   await page.goto(adresseFeuille(semaine));
   await expect(page.getByRole('heading', { name: 'Feuille de temps', level: 1 })).toBeVisible();
 }
+
+/** Reste à faire d'une ligne, en lecture seule depuis D-324 : texte de la dernière cellule. */
+const resteTexte = (page: Page, activite: string) =>
+  page
+    .locator('tr[data-ligne-assignation]')
+    .filter({ has: page.getByRole('cell', { name: activite, exact: true }) })
+    .locator(':scope > td')
+    .last();
 
 test('E2E-221-r2 : entrée « Imputations » pour une ressource et pour un administrateur, absente pour un chef non ressource ; semaine courante du navigateur, statut Brouillon', async ({
   page,
@@ -143,7 +150,7 @@ test('E2E-222 : adresse absente ou invalide → lundi courant, adresse corrigée
   ).toBeVisible();
 });
 
-test('E2E-223-r1 : colonnes, valeurs à la virgule décimale, tri par projet ; boutons de semaine', async ({
+test('E2E-223-r2 : colonnes, valeurs à la virgule décimale, tri par projet ; boutons de semaine', async ({
   page,
   request,
   playwright,
@@ -182,9 +189,9 @@ test('E2E-223-r1 : colonnes, valeurs à la virgule décimale, tri par projet ; b
   await expect(a.nth(3)).toHaveText('0,5');
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
   await expect(caseCharge(page, A, MAR)).toHaveValue('');
-  await expect(caseReste(page, A)).toHaveValue('4,5');
+  await expect(resteTexte(page, A)).toHaveText('4,5');
   await expect(cellules(page, m.sb.id).nth(0)).toHaveText('Q4B');
-  await expect(caseReste(page, B)).toHaveValue('3');
+  await expect(resteTexte(page, B)).toHaveText('3');
 
   await bouton(page, 'Semaine suivante').click();
   await expect(page).toHaveURL(adresseFeuille('2026-01-19'));
@@ -200,7 +207,7 @@ test('E2E-223-r1 : colonnes, valeurs à la virgule décimale, tri par projet ; b
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
 });
 
-test('E2E-224 : saisie et « Enregistrer » : PUT de la seule ligne modifiée, sans reste ; notification ; tableau relu ; base', async ({
+test('E2E-224-r1 : saisie et « Enregistrer » : PUT de la seule ligne modifiée, sans reste ; notification ; tableau relu ; base', async ({
   page,
   request,
   playwright,
@@ -230,7 +237,7 @@ test('E2E-224 : saisie et « Enregistrer » : PUT de la seule ligne modifiée, s
     ],
   });
   await expect(cellules(page, m.sa.id).nth(3)).toHaveText('1,5');
-  await expect(caseReste(page, A)).toHaveValue('3,5');
+  await expect(resteTexte(page, A)).toHaveText('3,5');
   await expect(caseCharge(page, A, MAR)).toHaveValue('0,5');
   await expect(bouton(page, 'Enregistrer')).toBeDisabled();
 
@@ -242,27 +249,25 @@ test('E2E-224 : saisie et « Enregistrer » : PUT de la seule ligne modifiée, s
   expect(imputationsDe(f, 'Tâche B')).toEqual([]);
 });
 
-test('E2E-225 : reste à faire modifié → envoyé (« 2,25 ») ; base', async ({
+test('E2E-225-r1 : reste à faire en lecture seule (D-324) : texte, aucun champ, rien d’envoyé ; base', async ({
   page,
   request,
   playwright,
 }) => {
   const m = await monde4b(request);
   await ouvrir(page);
-  const ecritures = ecouterEcritures(page);
-  await caseReste(page, B).fill('2,25');
-  await bouton(page, 'Enregistrer').click();
-  await expect(page.getByRole('status').filter({ hasText: ENREGISTREE })).toBeVisible();
-  expect(ecritures.map((e) => e.corps)).toEqual([
-    { lignes: [{ assignation_id: m.sb.id, imputations: [], reste: 2.25 }] },
-  ]);
-  await expect(caseReste(page, B)).toHaveValue('2,25');
+  await expect(caseReste(page, A)).toHaveCount(0);
+  await expect(caseReste(page, B)).toHaveCount(0);
+  await expect(resteTexte(page, B)).toHaveText('3');
+  await expect(resteTexte(page, A)).toHaveText('5');
+  await expect(bouton(page, 'Enregistrer')).toBeDisabled();
   const f = await lireFeuilleApi(await sessionDe(playwright, EMAIL_ALICE), S);
-  expect(f.lignes.find((l) => l.activite_nom === 'Tâche B')?.reste).toBe(2.25);
-  expect(f.lignes.find((l) => l.activite_nom === 'Tâche A')?.reste).toBe(5);
+  expect(f.feuille.id).toBeNull();
+  expect(f.lignes.find((l) => l.assignation_id === m.sb.id)?.reste).toBe(3);
+  expect(f.lignes.find((l) => l.assignation_id === m.sa.id)?.reste).toBe(5);
 });
 
-test('E2E-226-r1 : valeurs invalides : aria-invalid, aria-errormessage, « Enregistrer » désactivé ; vide = 0 efface l’imputation', async ({
+test('E2E-226-r2 : valeurs invalides : aria-invalid, aria-errormessage, « Enregistrer » désactivé ; vide = 0 efface l’imputation', async ({
   page,
   request,
   playwright,
@@ -291,15 +296,8 @@ test('E2E-226-r1 : valeurs invalides : aria-invalid, aria-errormessage, « Enreg
   await expect(page.getByText(CHARGE_INVALIDE)).toHaveCount(0);
   await expect(bouton(page, 'Enregistrer')).toBeEnabled();
 
-  await caseReste(page, A).fill('x');
-  await expect(caseReste(page, A)).toHaveAttribute('aria-invalid', 'true');
-  await expect(caseReste(page, A)).toHaveAttribute('aria-errormessage', /.+/);
-  await expect(
-    page.locator(`[id="${await caseReste(page, A).getAttribute('aria-errormessage')}"]`),
-  ).toContainText(RESTE_INVALIDE);
-  await expect(bouton(page, 'Enregistrer')).toBeDisabled();
-  await caseReste(page, A).fill('4,5');
-  await expect(bouton(page, 'Enregistrer')).toBeEnabled();
+  // D-324 : plus de case du reste (lecture seule) ; la règle des valeurs invalides ne vaut que pour les charges.
+  await expect(caseReste(page, A)).toHaveCount(0);
 
   // Vide = 0 : l'imputation du lundi est effacée.
   await c.fill('');
@@ -356,7 +354,7 @@ test('E2E-228 : jour à capacité 0 (samedi, dimanche) : colonne marquée, saisi
   expect(imputationsDe(f, 'Tâche A')).toEqual([{ jour: jS(10), charge: 0.5 }]);
 });
 
-test('E2E-229-r1 : jours postérieurs à la date du navigateur : cases saisissables (borne de 52 semaines), en-tête « à venir » (D-294 (2))', async ({
+test('E2E-229-r2 : jours postérieurs à la date du navigateur : cases saisissables (borne de 52 semaines), en-tête « à venir » (D-294 (2))', async ({
   page,
   request,
 }) => {
@@ -365,7 +363,7 @@ test('E2E-229-r1 : jours postérieurs à la date du navigateur : cases saisissab
   await ouvrir(page);
   for (const act of [A, B]) {
     for (const jour of JOURS_S) await expect(caseCharge(page, act, jour), jour).toBeEnabled();
-    await expect(caseReste(page, act)).toBeEnabled();
+    await expect(caseReste(page, act)).toHaveCount(0);
   }
   for (const n of [12, 13, 14])
     await expect(page.locator(`th[data-jour="${jS(n)}"]`)).not.toContainText('à venir');
@@ -373,7 +371,7 @@ test('E2E-229-r1 : jours postérieurs à la date du navigateur : cases saisissab
     await expect(page.locator(`th[data-jour="${jS(n)}"]`)).toContainText('à venir');
 });
 
-test('E2E-230 : ligne non modifiable (activité close après imputation) : cases de la ligne désactivées', async ({
+test('E2E-230-r1 : ligne non modifiable (activité close après imputation) : cases de la ligne désactivées', async ({
   page,
   request,
   playwright,
@@ -391,11 +389,11 @@ test('E2E-230 : ligne non modifiable (activité close après imputation) : cases
     await expect(caseCharge(page, B, jour)).toBeEnabled();
   }
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
-  await expect(caseReste(page, A)).toBeDisabled();
-  await expect(caseReste(page, B)).toBeEnabled();
+  await expect(caseReste(page, A)).toHaveCount(0);
+  await expect(resteTexte(page, A)).toHaveText('4,5');
 });
 
-test('E2E-231 : feuille soumise puis validée : lecture seule ; « Rappeler » seulement si soumise', async ({
+test('E2E-231-r1 : feuille soumise puis validée : lecture seule ; « Rappeler » seulement si soumise', async ({
   page,
   request,
   playwright,
@@ -410,7 +408,7 @@ test('E2E-231 : feuille soumise puis validée : lecture seule ; « Rappeler » s
   await expect(statutFeuille(page)).toHaveText('Soumise');
   for (const act of [A, B]) {
     for (const jour of [LUN, MAR, MER]) await expect(caseCharge(page, act, jour)).toBeDisabled();
-    await expect(caseReste(page, act)).toBeDisabled();
+    await expect(caseReste(page, act)).toHaveCount(0);
   }
   await expect(bouton(page, 'Enregistrer')).toHaveCount(0);
   await expect(bouton(page, 'Soumettre')).toHaveCount(0);
@@ -421,7 +419,7 @@ test('E2E-231 : feuille soumise puis validée : lecture seule ; « Rappeler » s
   await expect(statutFeuille(page)).toHaveText('Validée');
   await expect(statutFeuille(page)).toHaveAttribute('data-statut-feuille', 'validee');
   await expect(caseCharge(page, A, LUN)).toBeDisabled();
-  await expect(caseReste(page, B)).toBeDisabled();
+  await expect(caseReste(page, B)).toHaveCount(0);
   await expect(bouton(page, 'Rappeler')).toHaveCount(0);
   await expect(bouton(page, 'Soumettre')).toHaveCount(0);
   await expect(bouton(page, 'Enregistrer')).toHaveCount(0);
@@ -481,7 +479,7 @@ test('E2E-234 : « Soumettre » désactivé tant que des modifications ne sont p
   expect(f.feuille.statut).toBe('soumise');
 });
 
-test('E2E-235 : soumettre sans imputation : « Aucune imputation : rien à soumettre. » (feuille absente : aucun envoi ; feuille sans charge : 422 feuille_vide) ; base inchangée', async ({
+test('E2E-235-r1 : soumettre sans imputation : « Aucune imputation : rien à soumettre. » (feuille absente : aucun envoi ; feuille sans charge : 422 feuille_vide) ; base inchangée', async ({
   page,
   request,
   playwright,
@@ -495,10 +493,13 @@ test('E2E-235 : soumettre sans imputation : « Aucune imputation : rien à soume
   expect(ecritures).toHaveLength(0);
   expect((await lireFeuilleApi(alice, S)).feuille.id).toBeNull();
 
-  // Feuille créée par un reste modifié, sans imputation > 0.
-  await imputerApi(alice, S, [{ assignation_id: m.sb.id, imputations: [], reste: 2 }]);
+  // Feuille créée par une imputation puis effacée (D-324 : plus de reste saisi), sans imputation > 0.
+  await imputerApi(alice, S, [
+    { assignation_id: m.sb.id, imputations: [{ jour: jS(12), charge: 1 }] },
+  ]);
+  await imputerApi(alice, S, [{ assignation_id: m.sb.id, imputations: [] }]);
   await page.reload();
-  await expect(caseReste(page, B)).toHaveValue('2');
+  await expect(resteTexte(page, B)).toHaveText('3');
   await bouton(page, 'Soumettre').click();
   await expect(alerte(page, 'Aucune imputation : rien à soumettre.')).toBeVisible();
   expect(ecritures.filter((e) => e.url.endsWith('/soumettre'))).toHaveLength(1);
@@ -692,7 +693,7 @@ test('E2E-243 : changement de semaine avec des modifications : confirmation ; «
   expect(f.feuille.id).toBeNull();
 });
 
-test('E2E-244-r8 : parcours complet à l’écran : saisie, soumission, validation par le chef, dévalidation puis nouvelle validation, lecture seule ; avancement dans le Gantt du projet', async ({
+test('E2E-244-r9 : parcours complet à l’écran : saisie, soumission, validation par le chef, dévalidation puis nouvelle validation, lecture seule ; avancement dans le Gantt du projet', async ({
   page,
 }) => {
   await colonnesCompletes(page);
@@ -764,7 +765,7 @@ test('E2E-244-r8 : parcours complet à l’écran : saisie, soumission, validati
   await expect(totalJour(page, jS(12))).toContainText('0,5');
   await bouton(page, 'Enregistrer').click();
   await expect(page.getByRole('status').filter({ hasText: ENREGISTREE })).toBeVisible();
-  await expect(caseReste(page, '1 Tâche 4B-244')).toHaveValue('1,5');
+  await expect(resteTexte(page, '1 Tâche 4B-244')).toHaveText('1,5');
   await bouton(page, 'Soumettre').click();
   await expect(statutFeuille(page)).toHaveText('Soumise');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();

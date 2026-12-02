@@ -170,7 +170,7 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 ### Notes de mise à jour 1.3.0 (D-282)
 
 - Migrations appliquées au démarrage, sans perte de données (aucune colonne ni table supprimée, aucune donnée modifiée) : 018 rôle « Leader métier » ; 019 colonne `notes` des activités ; 020 table `absence` et son historique ; 021 colonne `charge_depuis_taux` des assignations (faux pour l'existant).
-- Mot de passe de 12 caractères au moins à tout changement ; les mots de passe actuels restent valables.
+- Mot de passe de 12 caractères au moins à tout changement ; les mots de passe actuels restent valables. (annulé par D-322 : plus aucune longueur minimale, un mot de passe non vide suffit)
 - Un chef de projet lit tous les projets ; nouveau rôle « Leader métier ».
 - Imputations : nouvel onglet « Absences » (grille mensuelle pour l'administrateur, le chef et le leader ; limite de 366 jours par absence).
 - Le compte initial dont le mot de passe doit être changé ne concerne qu'une base vide : une base existante n'est pas touchée.
@@ -205,6 +205,22 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Migrations : aucune depuis 1.5.0 (`packages/api/migrations` identique entre 57895fb et HEAD).
 - Comportement qui change : une ligne est grisée quand sa colonne Ressources est vide ; toutes les lignes de projet et toutes les activités parentes sont grisées ; seules les activités feuilles avec une assignation restent blanches ; les jalons ne sont jamais grisés.
 - Recommandation : sauvegarde (`backup.sh`) avant la mise à jour.
+
+### Notes de mise à jour 1.6.0 (D-322 à D-327, D-328)
+
+- Sauvegarde obligatoire avant la mise à jour : lancer `backup.sh` et garder le fichier ; la migration 027 réécrit des données et n'est pas réversible.
+- Migrations appliquées au démarrage :
+  - 027 (D-324) : charge assignée := réel + reste à faire partout où ils diffèrent. L'ancienne charge assignée des assignations recalées est perdue, sans historique (accepté par le porteur, D-325 (0)).
+  - 028 (D-325) : crée les tables `reference`, `reference_element` et `reference_assignation` (vides à la mise à jour) ; aucune donnée existante modifiée ni supprimée.
+  - 029 (D-326) : ajoute la colonne `supprime_le` sur `utilisateur`, rend `login` et `mot_de_passe_hash` NULL-ables, ajoute une contrainte de cohérence et l'entité d'historique `utilisateur` ; aucune donnée existante modifiée ni supprimée.
+- Comportements qui changent :
+  - plus de longueur minimale de mot de passe : un mot de passe non vide suffit (D-322) ;
+  - « Modifier l'activité » s'ouvre sur trois onglets (Général, Planification, Charge) avec un en-tête de synthèse (D-323) ;
+  - le reste à faire se saisit par assignation (onglet Charge, administrateur, leader métier, chef de projet), en lecture seule dans la feuille de temps ; charge assignée = réel + reste ; bouton « Activité finie » (D-324) ;
+  - planning de référence : versions nommées et datées par projet, onglet « Écarts » du Pilotage (D-325) ;
+  - l'administrateur peut supprimer un utilisateur : suppression logique et irréversible, ses données passées restent sous « <nom> (supprimé) » (D-326) ;
+  - une équipe ou un calendrier utilisé seulement par des utilisateurs supprimés peut être supprimé (D-327) ;
+  - le chef d'un modèle est modifiable par l'administrateur (D-327).
 
 ## 7. Commandes utiles (Docker)
 

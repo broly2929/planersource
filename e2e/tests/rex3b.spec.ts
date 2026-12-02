@@ -774,7 +774,7 @@ test('E2E-270-r2 : pas de case « Recalcul automatique » : l’annulation ne re
   await expect(barre(page, m.a.id)).toHaveAttribute('aria-label', BARRE_A);
 });
 
-test('E2E-271 : création par le menu, modification par un dialogue (activité, lien) : non empilées ; l’annulation ne défait que le geste', async ({
+test('E2E-271-r1 : création par le menu, modification par un dialogue (activité, lien) : non empilées ; l’annulation ne défait que le geste', async ({
   page,
   request,
 }) => {
@@ -800,6 +800,7 @@ test('E2E-271 : création par le menu, modification par un dialogue (activité, 
   const modifierPriorite = async (valeur: string) => {
     await barre(page, m.b.id).dblclick();
     const d = page.getByRole('dialog', { name: 'Modifier l’activité' });
+    await d.getByRole('tab', { name: 'Planification', exact: true }).click();
     await d.getByLabel('Priorité').fill(valeur);
     await d.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(d).toHaveCount(0);

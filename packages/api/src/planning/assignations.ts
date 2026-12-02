@@ -73,23 +73,32 @@ export async function creerAssignation(
 }
 
 /**
- * Tant que la charge réelle vaut 0, le reste à faire est recalé sur la charge assignée ; ce recalage
- * est historisé comme tout champ modifié (D-034). Dans une transaction.
+ * Invariant (D-324) : charge assignée = charge réelle + reste à faire. `charge_assignee` donné : reste = charge −
+ * réel ; `reste_a_faire` donné : charge = réel + reste (l'appelant n'en donne qu'un, contrôles faits avant). Les
+ * champs modifiés sont historisés (D-034). Dans une transaction.
  */
 export async function modifierAssignation(
   db: Db,
   par: number,
   id: number,
-  d: Pick<Assignation, 'taux' | 'charge_assignee' | 'charge_depuis_taux'>,
+  d: Pick<Assignation, 'taux' | 'charge_depuis_taux'> & {
+    charge_assignee?: number | undefined;
+    reste_a_faire?: number | undefined;
+  },
 ): Promise<Assignation | null> {
   await verrouiller(db, 'assignation', id);
   const avant = await lireAssignation(db, id);
   const { rows } = await db.query<Assignation>(
     `UPDATE assignation
-        SET taux = $2, charge_assignee = $3, charge_depuis_taux = $4,
-            reste_a_faire = CASE WHEN charge_reelle = 0 THEN $3 ELSE reste_a_faire END
+        SET taux = $2, charge_depuis_taux = $5,
+            charge_assignee = CASE WHEN $3::numeric IS NOT NULL THEN $3::numeric
+                                   WHEN $4::numeric IS NOT NULL THEN charge_reelle + $4::numeric
+                                   ELSE charge_assignee END,
+            reste_a_faire = CASE WHEN $3::numeric IS NOT NULL THEN $3::numeric - charge_reelle
+                                 WHEN $4::numeric IS NOT NULL THEN $4::numeric
+                                 ELSE reste_a_faire END
       WHERE id = $1 RETURNING ${COLONNES}`,
-    [id, d.taux, d.charge_assignee, d.charge_depuis_taux],
+    [id, d.taux, d.charge_assignee ?? null, d.reste_a_faire ?? null, d.charge_depuis_taux],
   );
   const apres = rows[0] ?? null;
   if (avant && apres) {
@@ -102,6 +111,22 @@ export async function modifierAssignation(
     });
   }
   return apres;
+}
+
+/** Activité finie (D-324, point 6) : reste 0 et charge = réel pour chaque assignation, historisé. Dans une transaction. */
+export async function finirAssignations(db: Db, par: number, activiteId: number): Promise<void> {
+  const { rows } = await db.query<{ id: number }>(
+    'SELECT id FROM assignation WHERE activite_id = $1 ORDER BY id FOR UPDATE',
+    [activiteId],
+  );
+  for (const { id } of rows) {
+    const courante = (await lireAssignation(db, id))!;
+    await modifierAssignation(db, par, id, {
+      taux: courante.taux,
+      charge_depuis_taux: courante.charge_depuis_taux,
+      reste_a_faire: 0,
+    });
+  }
 }
 
 /**

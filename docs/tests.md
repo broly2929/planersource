@@ -1357,7 +1357,7 @@ E2E de parcours complet : non étendu en 4a (aucun écran) ; étendu en 4b et 4c
 | Champ de l'API | Champ d'écran | Test |
 |---|---|---|
 | PUT /api/feuilles `lignes[].imputations[]` (jour, charge) | hors écran en 4a ; écran Feuille de temps en 4b | IMP-2 à IMP-21 |
-| PUT /api/feuilles `lignes[].reste` | hors écran en 4a ; écran Feuille de temps en 4b | IMP-6, IMP-19 |
+| PUT /api/feuilles `lignes[].reste` | hors écran en 4a ; écran Feuille de temps en 4b (modifié par D-324 : clé supprimée, 400 ; reste saisi par le chef dans l'onglet Charge, E2E-865) | IMP-6-r1, IMP-19-r1 |
 | POST /api/feuilles/:id/soumettre, /rappeler | hors écran en 4a ; écran Feuille de temps en 4b | FDT-1 à FDT-6 |
 | POST /api/feuilles/:id/valider | hors écran en 4a ; écran Validation en 4c | FDT-7 à FDT-10 |
 | POST /api/feuilles/:id/rejeter `commentaire` | hors écran en 4a ; écran Validation en 4c | FDT-11 à FDT-15 |
@@ -5096,3 +5096,262 @@ Révisions du lot calcul-global (D-318, règle de révision du prompt, lettres (
 | -r41 | E2E-265-r1, E2E-270-r2 | (c) |
 | -r42, -r43 | E2E-848, E2E-766-r1 : garde de base par `exigerBaseTest` (GBT-9) | D-271 |
 | -r44 | CGL-12 (identifiant unique, IDU-1) | D-271 |
+
+## Lot mdp-libre (D-322) : plus aucune longueur minimale de mot de passe
+
+Fondé sur D-322. Tag rouge `tests-mdp-libre`, révisions `tests-mdp-libre-rN`. Valeurs : SPEC §3 (`create-admin`), §8 « Mot de passe (REX-2, D-076) », « Changement de mot de passe (mot-de-passe, D-254) » et « Corrections de sécurité (securite-2, D-274) » point 4 (supprimé par D-322), cas SC2-9 à SC2-15 (supprimés) et SC2-18 (ajouté).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| MDL-1 | `POST /api/utilisateurs` : `mot_de_passe` d'un caractère → 201, connexion avec ce mot de passe 200 ; `mot_de_passe` vide → 400, base inchangée | SC2-18 | mdp-libre | packages/api/test/mdp-libre.test.ts |
+| MDL-2 | `PATCH /api/utilisateurs/:id` : `mot_de_passe` d'un caractère → 200, connexion 200 ; `mot_de_passe` vide → 400, hash et sessions inchangés | SC2-18 | mdp-libre | packages/api/test/mdp-libre.test.ts |
+| MDL-3 | `POST /api/auth/mot-de-passe` : `nouveau` d'un caractère → 204, connexion 200 ; `nouveau` vide → 400, hash inchangé | SC2-18 | mdp-libre | packages/api/test/mdp-libre.test.ts |
+| MDL-4 | `create-admin` : mot de passe d'un caractère → créé ; vide → refus, aucune ligne | SC2-18 | mdp-libre | packages/api/test/mdp-libre.test.ts |
+| MDL-5 | compte initial admin/admin : changement imposé vers un mot de passe d'un caractère → 204, `doit_changer_mot_de_passe` à faux | SC2-18 | mdp-libre | packages/api/test/mdp-libre.test.ts |
+| E2E-855 | « Nouvel utilisateur » à l'écran avec le mot de passe « a », sans aide « 12 caractères » ; l'utilisateur se connecte avec « a » | SC2-18 ; ML-R1 | mdp-libre | e2e/tests/mdp-libre.spec.ts |
+| E2E-856 | « Changer mon mot de passe » à l'écran vers « b » ; reconnexion avec « b » | SC2-18 ; ML-R2 | mdp-libre | e2e/tests/mdp-libre.spec.ts |
+| E2E-857 | aucune mention « 12 caractères » dans « Nouvel utilisateur », « Modifier <nom> », « Changer mon mot de passe » et la page « Changez votre mot de passe » ; un caractère accepté dans la page forcée | SC2-18 ; ML-R3 | mdp-libre | e2e/tests/mdp-libre.spec.ts |
+
+Couverture des champs : aucun champ d'API nouveau ; `mot_de_passe` (POST et PATCH `/api/utilisateurs`) → « Mot de passe » et « Nouveau mot de passe » (E2E-855, E2E-857) ; `nouveau` (POST `/api/auth/mot-de-passe`) → « Nouveau mot de passe » (E2E-856, E2E-857).
+
+### Révisions D-031 / D-271 du lot mdp-libre (D-322, règle de révision)
+
+| tag | tests | règle |
+|---|---|---|
+| -r1 | SC2T-9-r1 à SC2T-13-r1, SC2T-15-r1 (packages/api/test/securite-2.test.ts ; SC2-9 à SC2-13 et SC2-15 supprimés par D-322) | (a) |
+| -r2 | E2E-712-r1, E2E-713-r1 (e2e/tests/securite-2.spec.ts) | (a), (b) |
+
+Commentaires périmés laissés tels quels (fichiers sous tag, aucune assertion concernée) : en-tête et titre du `describe` de securite-2.test.ts, en-tête de lot5i.spec.ts (« 12 caractères au moins »). Les lignes SC2T-9 à SC2T-13, SC2T-15, E2E-712 et E2E-713 des tableaux du lot securite-2 sont révisées par -r1 et -r2 (D-322).
+
+## Lot dialogue-activite (D-323) : dialogue « Modifier l'activité » à onglets
+
+Fondé sur D-323. Tag rouge `tests-dialogue-activite`, révisions `tests-dialogue-activite-rN`. Valeurs : SPEC §6 « Dialogue d'activité à onglets (dialogue-activite, D-323) », points 1 à 10.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| DAC-1 | GET …/activites par l'administrateur : feuille F (Alice 2,5 j, réel 1, reste 1,5 ; Bob 1 j, réel 0,5, reste 0,5) → `charge_assignee` 3,5, `charge_reelle` 1,5, `reste_a_faire` 2 | dialogue-activite 10 | dialogue-activite | packages/api/test/dialogue-activite.test.ts |
+| DAC-2 | parente P de F et de G (Alice 2 j, réel 0, reste 2) → 5,5 ; 1,5 ; 4 ; activité sans assignation → 0 ; 0 ; 0 | dialogue-activite 10 | dialogue-activite | packages/api/test/dialogue-activite.test.ts |
+| DAC-3 | chef en lecture seule : clés `charge_reelle` et `reste_a_faire` absentes (pas null) en GET ; PATCH refusé, base inchangée, aucune des clés dans la réponse | dialogue-activite 2 et 10 | dialogue-activite | packages/api/test/dialogue-activite.test.ts |
+| DAC-4 | POST et PATCH par l'administrateur : `charge_reelle` et `reste_a_faire` présents ; leader métier : présents aussi (GET) | dialogue-activite 2 et 10 | dialogue-activite | packages/api/test/dialogue-activite.test.ts |
+| DAW-1 | `ongletACibler` : champ invalide dans « planification », onglet actif « general » → « planification » | dialogue-activite 5 | dialogue-activite | packages/web/test/dialogue-activite.test.ts |
+| DAW-2 | `ongletACibler` : un champ invalide est dans l'onglet actif → null (l'onglet ne change pas) | dialogue-activite 5 | dialogue-activite | packages/web/test/dialogue-activite.test.ts |
+| DAW-3 | `ongletACibler` : invalides dans l'ordre du formulaire « charge » puis « planification », actif « general » → « charge » (premier dans l'ordre) | dialogue-activite 5 | dialogue-activite | packages/web/test/dialogue-activite.test.ts |
+| DAW-4 | `ongletACibler` : aucun champ invalide → null | dialogue-activite 5 | dialogue-activite | packages/web/test/dialogue-activite.test.ts |
+| E2E-858 | « Modifier l'activité » : trois onglets « Général », « Planification », « Charge » dans cet ordre, « Général » ouvert par défaut ; flèche droite puis flèche gauche au clavier changent d'onglet ; Général : Nom, Notes, Activité parente, OTP, Close ; aucun autre champ affiché | dialogue-activite 4 ; DA-R1 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+| E2E-859 | en-tête d'une feuille (Alice 2,5 j, Bob 1 j, calcul fait) : dates planifiées, « Charge assignée » 3,5 j, « Réel » 0 j, « Reste à faire » 3,5 j, « Ouverte » ; en-tête d'une parente de cette feuille et d'une feuille de 2 j : 5,5 j, 0 j, 5,5 j ; « Close » cochée puis enregistrée : « Close » dans l'en-tête | dialogue-activite 3 ; DA-R1, DA-R4 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+| E2E-860 | un champ de chaque onglet modifié (Nom, Priorité, Charge vendue) puis un seul « Enregistrer » : un seul PATCH, les trois valeurs enregistrées, nom vu dans le Gantt | dialogue-activite 5 ; DA-R2 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+| E2E-861 | onglet « Charge » : « Assigner une ressource » (parcours IHM, sans API pour l'assignation) ; la ressource apparaît dans la liste, dans l'en-tête (charge assignée), dans la colonne Ressources du Gantt et dans l'onglet Planning ; « Modifier l'assignation » et retrait depuis l'onglet Charge | dialogue-activite 4 et 7 ; DA-R3 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+| E2E-862 | « Priorité » vidée dans « Planification », retour à « Général », « Enregistrer » : l'onglet « Planification » s'ouvre et « Priorité » a le focus ; aucun PATCH envoyé | dialogue-activite 5 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+| E2E-863 | leader métier : l'onglet « Charge » n'a ni « Charge vendue (j) » ni « Marge » ; administrateur : les deux ; parente : message « Une activité parente ne porte pas d'assignation. » et ni liste ni « Assigner » | dialogue-activite 4 ; DA-R4, DA-R5 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+| E2E-864 | chef en lecture seule : aucun bouton « Modifier <nom> » dans l'onglet Planning, Entrée sur la barre du Gantt n'ouvre aucun dialogue ; à 1024 px, le dialogue d'un administrateur n'a aucun défilement horizontal dans les trois onglets | dialogue-activite 6 et 8 ; DA-R5 | dialogue-activite | e2e/tests/dialogue-activite.spec.ts |
+
+Couverture des champs : aucun champ d'API modifiable nouveau (`charge_reelle` et `reste_a_faire` sont en lecture seule) ; `charge_reelle` et `reste_a_faire` de la vue d'une activité → en-tête « Réel » et « Reste à faire » (E2E-859), lecture seule ; champs de PATCH `/api/activites/:id` inchangés, tous dans le dialogue (Général : `nom`, `notes`, `otp`, `close` et le parent par `/deplacer` ; Planification : `mode`, bornes, `priorite`, `debut_valide`, `fin_valide`, `duree_validee` ; Charge : `charge_vendue`).
+
+### Révisions D-031 / D-271 du lot dialogue-activite (D-323, règle de révision)
+
+Un commit et un tag par fichier (jamais un tag déplacé). Règles : (a) clic sur l'onglet qui porte le champ, avant le geste ou l'assertion ; (b) valeur lue dans l'en-tête ; (d) fichier d'aide ou helper modifié ; (e) test du lot en cours faux (D-271).
+
+| tag | tests | fichier | règle |
+|---|---|---|---|
+| -r1 | DAC-4-r1 (un seul monde, horloge de JOUR) | packages/api/test/dialogue-activite.test.ts | (e) |
+| -r2 | E2E-574-r2, E2E-575-r2, E2E-576-r2, E2E-577-r3, E2E-578-r2, E2E-579-r1 | e2e/tests/charge-lisible.spec.ts | (a), (b) |
+| -r3 | E2E-790-r1, E2E-791-r1 | e2e/tests/couverture-ecrans.spec.ts | (a), (d) helper |
+| -r4 | E2E-772-r2, E2E-773-r2, E2E-775-r1, E2E-776-r1, E2E-778-r1 | e2e/tests/dep-projets-3.spec.ts | (a), (d) helper |
+| -r5 | E2E-811-r2, E2E-812-r1 | e2e/tests/dep-robustesse.spec.ts | (a) |
+| -r6 | E2E-814-r1, E2E-815-r1 | e2e/tests/surcharge-accueil.spec.ts | (a) |
+| -r7 | E2E-595-r2, E2E-596-r2, E2E-597-r2, E2E-598-r1, E2E-599-r1, E2E-600-r1, E2E-601-r1, E2E-602-r1, E2E-604-r2, E2E-605-r1 | e2e/tests/saisie-activites.spec.ts | (a) |
+| -r8 | E2E-758-r1, E2E-759-r1, E2E-762-r1 | e2e/tests/etale-3.spec.ts | (a) |
+| -r9 | E2E-17-r1 | e2e/tests/lot1b-c.spec.ts | (a) |
+| -r10 | E2E-146-r2, E2E-151-r2 | e2e/tests/lot3d3b.spec.ts | (a) |
+| -r11 | E2E-162-r2, E2E-167-r2, E2E-170-r4 | e2e/tests/lot3d4.spec.ts | (a) |
+| -r12 | E2E-180-r4 | e2e/tests/lot3e.spec.ts | (a) |
+| -r13 | E2E-192-r4 | e2e/tests/lot3f1.spec.ts | (a) |
+| -r14 | E2E-208-r4 | e2e/tests/lot3f2.spec.ts | (a) |
+| -r15 | E2E-358-r7, E2E-359-r1, E2E-361-r3 | e2e/tests/lot6c.spec.ts | (a) |
+| -r16 | E2E-822-r1 | e2e/tests/priorites.spec.ts | (a), (d) helper |
+| -r17 | E2E-562-r2 | e2e/tests/retouches-rex6.spec.ts | (a), (b) |
+| -r18 | E2E-643-r2 | e2e/tests/retours-deploiement-2.spec.ts | (a), (b) |
+| -r19 | E2E-251-r2 | e2e/tests/rex3a.spec.ts | (a) |
+| -r20 | E2E-271-r1 | e2e/tests/rex3b.spec.ts | (a) |
+| -r21 | E2E-255-r2 | e2e/tests/rex3a-captures.spec.ts | (a) |
+| -r23 | E2E-31-r1 | e2e/tests/lot2e-bouton.spec.ts | (a) |
+| -r24 | E2E-562-r3 (planifiés côte à côte, `toBeGreaterThanOrEqual`) | e2e/tests/retouches-rex6.spec.ts | (c) |
+| -r25 | E2E-649-r1 (empilement : en-tête de synthèse, onglets et champs ; prémisse > 0 inchangée ; E2E-648 intact) | e2e/tests/retours-deploiement-2.spec.ts | (e) étendue : contrôle d'empilement dont la prémisse visait les champs du dialogue (porteur, 2026-12-01) |
+| -r22 | E2E-864-r1 (le nom n'est pas un bouton sans droit d'écriture ; mutation non détectée avant) | e2e/tests/dialogue-activite.spec.ts | (e) |
+
+Les lignes des tableaux des lots d'origine de ces identifiants sont révisées par les tags ci-dessus (D-323).
+
+## Lot reste-activite (D-324) : reste à faire par assignation, « Activité finie »
+
+Fondé sur D-324. Tag rouge `tests-reste-activite`, révisions `tests-reste-activite-rN`. Valeurs : SPEC §6 « Reste à faire par assignation (reste-activite, D-324) », points 1 à 9. Vitest API : `packages/api/test/reste-activite.test.ts` ; web : `packages/web/test/reste-activite.test.ts` ; e2e : `e2e/tests/reste-activite.spec.ts` (domaines dialogues, feuille-de-temps, projets). Tout refus : base relue, inchangée (historique compris).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| RST-1 | charge 5, réel 2, reste 3 ; le chef `PATCH { reste_a_faire: 1 }` → 200, charge 3, réel 2, reste 1 ; historique : entrées `reste_a_faire` et `charge_assignee`, auteur le chef | reste-activite 3, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-2 | même départ ; `PATCH { charge_assignee: 6 }` → reste 4 | reste-activite 3, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-3 | même départ ; `PATCH { charge_assignee: 1 }` → 422 `charge_inferieure_au_reel`, base inchangée | reste-activite 3, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-4 | chef hors portée assigné comme ressource : `PATCH { reste_a_faire }` → 403 ; rôle ressource → 404 ; base inchangée ; leader métier → 200 | reste-activite 3, 9 ; D-324 (vii) | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-5 | la ressource `PUT /api/feuilles` avec `reste` dans une ligne → 400, base inchangée (imputations, reste, charge, feuille absente) | reste-activite 4, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-6 | imputation de 1 sur (5, 2, 3) → réel 3, reste 2, charge 5 ; puis imputation de 4 (autre jour) → réel 7, reste 0, charge 7 | reste-activite 4, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-7 | « Activité finie » (deux assignations : réel 2, reste 3 ; réel 1, reste 1) → 200, restes 0, charges 2 et 1, activité close ; `PATCH close: false` → restes 0 | reste-activite 6, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-8 | MAN, saisies de 2 j à partir de D0, réel 1 → après calcul, reste 2, charge 3 | reste-activite 5, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-9 | migration 027 sur une ligne incohérente (charge 4, réel 1, reste 2) → charge 3 ; ligne cohérente inchangée | reste-activite 7, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-10 | assignation « charge depuis le taux » : `PATCH { reste_a_faire }` → 422 `reste_calcule`, base inchangée ; de même `{ charge_depuis_taux: true, reste_a_faire }` sur une assignation REGUL non cochée | reste-activite 3, 9 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-11 | assignation d'une feuille MAN : `PATCH { reste_a_faire }` → 422 `reste_calcule` ; `{ charge_assignee, reste_a_faire }` → 400 ; base inchangée | reste-activite 3 ; D-324 (viii) | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-12 | « Activité finie », refus, base inchangée : jalon 404, chef hors portée 403, corps `{ x: 1 }` 400, parente 422 `activite_parente`, close 422 `activite_close`, projet clos (état posé en base) 422 `parent_clos` | reste-activite 6 ; D-324 (ix) | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-13 | imputation diminuée (réel 2 → 1, même semaine) sur (5, 2, 3) → réel 1, reste 4, charge 5 | reste-activite 2, 4 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-14 | SEC-50 : `PATCH { charge_assignee: 1000000 }` et `POST …/assignations { charge_assignee: 1000000 }` → 400, base inchangée ; `{ reste_a_faire: 999999.99 }` sur une feuille MAN avec réel 1 → 400 (débordement avant les 422) | reste-activite 3 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-15 | SEC-51 : « Activité finie » sans corps (ni `Content-Type`) → 400, base inchangée ; avec `{}` → 200 | reste-activite 6 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RST-16 | historique (@reviewer) : la 2e imputation de RST-6 écrit `charge_assignee` 5 → 7, auteur la ressource ; « Activité finie » écrit `reste_a_faire` et `charge_assignee` de chaque assignation et `close` de l'activité, auteur le chef | reste-activite 4, 6 | reste-activite | packages/api/test/reste-activite.test.ts |
+| RSW-1 | `lierReste(reel, chargeTexte)` et `lierCharge(reel, resteTexte)` : réel 2, reste « 1 » → charge « 1 » + 2 = « 3 » ; charge « 6 » → reste « 4 » ; charge « 1 » → reste vide (invalide) | reste-activite 8 | reste-activite | packages/web/test/reste-activite.test.ts |
+| RSW-2 | `corpsModifAssignation` : dernier champ saisi « reste » → `reste_a_faire` sans `charge_assignee` ; « charge » → `charge_assignee` sans `reste_a_faire` | reste-activite 8 ; D-324 (xi) | reste-activite | packages/web/test/reste-activite.test.ts |
+| RSW-3 | `motifResteCalcule(mode, depuisTaux)` : MAN → texte du planning manuel ; depuisTaux → texte du taux ; ASAP non coché → null | reste-activite 8 | reste-activite | packages/web/test/reste-activite.test.ts |
+| RSW-4 | `lignesModifiees` : jamais de clé `reste`, même si le texte du reste a changé | reste-activite 4, 8 | reste-activite | packages/web/test/reste-activite.test.ts |
+| E2E-865 | onglet Charge, « Modifier l'assignation » (réel 2 posé par la feuille) : « Réel » 2 j, « Reste à faire (j) » 3 ; reste mis à 1 : « Charge assignée (j) » 3 ; « Enregistrer » ; liste : 3 j, 2 j, 1 j ; en-tête : « Charge assignée » 3 j, « Réel » 2 j (non nul), « Reste à faire » 1 j ; base relue | reste-activite 8 ; backlog D-323 (3) ; RE-R1 | reste-activite | e2e/tests/reste-activite.spec.ts |
+| E2E-866 | après E2E-865 : Mes tâches de la ressource : reste 1 j ; Feuille de temps : colonne « Reste à faire » 1 j, aucun champ « <activité>, reste à faire » | reste-activite 8 ; RE-R2 | reste-activite | e2e/tests/reste-activite.spec.ts |
+| E2E-867 | « Activité finie » : confirmation « Terminer l'activité ? » avec son texte ; « Annuler » : rien n'est écrit ; confirmé : en-tête « Reste à faire » 0 j, « Close », charge = réel ; case « Close » cochée ; Mes tâches de la ressource : tâche absente ; base relue | reste-activite 6, 8 ; RE-R3 | reste-activite | e2e/tests/reste-activite.spec.ts |
+| E2E-868 | champ « Reste à faire (j) » désactivé avec son `title` : activité MAN ; assignation « charge depuis le taux » (REGUL) | reste-activite 8 ; RE-R4 | reste-activite | e2e/tests/reste-activite.spec.ts |
+| E2E-869 | « Activité finie » absent pour une parente et pour une activité close ; charge saisie sous le réel : message « La charge assignée ne peut pas être inférieure au réel. », dialogue ouvert, base inchangée | reste-activite 8 ; RE-R4 | reste-activite | e2e/tests/reste-activite.spec.ts |
+| E2E-871 | (@reviewer) assignation sans réel (charge 2) : « Reste à faire (j) » mis à 0, charge liée 0, « Enregistrer » accepté ; liste 0 j, 0 j, 0 j ; base relue | reste-activite 3, 8 | reste-activite | e2e/tests/reste-activite.spec.ts |
+| E2E-870 | parcours complet, base « administrateur seul », tout à l'écran : ressource, projet, affectation, activité, assignation, imputation par la ressource, reste saisi dans l'onglet Charge, « Activité finie » ; effet vérifié dans l'en-tête du dialogue et dans Mes tâches | reste-activite 8 ; porteur point 7 ; RE-R5 | reste-activite | e2e/tests/reste-activite.spec.ts |
+
+Couverture des champs : `reste_a_faire` de `PATCH /api/assignations/:id` → champ « Reste à faire (j) » de « Modifier l'assignation » ouvert depuis l'onglet Charge (E2E-865, E2E-870) ; écrans consommateurs : en-tête du dialogue, Mes tâches, Feuille de temps (E2E-866). `POST /api/activites/:id/finir` (sans champ) → bouton « Activité finie » (E2E-867, E2E-870). `lignes[].reste` de `PUT /api/feuilles` : supprimé (400) ; la ligne « PUT /api/feuilles `lignes[].reste` » du tableau de couverture du lot 4a est remplacée par D-324.
+
+### Révisions D-031 / D-271 du lot reste-activite (D-324, règle de révision)
+
+Un commit et un tag par fichier (jamais un tag déplacé). Règles du prompt du lot : (a) assertion fondée sur une règle remplacée par D-324 (ressource qui modifie le reste, recalage seulement si réel = 0, charge inchangée après un calcul MAN ou une clôture, clé `reste` acceptée par la feuille) ; (b) fichier sous tag modifié sans changer d'assertion ; (c) jamais une valeur mesurée.
+
+| tag | tests | fichier | règle |
+|---|---|---|---|
+| -r1 | IMP-6-r1 (clé `reste` → 400, base inchangée), IMP-7-r1 (charge 1,5 : invariant), IMP-8-r1 (second envoi sans `reste`), IMP-19-r1 (sans `reste`, reste ramené à 0) | packages/api/test/lot4a-imputations.test.ts | (a) |
+| -r2 | AUT-4-r1 (reste envoyé pour autrui : 400) | packages/api/test/autrui.test.ts | (a) |
+| -r3 | ASS-17-r1 (réel 1, charge 6 → reste 5) | packages/api/test/lot1-ass.test.ts | (a) |
+| -r4 | IMP-27-r1 (ligne fermée : charge modifiée → `ligne_fermee` ; `reste` → 400), IMP-29-r1 (la feuille est créée par une imputation) | packages/api/test/lot4a-complements.test.ts | (a) |
+| -r5 | IFU-7-r1 (reste 5 saisi par le chef, `PATCH /api/assignations/:id`) | packages/api/test/imputation-future.test.ts | (a) |
+| -r6 | FTE-17-r1 (`lignesModifiees` n'envoie jamais le reste) | packages/web/test/imputations.test.ts | (a) |
+| -r7 | E2E-749-r2 (reste lu en texte), E2E-754-r1 (reste mis à 0 par l'administrateur, `PATCH /api/assignations/:id`) | e2e/tests/imputation-future-2.spec.ts | (a) |
+| -r8 | E2E-223-r2, E2E-224-r1, E2E-225-r1, E2E-226-r2, E2E-229-r2, E2E-230-r1, E2E-231-r1, E2E-235-r1, E2E-244-r9 (reste en lecture seule : texte, aucun champ) | e2e/tests/lot4b.spec.ts | (a) |
+
+Les lignes des tableaux des lots d'origine de ces identifiants sont révisées par les tags ci-dessus (D-324).
+
+## Lot reference (D-325) : planning de référence, onglet « Écarts » du Pilotage
+
+Fondé sur D-325. Tag rouge `tests-reference`, révisions `tests-reference-rN`. Valeurs : SPEC §7 « Planning de référence et écarts (reference, D-325) », points 1 à 8. Vitest API : `packages/api/test/reference.test.ts` ; pur : `packages/api/test/ecarts-calcul.test.ts` ; web : `packages/web/test/reference.test.ts` ; e2e : `e2e/tests/reference.spec.ts` (domaine plan-de-charge, TC-5). Tout refus : base relue, inchangée (empreinte de toutes les tables).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| REF-1 | le chef de P1 `POST /api/projets/:id/references { nom: ' Initiale ' }` → 201, clés exactes `{ id, nom, cree_le, auteur }`, nom « Initiale », auteur = nom du chef ; contenu figé relu en base : éléments de P1 et de P1.1 (identifiant, parent, projet, code et nom du projet, WBS, nom, type, début et fin), assignations des feuilles (ressource, nom, charge) | reference 1, 2, 3 | reference | packages/api/test/reference.test.ts |
+| REF-2 | droits d'enregistrement : administrateur et leader métier 201 ; chef hors portée 403 ; rôle ressource 403 ; sans session 401 ; base inchangée à chaque refus | reference 3 | reference | packages/api/test/reference.test.ts |
+| REF-3 | projet inconnu, identifiant hors plage ou mal formé → 404 ; base inchangée | reference 3 | reference | packages/api/test/reference.test.ts |
+| REF-4 | modèle : administrateur → 422 `modele` ; chef de projet (lecture seule) → 403 ; base inchangée | reference 1, 3 | reference | packages/api/test/reference.test.ts |
+| REF-5 | corps invalide → 400 : nom absent, vide, espaces seuls, 101 caractères, clé en plus ; 100 caractères → 201 ; base inchangée à chaque refus | reference 2, 3 | reference | packages/api/test/reference.test.ts |
+| REF-6 | nom en double sans tenir compte de la casse (« initiale » après « Initiale ») → 422 `nom_existant`, base inchangée ; même nom sur un autre projet → 201 | reference 2, 3 | reference | packages/api/test/reference.test.ts |
+| REF-7 | projet clos → 201 | reference 1 | reference | packages/api/test/reference.test.ts |
+| REF-8 | contenu figé : charge, nom et dates modifiés ensuite, la version garde ses valeurs (écart relu) ; aucune route de modification (`PATCH /api/references/:id` → 404) | reference 1, 2 | reference | packages/api/test/reference.test.ts |
+| REF-9 | liste : plus récente d'abord, clés exactes ; chef hors portée et leader 200 ; rôle ressource 403 ; sans session 401 ; projet inconnu 404 | reference 3 | reference | packages/api/test/reference.test.ts |
+| REF-10 | suppression : administrateur 204, version et contenu supprimés ; chef du projet, leader et ressource 403 ; sans session 401 ; inconnue 404 ; base inchangée à chaque refus | reference 3 | reference | packages/api/test/reference.test.ts |
+| REF-11 | écart du cas de la SPEC (point 8) : lignes, ordre et valeurs du tableau (activité nouvelle, retirée, parente, jalon, sous-projet, % avec référence nulle, jours ouvrés avec férié) | reference 4, 8 | reference | packages/api/test/reference.test.ts |
+| REF-12 | export du cas de la SPEC : fichier `ecarts-P1-2027-01-15.csv`, en-têtes HTTP, contenu octet pour octet | reference 3, 5, 8 | reference | packages/api/test/reference.test.ts |
+| REF-13 | `GET /api/ecarts` et son export, refus : sans session 401 ; ressource 403 ; `projet` ou `reference` absent ou non entier 400 ; projet inconnu, modèle, version inconnue ou d'un autre projet 404 ; base inchangée | reference 3 | reference | packages/api/test/reference.test.ts |
+| REF-14 | liste blanche des clés de l'écart (toutes profondeurs) ; aucune clé de montant ; leader et chef hors portée 200 | reference 3 | reference | packages/api/test/reference.test.ts |
+| REF-15 | sous-projet supprimé après l'enregistrement : ligne de projet `retiree` après les projets actuels, ses éléments `retiree`, valeurs actuelles `null` | reference 4, 8 | reference | packages/api/test/reference.test.ts |
+| REF-16 | suppression du projet (`DELETE /api/projets/:id`) : ses versions et leur contenu supprimés ; migration 028 : aucune clé étrangère des tables de référence vers `utilisateur` ni vers `element` | reference 3 ; D-325 (2) | reference | packages/api/test/reference.test.ts |
+| ECA-1 | `ecartJoursOuvres` : 08/01 → 11/01 : 1 ; 15/01 → 14/01 : -1 ; 19/01 → 22/01 avec férié le 21 : 2 ; dates égales : 0 ; une date nulle : null | reference 4, 8 | reference | packages/api/test/ecarts-calcul.test.ts |
+| ECA-2 | `ecartPourcent` : 2,5 sur 12 → 21 ; -2,5 sur 100 → -3 ; 1 sur 3 → 33 ; référence 0 → null | reference 4, 8 | reference | packages/api/test/ecarts-calcul.test.ts |
+| ECA-3 | `calculerEcarts` sur le cas de la SPEC (entrées pures) : projets, ordre, états et valeurs du tableau du point 8 | reference 4, 8 | reference | packages/api/test/ecarts-calcul.test.ts |
+| ECA-4 | regroupement : projet présent seulement dans la référence placé après les projets actuels ; projet sans élément : aucune ligne ; projet nouveau : valeurs de référence null | reference 4 | reference | packages/api/test/ecarts-calcul.test.ts |
+| ECA-5 | ordre WBS segment par segment (9 avant 10, 2.9 avant 2.10) ; à WBS égal, l'élément actuel avant le retiré | reference 4 | reference | packages/api/test/ecarts-calcul.test.ts |
+| ECA-6 | `exporterEcarts` : CSV de l'exemple du point 8 | reference 5, 8 | reference | packages/api/test/ecarts-calcul.test.ts |
+| ECA-7 | SEC-53 : `ecartJoursOuvres` sans boucle jour par jour : 04/01/2027 → 23/02/9693 (400 000 semaines entières, lundi à vendredi, un férié le 05/01/2027) → 1 999 999, et l'inverse → -1 999 999, en moins de 200 ms | reference 4 ; SEC-53 | reference | packages/api/test/ecarts-calcul.test.ts |
+| REFW-1 | `libelleVersion` : « Initiale (15/01/2027) » depuis `cree_le` « 2027-01-15T10:00:00Z » ; `valeurEcart` : null → « — », 14.5 → « 14,5 », -1 → « -1 » ; date → JJ/MM/AAAA | reference 6 | reference | packages/web/test/reference.test.ts |
+| REFW-2 | choix du projet par compte : `lireProjetEcarts` / `ecrireProjetEcarts`, clé `planersource.pilotage.ecarts.<id>` ; valeur illisible, stockage absent ou en panne : null, aucune erreur | reference 6 | reference | packages/web/test/reference.test.ts |
+| REFW-3 | `adresseExportEcarts(projet, reference)` ; `ongletPilotage(brut, leader)` : `ecarts` permis à tous les rôles du Pilotage, `couts` ramené à `charge` pour le leader | reference 6 | reference | packages/web/test/reference.test.ts |
+| E2E-872 | parcours IHM : le chef enregistre « Initiale » depuis l'onglet Écarts (dialogue, nom, date du jour), modifie à l'écran un reste (onglet Charge, « Modifier l'assignation ») puis calcule à l'écran ; revient dans Écarts : charge et fin actuelles et écarts affichés ; base relue | reference 6 ; RF-R1, RF-R2 | reference | e2e/tests/reference.spec.ts |
+| E2E-873 | deux versions : « Comparer à » propose les deux (plus récente choisie), changer de version change les valeurs | reference 6 ; RF-R3 | reference | e2e/tests/reference.spec.ts |
+| E2E-874 | « Exporter (CSV) » : nom du fichier, lignes conformes au tableau de l'écran | reference 5, 6 ; RF-R4 | reference | e2e/tests/reference.spec.ts |
+| E2E-875 | leader : onglets « Plan de charge » et « Écarts », pas « Coûts », aucun montant à l'écran ; ressource : pas d'entrée Pilotage, adresse redirigée | reference 6 ; RF-R5 | reference | e2e/tests/reference.spec.ts |
+| E2E-876 | administrateur : « Supprimer la référence <nom> », confirmation et texte, « Annuler » sans effet, confirmé : version supprimée en base, liste relue ; chef : aucun bouton de suppression | reference 6 ; RF-R5 | reference | e2e/tests/reference.spec.ts |
+| E2E-877 | sans projet : « Choisissez un projet. » ; projet sans version : « Aucune référence pour ce projet. » ; choix du projet gardé après rechargement, propre au compte, adresse sans projet ; nom en double : message, dialogue ouvert | reference 6 | reference | e2e/tests/reference.spec.ts |
+| E2E-878 | (@reviewer) parcours complet, base « administrateur seul », tout à l'écran : ressource, projet, affectation, activité, assignation (4 j), calcul ; « Enregistrer une référence » « Initiale » ; reste mis à 6 (onglet Charge), calcul ; Écarts : 4, 6, 2, 50, 11/01/2027, 13/01/2027, 2 ; la page ne défile pas en horizontal à 1440 ni à 1024 px ; base relue | reference 6 ; CLAUDE.md « Parcours IHM » | reference | e2e/tests/reference.spec.ts |
+
+### Révisions D-031 / D-271 du lot reference (D-325, règle de révision)
+
+Un commit et un tag par révision (jamais un tag déplacé). Règles du prompt du lot : (a) énumération des routes, des onglets de Pilotage ou capture : ajout de l'onglet « Écarts » et des routes du lot seulement ; (b) liste « Hors périmètre V1 » : retrait de « planning de référence » seulement ; (c) fichier sous tag modifié sans changer d'assertion ; D-271 : test du lot en cours faux au regard d'un mécanisme existant.
+
+| tag | tests | fichier | règle |
+|---|---|---|---|
+| -r1 | E2E-873-r1, E2E-875-r1, E2E-876-r1 : `allTextContents()` (sans nouvel essai, liste vide avant le rendu) remplacé par `toHaveText([...])`, mêmes valeurs | e2e/tests/reference.spec.ts | D-271 |
+
+Aucun test d'un lot antérieur n'a été révisé : aucun test sous tag n'énumère les onglets de Pilotage, les routes de l'API ni la liste « Hors périmètre V1 ». Tags d'ajout : `tests-reference-sec` (ECA-7, SEC-53), `tests-reference-rev` (E2E-878, @reviewer).
+
+Couverture des champs : `nom` de `POST /api/projets/:id/references` → champ « Nom » du dialogue « Enregistrer une référence » (E2E-872, E2E-877) ; écran consommateur : liste « Comparer à » et tableau « Écarts ». `DELETE /api/references/:id` (sans champ) → bouton « Supprimer la référence <nom> » (E2E-876). Aucune autre écriture.
+
+## Lot suppression-utilisateur (D-326) : suppression logique d'un utilisateur
+
+Fondé sur D-326. Tag rouge `tests-suppression-utilisateur`, révisions `tests-suppression-utilisateur-rN`. Valeurs : SPEC §2 « Suppression d'un utilisateur (suppression-utilisateur, D-326) », points 1 à 6. Vitest API : `packages/api/test/suppression-utilisateur.test.ts` ; web pur : `packages/web/test/suppression-utilisateur.test.ts` ; e2e : `e2e/tests/suppression-utilisateur.spec.ts` (domaine utilisateurs-equipes-calendriers, `e2e/domaines.json`). Tout refus : empreinte de la base relue, inchangée.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| SUP-1 | `DELETE /api/utilisateurs/:id` par l'administrateur → 204 sans corps ; ligne gardée (nom, rôle, taux, équipe), `supprime_le` posé, email, login et hachage NULL, `actif` faux ; sessions supprimées (ancien cookie → 401) ; une entrée d'historique `utilisateur` « suppression » `{ id, nom, role }`, auteur = administrateur | suppression 1, 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-2 | connexion de l'utilisateur supprimé → 401, même corps qu'un identifiant inconnu ; son email et son identifiant servent à créer un nouvel utilisateur (201) | suppression 1, 3 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-3 | refus d'accès : sans session 401 ; chef de projet, leader métier et ressource 403 ; identifiant inconnu, hors plage, mal formé ou déjà supprimé 404 ; base inchangée à chaque refus | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-4 | l'administrateur se supprime → 422 `soi_meme`, base inchangée | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-5 | dernier administrateur actif (fonction de service, acteur non administrateur) → refus `dernier_administrateur`, base inchangée ; avec un second administrateur actif : supprimé | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-6 | chef d'un projet (clos, modèle et sous-projet compris) → 422 `utilisateur_bloque`, `motifs.chef_projet` = `[{ id, code, nom }]` par code ; base inchangée | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-7 | reste à faire sur une activité non close → `motifs.reste_a_faire` `{ activites: [{ id, wbs, nom, projet_id, projet_code, reste }], total }` ; reste 0 ou activité close : pas bloquant | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-8 | feuille « soumise » → `motifs.feuille_soumise` `[{ lundi }]` ; feuilles brouillon, rejetée et validée : pas bloquant | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-9 | les trois motifs ensemble dans un seul refus ; après correction (chef changé, activité finie, feuille validée) : 204 | suppression 2 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-10 | absence après suppression : `GET /api/utilisateurs` ; `GET /api/annuaire` ; refus 422 ou 409 comme pour un inconnu : chef de projet, affectation, assignation, saisie pour autrui ; `PATCH /api/utilisateurs/:id` → 404 (jamais réactivé) | suppression 1, 3 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-11 | `GET /api/annuaire?supprimes=inclus` : entrée `supprime: true`, `actif: false`, `nom` « <nom> (supprimé) » ; sans le paramètre : absente | suppression 4 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-12 | plan de charge et vue de charge : « <nom> (supprimé) » sur les mois où il a de la charge, absent sur une période sans charge | suppression 4 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-13 | Coûts et leur export CSV : « <nom> (supprimé) » | suppression 4 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-14 | onglet Écarts : auteur d'une version « <nom> (supprimé) » (liste et écart) ; mention « Dernier calcul » : `nom` libellé ; ligne absente : `nom` null inchangé | suppression 4 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-15 | export CSV des imputations, colonne Ressources du Gantt, validations d'un validateur (feuille passée) : « <nom> (supprimé) » | suppression 4 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-16 | historique transversal `?entite=utilisateur` : l'entrée de SUP-1 ; assignations, affectations, imputations, absences et feuilles validées inchangées après la suppression | suppression 2, 5 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-17 | migration 029 : colonne `supprime_le`, `login` et `mot_de_passe_hash` NULL-ables, contrainte de cohérence (supprimé ⇒ identifiants NULL et inactif), lignes existantes inchangées | suppression 1 ; D-326 (3) | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-19 | absence (`POST /api/absences`) et taux (`POST /api/utilisateurs/:id/taux`) d'un utilisateur supprimé → 404, base inchangée (SEC-56) | suppression 1, 5 ; D-326 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUP-18 || SUP-18 | `libelleUtilisateur(nom, supprimeLe)` : « Alice » ; « Alice (supprimé) » | suppression 4 | suppression-utilisateur | packages/api/test/suppression-utilisateur.test.ts |
+| SUW-1 | `lignesRefusSuppression` : `soi_meme` et `dernier_administrateur` : textes de la SPEC point 6 | suppression 6 | suppression-utilisateur | packages/web/test/suppression-utilisateur.test.ts |
+| SUW-2 | `lignesRefusSuppression` `utilisateur_bloque` : une ligne par motif présent, dans l'ordre projets, reste à faire, feuilles ; nombres au format français | suppression 6 | suppression-utilisateur | packages/web/test/suppression-utilisateur.test.ts |
+| SUW-3 | `libelleRessource` : « Alice » actif ; « Alice (inactif) » inactif ; « Alice (supprimé) » inchangé (pas de « (inactif) » en plus) ; SUP-13 resserré : exports sans « (inactif) » | suppression 4 | suppression-utilisateur | packages/web/test/suppression-utilisateur.test.ts |
+| E2E-879 | parcours IHM depuis une base administrateur seul : utilisateur créé à l'écran, projet, affectation, activité, assignation, imputation et activité finie par les écrans ; suppression avec confirmation ; absent de l'écran Utilisateurs et de la liste d'assignation ; « <nom> (supprimé) » dans le plan de charge | suppression 3, 4, 6 | suppression-utilisateur | e2e/tests/suppression-utilisateur.spec.ts |
+| E2E-880 | refus : chef d'un projet avec reste à faire, message listant les motifs, utilisateur toujours présent ; après correction à l'écran (chef changé, activité finie), suppression acceptée | suppression 2, 6 | suppression-utilisateur | e2e/tests/suppression-utilisateur.spec.ts |
+| E2E-881 | chef de projet : aucun bouton « Supprimer » (l'écran Utilisateurs lui est fermé) ; administrateur : pas de bouton pour lui-même ; annulation de la confirmation : rien supprimé | suppression 6 | suppression-utilisateur | e2e/tests/suppression-utilisateur.spec.ts |
+| E2E-882 | l'utilisateur supprimé ne peut plus se connecter (message d'identifiants invalides) ; son email sert à créer un nouvel utilisateur à l'écran | suppression 1, 3 | suppression-utilisateur | e2e/tests/suppression-utilisateur.spec.ts |
+
+Couverture des champs : `DELETE /api/utilisateurs/:id` (sans champ) → bouton « Supprimer <nom> » du dialogue « Modifier <nom> » (E2E-879, E2E-880) ; écran consommateur : écran Utilisateurs, liste d'assignation, plan de charge.
+
+### Révisions D-031 / D-271 du lot suppression-utilisateur (D-326, règle de révision)
+
+Un commit et un tag par révision (jamais un tag déplacé). Règles du prompt du lot : (a) à (d) ; aucune n'a eu à s'appliquer.
+
+| tag | tests | fichier | règle |
+|---|---|---|---|
+| -r1 | SUP-6 (type du rôle leader métier), SUP-15 (paramètre `semaine` de `/api/validations`), SUP-16 (absence complète), E2E-880 (le refus s'affiche dans la confirmation, qui reste ouverte) : tests du lot, faux au regard d'un mécanisme existant ou du composant `Confirmation` | packages/api/test/suppression-utilisateur.test.ts, e2e/tests/suppression-utilisateur.spec.ts | D-271 |
+| -rev | SUP-13 (exports sans « (inactif) » après « (supprimé) »), SUW-3 ajouté : résultat de la relecture @reviewer | packages/api/test/suppression-utilisateur.test.ts, packages/web/test/suppression-utilisateur.test.ts | D-271 |
+| -r2 | SUP-10 : cible de la mutation M2 (un chef de projet supprimé, et non une ressource que le rôle suffisait à refuser) | packages/api/test/suppression-utilisateur.test.ts | D-271 |
+
+Tags d'ajout : `tests-suppression-utilisateur-sec` (SUP-19, SEC-56). Aucun test d'un lot antérieur n'a été révisé : 422 e2e et 130 fichiers vitest de la passe ciblée verts sans modification.
+
+## Lot correctif-suppression (D-327) : équipe, calendrier et chef de modèle après suppression d'un utilisateur
+
+Fondé sur D-327. Tag rouge `tests-correctif-suppression`, révisions `tests-correctif-suppression-rN`. Valeurs : prompt du lot (comportements 2a à 2c), SPEC §2 « Suppression d'un utilisateur », règles d'équipe et de calendrier, §11.1. Vitest API : `packages/api/test/correctif-suppression.test.ts` ; vitest web : `packages/web/test/correctif-suppression.test.ts` ; e2e : `e2e/tests/correctif-suppression.spec.ts`. Tout refus : empreinte de la base inchangée.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| SUP-20 | `DELETE /api/equipes/:id` d'une équipe dont tous les membres sont supprimés → 204 ; `equipe_id` NULL pour chacun, une entrée d'historique `utilisateur` par membre (avant et après), équipe absente | suppression 1 ; équipes ; D-327 (2a) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-21 | équipe avec un membre non supprimé et un membre supprimé → 409 « Équipe utilisée : suppression refusée », base inchangée (membre supprimé compris) | équipes ; D-327 (2a) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-22 | équipe avec des taux et un membre supprimé → 409 « Équipe avec des taux », base inchangée (le membre supprimé garde son équipe) | équipes ; D-327 (2a) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-23 | `DELETE /api/calendriers/:id` d'un calendrier utilisé seulement par des utilisateurs supprimés → 204 ; ils passent au calendrier par défaut, une entrée d'historique `utilisateur` chacun, calendrier absent | calendriers ; D-327 (2b) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-24 | calendrier utilisé par un utilisateur non supprimé et un supprimé → 409 « Calendrier par défaut ou utilisé : suppression refusée », base inchangée | calendriers ; D-327 (2b) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-25 | calendrier par défaut (utilisé par un supprimé) → 409, base inchangée | calendriers ; D-327 (2b) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-26 | `PATCH /api/projets/:id { chef_id }` sur un modèle, par l'administrateur, vers un autre administrateur actif → 200, `chef_id` changé | §11.1 ; D-327 (2c) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-27 | même requête vers un chef de projet, un administrateur inactif, un administrateur supprimé → 422 « Chef de projet invalide », base inchangée | §11.1 ; D-327 (2c) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-28 | projet ordinaire inchangé : chef_id vers un chef de projet → 200 ; vers une ressource → 422, base inchangée | D-327 (2c) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-29 | projet clos : changement de chef par l'administrateur → 200 | D-327 (1c) | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUP-30 | parcours : A crée un modèle ; suppression de A refusée `chef_projet` (base inchangée) ; chef du modèle passé à B ; suppression de A → 204 | suppression 2 ; §11.1 ; D-327 | correctif-suppression | packages/api/test/correctif-suppression.test.ts |
+| SUW-4 | `optionsChefProjet` : projet ordinaire (administrateurs, chefs et leaders actifs, plus le chef actuel) inchangé ; modèle : administrateurs actifs, plus le chef actuel | §11.1 ; D-327 (2c) | correctif-suppression | packages/web/test/correctif-suppression.test.ts |
+| E2E-883 | par l'écran : l'administrateur change le chef d'un modèle (dialogue « Modifier <modèle> », champ Chef de projet), puis supprime l'ancien chef (204, absent de la liste) | §11.1 ; suppression 6 ; D-327 | correctif-suppression | e2e/tests/correctif-suppression.spec.ts |
+| E2E-884 | par l'écran : une équipe dont le seul membre est supprimé se supprime (onglet Équipes), puis disparaît | équipes ; D-327 (2a) | correctif-suppression | e2e/tests/correctif-suppression.spec.ts |
+
+Couverture des champs : `chef_id` de `PATCH /api/projets/:id` sur un modèle → champ « Chef de projet » du dialogue « Modifier <modèle> » (E2E-883) ; écran consommateur : onglet Modèles et écran Utilisateurs. `DELETE /api/equipes/:id` et `DELETE /api/calendriers/:id` (sans champ) → boutons « Supprimer <nom> » existants (E2E-884).

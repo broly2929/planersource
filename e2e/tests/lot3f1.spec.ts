@@ -831,7 +831,7 @@ test('E2E-191-r9 : poignées hors tabulation, ordre de tabulation de la fiche in
   expect(await surPoignee()).toBe(false);
 });
 
-test('E2E-192-r3 : parcours complet à l’écran (chaîne d’E2E-180), puis changement de parent par le glisser et par le dialogue', async ({
+test('E2E-192-r4 : parcours complet à l’écran (chaîne d’E2E-180), puis changement de parent par le glisser et par le dialogue', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -882,6 +882,7 @@ test('E2E-192-r3 : parcours complet à l’écran (chaîne d’E2E-180), puis ch
 
   await page.getByRole('button', { name: 'Modifier Tâche 3F-192', exact: true }).click();
   const modifier = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier.getByLabel('Mode').selectOption('START');
   await modifier.getByLabel('Début validé').fill('2027-01-11');
   await modifier.getByRole('button', { name: 'Enregistrer' }).click();
@@ -910,6 +911,7 @@ test('E2E-192-r3 : parcours complet à l’écran (chaîne d’E2E-180), puis ch
   await expect(page.getByRole('row', { name: /Tâche bis 3F-192.*Ressource 3F-192/ })).toBeVisible();
   await page.getByRole('button', { name: 'Modifier Tâche bis 3F-192', exact: true }).click();
   const modifier2 = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier2.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier2.getByLabel('Mode').selectOption('START');
   await modifier2.getByLabel('Début validé').fill('2027-01-11');
   await modifier2.getByRole('button', { name: 'Enregistrer' }).click();

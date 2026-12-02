@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { libelleExport } from '../db/utilisateurs.js';
 import type { ChargeFine, LigneActivite, LigneProjetDetail } from '../charge/regroupement.js';
 import { detailParActivite, synthese } from '../charge/regroupement.js';
 import { formaterMois, produireCsv, type Champ } from './csv.js';
@@ -22,7 +23,7 @@ export async function exporterPlanDeCharge(
   const entetes = ['Ressource', 'Équipe', 'Ligne', ...plan.mois.map((m) => formaterMois(m))];
   const lignes: Champ[][] = [];
   for (const r of plan.ressources) {
-    const ressource = r.actif ? r.nom : `${r.nom} (inactif)`;
+    const ressource = libelleExport(r.nom, r.actif);
     const equipe = r.equipe_id === null ? '' : (noms.get(r.equipe_id) ?? '');
     lignes.push([ressource, equipe, 'Charge', ...r.mois.map((m) => m.charge)]);
     lignes.push([ressource, equipe, 'Disponible', ...r.mois.map((m) => m.disponible)]);

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { api, ApiError } from '../api';
-import { useAnnuaire } from '../annuaire';
+import { useNomsUtilisateurs } from '../annuaire';
 import { Button } from '../components/Button';
 import { Chargement, Vide } from '../components/Etat';
 import { GardeSortie } from '../components/GardeSortie';
@@ -109,7 +109,7 @@ function Grille({
   lectureSeule: boolean;
   projetId: string;
 }) {
-  const annuaire = useAnnuaire();
+  const nom = useNomsUtilisateurs();
   const [etat, recharger] = useListe<{ saisies: Saisie[] }>(
     `/api/activites/${activite.id}/saisies?mois=${mois}`,
   );
@@ -149,7 +149,7 @@ function Grille({
       nonOuvres={
         new Map(jours.donnees.jours_non_ouvres.map((e) => [e.assignation_id, new Set(e.jours)]))
       }
-      annuaire={annuaire}
+      nom={nom}
     />
   );
 }
@@ -162,7 +162,7 @@ function GrilleChargee({
   projetId,
   charge,
   nonOuvres,
-  annuaire,
+  nom,
 }: {
   activite: ActiviteApi;
   assignations: AssignationApi[];
@@ -171,7 +171,7 @@ function GrilleChargee({
   projetId: string;
   charge: Saisie[];
   nonOuvres: Map<number, Set<string>>;
-  annuaire: ReturnType<typeof useAnnuaire>;
+  nom: (ressourceId: number) => string;
 }) {
   const initial = new Set(charge.map((s) => cle(s.assignation_id, s.jour, s.demi_journee)));
   const [reference, setReference] = useState(initial);
@@ -184,7 +184,6 @@ function GrilleChargee({
 
   const modifie = courant.size !== reference.size || [...courant].some((c) => !reference.has(c));
   const jours = joursDuMois(mois);
-  const nom = (ressourceId: number) => annuaire?.find((u) => u.id === ressourceId)?.nom ?? '…';
   const [annee] = mois.split('-');
   const libelleMois = nomMois(mois);
 

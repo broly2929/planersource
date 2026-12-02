@@ -3,6 +3,7 @@ import { api } from '../../api';
 import { Button } from '../../components/Button';
 import { Case } from '../../components/Case';
 import { Field } from '../../components/Field';
+import { useAccepterChamp } from '../../components/Dialog';
 import { Select } from '../../components/Select';
 import { aideMode, MODES_PLANIFICATION } from '../../modes';
 import { SelectTypeDependance } from '../../typesDependance';
@@ -48,7 +49,16 @@ import {
 import { ChampOtp } from '../../components/ChampOtp';
 import { ChampNotes, notesEnvoyees } from '../../components/ChampNotes';
 import { aideOtp, heriteDe, otpSaisi, type OtpLecture } from '../../couts';
+import { OngletsDialogue } from '../../components/OngletsDialogue';
+import { DialoguesCharge, SectionAssignations, useChargeActivite } from './ChargeActivite';
 import type { LigneArbo } from '../../saisieActivites';
+import {
+  MOTIF_RESTE_TAUX,
+  corpsModifAssignation,
+  lierCharge,
+  lierReste,
+  texteRefusReste,
+} from '../../resteActivite';
 
 export interface ActiviteDetail {
   id: number;
@@ -64,8 +74,10 @@ export interface ActiviteDetail {
   close: boolean;
   /** Champs de 6c, présents pour qui écrit sur le projet (D-149 (4)). */
   charge_vendue?: number | null;
-  /** Lues dans l'API pour qui écrit sur le projet (D-220 (6)), jamais calculées côté web. */
+  /** Lues dans l'API pour qui écrit sur le projet (D-220 (6), D-323), jamais calculées côté web. */
   charge_assignee?: number;
+  charge_reelle?: number;
+  reste_a_faire?: number;
   marge?: number | null;
   est_parent?: boolean;
   /** OTP propre et hérité (D-225, SPEC §12.2). */
@@ -124,20 +136,36 @@ export function useChargeVendue(initiale: number | null | undefined) {
   return { texte, setTexte, analyse, valide: analyse.ok };
 }
 
+/** En-tête du dialogue d'activité (D-323) : libellé `text-petit text-gray-600`, valeur `font-semibold text-gray-900`. */
+const CLASSE_LIBELLE_ENTETE = 'text-petit text-gray-600';
+const CLASSE_VALEUR_ENTETE = 'font-semibold text-gray-900 tabular-nums';
+
 /** Date planifiée en lecture seule : texte JJ/MM/AAAA, « — » avant tout calcul (D-218 (3)). */
 function DatePlanifiee({
   libelle,
   cle,
   date,
+  onglet = false,
+  entete = false,
 }: {
   libelle: string;
   cle: string;
   date: string | null;
+  /** Présentation dense de l'en-tête du dialogue d'activité (D-323) : libellé discret, valeur en gras, sans hauteur de champ. */
+  entete?: boolean;
+  /** Copie de l'onglet « Planification » : l'attribut `data-planifie` reste à l'en-tête, unique. */
+  onglet?: boolean;
 }) {
+  const attribut = onglet ? { 'data-planifie-onglet': cle } : { 'data-planifie': cle };
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-semibold text-gray-800">{libelle}</span>
-      <span data-planifie={cle} className="flex h-8 items-center text-gray-900">
+      <span className={entete ? CLASSE_LIBELLE_ENTETE : 'font-semibold text-gray-800'}>
+        {libelle}
+      </span>
+      <span
+        {...attribut}
+        className={entete ? CLASSE_VALEUR_ENTETE : 'flex h-8 items-center text-gray-900'}
+      >
         {formaterDate(date)}
       </span>
     </div>
@@ -149,17 +177,24 @@ function ValeurLecture({
   libelle,
   cle,
   className = '',
+  entete = false,
   children,
 }: {
   libelle: string;
   cle: string;
   className?: string;
+  entete?: boolean;
   children: string;
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-semibold text-gray-800">{libelle}</span>
-      <span data-lecture={cle} className={`flex h-8 items-center text-gray-900 ${className}`}>
+      <span className={entete ? CLASSE_LIBELLE_ENTETE : 'font-semibold text-gray-800'}>
+        {libelle}
+      </span>
+      <span
+        data-lecture={cle}
+        className={`${entete ? CLASSE_VALEUR_ENTETE : 'flex h-8 items-center text-gray-900'} ${className}`}
+      >
         {children}
       </span>
     </div>
@@ -352,6 +387,25 @@ export function FormulaireActivite({
     parent.choisi,
   );
   const estParent = activite.est_parent === true;
+  // D-323 : valeurs de l'en-tête relues après une assignation faite dans l'onglet « Charge » (jamais calculées côté web).
+  const [vue, rafraichirVue] = useVueActivite(projetId, activite);
+  const [close, setClose] = useState(activite.close);
+  const idClose = useId();
+  const accepterChamp = useAccepterChamp();
+  const charge = useChargeActivite({
+    projetId,
+    activiteId: activite.id,
+    nomActivite: activite.nom,
+    mode: activite.mode,
+    close: vue.close,
+    onChangement,
+    rafraichir: rafraichirVue,
+    // D-324 (xii) : « Close » cochée, sinon un « Enregistrer » rouvrirait l'activité ; pas une modification à abandonner
+    onFinie: () => {
+      setClose(true);
+      accepterChamp(idClose, true);
+    },
+  });
   const p = usePlanification({
     mode: activite.mode,
     debut: activite.debut_valide,
@@ -370,7 +424,6 @@ export function FormulaireActivite({
     parent.choisi === undefined ? undefined : parent.valeur,
   );
   const [priorite, setPriorite] = useState(String(activite.priorite));
-  const [close, setClose] = useState(activite.close);
   const vendue = useChargeVendue(activite.charge_vendue);
   const otpInitial = activite.otp ?? null;
   const [otp, setOtp] = useState(otpInitial ?? '');
@@ -389,7 +442,7 @@ export function FormulaireActivite({
   // D-149 (7) : la charge vendue n'est envoyée que si elle a changé.
   const vendueChangee =
     avecVendue && vendue.analyse.ok && vendue.analyse.valeur !== (activite.charge_vendue ?? null);
-  const marge = texteMarge(activite.marge ?? null);
+  const marge = texteMarge(vue.marge ?? null);
   // D-222 (3) : une activité parente n'affiche ni mode, ni dates validées, ni durée ; rien n'en est envoyé.
   const champs = champsActivite(p.mode, estParent);
   const pc = { ...p, champs };
@@ -429,60 +482,171 @@ export function FormulaireActivite({
         texteErreur={(err) => bornes.refus(err) ?? texteErreurSaisie(err, 'element')}
         {...commun}
       >
-        <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
-        <ChampNotes valeur={notes} onChange={setNotes} />
-        <ChampParent
-          lignes={parent.lignes}
-          id={activite.id}
-          valeur={parent.valeur}
-          onChange={(v) => {
-            parent.choisir(v);
-            bornes.changerParent(v);
-          }}
+        <OngletsDialogue
+          libelle="Sections de l’activité"
+          resume={<ResumeActivite vue={vue} />}
+          onglets={[
+            {
+              valeur: 'general',
+              titre: 'Général',
+              contenu: (
+                <>
+                  <Field
+                    label="Nom"
+                    required
+                    value={nom}
+                    onChange={(e) => setNom(e.target.value)}
+                  />
+                  <ChampNotes valeur={notes} onChange={setNotes} />
+                  <ChampParent
+                    lignes={parent.lignes}
+                    id={activite.id}
+                    valeur={parent.valeur}
+                    onChange={(v) => {
+                      parent.choisir(v);
+                      bornes.changerParent(v);
+                    }}
+                  />
+                  <ChampOtp valeur={otp} onChange={setOtp} aide={aideHeritage} />
+                  <Case
+                    id={idClose}
+                    label="Close"
+                    checked={close}
+                    onChange={(e) => setClose(e.target.checked)}
+                  />
+                </>
+              ),
+            },
+            {
+              valeur: 'planification',
+              titre: 'Planification',
+              contenu: (
+                <>
+                  {champs.mode && <ChampMode p={p} aideBornes={bornes.aideRetrait} />}
+                  <div className="grid grid-cols-2 items-start gap-4 empty:hidden">
+                    {champs.mode && <ChampsBornes b={bornes} />}
+                  </div>
+                  <div className="grid grid-cols-2 items-start gap-4">
+                    <Field
+                      label="Priorité"
+                      type="number"
+                      required
+                      min="0"
+                      max="1000"
+                      step="1"
+                      value={priorite}
+                      onChange={(e) => setPriorite(e.target.value)}
+                    />
+                    <ChampDuree p={pc} />
+                  </div>
+                  <div className="grid grid-cols-2 items-start gap-4 empty:hidden">
+                    <ChampsDates p={pc} />
+                  </div>
+                  <div className="grid grid-cols-2 items-start gap-4">
+                    <DatePlanifiee
+                      libelle="Début planifié"
+                      cle="debut"
+                      date={activite.debut_planifie ?? null}
+                      onglet
+                    />
+                    <DatePlanifiee
+                      libelle="Fin planifiée"
+                      cle="fin"
+                      date={activite.fin_planifiee ?? null}
+                      onglet
+                    />
+                  </div>
+                  <SectionsDependances ctl={dependances} />
+                </>
+              ),
+            },
+            {
+              valeur: 'charge',
+              titre: 'Charge',
+              contenu: (
+                <>
+                  {estParent ? (
+                    <p className="text-gray-700">
+                      Une activité parente ne porte pas d’assignation.
+                    </p>
+                  ) : (
+                    <SectionAssignations ctl={charge} />
+                  )}
+                  {avecVendue && (
+                    <div className="grid grid-cols-2 items-start gap-4">
+                      <ChampChargeVendue valeur={vendue.texte} onChange={vendue.setTexte} />
+                      <ValeurLecture
+                        libelle="Marge"
+                        cle="marge"
+                        className={marge.negative ? 'text-flag' : ''}
+                      >
+                        {marge.texte}
+                      </ValeurLecture>
+                    </div>
+                  )}
+                </>
+              ),
+            },
+          ]}
         />
-        {champs.mode && <ChampMode p={p} aideBornes={bornes.aideRetrait} />}
-        {champs.mode && <ChampsBornes b={bornes} />}
-        <Field
-          label="Priorité"
-          type="number"
-          required
-          min="0"
-          max="1000"
-          step="1"
-          value={priorite}
-          onChange={(e) => setPriorite(e.target.value)}
-        />
-        <ChampsDates p={pc} />
-        <DatePlanifiee
-          libelle="Début planifié"
-          cle="debut"
-          date={activite.debut_planifie ?? null}
-        />
-        <DatePlanifiee libelle="Fin planifiée" cle="fin" date={activite.fin_planifiee ?? null} />
-        <ChampDuree p={pc} />
-        {activite.est_parent !== true && activite.charge_assignee !== undefined && (
-          <ValeurLecture libelle="Charge assignée (somme des ressources)" cle="charge-assignee">
-            {texteChargeAssignee(activite.charge_assignee)}
-          </ValeurLecture>
-        )}
-        {avecVendue && (
-          <div className="grid grid-cols-2 items-start gap-4">
-            <ChampChargeVendue valeur={vendue.texte} onChange={vendue.setTexte} />
-            <ValeurLecture
-              libelle="Marge"
-              cle="marge"
-              className={marge.negative ? 'text-flag' : ''}
-            >
-              {marge.texte}
-            </ValeurLecture>
-          </div>
-        )}
-        <ChampOtp valeur={otp} onChange={setOtp} aide={aideHeritage} />
-        <Case label="Close" checked={close} onChange={(e) => setClose(e.target.checked)} />
-        <SectionsDependances ctl={dependances} />
       </FormulaireDialogue>
       <DialoguesDependances ctl={dependances} />
+      <DialoguesCharge ctl={charge} />
     </>
+  );
+}
+
+/**
+ * Valeurs de l'activité relues dans l'API après une assignation (en-tête et marge du dialogue) ; départ : celles
+ * reçues à l'ouverture. Seules les valeurs lues changent : les champs saisis ne sont jamais touchés (D-323).
+ */
+function useVueActivite(projetId: number, initiale: ActiviteDetail) {
+  const [vue, setVue] = useState(initiale);
+  const rafraichir = () => {
+    api<ActiviteDetail[]>(`/api/projets/${projetId}/activites`)
+      .then((liste) => {
+        const a = liste.find((x) => x.id === initiale.id);
+        if (a) setVue(a);
+      })
+      .catch(() => undefined);
+  };
+  return [vue, rafraichir] as const;
+}
+
+/** En-tête en lecture seule du dialogue d'activité (D-323) : dates planifiées, charges et état. */
+function ResumeActivite({ vue }: { vue: ActiviteDetail }) {
+  return (
+    <div
+      role="group"
+      aria-label="Résumé de l’activité"
+      className="grid grid-cols-3 gap-x-4 gap-y-2 rounded-ui border border-gray-200 bg-gray-50 px-3 py-2 sm:grid-cols-6"
+    >
+      <DatePlanifiee
+        entete
+        libelle="Début planifié"
+        cle="debut"
+        date={vue.debut_planifie ?? null}
+      />
+      <DatePlanifiee entete libelle="Fin planifiée" cle="fin" date={vue.fin_planifiee ?? null} />
+      {vue.charge_assignee !== undefined && (
+        <ValeurLecture entete libelle="Charge assignée" cle="charge-assignee">
+          {texteChargeAssignee(vue.charge_assignee)}
+        </ValeurLecture>
+      )}
+      {vue.charge_reelle !== undefined && (
+        <ValeurLecture entete libelle="Réel" cle="charge-reelle">
+          {texteChargeAssignee(vue.charge_reelle)}
+        </ValeurLecture>
+      )}
+      {vue.reste_a_faire !== undefined && (
+        <ValeurLecture entete libelle="Reste à faire" cle="reste-a-faire">
+          {texteChargeAssignee(vue.reste_a_faire)}
+        </ValeurLecture>
+      )}
+      <ValeurLecture entete libelle="État" cle="etat">
+        {vue.close ? 'Close' : 'Ouverte'}
+      </ValeurLecture>
+    </div>
   );
 }
 
@@ -558,12 +722,21 @@ export function FormulaireJalon({
   );
 }
 
+/** Reste à faire de l'assignation, saisi depuis l'onglet « Charge » du dialogue d'activité (D-324). */
+export interface ResteAssignation {
+  reel: number;
+  reste: number;
+  /** Motif du reste calculé (charge depuis le taux, MAN) : champ désactivé ; null : saisissable. */
+  motif: string | null;
+}
+
 export function FormulaireModifAssignation({
   id,
   charge: chargeInitiale,
   taux: tauxInitial,
   regul = false,
   depuisTaux: depuisTauxInitial = false,
+  reste: resteInfo,
   ...commun
 }: {
   id: number;
@@ -572,10 +745,15 @@ export function FormulaireModifAssignation({
   /** activité en mode REGUL : case « Charge depuis le taux » (D-276) */
   regul?: boolean;
   depuisTaux?: boolean;
+  /** onglet « Charge » : réel et champ « Reste à faire (j) » liés à la charge (D-324) */
+  reste?: ResteAssignation | undefined;
 } & Commun) {
   const [charge, setCharge] = useState(String(chargeInitiale));
   const [taux, setTaux] = useState(String(tauxInitial));
   const [depuisTaux, setDepuisTaux] = useState(depuisTauxInitial);
+  const [reste, setReste] = useState(resteInfo ? String(resteInfo.reste) : '');
+  const [dernier, setDernier] = useState<'charge' | 'reste'>('charge');
+  const motif = resteInfo ? (depuisTaux ? MOTIF_RESTE_TAUX : resteInfo.motif) : null;
   return (
     <FormulaireDialogue
       libelle="Enregistrer"
@@ -584,13 +762,17 @@ export function FormulaireModifAssignation({
           method: 'PATCH',
           body: {
             // charge calculée : jamais envoyée (refus `charge_calculee`, D-276 point 14)
-            ...(depuisTaux ? {} : { charge_assignee: Number(charge) }),
-            taux: Number(taux),
+            ...(depuisTaux
+              ? { taux: Number(taux) }
+              : resteInfo
+                ? // D-324 : seul le dernier champ saisi (charge ou reste) est envoyé
+                  corpsModifAssignation({ dernier, charge, reste, taux })
+                : { charge_assignee: Number(charge), taux: Number(taux) }),
             ...(depuisTaux !== depuisTauxInitial ? { charge_depuis_taux: depuisTaux } : {}),
           },
         })
       }
-      texteErreur={texteRefusAssignation}
+      texteErreur={(err) => texteRefusReste(err) ?? texteRefusAssignation(err)}
       {...commun}
     >
       {regul && (
@@ -607,11 +789,40 @@ export function FormulaireModifAssignation({
         required={!depuisTaux}
         readOnly={depuisTaux}
         // charge laissée par le calcul (D-276) : 0 possible, rien n'impose 0,01 après décochage
-        min={depuisTauxInitial ? '0' : '0.01'}
+        // onglet Charge (D-324) : charge = réel + reste, 0 possible ; ailleurs, inchangé
+        min={depuisTauxInitial || resteInfo ? '0' : '0.01'}
         step="0.01"
         value={charge}
-        onChange={(e) => setCharge(e.target.value)}
+        onChange={(e) => {
+          setCharge(e.target.value);
+          if (resteInfo) {
+            setDernier('charge');
+            setReste(lierReste(resteInfo.reel, e.target.value));
+          }
+        }}
       />
+      {resteInfo && (
+        <div className="grid grid-cols-2 items-start gap-4">
+          <ValeurLecture libelle="Réel" cle="reel-assignation">
+            {texteChargeAssignee(resteInfo.reel)}
+          </ValeurLecture>
+          <Field
+            label="Reste à faire (j)"
+            type="number"
+            min="0"
+            step="0.01"
+            value={reste}
+            disabled={motif !== null}
+            title={motif ?? undefined}
+            {...(motif ? { aide: motif } : {})}
+            onChange={(e) => {
+              setReste(e.target.value);
+              setDernier('reste');
+              setCharge(lierCharge(resteInfo.reel, e.target.value));
+            }}
+          />
+        </div>
+      )}
       <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_ASSIGNATION} />
     </FormulaireDialogue>
   );

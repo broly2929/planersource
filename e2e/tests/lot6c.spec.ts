@@ -66,7 +66,7 @@ async function monde(request: APIRequestContext, suffixe: string, vendue: number
   return { ...m, tache };
 }
 
-test('E2E-358-r6 : parcours complet à l’écran (administrateur seul) : charge vendue et date client saisies à l’écran, vérifiées dans le Gantt (colonnes, Totaux, marqueur client)', async ({
+test('E2E-358-r7 : parcours complet à l’écran (administrateur seul) : charge vendue et date client saisies à l’écran, vérifiées dans le Gantt (colonnes, Totaux, marqueur client)', async ({
   page,
   request,
 }) => {
@@ -128,6 +128,7 @@ test('E2E-358-r6 : parcours complet à l’écran (administrateur seul) : charge
 
   await page.getByRole('button', { name: 'Tâche 6C', exact: true }).click();
   const modifActivite = page.getByRole('dialog', { name: 'Modifier l’activité' });
+  await modifActivite.getByRole('tab', { name: 'Charge', exact: true }).click();
   await modifActivite.getByLabel('Charge vendue (j)').fill('6,5');
   await modifActivite.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(modifActivite).toHaveCount(0);
@@ -174,7 +175,7 @@ test('E2E-358-r6 : parcours complet à l’écran (administrateur seul) : charge
   });
 });
 
-test('E2E-359 : dialogue d’activité : champ « Charge vendue (j) » (création, modification), absent pour un parent ; invalide : aria-invalid, message, enregistrement désactivé ; envoyée seulement si changée', async ({
+test('E2E-359-r1 : dialogue d’activité : champ « Charge vendue (j) » (création, modification), absent pour un parent ; invalide : aria-invalid, message, enregistrement désactivé ; envoyée seulement si changée', async ({
   page,
   request,
 }) => {
@@ -227,6 +228,7 @@ test('E2E-359 : dialogue d’activité : champ « Charge vendue (j) » (créatio
   expect(Object.keys(patchs[0]!)).not.toContain('charge_vendue');
 
   await page.getByRole('button', { name: 'Feuille 359 bis', exact: true }).click();
+  await modif.getByRole('tab', { name: 'Charge', exact: true }).click();
   await modif.getByLabel('Charge vendue (j)').fill('');
   await modif.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(modif).toHaveCount(0);
@@ -271,7 +273,7 @@ test('E2E-360 : dialogue de jalon : champ « Date client » (modification), enre
   );
 });
 
-test('E2E-361-r2 : refus : sous-activité sous une activité vendue (écran) et 422 activite_parente (intercepté) : texte exact, dialogue ouvert, rien créé', async ({
+test('E2E-361-r3 : refus : sous-activité sous une activité vendue (écran) et 422 activite_parente (intercepté) : texte exact, dialogue ouvert, rien créé', async ({
   page,
   request,
 }) => {
@@ -312,6 +314,7 @@ test('E2E-361-r2 : refus : sous-activité sous une activité vendue (écran) et 
   );
   await page.getByRole('button', { name: 'Libre 361', exact: true }).click();
   const modif = page.getByRole('dialog', { name: 'Modifier l’activité' });
+  await modif.getByRole('tab', { name: 'Charge', exact: true }).click();
   await modif.getByLabel('Charge vendue (j)').fill('2');
   await modif.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(

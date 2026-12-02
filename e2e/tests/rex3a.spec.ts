@@ -228,7 +228,7 @@ test('E2E-250 : onglet Planning : ordre des boutons de la colonne Actions, noms 
   ]);
 });
 
-test('E2E-251-r1 : dialogue de modification d’une activité : « Mode de planification », neuf options (ETAL entre REGUL et MAN, D-299), aide en description accessible qui change avec le mode ; enregistrement par l’écran', async ({
+test('E2E-251-r2 : dialogue de modification d’une activité : « Mode de planification », neuf options (ETAL entre REGUL et MAN, D-299), aide en description accessible qui change avec le mode ; enregistrement par l’écran', async ({
   page,
   request,
 }) => {
@@ -239,6 +239,7 @@ test('E2E-251-r1 : dialogue de modification d’une activité : « Mode de plani
   await page.getByRole('button', { name: 'Modifier Activité 251', exact: true }).click();
   const dialogue = page.getByRole('dialog', { name: 'Modifier l’activité' });
   const liste = dialogue.getByLabel('Mode de planification', { exact: true });
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(liste).toBeVisible();
 
   expect(

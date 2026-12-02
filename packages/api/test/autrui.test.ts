@@ -179,7 +179,7 @@ describe('Saisie pour autrui par l’administrateur, API (AUT-I)', () => {
     await imputerPour(ctx, m.admin, m.alice.id, [ligne(a.assignation.id, 14, 1)]);
   });
 
-  it('AUT-4 : pour autrui, ligne fermée : 422 ligne_fermee (charge modifiée, puis reste modifié), base inchangée', async () => {
+  it('AUT-4-r1 : pour autrui, ligne fermée : 422 ligne_fermee (charge modifiée) ; reste envoyé : 400 (D-324) ; base inchangée', async () => {
     const { m, a } = await base(ctx);
     await imputer(ctx, m.alice, S2, [ligne(a.assignation.id, 11, 1)]);
     await clore(ctx, m.chef, a.activite.id);
@@ -196,8 +196,7 @@ describe('Saisie pour autrui par l’administrateur, API (AUT-I)', () => {
       m.admin,
       m.alice.id,
       { lignes: [ligne(a.assignation.id, 11, 1, 2)] },
-      422,
-      'ligne_fermee',
+      400,
     );
   });
 

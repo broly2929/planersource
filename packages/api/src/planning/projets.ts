@@ -256,12 +256,16 @@ export async function supprimerProjet(db: Db, par: number, id: number): Promise<
   }
 }
 
-/** Le chef d'un projet est un administrateur, un chef de projet ou un leader métier actif (D-265). */
-export async function chefValide(db: Db, chefId: number): Promise<boolean> {
+/**
+ * Le chef d'un projet est un administrateur, un chef de projet ou un leader métier actif (D-265) ; celui d'un modèle
+ * est un administrateur actif (D-327 (2c)). Un utilisateur supprimé n'est jamais actif.
+ */
+export async function chefValide(db: Db, chefId: number, modele = false): Promise<boolean> {
+  const roles = modele ? ['administrateur'] : ['administrateur', 'chef_de_projet', 'leader_metier'];
   const { rowCount } = await db.query(
     `SELECT 1 FROM utilisateur
-      WHERE id = $1 AND actif AND role IN ('administrateur', 'chef_de_projet', 'leader_metier')`,
-    [chefId],
+      WHERE id = $1 AND actif AND supprime_le IS NULL AND role = ANY($2::text[])`,
+    [chefId, roles],
   );
   return (rowCount ?? 0) > 0;
 }

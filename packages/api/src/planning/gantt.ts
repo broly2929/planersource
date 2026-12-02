@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { WBS_CTE } from './elements.js';
 import { champsActivite, champsJalon, lireVendu } from './vendu.js';
 import { champsCout, lireCouts, type Cout } from './couts.js';
@@ -86,7 +87,7 @@ const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
                  JOIN utilisateur u ON u.id = s.ressource_id
                 WHERE s.activite_id = a.id AND u.initiales IS NOT NULL
                 ORDER BY s.id) AS initiales,
-         ARRAY(SELECT jsonb_build_object('id', s.id, 'ressource_id', s.ressource_id, 'nom', u.nom,
+         ARRAY(SELECT jsonb_build_object('id', s.id, 'ressource_id', s.ressource_id, 'nom', ${nomAffiche('u')},
                                          'initiales', u.initiales,
                                          'charge_assignee', s.charge_assignee::float8,
                                          'taux', s.taux::float8)

@@ -150,3 +150,21 @@
 {"evenement":"fin","date":"2026-11-30T18:11:02.337Z","commit":"31822f6","lot":"calcul-global","vitest":{"statut":"vert","duree_s":368.5},"e2e":{"statut":"vert","duree_s":1119.8},"resultat":"vert"}
 {"evenement":"debut","date":"2026-11-30T21:05:23.386Z","commit":"2da09ef","arbre_propre":false,"lot":"gris-direct"}
 {"evenement":"fin","date":"2026-11-30T21:30:06.221Z","commit":"2da09ef","lot":"gris-direct","vitest":{"statut":"vert","duree_s":389},"e2e":{"statut":"vert","duree_s":1093.8},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-01T13:26:33.763Z","commit":"033484c","arbre_propre":true,"lot":"mdp-libre"}
+{"evenement":"fin","date":"2026-12-01T13:50:44.738Z","commit":"033484c","lot":"mdp-libre","vitest":{"statut":"vert","duree_s":374.4},"e2e":{"statut":"vert","duree_s":1076.6},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-01T14:53:37.979Z","commit":"0b07400","arbre_propre":true,"lot":"dialogue-activite"}
+{"evenement":"fin","date":"2026-12-01T15:18:32.223Z","commit":"0b07400","lot":"dialogue-activite","vitest":{"statut":"vert","duree_s":378},"e2e":{"statut":"rouge","duree_s":1116.3},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-01T16:14:11.360Z","commit":"93065ac","arbre_propre":true,"lot":"dialogue-activite","justification":"E2E-649-r1 (décision du porteur, D-323 (8 bis)) et révisions r23 et r24 après la première suite"}
+{"evenement":"fin","date":"2026-12-01T16:38:31.893Z","commit":"93065ac","lot":"dialogue-activite","vitest":{"statut":"vert","duree_s":378.8},"e2e":{"statut":"vert","duree_s":1081.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-01T18:00:42.066Z","commit":"bd6c12e","arbre_propre":false,"lot":"reste-activite"}
+{"evenement":"fin","date":"2026-12-01T18:25:37.380Z","commit":"bd6c12e","lot":"reste-activite","vitest":{"statut":"vert","duree_s":381.2},"e2e":{"statut":"rouge","duree_s":1114.1},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-01T18:41:23.618Z","commit":"bd6c12e","arbre_propre":false,"lot":"reste-activite","justification":"reprise après arrêt de la VM ; E2E-205 et E2E-207-r1 (lot3f2, hors lot) rouges à la première suite, verts 3 fois sur 3 en isolation"}
+{"evenement":"fin","date":"2026-12-01T19:09:33.447Z","commit":"bd6c12e","lot":"reste-activite","vitest":{"statut":"vert","duree_s":433.6},"e2e":{"statut":"vert","duree_s":1256.3},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-02T05:09:17.316Z","commit":"1cfbee6","arbre_propre":false,"lot":"reference"}
+{"evenement":"fin","date":"2026-12-02T05:37:18.481Z","commit":"1cfbee6","lot":"reference","vitest":{"statut":"vert","duree_s":433.5},"e2e":{"statut":"vert","duree_s":1247.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-02T07:04:55.619Z","commit":"e993fa7","arbre_propre":false,"lot":"suppression-utilisateur"}
+{"evenement":"fin","date":"2026-12-02T07:32:42.470Z","commit":"e993fa7","lot":"suppression-utilisateur","vitest":{"statut":"vert","duree_s":446.7},"e2e":{"statut":"vert","duree_s":1220.1},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-02T10:11:14.559Z","commit":"e2ece87","arbre_propre":true,"lot":"correctif-suppression"}
+{"evenement":"fin","date":"2026-12-02T10:46:28.565Z","commit":"e2ece87","lot":"correctif-suppression","vitest":{"statut":"vert","duree_s":535.5},"e2e":{"statut":"rouge","duree_s":1578.5},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-02T11:17:26.390Z","commit":"d83a536","arbre_propre":true,"lot":"correctif-suppression","justification":"première suite rouge sur trois intermittents hors lot (E2E-204-r3, E2E-205 : Gantt vide à 3 s ; E2E-785-r1 : svg[data-zoom] absent à 3 s), non reproduits : 3 sur 3 en isolation, 9 sur 9 sous charge CPU, fichiers lot3f1 et lot3f2 deux fois verts ; aucun fichier du Gantt modifié par le lot"}
+{"evenement":"fin","date":"2026-12-02T11:46:18.863Z","commit":"d83a536","lot":"correctif-suppression","vitest":{"statut":"vert","duree_s":518.8},"e2e":{"statut":"vert","duree_s":1213.7},"resultat":"vert"}

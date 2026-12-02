@@ -280,20 +280,24 @@ describe('Assignations (lot 1, T2)', () => {
     );
   });
 
-  it('ASS-17 : tant que la charge réelle vaut 0, modifier la charge assignée recale le reste à faire', async () => {
+  it('ASS-17-r1 : modifier la charge assignée recale le reste à faire : reste = charge − réel, réel nul ou non (D-324)', async () => {
     const m = await creerMonde(ctx);
     const a = await creerActivite(ctx, m.chef, m.projet.id);
     const s = await creerAssignation(ctx, m.chef, a.id, m.alice.id, { charge_assignee: 3 });
     const api = appel(ctx, m.chef);
     const recale = await api.patch(url.assignation(s.id), { charge_assignee: 4 });
     expect(corps(recale)).toMatchObject({ charge_assignee: 4, charge_reelle: 0, reste_a_faire: 4 });
-    // charge réelle > 0 : le reste à faire n'est plus recalé
+    // charge réelle > 0 : le reste à faire est aussi recalé (D-324 : reste = charge − réel)
     await ctx.pool.query(
       'UPDATE assignation SET charge_reelle = 1, reste_a_faire = 3 WHERE id = $1',
       [s.id],
     );
-    const fige = await api.patch(url.assignation(s.id), { charge_assignee: 6 });
-    expect(corps(fige)).toMatchObject({ charge_assignee: 6, charge_reelle: 1, reste_a_faire: 3 });
+    const recale2 = await api.patch(url.assignation(s.id), { charge_assignee: 6 });
+    expect(corps(recale2)).toMatchObject({
+      charge_assignee: 6,
+      charge_reelle: 1,
+      reste_a_faire: 5,
+    });
   });
 
   it('AFF-6 : supprimer l’affectation d’une ressource assignée → 409', async () => {

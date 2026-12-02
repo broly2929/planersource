@@ -1,5 +1,6 @@
 import { calculer, type Entree, type Mode, type Sortie } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { joursAbsence, type Portion } from './absences.js';
 
 /** Horizon du calcul : D0 + 3 ans (le 29 février devient le 28 février). */
@@ -342,9 +343,10 @@ async function ecrire(db: Db, effectifs: number[], sortie: Sortie): Promise<void
   }
   const r = sortie.assignations;
   if (r.length > 0) {
-    // reste à faire des seules feuilles MAN ouvertes, sans historique (D-058 6)
+    // reste à faire des seules feuilles MAN ouvertes, sans historique (D-058 6) ; charge = réel + reste (D-324)
     await db.query(
-      `UPDATE assignation s SET reste_a_faire = u.reste::numeric / 100
+      `UPDATE assignation s SET reste_a_faire = u.reste::numeric / 100,
+              charge_assignee = s.charge_reelle + u.reste::numeric / 100
          FROM unnest($1::int[], $2::int[]) AS u(id, reste), activite a
         WHERE s.id = u.id AND s.projet_id = ANY($3)
           AND a.id = s.activite_id AND a.mode = 'MAN' AND NOT a.close`,
@@ -425,7 +427,7 @@ export async function lireDernierCalcul(db: Db): Promise<DernierCalcul> {
     nom: string | null;
     d0: string;
   }>(
-    `SELECT d.date, d.utilisateur_id, u.nom, d.d0::text AS d0
+    `SELECT d.date, d.utilisateur_id, ${nomAffiche('u')} AS nom, d.d0::text AS d0
        FROM dernier_calcul d LEFT JOIN utilisateur u ON u.id = d.utilisateur_id`,
   );
   const ligne = rows[0];

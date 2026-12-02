@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import { titreAbsence, type Motif } from '../absences/logique';
 import {
   analyserCharge,
-  analyserReste,
   etatJour,
   formaterJours,
   libelleJour,
@@ -150,15 +149,9 @@ export function TableauFeuille({
                     />
                   </td>
                 ))}
-                <td className="px-2 py-2 text-right align-top">
-                  <CaseSaisie
-                    nom={`${nomLigne(l)}, reste à faire`}
-                    id={`r-${l.assignation_id}`}
-                    valeur={s.reste}
-                    erreurId={erreurParCase.get(`r-${l.assignation_id}`)}
-                    desactivee={lecture}
-                    onChange={(t) => modifier(l.assignation_id, null, t)}
-                  />
+                {/* D-324 : reste en lecture seule, modifié par le chef dans le dialogue d'activité */}
+                <td className="px-2 py-2 text-right align-top leading-8">
+                  {formaterJours(l.reste)}
                 </td>
               </tr>
             );
@@ -267,7 +260,6 @@ export function erreursSaisie(
         analyserCharge(s.charges[j.jour] ?? ''),
       );
     }
-    ajouter(`r-${l.assignation_id}`, 'Reste à faire', l, analyserReste(s.reste));
   }
   return erreurs;
 }

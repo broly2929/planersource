@@ -1,0 +1,319 @@
+import { CircleCheck, Pencil, UserMinus, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
+import { api, ApiError } from '../../api';
+import { Button } from '../../components/Button';
+import { BoutonIcone } from '../../components/BoutonIcone';
+import { Confirmation } from '../../components/Confirmation';
+import { Dialog } from '../../components/Dialog';
+import { Table } from '../../components/Table';
+import { Case } from '../../components/Case';
+import { ChampTaux } from '../../components/ChampTaux';
+import { Field } from '../../components/Field';
+import { Select } from '../../components/Select';
+import { AIDE_TAUX_ASSIGNATION } from '../../aidesTaux';
+import {
+  AIDE_CHARGE,
+  AIDE_CHARGE_TAUX,
+  CASE_CHARGE_TAUX,
+  chargeDepuisTauxPermise,
+  texteRefusAssignation,
+} from '../../chargeTaux';
+import { texteChargeAssignee } from '../../champsActivite';
+import { motifResteCalcule } from '../../resteActivite';
+import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
+import { DialogueModifAssignation } from './DialogueModifAssignation';
+
+/** Assignation d'une activité, telle que la liste `GET /api/projets/:id/assignations`. */
+export interface AssignationActivite {
+  id: number;
+  activite_id: number;
+  ressource_id: number;
+  taux: number;
+  charge_assignee: number;
+  charge_reelle?: number;
+  reste_a_faire?: number;
+  charge_depuis_taux?: boolean;
+}
+
+type Dialogue =
+  | { kind: 'assigner' }
+  | { kind: 'edition'; assignation: AssignationActivite }
+  | { kind: 'retrait'; assignation: AssignationActivite }
+  | { kind: 'finir' };
+
+/** Confirmation de « Activité finie » (D-324, SPEC §6 « Reste à faire par assignation » point 8). */
+export const TITRE_FINIR = "Terminer l'activité ?";
+export const TEXTE_FINIR = "Les restes à faire passent à 0 et l'activité est close.";
+
+/** Texte d'un refus de « Activité finie ». */
+function texteRefusFinir(err: unknown): string {
+  if (err instanceof ApiError && err.status === 422) {
+    if (err.code === 'activite_close') return "L'activité est déjà close.";
+    if (err.code === 'parent_clos') return "Le projet ou l'activité parente est clos.";
+  }
+  return messageErreur(err);
+}
+
+/**
+ * Assignations de l'activité modifiée, onglet « Charge » du dialogue (D-323). Les gestes passent par les dialogues
+ * et les routes de l'onglet Planning (SPEC §6, point 4) ; chacun est enregistré tout de suite (comme les
+ * dépendances) : `rafraichir` relit les sommes de l'en-tête, `onChangement` recharge l'écran appelant.
+ * Comme les dépendances, les dialogues (`DialoguesCharge`) se rendent hors du formulaire.
+ */
+export function useChargeActivite({
+  projetId,
+  activiteId,
+  nomActivite,
+  mode,
+  close,
+  onChangement,
+  rafraichir,
+  onFinie,
+}: {
+  projetId: number;
+  activiteId: number;
+  nomActivite: string;
+  mode: string;
+  /** état lu (en-tête) : « Activité finie » seulement sur une activité ouverte (D-324) */
+  close: boolean;
+  onChangement: () => void;
+  rafraichir: () => void;
+  /** « Activité finie » enregistrée : le formulaire coche « Close » (D-324 (xii)) */
+  onFinie: () => void;
+}) {
+  const nomRessource = useNomsUtilisateurs();
+  const annuaire = useAnnuaire();
+  const [liste, recharger] = useListe<AssignationActivite[]>(
+    `/api/projets/${projetId}/assignations`,
+  );
+  const [affectations] = useListe<Affectation[]>(`/api/projets/${projetId}/affectations`);
+  const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const lignes = (liste.statut === 'ok' ? liste.donnees : []).filter(
+    (a) => a.activite_id === activiteId,
+  );
+  const candidats = (affectations.statut === 'ok' ? affectations.donnees : [])
+    .filter((a) => !lignes.some((l) => l.ressource_id === a.ressource_id))
+    // un utilisateur supprimé n'est plus proposé (D-326) ; l'annuaire sans « supprimés » le tait
+    .filter((a) => annuaire === null || annuaire.some((u) => u.id === a.ressource_id))
+    .map((a) => ({ value: String(a.ressource_id), label: nomRessource(a.ressource_id) }));
+  const apres = () => {
+    setDialogue(null);
+    recharger();
+    rafraichir();
+    onChangement();
+  };
+  return {
+    lignes,
+    nomActivite,
+    nomRessource,
+    ouvrir: setDialogue,
+    dialogue,
+    fermer: () => setDialogue(null),
+    apres,
+    candidats,
+    regul: chargeDepuisTauxPermise(mode),
+    activiteId,
+    mode,
+    close,
+    finie: () => {
+      onFinie();
+      apres();
+    },
+  };
+}
+export type ChargeActiviteCtl = ReturnType<typeof useChargeActivite>;
+
+/** Colonnes numériques du tableau des assignations : alignées à droite, chiffres de même largeur (comme D-120). */
+const NUMERIQUE = { classeEntete: 'text-right', classeCellule: 'text-right tabular-nums' };
+
+const jours = (n: number | undefined): string => (n === undefined ? '—' : texteChargeAssignee(n));
+
+/** Liste des assignations et bouton « Assigner une ressource », dans l'onglet « Charge » (activité feuille). */
+export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
+  const { lignes, nomActivite, nomRessource } = ctl;
+  return (
+    <section className="flex flex-col gap-2">
+      <Table<AssignationActivite>
+        legende="Assignations de l’activité"
+        cle={(a) => a.id}
+        lignes={lignes}
+        colonnes={[
+          { titre: 'Ressource', cellule: (a) => nomRessource(a.ressource_id) },
+          { titre: 'Taux', cellule: (a) => `${a.taux} %`, ...NUMERIQUE },
+          { titre: 'Charge assignée', cellule: (a) => jours(a.charge_assignee), ...NUMERIQUE },
+          { titre: 'Réel', cellule: (a) => jours(a.charge_reelle), ...NUMERIQUE },
+          { titre: 'Reste à faire', cellule: (a) => jours(a.reste_a_faire), ...NUMERIQUE },
+          {
+            titre: 'Actions',
+            classeEntete: 'w-24',
+            cellule: (a) => (
+              <span className="flex gap-1">
+                <BoutonIcone
+                  libelle={`Modifier l'assignation de ${nomRessource(a.ressource_id)} à ${nomActivite}`}
+                  icone={Pencil}
+                  onClick={() => ctl.ouvrir({ kind: 'edition', assignation: a })}
+                />
+                <BoutonIcone
+                  libelle={`Retirer ${nomRessource(a.ressource_id)} de ${nomActivite}`}
+                  icone={UserMinus}
+                  onClick={() => ctl.ouvrir({ kind: 'retrait', assignation: a })}
+                />
+              </span>
+            ),
+          },
+        ]}
+      />
+      {lignes.length === 0 && (
+        <p className="text-petit text-gray-600">Aucune ressource assignée.</p>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <BoutonIcone
+          libelle={`Assigner une ressource à ${nomActivite}`}
+          icone={UserPlus}
+          onClick={() => ctl.ouvrir({ kind: 'assigner' })}
+        />
+        {!ctl.close && (
+          <Button variante="secondaire" onClick={() => ctl.ouvrir({ kind: 'finir' })}>
+            <CircleCheck aria-hidden className="size-4" />
+            Activité finie
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Dialogues d'assignation de l'onglet « Charge » ; rendus hors du formulaire de l'activité (les `submit` remontent). */
+export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
+  const { dialogue, nomActivite, nomRessource } = ctl;
+  if (dialogue === null) return null;
+  if (dialogue.kind === 'assigner') {
+    return (
+      <Dialog
+        ouvert
+        onOuvertChange={(o) => !o && ctl.fermer()}
+        titre="Assigner une ressource"
+        description={`Assignez une ressource affectée au projet à ${nomActivite}.`}
+      >
+        <FormulaireAssignation
+          activiteId={ctl.activiteId}
+          regul={ctl.regul}
+          candidats={ctl.candidats}
+          onSucces={ctl.apres}
+          onAnnuler={ctl.fermer}
+        />
+      </Dialog>
+    );
+  }
+  if (dialogue.kind === 'finir') {
+    return (
+      <Confirmation
+        titre={TITRE_FINIR}
+        description={TEXTE_FINIR}
+        libelleConfirmer="Activité finie"
+        variante="primaire"
+        action={() => api(`/api/activites/${ctl.activiteId}/finir`, { method: 'POST', body: {} })}
+        messageErreur={texteRefusFinir}
+        onSucces={ctl.finie}
+        onAnnuler={ctl.fermer}
+      />
+    );
+  }
+  const a = dialogue.assignation;
+  if (dialogue.kind === 'edition') {
+    return (
+      <DialogueModifAssignation
+        id={a.id}
+        charge={a.charge_assignee}
+        taux={a.taux}
+        regul={ctl.regul}
+        depuisTaux={a.charge_depuis_taux ?? false}
+        reste={{
+          reel: a.charge_reelle ?? 0,
+          reste: a.reste_a_faire ?? a.charge_assignee,
+          motif: motifResteCalcule(ctl.mode, false),
+        }}
+        nomRessource={nomRessource(a.ressource_id)}
+        nomActivite={nomActivite}
+        onSucces={ctl.apres}
+        onFermer={ctl.fermer}
+      />
+    );
+  }
+  return (
+    <Confirmation
+      nom={`l’assignation de ${nomRessource(a.ressource_id)} à ${nomActivite}`}
+      action={() => api(`/api/assignations/${a.id}`, { method: 'DELETE' })}
+      onSucces={ctl.apres}
+      onAnnuler={ctl.fermer}
+    />
+  );
+}
+
+/** Formulaire « Assigner une ressource », commun à l'onglet Planning et à l'onglet « Charge » du dialogue d'activité. */
+export function FormulaireAssignation({
+  activiteId,
+  regul,
+  candidats,
+  onSucces,
+  onAnnuler,
+}: {
+  activiteId: number;
+  /** activité en mode REGUL : case « Charge depuis le taux » (D-276) */
+  regul: boolean;
+  candidats: { value: string; label: string }[];
+  onSucces: () => void;
+  onAnnuler: () => void;
+}) {
+  const [ressource, setRessource] = useState('');
+  const [charge, setCharge] = useState('');
+  const [taux, setTaux] = useState('100');
+  const [depuisTaux, setDepuisTaux] = useState(false);
+  return (
+    <FormulaireDialogue
+      libelle="Assigner"
+      envoyer={() =>
+        api(`/api/activites/${activiteId}/assignations`, {
+          method: 'POST',
+          body: {
+            ressource_id: Number(ressource),
+            charge_assignee: Number(charge) || 0,
+            taux: Number(taux),
+            ...(depuisTaux ? { charge_depuis_taux: true } : {}),
+          },
+        })
+      }
+      texteErreur={texteRefusAssignation}
+      onSucces={onSucces}
+      onAnnuler={onAnnuler}
+    >
+      <Select
+        label="Ressource"
+        required
+        value={ressource}
+        onChange={(e) => setRessource(e.target.value)}
+        options={[{ value: '', label: 'Choisir une ressource' }, ...candidats]}
+      />
+      {regul && (
+        <Case
+          label={CASE_CHARGE_TAUX}
+          checked={depuisTaux}
+          onChange={(e) => setDepuisTaux(e.target.checked)}
+        />
+      )}
+      <Field
+        label="Charge assignée (j)"
+        aide={depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
+        type="number"
+        required={!depuisTaux}
+        readOnly={depuisTaux}
+        min="0.01"
+        step="0.01"
+        value={charge}
+        onChange={(e) => setCharge(e.target.value)}
+      />
+      <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_ASSIGNATION} />
+    </FormulaireDialogue>
+  );
+}

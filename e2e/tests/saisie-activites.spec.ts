@@ -84,6 +84,9 @@ async function ouvrirModif(page: Page, nom: string, jalon = false) {
   await expect(d.getByLabel('Activité parente', { exact: true })).toBeVisible();
   return d;
 }
+/** D-323 : sections « Prédécesseurs » et « Successeurs », mode et durée dans l'onglet « Planification » (règle (a)). */
+const planification = (d: Locator) =>
+  d.getByRole('tab', { name: 'Planification', exact: true }).click();
 const parentDe = (d: Locator) => d.getByLabel('Activité parente', { exact: true });
 const libelles = (liste: Locator) => liste.locator('option').allTextContents();
 
@@ -406,7 +409,7 @@ async function mondeDeps(request: APIRequestContext, suffixe: string) {
   return { ...m, p: m.projet.id, amont, t, aval, jm };
 }
 
-test('E2E-595-r1 : prédécesseur ajouté depuis le dialogue : enregistré tout de suite ; section du bas et Gantt à jour', async ({
+test('E2E-595-r2 : prédécesseur ajouté depuis le dialogue : enregistré tout de suite ; section du bas et Gantt à jour', async ({
   page,
   request,
 }) => {
@@ -414,6 +417,7 @@ test('E2E-595-r1 : prédécesseur ajouté depuis le dialogue : enregistré tout 
   await calculer(request, [m.p]); // les liens ne se dessinent qu'après un calcul
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   const r = region(d, 'Prédécesseurs');
   await choisir(listeAjout(r, 'Prédécesseur'), { label: '1 Amont' });
   await choisir(r.getByLabel('Type', { exact: true }), { label: DD });
@@ -435,7 +439,7 @@ test('E2E-595-r1 : prédécesseur ajouté depuis le dialogue : enregistré tout 
   await expect(page.locator('svg [data-lien-cible]')).toHaveCount(1);
 });
 
-test('E2E-596-r1 : successeur ajouté depuis le dialogue (FF, délai −1) : mêmes effets', async ({
+test('E2E-596-r2 : successeur ajouté depuis le dialogue (FF, délai −1) : mêmes effets', async ({
   page,
   request,
 }) => {
@@ -443,6 +447,7 @@ test('E2E-596-r1 : successeur ajouté depuis le dialogue (FF, délai −1) : mê
   await calculer(request, [m.p]); // les liens ne se dessinent qu'après un calcul
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   const r = region(d, 'Successeurs');
   await choisir(listeAjout(r, 'Successeur'), { label: '3 Aval' });
   await choisir(r.getByLabel('Type', { exact: true }), { label: FF });
@@ -465,7 +470,7 @@ test('E2E-596-r1 : successeur ajouté depuis le dialogue (FF, délai −1) : mê
   await expect(page.locator('svg [data-lien-cible]')).toHaveCount(1);
 });
 
-test('E2E-597-r1 : type et délai modifiés depuis le dialogue (prédécesseur puis successeur) : enregistrés tout de suite', async ({
+test('E2E-597-r2 : type et délai modifiés depuis le dialogue (prédécesseur puis successeur) : enregistrés tout de suite', async ({
   page,
   request,
 }) => {
@@ -474,6 +479,7 @@ test('E2E-597-r1 : type et délai modifiés depuis le dialogue (prédécesseur p
   await lier(request, m.p, m.t.id, m.aval.id);
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   for (const [nom, sens, autre, type, delai] of [
     ['Prédécesseurs', 'Amont → T', 'Amont', FF, '3'],
     ['Successeurs', 'T → Aval', 'Aval', DD, '1'],
@@ -502,7 +508,7 @@ test('E2E-597-r1 : type et délai modifiés depuis le dialogue (prédécesseur p
   await expect(bas.getByRole('row', { name: /T.*Aval.*Début → début \(DD\).*1/ })).toBeVisible();
 });
 
-test('E2E-598 : dépendance supprimée depuis le dialogue, avec confirmation (Annuler : rien supprimé), prédécesseur puis successeur', async ({
+test('E2E-598-r1 : dépendance supprimée depuis le dialogue, avec confirmation (Annuler : rien supprimé), prédécesseur puis successeur', async ({
   page,
   request,
 }) => {
@@ -512,6 +518,7 @@ test('E2E-598 : dépendance supprimée depuis le dialogue, avec confirmation (An
   await calculer(request, [m.p]);
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   for (const [nom, sens, restantes] of [
     ['Prédécesseurs', 'Amont → T', 1],
     ['Successeurs', 'T → Aval', 0],
@@ -540,13 +547,14 @@ test('E2E-598 : dépendance supprimée depuis le dialogue, avec confirmation (An
   await expect(page.locator('svg [data-lien-cible]')).toHaveCount(0);
 });
 
-test('E2E-599 : libellés des types et aides identiques à l’onglet Planning, dans les deux sous-sections', async ({
+test('E2E-599-r1 : libellés des types et aides identiques à l’onglet Planning, dans les deux sous-sections', async ({
   page,
   request,
 }) => {
   const m = await mondeDeps(request, 'E2E599');
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   for (const nom of ['Prédécesseurs', 'Successeurs'] as const) {
     const liste = region(d, nom).getByLabel('Type', { exact: true });
     expect(await libelles(liste)).toEqual([FD, DD, FF]);
@@ -558,7 +566,7 @@ test('E2E-599 : libellés des types et aides identiques à l’onglet Planning, 
   }
 });
 
-test('E2E-600 : éléments proposés : activités et jalons du projet, sans l’activité, ses ancêtres ni ses descendants', async ({
+test('E2E-600-r1 : éléments proposés : activités et jalons du projet, sans l’activité, ses ancêtres ni ses descendants', async ({
   page,
   request,
 }) => {
@@ -574,6 +582,7 @@ test('E2E-600 : éléments proposés : activités et jalons du projet, sans l’
   await ouvrirPlanning(page, p, m.emailChef);
   const attendu = ['Choisir un élément', '2 B', '3 J'];
   let d = await ouvrirModif(page, 'A1');
+  await planification(d);
   for (const [nom, sens] of [
     ['Prédécesseurs', 'Prédécesseur'],
     ['Successeurs', 'Successeur'],
@@ -583,6 +592,7 @@ test('E2E-600 : éléments proposés : activités et jalons du projet, sans l’
   await d.getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(d).toHaveCount(0);
   d = await ouvrirModif(page, 'A'); // activité parente : sections présentes, mêmes règles
+  await planification(d);
   for (const [nom, sens] of [
     ['Prédécesseurs', 'Prédécesseur'],
     ['Successeurs', 'Successeur'],
@@ -591,7 +601,7 @@ test('E2E-600 : éléments proposés : activités et jalons du projet, sans l’
   }
 });
 
-test('E2E-601 : refus de cycle et de doublon depuis le dialogue : alerte, liste inchangée, dialogue ouvert, base inchangée', async ({
+test('E2E-601-r1 : refus de cycle et de doublon depuis le dialogue : alerte, liste inchangée, dialogue ouvert, base inchangée', async ({
   page,
   request,
 }) => {
@@ -601,6 +611,7 @@ test('E2E-601 : refus de cycle et de doublon depuis le dialogue : alerte, liste 
   const avant = await etat(request, m.p);
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   // cycle : T → Aval alors que Aval → Amont → T
   const s = region(d, 'Successeurs');
   await choisir(listeAjout(s, 'Successeur'), { label: '3 Aval' });
@@ -619,13 +630,14 @@ test('E2E-601 : refus de cycle et de doublon depuis le dialogue : alerte, liste 
   expect(await etat(request, m.p)).toBe(avant);
 });
 
-test('E2E-602 : garde D-188 : un ajout de dépendance saisi mais non envoyé compte comme une modification', async ({
+test('E2E-602-r1 : garde D-188 : un ajout de dépendance saisi mais non envoyé compte comme une modification', async ({
   page,
   request,
 }) => {
   const m = await mondeDeps(request, 'E2E602');
   await ouvrirPlanning(page, m.p, m.emailChef);
   const d = await ouvrirModif(page, 'T');
+  await planification(d);
   const liste = listeAjout(region(d, 'Prédécesseurs'), 'Prédécesseur');
   // saisie puis restauration : confirmation après la saisie, aucune après la restauration
   await choisir(liste, { label: '1 Amont' });
@@ -638,6 +650,7 @@ test('E2E-602 : garde D-188 : un ajout de dépendance saisi mais non envoyé com
   await expect(d).toHaveCount(0);
   // saisie, puis abandon : rien en base
   const d2 = await ouvrirModif(page, 'T');
+  await planification(d2);
   await choisir(listeAjout(region(d2, 'Prédécesseurs'), 'Prédécesseur'), { label: '1 Amont' });
   await page.keyboard.press('Escape');
   await quitter(page).click();
@@ -666,7 +679,7 @@ test('E2E-603 : ni sous-sections de dépendances dans « Nouvelle activité » n
 
 // ---------------------------------------------------------------- règle 3 : activité parente
 
-test('E2E-604-r1 : activité parente : mode et dates validées absents et non envoyés, valeurs gardées en base ; dates planifiées en lecture seule', async ({
+test('E2E-604-r2 : activité parente : mode et dates validées absents et non envoyés, valeurs gardées en base ; dates planifiées en lecture seule', async ({
   page,
   request,
 }) => {
@@ -712,6 +725,7 @@ test('E2E-604-r1 : activité parente : mode et dates validées absents et non en
   });
   // une feuille garde ses champs
   d = await ouvrirModif(page, 'Feuille');
+  await planification(d);
   await expect(d.getByLabel('Mode de planification', { exact: true })).toHaveValue('ASAP');
   await expect(d.getByLabel('Durée validée (j)', { exact: true })).toBeVisible();
   expect(f.id).toBeGreaterThan(0);
@@ -719,7 +733,7 @@ test('E2E-604-r1 : activité parente : mode et dates validées absents et non en
 
 // ---------------------------------------------------------------- parcours complet, captures
 
-test('E2E-605 : parcours complet à l’écran (administrateur seul) : sous-activité par le champ « Activité parente », puis dépendance par le dialogue', async ({
+test('E2E-605-r1 : parcours complet à l’écran (administrateur seul) : sous-activité par le champ « Activité parente », puis dépendance par le dialogue', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -746,6 +760,7 @@ test('E2E-605 : parcours complet à l’écran (administrateur seul) : sous-acti
 
   // dépendance par le dialogue
   const d = await ouvrirModif(page, 'Tâche 605');
+  await planification(d);
   const r = region(d, 'Prédécesseurs');
   await choisir(listeAjout(r, 'Prédécesseur'), { label: '2 Autre 605' });
   await ajouter(r, 'prédécesseur').click();

@@ -186,7 +186,7 @@ test('E2E-561 : Gantt, dialogue d’un lien : libellés des types et aide selon 
   await verifierTypes(d);
 });
 
-test('E2E-562-r1 : « Modifier l’activité » : « Début planifié » et « Fin planifiée » en lecture seule, « — » avant tout calcul, après « Début validé » (« Fin validée » masquée en START) ; pas de champ', async ({
+test('E2E-562-r3 : « Modifier l’activité » : « Début planifié » et « Fin planifiée » en lecture seule, « — » avant tout calcul, après « Début validé » (« Fin validée » masquée en START) ; pas de champ', async ({
   page,
   request,
 }) => {
@@ -196,17 +196,22 @@ test('E2E-562-r1 : « Modifier l’activité » : « Début planifié » et « F
   await page.getByRole('tab', { name: 'Planning' }).click();
   await page.getByRole('button', { name: 'Modifier Tâche A', exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Modifier l’activité' });
-  await expect(d.getByText('Début planifié', { exact: true })).toBeVisible();
-  await expect(d.getByText('Fin planifiée', { exact: true })).toBeVisible();
+  // D-323 : dates planifiées lues dans l'en-tête (règle (b))
+  const entete = d.getByRole('group', { name: 'Résumé de l’activité' });
+  await expect(entete.getByText('Début planifié', { exact: true })).toBeVisible();
+  await expect(entete.getByText('Fin planifiée', { exact: true })).toBeVisible();
   await expect(d.locator('[data-planifie="debut"]')).toHaveText('—');
   await expect(d.locator('[data-planifie="fin"]')).toHaveText('—');
   await expect(d.getByLabel('Début planifié')).toHaveCount(0);
   await expect(d.getByLabel('Fin planifiée')).toHaveCount(0);
+  // l'ordre des champs de l'onglet « Planification » : copies en lecture seule de l'onglet
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   const yFinValidee = (await d.getByLabel('Début validé', { exact: true }).boundingBox())!.y;
-  const yDebutPlanifie = (await d.locator('[data-planifie="debut"]').boundingBox())!.y;
-  const yFinPlanifiee = (await d.locator('[data-planifie="fin"]').boundingBox())!.y;
+  const yDebutPlanifie = (await d.locator('[data-planifie-onglet="debut"]').boundingBox())!.y;
+  const yFinPlanifiee = (await d.locator('[data-planifie-onglet="fin"]').boundingBox())!.y;
   expect(yDebutPlanifie).toBeGreaterThan(yFinValidee);
-  expect(yFinPlanifiee).toBeGreaterThan(yDebutPlanifie);
+  // D-323 : « Début planifié » et « Fin planifiée » sont côte à côte dans l'onglet (règle (c))
+  expect(yFinPlanifiee).toBeGreaterThanOrEqual(yDebutPlanifie);
 });
 
 test('E2E-563 : « Modifier l’activité » avant et après « Calculer » : « — » puis dates planifiées JJ/MM/AAAA à jour', async ({

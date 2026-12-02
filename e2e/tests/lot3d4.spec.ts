@@ -271,7 +271,7 @@ test('E2E-161-r2 : Gantt d’un sous-projet : ni case, ni calcul après un geste
   expect(calculs.etat.corps.length).toBe(0);
 });
 
-test('E2E-162-r1 : enregistrement du dialogue ouvert au clavier → aucun POST, bandeau affiché ; case absente (D-318)', async ({
+test('E2E-162-r2 : enregistrement du dialogue ouvert au clavier → aucun POST, bandeau affiché ; case absente (D-318)', async ({
   page,
   request,
 }) => {
@@ -286,6 +286,7 @@ test('E2E-162-r1 : enregistrement du dialogue ouvert au clavier → aucun POST, 
   await page.keyboard.press('Enter');
   const dialogue = page.getByRole('dialog', { name: TITRE_ACTIVITE });
   await expect(dialogue).toBeVisible();
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialogue.getByLabel('Début validé').fill('2027-01-18');
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
 
@@ -377,7 +378,7 @@ test('E2E-166-r1 : geste → aucun calcul, ni avertissement ni « Planning calcu
   expect(calculs.etat.corps.length).toBe(0);
 });
 
-test('E2E-167-r1 : modification par le dialogue de l’onglet Planning puis geste : aucun calcul ; case absente (D-318)', async ({
+test('E2E-167-r2 : modification par le dialogue de l’onglet Planning puis geste : aucun calcul ; case absente (D-318)', async ({
   page,
   request,
 }) => {
@@ -388,6 +389,7 @@ test('E2E-167-r1 : modification par le dialogue de l’onglet Planning puis gest
   await expect(caseAuto(page)).toHaveCount(0);
 
   const dialogue = await dialoguePlanning(page, 'Tâche A');
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialogue.getByLabel('Début validé').fill('2027-01-18');
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialogue).toHaveCount(0);
@@ -457,7 +459,7 @@ test('E2E-169-r1 : GET des activités en échec à l’ouverture du dialogue : a
   await expect(alertes(page)).toHaveCount(0);
 });
 
-test('E2E-170-r3 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
+test('E2E-170-r4 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -509,6 +511,7 @@ test('E2E-170-r3 : parcours complet à l’écran, puis geste et « Calculer » 
   // Aucune activité START dans la chaîne : « Tâche » passe en START au lundi 11/01/2027, par le dialogue.
   await page.getByRole('button', { name: 'Modifier Tâche 3D-170', exact: true }).click();
   const modifier = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier.getByLabel('Mode').selectOption('START');
   await modifier.getByLabel('Début validé').fill('2027-01-11');
   await modifier.getByRole('button', { name: 'Enregistrer' }).click();

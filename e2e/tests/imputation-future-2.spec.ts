@@ -17,7 +17,7 @@ import {
   alerte,
   bouton,
   caseCharge,
-  caseReste,
+  ligneFeuille,
   lireFeuilleApi,
   monde4b,
   remettreAdminSeul4b,
@@ -55,13 +55,15 @@ async function saisirEtEnregistrer(page: Page) {
   await expect(page.getByText('Feuille enregistrée.')).toBeVisible();
 }
 
-test('E2E-749-r1 : navigateur jeudi 07/01/2027 : vendredi 08/01 saisissable, en-tête « à venir » ; jeudi sans cette mention ; saisie 1 j le 08/01, « Feuille enregistrée. », reste diminué de 1', async ({
+test('E2E-749-r2 : navigateur jeudi 07/01/2027 : vendredi 08/01 saisissable, en-tête « à venir » ; jeudi sans cette mention ; saisie 1 j le 08/01, « Feuille enregistrée. », reste diminué de 1', async ({
   page,
   request,
   playwright,
 }) => {
-  await monde4b(request);
+  const m4 = await monde4b(request);
   await ouvrirAlice(page);
+  // D-324 : le reste est en lecture seule dans la feuille (texte de la dernière cellule de la ligne)
+  const reste = ligneFeuille(page, m4.sa.id).locator(':scope > td').last();
   await expect(enteteJour(page, '2027-01-08')).toContainText('à venir');
   await expect(enteteJour(page, '2027-01-07')).not.toContainText('à venir');
   // D-295 (1) : nom accessible de l'en-tête d'un jour futur « <jour>, à venir » ; celui des cases est inchangé.
@@ -72,10 +74,10 @@ test('E2E-749-r1 : navigateur jeudi 07/01/2027 : vendredi 08/01 saisissable, en-
   await expect(page.getByRole('textbox', { name: `${A}, ven. 08/01`, exact: true })).toBeVisible();
   await expect(caseCharge(page, A, 'jeu. 07/01')).toBeEnabled();
   await expect(caseCharge(page, A, 'ven. 08/01')).toBeEnabled();
-  await expect(caseReste(page, A)).toHaveValue('5');
+  await expect(reste).toHaveText('5');
   await saisirEtEnregistrer(page);
   await expect(caseCharge(page, A, 'ven. 08/01')).toHaveValue('1');
-  await expect(caseReste(page, A)).toHaveValue('4');
+  await expect(reste).toHaveText('4');
   const f = await lireFeuilleApi(await sessionDe(playwright, EMAIL_ALICE), S27);
   expect(f.lignes[0]!.imputations).toEqual([{ jour: '2027-01-08', charge: 1 }]);
   expect(f.lignes[0]!.reste).toBe(4);
@@ -177,7 +179,7 @@ test('E2E-753 : administrateur saisissant pour Alice : cases futures saisissable
   expect(f.feuille.statut).toBe('brouillon');
 });
 
-test('E2E-754 : parcours à l’écran : Alice saisit un jour futur (reste 0) et enregistre ; le Plan de charge de janvier 2027 montre sa charge', async ({
+test('E2E-754-r1 : parcours à l’écran : Alice saisit un jour futur et enregistre, le chef met le reste à 0 (D-324) ; le Plan de charge de janvier 2027 montre sa charge', async ({
   page,
   request,
 }) => {
@@ -185,9 +187,11 @@ test('E2E-754 : parcours à l’écran : Alice saisit un jour futur (reste 0) et
   await calculer(request, [m.p.id]);
   await ouvrirAlice(page);
   await caseCharge(page, A, 'ven. 08/01').fill('1');
-  await caseReste(page, A).fill('0');
   await bouton(page, 'Enregistrer').click();
   await expect(page.getByText('Feuille enregistrée.')).toBeVisible();
+  // D-324 : le reste n'est plus saisi par la ressource ; l'administrateur le met à 0
+  const r0 = await request.patch(`/api/assignations/${m.sa.id}`, { data: { reste_a_faire: 0 } });
+  expect(r0.status(), await r0.text()).toBe(200);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL('/connexion');
 

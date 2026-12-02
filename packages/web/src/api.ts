@@ -40,6 +40,8 @@ export class ApiError extends Error {
     /** Code et identifiants d'un refus du calcul (422), si présents. */
     public code?: string,
     public ids?: number[],
+    /** Motifs d'un refus de suppression d'utilisateur (422, D-326), si présents. */
+    public motifs?: unknown,
   ) {
     super(`HTTP ${status}`);
   }
@@ -72,6 +74,7 @@ export async function api<T>(
       erreur?: unknown;
       code?: unknown;
       ids?: unknown;
+      motifs?: unknown;
     } | null;
     if (response.status === 403 && corps?.erreur === 'Changement de mot de passe requis') {
       surChangementRequis?.();
@@ -81,6 +84,7 @@ export async function api<T>(
       typeof corps?.erreur === 'string' ? corps.erreur : undefined,
       typeof corps?.code === 'string' ? corps.code : undefined,
       Array.isArray(corps?.ids) ? (corps.ids as number[]) : undefined,
+      corps?.motifs,
     );
   }
   if (response.status === 204) return undefined as T;

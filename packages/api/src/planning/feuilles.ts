@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { joursAbsence, joursEntiers } from './absences.js';
 import { enregistrer } from './historique.js';
 import type { Acteur } from './projets.js';
@@ -17,7 +18,6 @@ export interface Imputation {
 export interface LigneEnvoyee {
   assignation_id: number;
   imputations: Imputation[];
-  reste?: number | undefined;
 }
 
 export interface Vue {
@@ -64,9 +64,15 @@ const refus = (code: keyof typeof MESSAGES | string): Refus => ({
   erreur: MESSAGES[code] ?? code,
 });
 
-const resteSeul = (id: number, centiemes: number): { id: number; reste_a_faire: number } => ({
+/** Objet réduit historisé par la feuille : le reste, et la charge quand l'invariant la recale (D-324 (x)). */
+const resteSeul = (
+  id: number,
+  centiemes: number,
+  charge?: number,
+): { id: number; reste_a_faire: number; charge_assignee?: number } => ({
   id,
   reste_a_faire: centiemes / 100,
+  ...(charge === undefined ? {} : { charge_assignee: charge / 100 }),
 });
 
 const cs = (x: number): number => Math.round(x * 100);
@@ -267,6 +273,15 @@ async function vue(
   };
 }
 
+/** Utilisateur supprimé (D-326) : sa feuille se lit encore (feuilles passées), plus rien ne s'y écrit. */
+async function estSupprime(db: Db, id: number): Promise<boolean> {
+  const { rows } = await db.query(
+    'SELECT 1 FROM utilisateur WHERE id = $1 AND supprime_le IS NOT NULL',
+    [id],
+  );
+  return rows.length > 0;
+}
+
 /** Existence de la ressource ; sinon 404 (D-119 (4)). */
 async function existe(db: Db, id: number): Promise<boolean> {
   const { rows } = await db.query('SELECT 1 FROM utilisateur WHERE id = $1', [id]);
@@ -306,10 +321,11 @@ export async function ecrireFeuille(
     const lue = await lireFeuille(db, user, lundi, cible);
     if ('verdict' in lue) return lue;
     if (user.role !== 'administrateur') return { verdict: 'interdit' };
+    if (await estSupprime(db, cible)) return { verdict: 'introuvable' };
   }
   // SEC-22 (D-283) : ligne utilisateur verrouillée avant les contrôles croisés (jours d'absence), comme l'écriture
   // d'une absence : une feuille et une absence concurrentes s'exécutent l'une après l'autre.
-  await lireRessource(db, cible, true);
+  if (!(await lireRessource(db, cible, true))) return { verdict: 'introuvable' };
   const ids = lignes.map((l) => l.assignation_id).sort((a, b) => a - b);
   const { rows: fs } = await db.query<{ id: number; statut: Statut }>(
     `SELECT id, statut FROM feuille_temps WHERE ressource_id = $1 AND lundi = $2::date FOR UPDATE`,
@@ -319,10 +335,11 @@ export async function ecrireFeuille(
   const { rows: assignations } = await db.query<{
     id: number;
     projet_id: number;
+    charge_assignee: number;
     charge_reelle: number;
     reste_a_faire: number;
   }>(
-    `SELECT id, projet_id, charge_reelle, reste_a_faire FROM assignation
+    `SELECT id, projet_id, charge_assignee, charge_reelle, reste_a_faire FROM assignation
       WHERE id = ANY($1) AND ressource_id = $2 ORDER BY id FOR UPDATE`,
     [ids, cible],
   );
@@ -343,11 +360,7 @@ export async function ecrireFeuille(
   const modifiee = (l: LigneEnvoyee) =>
     cle(anciennes.get(l.assignation_id) ?? []) !== cle(nouvelles.get(l.assignation_id)!);
   for (const l of lignes) {
-    if (ouvertes.has(l.assignation_id)) continue;
-    const reste = parId.get(l.assignation_id)!.reste_a_faire;
-    if (modifiee(l) || (l.reste !== undefined && cs(l.reste) !== cs(reste))) {
-      return refus('ligne_fermee');
-    }
+    if (!ouvertes.has(l.assignation_id) && modifiee(l)) return refus('ligne_fermee');
   }
   // D-292 : imputer à l'avance jusqu'au dimanche de la semaine courante plus 52 semaines
   const borne = ajouter(dimancheDeLaSemaine(aujourdhui), 52 * 7);
@@ -379,7 +392,7 @@ export async function ecrireFeuille(
         nouv.reduce((s, i) => s + cs(i.charge), 0) -
         (anciennes.get(l.assignation_id) ?? []).reduce((s, i) => s + cs(i.charge), 0);
       const resteActuel = cs(a.reste_a_faire);
-      const resteNouveau = l.reste !== undefined ? cs(l.reste) : Math.max(0, resteActuel - delta);
+      const resteNouveau = Math.max(0, resteActuel - delta);
       return { l, a, nouv, changeImp: modifiee(l), resteActuel, resteNouveau };
     })
     .filter((p) => p.changeImp || p.resteNouveau !== p.resteActuel);
@@ -416,19 +429,25 @@ export async function ecrireFeuille(
         );
       }
     }
-    await db.query(
-      `UPDATE assignation SET reste_a_faire = $2::numeric / 100,
-              charge_reelle = COALESCE((SELECT sum(charge) FROM imputation WHERE assignation_id = $1), 0)
-        WHERE id = $1`,
+    // invariant (D-324) : charge assignée = charge réelle + reste à faire
+    const { rows: recalee } = await db.query<{ charge_assignee: number }>(
+      `WITH reel AS (
+         SELECT COALESCE(sum(charge), 0) AS r FROM imputation WHERE assignation_id = $1)
+       UPDATE assignation SET reste_a_faire = $2::numeric / 100, charge_reelle = reel.r,
+              charge_assignee = reel.r + $2::numeric / 100
+         FROM reel WHERE id = $1 RETURNING charge_assignee`,
       [p.l.assignation_id, p.resteNouveau],
     );
-    if (p.resteNouveau !== p.resteActuel) {
+    const chargeAvant = cs(p.a.charge_assignee);
+    const chargeApres = cs(recalee[0]!.charge_assignee);
+    const chargeChange = chargeApres !== chargeAvant;
+    if (p.resteNouveau !== p.resteActuel || chargeChange) {
       await enregistrer(db, {
         utilisateurId: user.id,
         entite: 'assignation',
-        // seul le reste est historisé : un objet réduit, sans charge_reelle (D-118 (6))
-        avant: resteSeul(p.a.id, p.resteActuel),
-        apres: resteSeul(p.a.id, p.resteNouveau),
+        // objet réduit, sans charge_reelle (D-118 (6)) ; la charge recalée est historisée (D-324 (x))
+        avant: resteSeul(p.a.id, p.resteActuel, chargeChange ? chargeAvant : undefined),
+        apres: resteSeul(p.a.id, p.resteNouveau, chargeChange ? chargeApres : undefined),
         projetId: p.a.projet_id,
       });
     }
@@ -483,6 +502,7 @@ export async function agir(
   );
   const f = rows[0];
   if (!f) return { verdict: 'introuvable' };
+  if (await estSupprime(db, f.ressource_id)) return { verdict: 'introuvable' };
   const proprietaire = f.ressource_id === user.id;
   const ecrits = await projetsEcrits(db, user);
   if (!proprietaire && ecrits !== 'tous') {
@@ -595,7 +615,7 @@ export async function listeValidations(
     nom: string;
     statut: Statut;
   }>(
-    `SELECT f.id, f.ressource_id, u.nom, f.statut FROM feuille_temps f
+    `SELECT f.id, f.ressource_id, ${nomAffiche('u')} AS nom, f.statut FROM feuille_temps f
        JOIN utilisateur u ON u.id = f.ressource_id
       WHERE f.lundi = $1::date ORDER BY lower(u.nom), u.nom, f.id`,
     [lundi],

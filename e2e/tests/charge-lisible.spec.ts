@@ -53,6 +53,10 @@ async function ouvrirPlanning(page: Page, projetId: number, email: string) {
   await page.getByRole('tab', { name: 'Planning' }).click();
 }
 
+/** D-323 : le champ à lire ou à saisir est dans un onglet du dialogue d'activité (règle de révision (a)). */
+const ongletDe = (d: Locator, nom: string) =>
+  d.getByRole('tab', { name: nom, exact: true }).click();
+
 const dialogueModif = (page: Page) => page.getByRole('dialog', { name: 'Modifier l’activité' });
 const dialogueCreation = (page: Page) => page.getByRole('dialog', { name: 'Nouvelle activité' });
 
@@ -164,7 +168,7 @@ test('E2E-573-r1 : « Nouvelle activité », 8 modes × 3 champs ; mode ASAP par
   expect([man.debut_valide, man.fin_valide, man.duree_validee]).toEqual([null, null, null]);
 });
 
-test('E2E-574-r1 : aide de la durée (aria-describedby) pour ASAP, START, STARR et ALAP ; aucune pour FDUR, DDUR, REGUL ; en modification et en création', async ({
+test('E2E-574-r2 : aide de la durée (aria-describedby) pour ASAP, START, STARR et ALAP ; aucune pour FDUR, DDUR, REGUL ; en modification et en création', async ({
   page,
   request,
 }) => {
@@ -188,6 +192,7 @@ test('E2E-574-r1 : aide de la durée (aria-describedby) pour ASAP, START, STARR 
     }
   };
   const modif = await ouvrirModif(page, 'Act aide');
+  await ongletDe(modif, 'Planification');
   await verifier(modif);
   await modif.getByRole('button', { name: 'Annuler', exact: true }).click();
   await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
@@ -195,7 +200,7 @@ test('E2E-574-r1 : aide de la durée (aria-describedby) pour ASAP, START, STARR 
   await verifier(await ouvrirCreation(page));
 });
 
-test('E2E-575-r1 : changement de mode : les champs apparaissent et disparaissent à chaque changement, en modification et en création', async ({
+test('E2E-575-r2 : changement de mode : les champs apparaissent et disparaissent à chaque changement, en modification et en création', async ({
   page,
   request,
 }) => {
@@ -204,6 +209,7 @@ test('E2E-575-r1 : changement de mode : les champs apparaissent et disparaissent
   await ouvrirPlanning(page, m.projet.id, m.emailChef);
   const parcours: Mode[] = ['ASAP', 'REGUL', 'ALAP', 'MAN', 'FDUR', 'ASAP', 'MAN', 'REGUL'];
   const modif = await ouvrirModif(page, 'Act bascule');
+  await ongletDe(modif, 'Planification');
   for (const code of parcours) {
     await choisirMode(modif, code);
     await verifierChamps(modif, code);
@@ -218,7 +224,7 @@ test('E2E-575-r1 : changement de mode : les champs apparaissent et disparaissent
   }
 });
 
-test('E2E-576-r1 : REGUL passé en ASAP et enregistré : début et fin non envoyés, gardés en base ; retour en REGUL : champs préremplis', async ({
+test('E2E-576-r2 : REGUL passé en ASAP et enregistré : début et fin non envoyés, gardés en base ; retour en REGUL : champs préremplis', async ({
   page,
   request,
 }) => {
@@ -230,6 +236,7 @@ test('E2E-576-r1 : REGUL passé en ASAP et enregistré : début et fin non envoy
   });
   await ouvrirPlanning(page, m.projet.id, m.emailChef);
   const d = await ouvrirModif(page, 'Act régul');
+  await ongletDe(d, 'Planification');
   await expect(d.getByLabel(DEBUT, { exact: true })).toHaveValue('2027-01-11');
   await expect(d.getByLabel(FIN, { exact: true })).toHaveValue('2027-01-15');
   await choisirMode(d, 'ASAP');
@@ -252,6 +259,7 @@ test('E2E-576-r1 : REGUL passé en ASAP et enregistré : début et fin non envoy
   ]);
 
   const d2 = await ouvrirModif(page, 'Act régul');
+  await ongletDe(d2, 'Planification');
   await expect(d2.getByLabel('Mode de planification', { exact: true })).toHaveValue('ASAP');
   await verifierChamps(d2, 'ASAP');
   await choisirMode(d2, 'REGUL');
@@ -259,7 +267,7 @@ test('E2E-576-r1 : REGUL passé en ASAP et enregistré : début et fin non envoy
   await expect(d2.getByLabel(FIN, { exact: true })).toHaveValue('2027-01-15');
 });
 
-test('E2E-577-r2 : garde de fermeture : une valeur saisie dans un champ masqué ne compte pas comme modifiée ; un champ visible modifié, si', async ({
+test('E2E-577-r3 : garde de fermeture : une valeur saisie dans un champ masqué ne compte pas comme modifiée ; un champ visible modifié, si', async ({
   page,
   request,
 }) => {
@@ -274,6 +282,7 @@ test('E2E-577-r2 : garde de fermeture : une valeur saisie dans un champ masqué 
   // D-315 : formulaire prêt (liste « Activité parente » lue) avant le premier geste ; un geste fait pendant
   // la lecture ne fixe pas la référence de la garde (D-188 (10) b).
   await expect(d.getByLabel('Activité parente', { exact: true })).toBeVisible();
+  await ongletDe(d, 'Planification');
   // durée saisie en ASAP, puis mode d'ouverture rétabli : le champ est masqué, rien n'est modifié
   await choisirMode(d, 'ASAP');
   await d.getByLabel(DUREE, { exact: true }).fill('4');
@@ -286,6 +295,7 @@ test('E2E-577-r2 : garde de fermeture : une valeur saisie dans un champ masqué 
   // champ visible modifié : confirmation ; « Abandonner » ne change rien en base
   const d2 = await ouvrirModif(page, 'Act garde');
   await expect(d2.getByLabel('Activité parente', { exact: true })).toBeVisible();
+  await ongletDe(d2, 'Planification');
   await d2.getByLabel(DEBUT, { exact: true }).fill('2027-01-12');
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeVisible();
@@ -300,7 +310,7 @@ test('E2E-577-r2 : garde de fermeture : une valeur saisie dans un champ masqué 
   ]);
 });
 
-test('E2E-578-r1 : « Charge assignée (somme des ressources) » en texte : « 0 j », puis « 2,5 j » et « 3,5 j » après des assignations par l’écran, « 1 j » après suppression de l’une', async ({
+test('E2E-578-r2 : « Charge assignée (somme des ressources) » en texte : « 0 j », puis « 2,5 j » et « 3,5 j » après des assignations par l’écran, « 1 j » après suppression de l’une', async ({
   page,
   request,
 }) => {
@@ -310,9 +320,11 @@ test('E2E-578-r1 : « Charge assignée (somme des ressources) » en texte : « 0
   const lire = async (attendu: string) => {
     const d = await ouvrirModif(page, 'Act charge');
     await expect(
-      d.getByText('Charge assignée (somme des ressources)', { exact: true }),
+      d
+        .getByRole('group', { name: 'Résumé de l’activité' })
+        .getByText('Charge assignée', { exact: true }),
     ).toBeVisible();
-    await expect(d.getByLabel('Charge assignée (somme des ressources)')).toHaveCount(0);
+    await expect(d.getByLabel('Charge assignée', { exact: true })).toHaveCount(0);
     await expect(d.locator('[data-lecture="charge-assignee"]')).toHaveText(attendu);
     await d.getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(d).toHaveCount(0);
@@ -341,7 +353,7 @@ test('E2E-578-r1 : « Charge assignée (somme des ressources) » en texte : « 0
   await lire('1 j');
 });
 
-test('E2E-579 : « Marge » en lecture seule : « 2 j » (positive), « −2 j » en couleur flag (négative), « — » sans charge vendue ; aucun champ', async ({
+test('E2E-579-r1 : « Marge » en lecture seule : « 2 j » (positive), « −2 j » en couleur flag (négative), « — » sans charge vendue ; aucun champ', async ({
   page,
   request,
 }) => {
@@ -359,6 +371,7 @@ test('E2E-579 : « Marge » en lecture seule : « 2 j » (positive), « −2 j �
   ];
   for (const [nom, attendu, flag] of cas) {
     const d = await ouvrirModif(page, nom);
+    await ongletDe(d, 'Charge');
     await expect(d.getByText('Marge', { exact: true })).toBeVisible();
     await expect(d.getByLabel('Marge', { exact: true })).toHaveCount(0);
     const marge = d.locator('[data-lecture="marge"]');

@@ -26,7 +26,7 @@ async function photographier(page: Page, nom: string) {
   }
 }
 
-test('E2E-255-r1 : captures de REX-3a (sans assertion fonctionnelle)', async ({
+test('E2E-255-r2 : captures de REX-3a (sans assertion fonctionnelle)', async ({
   page,
   request,
 }) => {
@@ -59,6 +59,7 @@ test('E2E-255-r1 : captures de REX-3a (sans assertion fonctionnelle)', async ({
   await page.reload();
   await page.getByRole('button', { name: 'Modifier Tâche 255', exact: true }).click();
   const dialogue = page.getByRole('dialog', { name: 'Modifier l’activité' });
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialogue.getByLabel('Mode de planification', { exact: true }).selectOption('STARR');
   await photographier(page, 'dialogue');
 

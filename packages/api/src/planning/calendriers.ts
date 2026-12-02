@@ -75,11 +75,39 @@ export async function modifierCalendrier(
   return apres;
 }
 
-/** Dans une transaction : false si le calendrier n'existe pas ; une clé étrangère ou un déclencheur refuse (409). */
+/**
+ * Dans une transaction : false si le calendrier n'existe pas ; une clé étrangère ou un déclencheur refuse (409, l'appelant
+ * annule tout). D-327 (2b) : si seuls des utilisateurs supprimés l'utilisent, ils passent d'abord au calendrier par
+ * défaut, une entrée d'historique chacun. Le calendrier par défaut n'est jamais vidé de cette façon.
+ */
 export async function supprimerCalendrier(db: Db, par: number, id: number): Promise<boolean> {
+  await verrouiller(db, 'calendrier', id);
   const avant = await lireCalendrier(db, id);
+  if (!avant) return false;
+  if (!avant.est_defaut) {
+    const { rows: users } = await db.query<{
+      id: number;
+      nom: string;
+      role: string;
+      supprime: boolean;
+    }>(
+      `SELECT id, nom, role, supprime_le IS NOT NULL AS supprime FROM utilisateur
+        WHERE calendrier_id = $1 ORDER BY id FOR UPDATE`,
+      [id],
+    );
+    if (users.length > 0 && users.every((u) => u.supprime)) {
+      const defaut = (await db.query<{ id: number }>('SELECT id FROM calendrier WHERE est_defaut'))
+        .rows[0]!.id;
+      for (const u of users) {
+        await db.query('UPDATE utilisateur SET calendrier_id = $2 WHERE id = $1', [u.id, defaut]);
+        const objet = { id: u.id, nom: u.nom, role: u.role, calendrier_id: id };
+        const apres = { ...objet, calendrier_id: defaut };
+        await enregistrer(db, { utilisateurId: par, entite: 'utilisateur', avant: objet, apres });
+      }
+    }
+  }
   const { rowCount } = await db.query('DELETE FROM calendrier WHERE id = $1', [id]);
-  if (!avant || !rowCount) return false;
+  if (!rowCount) return false;
   await enregistrer(db, { utilisateurId: par, entite: 'calendrier', avant, apres: null });
   return true;
 }

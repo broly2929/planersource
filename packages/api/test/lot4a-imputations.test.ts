@@ -201,27 +201,29 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
     expect((await imputationsEnBase(ctx)).map((i) => i.jour)).toEqual([j(4), j(11)]);
   });
 
-  it('IMP-6 : `reste` envoyé prime sur le calcul par δ, avec ou sans changement des imputations', async () => {
+  it('IMP-6-r1 : `reste` envoyé par la ressource → 400, base inchangée, avec ou sans changement des imputations (D-324)', async () => {
     const { m, a } = await base(ctx);
     const s = a.assignation.id;
+    await refuse(
+      ctx,
+      m.alice,
+      S2,
+      { lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 2 }] },
+      400,
+    );
     await imputer(ctx, m.alice, S2, [
-      { assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 2 },
+      { assignation_id: s, imputations: [{ jour: j(11), charge: 1 }] },
     ]);
-    expect(await chargesAssignation(ctx, s)).toMatchObject({ charge_reelle: 1, reste_a_faire: 2 });
-    await imputer(ctx, m.alice, S2, [
-      { assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 6.25 },
-    ]);
-    expect(await chargesAssignation(ctx, s)).toMatchObject({
-      charge_reelle: 1,
-      reste_a_faire: 6.25,
-    });
-    await imputer(ctx, m.alice, S2, [
-      { assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 0 },
-    ]);
-    expect(await chargesAssignation(ctx, s)).toMatchObject({ charge_reelle: 1, reste_a_faire: 0 });
+    await refuse(
+      ctx,
+      m.alice,
+      S2,
+      { lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 6.25 }] },
+      400,
+    );
   });
 
-  it('IMP-7 : reste plancher à 0 : assigné 1 j, 1,5 j imputés → réel 1,5, reste 0', async () => {
+  it('IMP-7-r1 : reste plancher à 0 : assigné 1 j, 1,5 j imputés → réel 1,5, reste 0, charge 1,5 (invariant, D-324)', async () => {
     const m = await creerMonde(ctx);
     const a = await tache(ctx, m.chef, m.projet.id, m.alice.id, 1);
     await imputer(ctx, m.alice, S2, [
@@ -234,13 +236,13 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
       },
     ]);
     expect(await chargesAssignation(ctx, a.assignation.id)).toEqual({
-      charge_assignee: 1,
+      charge_assignee: 1.5,
       charge_reelle: 1.5,
       reste_a_faire: 0,
     });
   });
 
-  it('IMP-8 : historique : le reste modifié est historisé (auteur = la ressource) ; ni charge_reelle ni imputation ; reste inchangé : aucune entrée', async () => {
+  it('IMP-8-r1 : historique : le reste modifié est historisé (auteur = la ressource) ; ni charge_reelle ni imputation ; imputations inchangées : aucune entrée (D-324)', async () => {
     const { m, a } = await base(ctx);
     const s = a.assignation.id;
     const avant = (await historiqueAssignation(ctx, s)).length;
@@ -261,9 +263,9 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
       "SELECT count(*) AS n FROM historique WHERE champ = 'charge_reelle'",
     );
     expect(Number(rows[0]!.n)).toBe(0);
-    // reste envoyé égal au reste actuel, imputations inchangées : aucune entrée nouvelle
+    // imputations inchangées (la clé `reste` n'existe plus, D-324) : aucune entrée nouvelle
     await imputer(ctx, m.alice, S2, [
-      { assignation_id: s, imputations: [{ jour: j(11), charge: 1.5 }], reste: 3.5 },
+      { assignation_id: s, imputations: [{ jour: j(11), charge: 1.5 }] },
     ]);
     expect((await historiqueAssignation(ctx, s)).slice(avant)).toHaveLength(1);
   });
@@ -539,7 +541,7 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
     for (const c of corpsInvalides) await refuse(ctx, m.alice, S2, c, 400);
   });
 
-  it('IMP-19 : bornes acceptées : charge 10 et 0,01, reste 0', async () => {
+  it('IMP-19-r1 : bornes acceptées : charge 10 et 0,01 ; reste ramené à 0 par les imputations (D-324 : plus de clé `reste`)', async () => {
     const { m, a } = await base(ctx);
     await imputer(ctx, m.alice, S2, [
       {
@@ -548,7 +550,6 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
           { jour: j(11), charge: 10 },
           { jour: j(12), charge: 0.01 },
         ],
-        reste: 0,
       },
     ]);
     expect(await chargesAssignation(ctx, a.assignation.id)).toMatchObject({

@@ -29,6 +29,8 @@ const ouvrirModif = async (page: Page, projetId: number, nom: string) => {
   await page.getByRole('button', { name: `Modifier ${nom}`, exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Modifier l’activité' });
   await expect(d).toBeVisible();
+  // D-323 : sections « Prédécesseurs » et « Successeurs » dans l'onglet « Planification » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   return d;
 };
 /** Options de la liste « Projet » de « Prédécesseurs », lues quand l'option attendue est présente. */
@@ -51,7 +53,7 @@ async function adminId(request: APIRequestContext): Promise<number> {
   return (await lire<{ id: number }>(request, '/api/auth/me')).id;
 }
 
-test('E2E-790 : projet courant modèle : la liste « Projet » de « Prédécesseurs » ne propose que le projet courant', async ({
+test('E2E-790-r1 : projet courant modèle : la liste « Projet » de « Prédécesseurs » ne propose que le projet courant', async ({
   page,
   request,
 }) => {
@@ -66,7 +68,7 @@ test('E2E-790 : projet courant modèle : la liste « Projet » de « Prédécess
   expect(await optionsProjet(d, 'MOD-790')).toEqual(['MOD-790 — Modèle 790']);
 });
 
-test('E2E-791 : sous-projet non clos sous un parent clos : absent de la liste « Projet » (le parent clos et un sous-projet clos aussi)', async ({
+test('E2E-791-r1 : sous-projet non clos sous un parent clos : absent de la liste « Projet » (le parent clos et un sous-projet clos aussi)', async ({
   page,
   request,
 }) => {

@@ -2,17 +2,13 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { estReference, nomContrainte } from '../db/erreurs.js';
 import { hashPassword } from '../auth/password.js';
-import {
-  emailSchema,
-  initialesSchema,
-  loginSchema,
-  messageCorps,
-  motDePasseSchema,
-} from '../auth/schemas.js';
+import { emailSchema, initialesSchema, loginSchema, motDePasseSchema } from '../auth/schemas.js';
 import { toPublicUser, USER_COLUMNS, type UtilisateurRow } from '../auth/user.js';
 import { idCorps, identifiant } from '../planning/identifiant.js';
 import type { SessionsOrigine } from '../auth/session.js';
 import type { AppDeps } from '../app.js';
+import { NON_SUPPRIME } from '../db/utilisateurs.js';
+import { supprimerUtilisateur } from '../planning/suppression-utilisateur.js';
 
 const roles = z.enum(['administrateur', 'chef_de_projet', 'leader_metier', 'ressource']);
 
@@ -74,14 +70,14 @@ export function utilisateursRoutes(
 
   app.get('/api/utilisateurs', opts, async () => {
     const { rows } = await pool.query<UtilisateurRow>(
-      `SELECT ${USER_COLUMNS} FROM utilisateur ORDER BY id`,
+      `SELECT ${USER_COLUMNS} FROM utilisateur WHERE ${NON_SUPPRIME} ORDER BY id`,
     );
     return rows.map(toPublicUser);
   });
 
   app.post('/api/utilisateurs', opts, async (request, reply) => {
     const body = createBody.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ erreur: messageCorps(body.error) });
+    if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
     const d = body.data;
     const login = d.login ?? d.email;
     if (!login) return reply.code(400).send({ erreur: 'Renseignez un identifiant ou un email' });
@@ -116,7 +112,7 @@ export function utilisateursRoutes(
     const id = identifiant(request.params.id);
     if (id === null) return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
     const body = patchBody.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ erreur: messageCorps(body.error) });
+    if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
     const { mot_de_passe, ...champs } = body.data;
     const values: Record<string, unknown> = { ...champs };
     if (mot_de_passe !== undefined) values.mot_de_passe_hash = await hashPassword(mot_de_passe);
@@ -129,7 +125,7 @@ export function utilisateursRoutes(
         "SELECT id FROM utilisateur WHERE role = 'administrateur' AND actif ORDER BY id FOR UPDATE",
       );
       const cible = await client.query<UtilisateurRow>(
-        `SELECT ${USER_COLUMNS} FROM utilisateur WHERE id = $1 FOR UPDATE`,
+        `SELECT ${USER_COLUMNS} FROM utilisateur WHERE id = $1 AND ${NON_SUPPRIME} FOR UPDATE`,
         [id],
       );
       const avant = cible.rows[0];
@@ -196,6 +192,36 @@ export function utilisateursRoutes(
       throw err;
     } finally {
       client.release();
+    }
+  });
+
+  // Suppression logique (D-326) : administrateur seul ; refus dans l'ordre 404, soi-même, dernier administrateur, blocage.
+  app.delete<{ Params: { id: string } }>('/api/utilisateurs/:id', opts, async (request, reply) => {
+    const id = identifiant(request.params.id);
+    if (id === null) return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
+    const r = await supprimerUtilisateur(pool, request.user!.id, id);
+    if ('statut' in r) {
+      for (const jeton of r.jetons) sessionsOrigine.delete(jeton);
+      return reply.code(204).send();
+    }
+    switch (r.refus) {
+      case 'introuvable':
+        return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
+      case 'soi_meme':
+        return reply
+          .code(422)
+          .send({ erreur: 'Un administrateur ne peut pas se supprimer', code: 'soi_meme' });
+      case 'dernier_administrateur':
+        return reply.code(422).send({
+          erreur: 'Il doit rester un administrateur actif',
+          code: 'dernier_administrateur',
+        });
+      case 'utilisateur_bloque':
+        return reply.code(422).send({
+          erreur: 'Utilisateur lié à des données en cours',
+          code: 'utilisateur_bloque',
+          motifs: r.motifs,
+        });
     }
   });
 }

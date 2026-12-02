@@ -4,9 +4,12 @@ import { useId, type InputHTMLAttributes } from 'react';
 export function Case({
   label,
   className = '',
+  id: idImpose,
   ...rest
 }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
-  const id = useId();
+  const idAuto = useId();
+  // `id` imposé : clé de garde connue de l'appelant (D-324 (xii)), comme `Field`
+  const id = idImpose ?? idAuto;
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <input id={id} type="checkbox" className="size-4 accent-accent" {...rest} />

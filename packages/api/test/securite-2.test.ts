@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createAdmin } from '../src/auth/create-admin.js';
 import { creerAdminInitial } from '../src/auth/dev-admin.js';
 import { remplirDemo } from '../src/demo/remplir.js';
-import { MOT_DE_PASSE, login, releve, seedUser, useTestApp, type TestCtx } from './helpers.js';
+import { MOT_DE_PASSE, login, seedUser, useTestApp, type TestCtx } from './helpers.js';
 import { affecter, appel, corps, creerActeur, creerProjet, type Acteur } from './lot1-helpers.js';
 import { creerActivite, creerAssignation } from './lot1-t2-helpers.js';
 import { agir, imputer, S1 } from './lot4a-helpers.js';
@@ -21,7 +21,6 @@ import {
 } from './droits-helpers.js';
 import { ajouterTaux } from './taux-helpers.js';
 
-const MSG_LONGUEUR = { erreur: 'Le mot de passe doit contenir au moins 12 caractères.' };
 const journal = { warn: () => undefined };
 
 interface Ligne {
@@ -260,29 +259,18 @@ describe('SEC-7 : longueur minimale du mot de passe (SPEC §8 securite-2 point 4
     return id;
   };
 
-  it('SC2T-9 : création avec 11 caractères → 400 et message, rien d’écrit ; 12 → 201 (SC2-9)', async () => {
+  it('SC2T-9-r1 : création avec 11 caractères → 201 (D-322) ; 12 → 201 (SC2-9)', async () => {
     const a = await admin();
-    await refusSansEffet(
-      ctx,
-      400,
-      () => creer(a, 'n11@example.test', 'abcdefghijk'),
-      MSG_LONGUEUR,
-      '11 caractères',
-    );
+    const onze = await creer(a, 'n11@example.test', 'abcdefghijk');
+    expect(onze.statusCode, onze.body).toBe(201);
     const res = await creer(a, 'n12@example.test', 'abcdefghijkl');
     expect(res.statusCode, res.body).toBe(201);
   });
 
-  it('SC2T-10 : points de code Unicode, espaces non retirées (SC2-10)', async () => {
+  it('SC2T-10-r1 : points de code Unicode, espaces non retirées (SC2-10, D-322)', async () => {
     const a = await admin();
-    await refusSansEffet(
-      ctx,
-      400,
-      () => creer(a, 'e6@example.test', '😀'.repeat(6)),
-      MSG_LONGUEUR,
-      'six émojis (12 unités UTF-16)',
-    );
     const cas: [string, string][] = [
+      ['e6@example.test', '😀'.repeat(6)],
       ['e12@example.test', '😀'.repeat(12)],
       ['esp1@example.test', 'abcdefghijk '],
       ['esp12@example.test', ' '.repeat(12)],
@@ -293,17 +281,14 @@ describe('SEC-7 : longueur minimale du mot de passe (SPEC §8 securite-2 point 4
     }
   });
 
-  it('SC2T-11 : PATCH avec 11 caractères → 400, hash et sessions inchangés ; 12 → 200 ; sans mot de passe → 200 (SC2-11)', async () => {
+  it('SC2T-11-r1 : PATCH avec 11 caractères → 200 (D-322) ; 12 → 200 ; sans mot de passe → 200 (SC2-11)', async () => {
     const a = await admin();
     const id = await avecMotDePasse('court@example.test', 'abcde');
     await login(ctx.app, 'court@example.test', 'abcde');
-    await refusSansEffet(
-      ctx,
-      400,
-      () => requete(ctx, a, 'PATCH', `/api/utilisateurs/${id}`, { mot_de_passe: 'abcdefghijk' }),
-      MSG_LONGUEUR,
-      '11 caractères',
-    );
+    const onze = await requete(ctx, a, 'PATCH', `/api/utilisateurs/${id}`, {
+      mot_de_passe: 'abcdefghijk',
+    });
+    expect(onze.statusCode, onze.body).toBe(200);
     const sans = await requete(ctx, a, 'PATCH', `/api/utilisateurs/${id}`, { nom: 'Court' });
     expect(sans.statusCode, sans.body).toBe(200);
     const bon = await requete(ctx, a, 'PATCH', `/api/utilisateurs/${id}`, {
@@ -313,20 +298,13 @@ describe('SEC-7 : longueur minimale du mot de passe (SPEC §8 securite-2 point 4
     expect((await login(ctx.app, 'court@example.test', 'abcdefghijkl')).status).toBe(200);
   });
 
-  it('SC2T-12 : changement par l’utilisateur, ordre des refus puis 204 à 12 caractères (SC2-12)', async () => {
+  it('SC2T-12-r1 : changement par l’utilisateur, 204 à 11 caractères (D-322), ordre des refus conservé, 204 à 12 caractères (SC2-12)', async () => {
     const id = await avecMotDePasse('court6@example.test', 'court1');
     const moi = await seedUser(ctx.pool, { email: 'moi@example.test' });
     const { cookie } = await login(ctx.app, 'moi@example.test');
     const u = { id: moi, email: 'moi@example.test', cookie: cookie ?? '' };
     const changer = (acteur: Acteur, payload: Record<string, unknown>) => () =>
       requete(ctx, acteur, 'POST', '/api/auth/mot-de-passe', payload);
-    await refusSansEffet(
-      ctx,
-      400,
-      changer(u, { actuel: MOT_DE_PASSE, nouveau: 'abcdefghijk' }),
-      MSG_LONGUEUR,
-      '11 caractères',
-    );
     await refusSansEffet(
       ctx,
       400,
@@ -340,18 +318,22 @@ describe('SEC-7 : longueur minimale du mot de passe (SPEC §8 securite-2 point 4
       ctx,
       400,
       changer(c, { actuel: 'court1', nouveau: 'court1' }),
-      MSG_LONGUEUR,
+      { erreur: "Le nouveau mot de passe doit être différent de l'actuel" },
       'nouveau égal à l’actuel, court',
     );
-    const bon = await changer(u, { actuel: MOT_DE_PASSE, nouveau: 'abcdefghijkl' })();
+    const onze = await changer(u, { actuel: MOT_DE_PASSE, nouveau: 'abcdefghijk' })();
+    expect(onze.statusCode, onze.body).toBe(204);
+    const bon = await changer(u, { actuel: 'abcdefghijk', nouveau: 'abcdefghijkl' })();
     expect(bon.statusCode, bon.body).toBe(204);
   });
 
-  it('SC2T-13 : create-admin refuse 11 caractères sans rien écrire ; 12 → créé (SC2-13)', async () => {
-    await expect(
-      createAdmin(ctx.pool, { login: 'boss', nom: 'Boss', motDePasse: 'abcdefghijk' }),
-    ).rejects.toThrow(MSG_LONGUEUR.erreur);
-    expect(await releve(ctx, 'utilisateur')).toEqual([]);
+  it('SC2T-13-r1 : create-admin accepte 11 caractères (D-322) ; 12 → créé (SC2-13)', async () => {
+    const onze = await createAdmin(ctx.pool, {
+      login: 'boss11',
+      nom: 'Boss',
+      motDePasse: 'abcdefghijk',
+    });
+    expect(onze.created).toBe(true);
     const r = await createAdmin(ctx.pool, {
       login: 'boss',
       nom: 'Boss',
@@ -365,7 +347,7 @@ describe('SEC-7 : longueur minimale du mot de passe (SPEC §8 securite-2 point 4
     expect((await login(ctx.app, 'ancien@example.test', 'abcde')).status).toBe(200);
   });
 
-  it('SC2T-15 : compte initial admin/admin, changement imposé : 11 refusé, 12 accepté (SC2-15)', async () => {
+  it('SC2T-15-r1 : compte initial admin/admin, changement imposé : 11 accepté (D-322), 12 accepté (SC2-15)', async () => {
     const r = await creerAdminInitial(ctx.pool, { nodeEnv: 'production' }, journal);
     expect(r.created).toBe(true);
     const connexion = await ctx.app.inject({
@@ -382,21 +364,17 @@ describe('SEC-7 : longueur minimale du mot de passe (SPEC §8 securite-2 point 4
           "SELECT doit_changer_mot_de_passe AS d FROM utilisateur WHERE login = 'admin'",
         )
       ).rows.map((x) => x.d);
-    const envoi = (nouveau: string) =>
+    const envoi = (nouveau: string, actuel = 'admin') =>
       ctx.app.inject({
         method: 'POST',
         url: '/api/auth/mot-de-passe',
         headers: { cookie },
-        payload: { actuel: 'admin', nouveau },
+        payload: { actuel, nouveau },
       });
-    const avant = await releve(ctx, 'utilisateur');
-    const court = await envoi('abcdefghijk');
-    expect(court.statusCode).toBe(400);
-    expect(court.json()).toEqual(MSG_LONGUEUR);
     expect(await doitChanger()).toEqual([true]);
-    expect(await releve(ctx, 'utilisateur')).toEqual(avant);
-    expect((await envoi('abcdefghijkl')).statusCode).toBe(204);
+    expect((await envoi('abcdefghijk')).statusCode).toBe(204);
     expect(await doitChanger()).toEqual([false]);
+    expect((await envoi('abcdefghijkl', 'abcdefghijk')).statusCode).toBe(204);
   });
 
   it('SC2T-16 : démonstration : chefa, chefb, alice, bob par `<identifiant>-demonstration`, admin/admin (SC2-16)', async () => {

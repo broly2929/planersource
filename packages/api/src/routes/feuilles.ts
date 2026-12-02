@@ -26,8 +26,8 @@ const imputation = z.strictObject({
 });
 const ligne = z.strictObject({
   assignation_id: z.number().int().min(1).max(2147483647),
+  // D-324 : la clé `reste` n'est plus acceptée (strictObject : 400) ; seul le chef modifie le reste
   imputations: z.array(imputation),
-  reste: z.number().min(0).max(999999.99).refine(centiemes).optional(),
 });
 const corps = z.strictObject({ lignes: z.array(ligne) });
 const corpsRejet = z.strictObject({ commentaire: z.string().trim().min(1).max(500) });

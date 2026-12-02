@@ -238,7 +238,7 @@ test('E2E-757 : glisser la barre étalée ne change rien (dates, historique, auc
   expect(await (await page.request.get('/api/historique')).text()).toBe(historique);
 });
 
-test('E2E-758 : rouvrir le dialogue : bornes pré-remplies ; « Dès que possible » : texte d’aide ; retour : bornes rétablies ; Annuler', async ({
+test('E2E-758-r1 : rouvrir le dialogue : bornes pré-remplies ; « Dès que possible » : texte d’aide ; retour : bornes rétablies ; Annuler', async ({
   page,
   request,
 }) => {
@@ -248,6 +248,8 @@ test('E2E-758 : rouvrir le dialogue : bornes pré-remplies ; « Dès que possibl
   await page.getByRole('button', { name: 'Modifier Accompagnement', exact: true }).click();
   const d = dialogueModif(page);
   await expect(d).toBeVisible();
+  // D-323 : mode, « Après » et « Avant » dans l'onglet « Planification » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(liste(d, 'Mode de planification')).toHaveValue('ETAL');
   await expect(liste(d, 'Mode de planification').locator('option:checked')).toHaveText(MODE_ETAL);
   await expect(liste(d, 'Après')).toHaveValue(String(m.apres.id));
@@ -289,7 +291,7 @@ test('E2E-758 : rouvrir le dialogue : bornes pré-remplies ; « Dès que possibl
   expect([x.borne_apres_id, x.borne_avant_id]).toEqual([m.apres.id, m.avant.id]);
 });
 
-test('E2E-759 : passer en « Dès que possible » et enregistrer : plus de traits dans le Gantt, bornes à null', async ({
+test('E2E-759-r1 : passer en « Dès que possible » et enregistrer : plus de traits dans le Gantt, bornes à null', async ({
   page,
   request,
 }) => {
@@ -298,6 +300,8 @@ test('E2E-759 : passer en « Dès que possible » et enregistrer : plus de trait
   await ouvrirPlanning(page, m.p.id);
   await page.getByRole('button', { name: 'Modifier Accompagnement', exact: true }).click();
   const d = dialogueModif(page);
+  // D-323 : mode, « Après » et « Avant » dans l'onglet « Planification » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(liste(d, 'Mode de planification')).toHaveValue('ETAL');
   await choisirMode(d, MODE_ASAP);
   let corps: Record<string, unknown> | null = null;
@@ -384,7 +388,7 @@ test('E2E-761 : dialogue d’assignation d’une activité ETAL : case « Charge
   expect(lignes.find((a) => a.ressource_id === bob.id)?.charge_depuis_taux).toBe(true);
 });
 
-test('E2E-762 : refus 422 `borne_invalide` affiché dans le dialogue avec le message de l’API, rien d’écrit', async ({
+test('E2E-762-r1 : refus 422 `borne_invalide` affiché dans le dialogue avec le message de l’API, rien d’écrit', async ({
   page,
   request,
 }) => {
@@ -393,6 +397,8 @@ test('E2E-762 : refus 422 `borne_invalide` affiché dans le dialogue avec le mes
   await ouvrirPlanning(page, m.p.id);
   await page.getByRole('button', { name: 'Modifier Accompagnement', exact: true }).click();
   const d = dialogueModif(page);
+  // D-323 : mode, « Après » et « Avant » dans l'onglet « Planification » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await liste(d, 'Après').selectOption({ label: 'Jalon Avant' });
   await page.route(`**/api/activites/${m.x.id}`, async (route) => {
     if (route.request().method() !== 'PATCH') return route.continue();

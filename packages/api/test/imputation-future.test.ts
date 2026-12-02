@@ -201,11 +201,13 @@ describe('imputation à l’avance (D-292)', () => {
     expect(await empreinte(ctx)).toEqual(avant);
   });
 
-  it('IFU-7 : calcul après imputation du 08/01 : disponibilité consommée, rien d’autre posé ce jour, dates couvrant le 08/01', async () => {
+  it('IFU-7-r1 : calcul après imputation du 08/01 : disponibilité consommée, rien d’autre posé ce jour, dates couvrant le 08/01', async () => {
     const m = await monde(ctx);
     const a = m.assignation.id;
-    // `reste` envoyé prime : reste 5 j après l'imputation
-    await imputer(ctx, m.alice, S1, [ligne(a, '2027-01-08', 1, 5)]);
+    // reste 5 j après l'imputation : saisi par le chef (D-324 : plus de clé `reste` dans la feuille)
+    await imputer(ctx, m.alice, S1, [ligne(a, '2027-01-08', 1)]);
+    const r5 = await appel(ctx, m.chef).patch(`/api/assignations/${a}`, { reste_a_faire: 5 });
+    expect(r5.statusCode, r5.body).toBe(200);
     const r = await calculer(ctx, m.admin, { d0: '2027-01-04' });
     expect(r.statusCode, r.body).toBe(200);
     const jours = (await travail(ctx, a)).map((t) => t.jour);

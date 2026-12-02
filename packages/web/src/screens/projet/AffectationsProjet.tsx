@@ -1,7 +1,7 @@
 import { Coins, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api';
-import { useAnnuaire } from '../../annuaire';
+import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
 import { BoutonIcone } from '../../components/BoutonIcone';
 import { Button } from '../../components/Button';
 import { Confirmation } from '../../components/Confirmation';
@@ -63,6 +63,7 @@ export function AffectationsProjet({
   peutEcrire: boolean;
 }) {
   const annuaire = useAnnuaire();
+  const nom = useNomsUtilisateurs();
   const [etat, charger] = useListe<Affectation[]>(`/api/projets/${projetId}/affectations`);
   const [dialogue, setDialogue] = useState(false);
   const [ressource, setRessource] = useState('');
@@ -70,7 +71,6 @@ export function AffectationsProjet({
   const [edition, setEdition] = useState<Affectation | null>(null);
   const [suppression, setSuppression] = useState<Affectation | null>(null);
 
-  const nom = (id: number) => annuaire?.find((u) => u.id === id)?.nom ?? '…';
   const affectees = etat.statut === 'ok' ? etat.donnees.map((a) => a.ressource_id) : [];
   const [tauxRessource, setTauxRessource] = useState<Affectation | null>(null);
   const leader = useEstLeader();

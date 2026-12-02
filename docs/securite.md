@@ -23,7 +23,7 @@
 | SEC-4 | HTTP en clair par défaut (cookie non `Secure`, port exposé sur toutes les interfaces) | moyenne | S |
 | SEC-5 | Docker : l'application se connecte avec le superutilisateur PostgreSQL | moyenne | M |
 | SEC-6 | Aucune journalisation (journal Fastify désactivé) ; erreurs 500 renvoyées avec le message brut | moyenne | S |
-| SEC-7 | Politique de mot de passe : un caractère suffit (D-076) ; corrigé dans securite-2 (D-274) | moyenne | XS |
+| SEC-7 | Politique de mot de passe : retiré par décision du porteur (D-322) | moyenne | XS |
 | SEC-8 | Aucun en-tête de sécurité HTTP ; version exposée sans authentification | basse | S |
 | SEC-9 | CSRF : aucun contrôle d'origine ; POST sans corps exploitables depuis un site « same-site » | basse | S |
 | SEC-10 | `TRUST_PROXY=1` fait confiance à toute la chaîne X-Forwarded-For | basse | XS |
@@ -82,6 +82,8 @@
 - **Effort** : S.
 
 ### SEC-7 Politique de mot de passe : un caractère suffit
+
+**Retiré par décision du porteur (D-322)** : plus aucune longueur minimale ; le risque est accepté.
 
 - **Gravité** : moyenne.
 - **Preuve** : `packages/api/src/auth/schemas.ts:5` (`z.string().min(1)`) ; `packages/api/src/routes/auth.ts:32` ; décision D-076.
@@ -195,7 +197,7 @@ Décisions du porteur (2026-11-27) :
 
 Passe @securite sur le diff 28f862a..HEAD (lot securite-2) : aucun bloquant, SEC-2, SEC-3 et SEC-7 sans contournement trouvé (historique, `agir` de feuilles.ts, routes de taux, contrôle de longueur à la création, au PATCH, au changement et à `create-admin`). Constats bas, au backlog :
 - SEC-16 : pas de longueur maximale de mot de passe (`auth/schemas.ts`, login `auth.ts:25`) ; corps jusqu'à 1 Mo haché par argon2.
-- SEC-17 : les mots de passe existants de moins de 12 caractères restent valides, aucun changement forcé.
+- SEC-17 : sans objet depuis D-322 (plus de longueur minimale).
 - SEC-18 : mots de passe de démonstration prévisibles ; vérifier qu'aucune documentation de déploiement ne propose `npm run demo` en production (`exigerBaseDemo` protège déjà).
 - SEC-19 : un chef ressource ne fait valider sa feuille que par un autre chef ou l'administrateur ; blocage possible si le projet n'a qu'un chef (signalé en recette).
 - SEC-20 (information) : deux chefs peuvent se valider et se fixer mutuellement leurs taux.
@@ -442,3 +444,92 @@ Périmètre : diff `f10d755..7d8e2cd -- packages/` : route `GET /api/charge` (`c
 - **Risque** : un chef lance, par erreur ou malveillance, un calcul avec un `d0` très éloigné (2099, 1900) : les dates planifiées de tous les projets sont réécrites ; le calcul suivant efface la trace de l'auteur. Réversible par un nouveau calcul, mais difficile à attribuer. Une année 0000 acceptée par le schéma donnerait probablement un 500 (non vérifié).
 - **Correction proposée** : (1) borner `d0` autour de la date du serveur (valeur à décider par le porteur), sinon 400 ; (2) journal en ajout seul des calculs (date, utilisateur, `d0`, nombre de projets), sans changer `GET /api/calcul/dernier`.
 - **Statut** : à décider par le porteur (borne de `d0` : règle de SPEC).
+
+Passe @securite du lot mdp-libre (D-322), diff 8f79306..HEAD : aucun constat. Mot de passe vide refusé partout, limiteur, révocation des sessions et hachage inchangés ; SEC-16 (longueur maximale) toujours valable.
+
+## Passe D-323 (dialogue-activite, 2026-12-01)
+
+Passe D-323 (dialogue d'activité à onglets), commits f824c79, 1617f56, 3f922bb : aucun constat. `charge_reelle` et `reste_a_faire` suivent la visibilité de `charge_assignee` (clés absentes sans `peut_ecrire`, pas de finances pour le leader métier). Aucune nouvelle route. Sélecteur d'OngletsDialogue construit avec `CSS.escape` sur un id généré par React, sans entrée utilisateur. Dialogues d'assignation hors du formulaire parent : pas de `submit` imbriqué.
+
+## Passe D-324 (reste-activite, 2026-12-01)
+
+Passe @securite du lot reste-activite, diff 87c8ef6..1e99af9 (packages/), lecture seule, aucune dépendance changée. Vérifié sans constat : ordre des refus (401, 404, 403, 400, 422) du `PATCH /api/assignations/:id` et de `POST /api/activites/:id/finir` ; aucune écriture ni historique sur refus ; clé `reste` refusée par la feuille (pas de contournement par la ressource ni par la saisie pour autrui) ; SQL paramétré ; invariant charge = réel + reste tenu sous verrou (assignation, feuille, « finir » : racine, élément, assignations par id ; calcul en REPEATABLE READ) ; réponse de « finir » sous `voitFinances` ; migration 027 non destructive.
+
+#### SEC-50 Charge assignée sans borne : 500 au lieu de 400
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : schéma `charge` sans `.max` (`packages/api/src/routes/assignations.ts`), colonne `numeric(8, 2)` ; débordement du reste contrôlé après les 422.
+- **Risque** : `charge_assignee: 1000000` → 500 avec le message PostgreSQL (SEC-6) ; base inchangée.
+- **Correction** : faite dans le lot (3df3ad7) : `.max(999999.99)` (création et modification) ; débordement du reste contrôlé avant les 422 ; RST-14.
+- **Statut** : corrigé.
+
+#### SEC-51 « Activité finie » par CSRF depuis un site « same-site » (extension de SEC-9)
+
+- **Gravité** : basse. **Effort** : S (avec SEC-9).
+- **Preuve** : route acceptant un corps absent ; Fastify appelle le gestionnaire sans `Content-Type` ; cookie `SameSite=Lax`.
+- **Risque** : un sous-domaine du même domaine enregistrable lance un `fetch` simple (`no-cors`) : restes à 0 et activité close au nom du chef connecté.
+- **Correction** : faite dans le lot (3df3ad7) : corps JSON `{}` exigé (absent : 400), le front l'envoie ; RST-15. Le correctif général (SEC-9 : `Sec-Fetch-Site` / `Origin` sur toute méthode d'écriture) reste à faire (securite-3).
+- **Statut** : corrigé pour cette route ; SEC-9 ouvert.
+
+Remarque hors constat (porteur) : un reste > 0 peut être remis sur une activité close ou « finie » (D-083 (7) : seules les transitions de clôture sont contrôlées) ; au backlog.
+
+## Passe D-325 (reference, 2026-12-02)
+
+Passe @securite du lot reference, diff 34bf4f5..7f69fb1 (packages/), lecture seule. Vérifié sans constat : ordre des refus de `POST /api/projets/:id/references` (401, 403 ressource, 404, 403 lecture seule, 400, 422 `modele`, 422 `nom_existant`) ; aucune écriture sur refus ; enregistrement en une seule instruction (un instantané, atomique) ; `DELETE /api/references/:id` réservé à l'administrateur ; `GET /api/ecarts` et son export : version d'un autre projet → 404 (pas de sondage), modèle et inconnu même 404 ; aucun montant, `ressource_nom` et `auteur_id` jamais renvoyés ; SQL constant ou paramétré ; CSV par `champTexte` (apostrophe devant `= + - @`) ; nom de fichier filtré (`[^A-Za-z0-9._-]` → `_`) ; POST en JSON obligatoire, DELETE avec contrôle préalable (SEC-9 reste ouvert pour le reste) ; migration 028 non destructive, seule clé étrangère vers `projet` en cascade ; écran sans `dangerouslySetInnerHTML`, stockage local validé.
+
+#### SEC-52 Exécution : cross-spawn 7.0.6 (avis critique, Windows) via argon2 → cross-env
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `npm audit --omit=dev` : cross-spawn 7.0.0 à 7.0.6, critique, GHSA-ghv9-86vm-4v8m (injection de commande sous Windows) ; chaîne `argon2@0.45.2 → cross-env@10.1.0 → cross-spawn@7.0.6`, appelé seulement par le script d'installation d'argon2.
+- **Risque** : nul à l'exécution sous Linux ou Docker ; `npm run audit-securite` (CI) échoue sur une faille critique.
+- **Correction** : faite dans le lot (c60d8b5) : cross-spawn 7.1.2 (MIT) dans le lock ; licences conformes, SBOM régénéré, `audit-securite` sans faille haute ni critique.
+- **Statut** : corrigé.
+
+#### SEC-53 Écart de fin : boucle jour par jour sans borne de date
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `ecartJoursOuvres` itérait un jour à la fois entre les deux fins ; les dates d'entrée ne sont pas bornées (`date_debut`, `d0`, SEC-49).
+- **Risque** : une fin en l'an 9999 donne environ 2,9 millions d'itérations par élément à chaque lecture de l'écart : boucle d'événements figée, déclenchable par un chef ou un leader.
+- **Correction** : faite dans le lot (40d46f3) : semaines entières × jours travaillés, au plus 6 jours restants, moins les fériés de l'intervalle ; ECA-7 (400 000 semaines en moins de 200 ms, rouge à 2 451 ms avant correction).
+- **Statut** : corrigé.
+
+#### SEC-54 Noms des ressources copiés dans les versions, conservés sans usage
+
+- **Gravité** : basse. **Effort** : S.
+- **Preuve** : `reference_assignation.ressource_nom` et `reference.auteur_nom` (migration 028) ; `ressource_nom` n'est lu par aucune route.
+- **Risque** : noms de personnes conservés indéfiniment dans chaque version, même après la suppression future d'un utilisateur (effacement RGPD, art. 17, incomplet).
+- **Correction proposée** : (1) ne plus copier `ressource_nom` tant qu'aucun écran ne l'utilise (écart à SPEC point 1) ; ou (2) anonymiser `auteur_nom` et `ressource_nom` dans la procédure de suppression d'un utilisateur (lot suppression-utilisateur).
+- **Statut** : tranché (porteur, 2026-12-02, D-326 (0)) : noms gardés dans les versions de référence comme toute donnée passée d'un utilisateur supprimé, affichés « <nom> (supprimé) » ; clos « → D-326 ».
+
+### Passe @securite du lot suppression-utilisateur (D-326, 2026-12-02)
+
+Aucun constat haut ni critique : droits et ordre des refus, effacement de l'identité et des sessions, verrou du dernier administrateur, migration 029, expressions SQL sans entrée utilisateur, annuaire `?supprimes=inclus` (mêmes cinq champs), XSS.
+
+#### SEC-55 Course entre suppression et création d'un lien vers l'utilisateur
+
+- **Gravité** : basse. **Effort** : S.
+- **Preuve** : `chefValide` (planning/projets.ts), `estRessourceActive` (planning/affectations.ts) et `estSupprime` des assignations lisent l'utilisateur sans verrou, hors de la transaction d'écriture.
+- **Risque** : une écriture concurrente passée entre le contrôle et la suppression crée un projet, une affectation ou une assignation liés à un utilisateur supprimé (intégrité, pas de confidentialité ; fenêtre étroite, suppression réservée à l'administrateur).
+- **Correction proposée** : relire l'utilisateur avec `FOR KEY SHARE` dans la transaction d'écriture.
+- **Statut** : ouvert (backlog, lot securite-3).
+
+#### SEC-56 Écritures encore possibles sur un utilisateur supprimé
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `lireRessource` (planning/taux.ts) ne filtrait pas `supprime_le` ; absences, taux et feuilles s'en servent.
+- **Correction** : faite dans le lot (00763e3) : `lireRessource` ignore les utilisateurs supprimés (404), l'écriture d'une feuille aussi ; SUP-19 (rouge sans la correction).
+- **Statut** : corrigé.
+
+
+#### SEC-57 Contrôle du chef d'un modèle hors transaction (D-327)
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `routes/projets.ts` (PATCH) : `chefValide(pool, …)` est appelé avant la transaction de modification ; un administrateur désactivé ou supprimé entre le contrôle et l'écriture reste chef du modèle (fenêtre étroite, geste réservé à l'administrateur ; même défaut pour un projet ordinaire, antérieur au lot).
+- **Correction proposée** : refaire `chefValide(db, …)` dans la transaction, avec `FOR SHARE` sur l'utilisateur.
+- **Statut** : ouvert (backlog, lot securite-3).
+
+#### SEC-58 Même chef renvoyé sur un modèle dont le chef n'est plus administrateur actif (D-327)
+
+- **Gravité** : basse (pas une faille). **Effort** : XS.
+- **Preuve** : un PATCH `chef_id` égal au chef actuel d'un modèle dont le chef a été désactivé ou n'est plus administrateur est refusé en 422 (même comportement qu'un projet ordinaire). Le dialogue n'envoie `chef_id` que s'il a changé.
+- **Statut** : accepté, consigné en « Choix à ratifier » de D-327.

@@ -16,6 +16,7 @@ import { transaction } from '../db/transaction.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { int4Corps, idCorps, rangCorps } from '../planning/identifiant.js';
 import { verrouiller } from '../planning/historique.js';
+import { finirAssignations } from '../planning/assignations.js';
 import {
   creerActivite,
   creerJalon,
@@ -156,6 +157,11 @@ async function refuserSiBorne(db: Db, projetId: number, id: number): Promise<voi
 const estRestriction = (err: unknown): boolean =>
   (err as { code?: string })?.code === '23001' &&
   ['activite_borne_apres_fk', 'activite_borne_avant_fk'].includes(nomContrainte(err) ?? '');
+
+/** « Activité finie » (D-324, point 6) : corps JSON `{}` exigé (SEC-51 : un corps absent est refusé). */
+const corpsVide = z.strictObject({});
+const ACTIVITE_PARENTE = { erreur: 'Activité parente', code: 'activite_parente' };
+const ACTIVITE_CLOSE = { erreur: 'Activité déjà close', code: 'activite_close' };
 
 /** Durée validée 1 par défaut pour FDUR et DDUR. */
 const dureeParDefaut = (mode: string, duree: number | null): number | null =>
@@ -313,6 +319,62 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
           await lireOtpActivites(db, request.user!, apres.projet_id),
         );
       });
+      return resultat ?? refuser(reply, 'introuvable');
+    } catch (err) {
+      return traduireErreur(err, reply);
+    }
+  });
+
+  // Activité finie (D-324, point 6) : restes à 0 (charge = réel), puis clôture, en une transaction.
+  app.post<ParamId>('/api/activites/:id/finir', opts, async (request, reply) => {
+    const id = identifiant(request.params.id);
+    const activite = id === null ? null : await lireActivite(pool, id);
+    const acces = await verdictProjet(pool, request.user!, activite?.projet_id ?? null, true);
+    if (acces.verdict || !activite) return refuser(reply, acces.verdict ?? 'introuvable');
+    if (!corpsVide.safeParse(request.body).success) return reply.code(400).send(invalide);
+    const finances = voitFinances(request.user!, true);
+    try {
+      const resultat = await transaction(pool, async (db) => {
+        await verrouillerRacines(db, [activite.projet_id]);
+        await verrouiller(db, 'element', activite.id);
+        const avant = await lireActivite(db, activite.id);
+        if (!avant) return null;
+        if (avant.est_parent) return 'activite_parente' as const;
+        if (avant.close) return 'activite_close' as const;
+        const parentClos =
+          (await ancetreActiviteClose(db, activite.id)) ||
+          (await projetOuAncetreClos(db, activite.projet_id, true));
+        if (parentClos) throw new RefusCloture('parent_clos');
+        await finirAssignations(db, request.user!.id, activite.id);
+        const apres = await modifierActivite(db, request.user!.id, activite.id, {
+          nom: avant.nom,
+          mode: avant.mode,
+          priorite: avant.priorite,
+          debut_valide: avant.debut_valide,
+          fin_valide: avant.fin_valide,
+          duree_validee: avant.duree_validee,
+          charge_vendue: avant.charge_vendue,
+          otp: avant.otp,
+          notes: avant.notes,
+          borne_apres_id: avant.borne_apres_id,
+          borne_avant_id: avant.borne_avant_id,
+          close: true,
+        });
+        return avecOtp(
+          vueActivite(
+            apres,
+            await lireVendu(db, apres.projet_id),
+            true,
+            await lireAssignees(db, apres.projet_id),
+            finances,
+            voitNotes(request.user!),
+          ),
+          apres.id,
+          await lireOtpActivites(db, request.user!, apres.projet_id),
+        );
+      });
+      if (resultat === 'activite_parente') return reply.code(422).send(ACTIVITE_PARENTE);
+      if (resultat === 'activite_close') return reply.code(422).send(ACTIVITE_CLOSE);
       return resultat ?? refuser(reply, 'introuvable');
     } catch (err) {
       return traduireErreur(err, reply);

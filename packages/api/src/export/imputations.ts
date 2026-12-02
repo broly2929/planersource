@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { lirePlanning } from '../planning/elements.js';
 import { projetsEcrits } from '../planning/feuilles.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
@@ -64,7 +65,7 @@ export async function exporterImputations(
     conditions.push(`u.equipe_id = $${params.length}`);
   }
   const { rows } = await db.query<Ligne>(
-    `SELECT u.id AS ressource_id, u.nom AS ressource, q.nom AS equipe,
+    `SELECT u.id AS ressource_id, ${nomAffiche('u')} AS ressource, q.nom AS equipe,
             to_char(date_trunc('week', i.jour), 'YYYY-MM-DD') AS lundi, f.statut,
             p.id AS projet_id, p.code, p.nom AS projet_nom, e.id AS activite_id,
             e.nom AS activite_nom, to_char(i.jour, 'YYYY-MM-DD') AS jour, i.charge::text AS charge

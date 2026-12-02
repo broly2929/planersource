@@ -74,7 +74,7 @@ async function monde(request: APIRequestContext, suffixe: string, etalee: boolea
 
 // Révision E2E-811-r1 (D-271, D-311 (2), tag `tests-dep-robustesse-r5`) : X déplacée sous B1 a le numéro 4.1.1
 // (jalons JA et JB à la racine avant B), non 2.1.1.
-test('E2E-811-r1 : « Modifier l’activité », parent changé sans enregistrer : « Prédécesseur à ajouter » sans le nouveau parent ni ses ancêtres ; « Enregistrer » accepté, parent changé', async ({
+test('E2E-811-r2 : « Modifier l’activité », parent changé sans enregistrer : « Prédécesseur à ajouter » sans le nouveau parent ni ses ancêtres ; « Enregistrer » accepté, parent changé', async ({
   page,
   request,
 }) => {
@@ -83,6 +83,8 @@ test('E2E-811-r1 : « Modifier l’activité », parent changé sans enregistrer
   const liste = d
     .getByRole('region', { name: 'Prédécesseurs', exact: true })
     .getByLabel('Prédécesseur à ajouter', { exact: true });
+  // D-323 : sections de dépendances dans l'onglet « Planification », parent dans « Général » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   // Avant : ancêtres actuels (A, A1) exclus ; B et B1 proposés.
   let valeurs = await valeursOptions(liste);
   expect(valeurs).not.toContain(String(m.a.id));
@@ -90,7 +92,9 @@ test('E2E-811-r1 : « Modifier l’activité », parent changé sans enregistrer
   expect(valeurs).toContain(String(m.b.id));
   expect(valeurs).toContain(String(m.b1.id));
   // Parent changé vers B1 : B1 et B exclus, A et A1 toujours exclus.
+  await d.getByRole('tab', { name: 'Général', exact: true }).click();
   await choisir(champ(d, 'Activité parente'), { value: String(m.b1.id) });
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect.poll(() => valeursOptions(liste)).not.toContain(String(m.b1.id));
   valeurs = await valeursOptions(liste);
   for (const exclu of [m.b1, m.b, m.a1, m.a, m.x]) expect(valeurs).not.toContain(String(exclu.id));
@@ -102,19 +106,22 @@ test('E2E-811-r1 : « Modifier l’activité », parent changé sans enregistrer
   expect((await lireActivite(request, m.p, m.x.id)).parent_id).toBe(m.b1.id);
 });
 
-test('E2E-812 : activité étalée, parent changé : « Après » et « Avant » sans le nouveau parent ni ses ancêtres, anciens ancêtres proposés, borne interdite vidée ; « Enregistrer » accepté ; Gantt à jour', async ({
+test('E2E-812-r1 : activité étalée, parent changé : « Après » et « Avant » sans le nouveau parent ni ses ancêtres, anciens ancêtres proposés, borne interdite vidée ; « Enregistrer » accepté ; Gantt à jour', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E812', true);
   const d = await ouvrirModif(page, m.p, m.emailChef, 'X');
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(champ(d, 'Mode de planification')).toHaveValue('ETAL');
   await expect(champ(d, 'Mode de planification').locator('option:checked')).toHaveText(MODE_ETAL);
   const apres = champ(d, 'Après');
   const avant = champ(d, 'Avant');
   // « Après » = B (permise sous A1), puis parent B1 : B devient un ancêtre, « Après » vidée.
   await choisir(apres, { value: String(m.b.id) });
+  await d.getByRole('tab', { name: 'Général', exact: true }).click();
   await choisir(champ(d, 'Activité parente'), { value: String(m.b1.id) });
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(apres).toHaveValue('');
   await expect(avant).toHaveValue(String(m.jb.id));
   const enregistrer = d.getByRole('button', { name: 'Enregistrer', exact: true });

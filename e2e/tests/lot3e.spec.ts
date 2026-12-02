@@ -566,7 +566,7 @@ test('E2E-179-r9 : liens et connecteurs hors tabulation, ordre de tabulation de 
   expect(await horsLiens()).toBe(true);
 });
 
-test('E2E-180-r3 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
+test('E2E-180-r4 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -617,6 +617,7 @@ test('E2E-180-r3 : parcours complet à l’écran, puis lien par le connecteur e
 
   await page.getByRole('button', { name: 'Modifier Tâche 3E-180', exact: true }).click();
   const modifier = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier.getByLabel('Mode').selectOption('START');
   await modifier.getByLabel('Début validé').fill('2027-01-11');
   await modifier.getByRole('button', { name: 'Enregistrer' }).click();
@@ -645,6 +646,7 @@ test('E2E-180-r3 : parcours complet à l’écran, puis lien par le connecteur e
   await expect(page.getByRole('row', { name: /Tâche bis 3E-180.*Ressource 3E-180/ })).toBeVisible();
   await page.getByRole('button', { name: 'Modifier Tâche bis 3E-180', exact: true }).click();
   const modifier2 = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier2.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier2.getByLabel('Mode').selectOption('START');
   await modifier2.getByLabel('Début validé').fill('2027-01-11');
   await modifier2.getByRole('button', { name: 'Enregistrer' }).click();

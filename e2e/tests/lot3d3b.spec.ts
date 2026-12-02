@@ -236,7 +236,7 @@ test('E2E-145-r1 : la barre active est amenée dans la zone visible', async ({ p
   await expect.poll(dedans).toBe(true);
 });
 
-test('E2E-146-r1 : Entrée ouvre « Modifier l’activité » ; enregistrer recharge le Gantt, bandeau, focus rendu', async ({
+test('E2E-146-r2 : Entrée ouvre « Modifier l’activité » ; enregistrer recharge le Gantt, bandeau, focus rendu', async ({
   page,
   request,
 }) => {
@@ -253,6 +253,7 @@ test('E2E-146-r1 : Entrée ouvre « Modifier l’activité » ; enregistrer rech
   const dialogue = page.getByRole('dialog', { name: TITRE_ACTIVITE });
   await expect(dialogue).toBeVisible();
   await dialogue.getByLabel('Nom').fill('A bis');
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialogue.getByLabel('Début validé').fill('2027-01-18');
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
 
@@ -366,7 +367,7 @@ test('E2E-150-r2 : sans droit d’écriture, la barre est active et annoncée ma
   await expect(dialogues(page)).toHaveCount(0);
 });
 
-test('E2E-151-r1 : refus réel dans le dialogue : il reste ouvert, base inchangée', async ({
+test('E2E-151-r2 : refus réel dans le dialogue : il reste ouvert, base inchangée', async ({
   page,
   request,
 }) => {
@@ -379,6 +380,7 @@ test('E2E-151-r1 : refus réel dans le dialogue : il reste ouvert, base inchang�
   await appuyer(page, 'Enter');
   const dialogue = page.getByRole('dialog', { name: TITRE_ACTIVITE });
   await expect(dialogue).toBeVisible();
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialogue.getByLabel('Début validé').fill('2027-01-20');
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialogue).toBeVisible();

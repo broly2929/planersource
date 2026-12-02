@@ -271,12 +271,15 @@ export function totauxJours(
   });
 }
 
-/** Corps `lignes` du PUT : seules les lignes modifiables dont des charges ou le reste ont changé. */
+/**
+ * Corps `lignes` du PUT : seules les lignes modifiables dont des charges ont changé. Le reste n'est jamais envoyé
+ * (D-324 : la ressource ne le modifie plus ; la clé `reste` est refusée par l'API).
+ */
 export function lignesModifiees(
   lignes: LigneFeuille[],
   saisie: Saisie,
-): { assignation_id: number; imputations: ImputationJour[]; reste?: number }[] {
-  const resultat: { assignation_id: number; imputations: ImputationJour[]; reste?: number }[] = [];
+): { assignation_id: number; imputations: ImputationJour[] }[] {
+  const resultat: { assignation_id: number; imputations: ImputationJour[] }[] = [];
   for (const l of lignes) {
     const s = saisie[l.assignation_id];
     if (!l.modifiable || !s) continue;
@@ -288,14 +291,8 @@ export function lignesModifiees(
       if (centimes(charge) !== (avant.get(jour) ?? 0)) chargesModifiees = true;
       if (charge > 0) imputations.push({ jour, charge });
     }
-    const reste = valeurOuZero(analyserReste(s.reste));
-    const resteModifie = centimes(reste) !== centimes(l.reste);
-    if (!chargesModifiees && !resteModifie) continue;
-    resultat.push({
-      assignation_id: l.assignation_id,
-      imputations,
-      ...(resteModifie ? { reste: reste } : {}),
-    });
+    if (!chargesModifiees) continue;
+    resultat.push({ assignation_id: l.assignation_id, imputations });
   }
   return resultat;
 }

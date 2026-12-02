@@ -10,7 +10,8 @@ export type Entite =
   | 'calendrier'
   | 'taux'
   | 'taux_equipe'
-  | 'absence';
+  | 'absence'
+  | 'utilisateur';
 
 export const ENTITES: readonly Entite[] = [
   'projet',
@@ -23,6 +24,7 @@ export const ENTITES: readonly Entite[] = [
   'taux',
   'taux_equipe',
   'absence',
+  'utilisateur',
 ];
 
 export type Objet = object;

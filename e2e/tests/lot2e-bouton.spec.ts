@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { monde } from './lot2e-helpers.js';
 
-test('E2E-31 : le bouton « Planning manuel » suit les changements de mode et de feuille sans rechargement', async ({
+test('E2E-31-r1 : le bouton « Planning manuel » suit les changements de mode et de feuille sans rechargement', async ({
   page,
   request,
 }) => {
@@ -18,6 +18,7 @@ test('E2E-31 : le bouton « Planning manuel » suit les changements de mode et d
 
   await page.getByRole('button', { name: 'Modifier Étude E2E31', exact: true }).click();
   const dialogue = page.getByRole('dialog');
+  await dialogue.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialogue.getByLabel('Mode').selectOption('MAN');
   await dialogue.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialogue).toHaveCount(0);

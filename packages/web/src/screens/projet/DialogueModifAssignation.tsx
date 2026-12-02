@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { Dialog } from '../../components/Dialog';
 import { Chargement } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
-import { FormulaireModifAssignation } from './FormulairesEdition';
+import { FormulaireModifAssignation, type ResteAssignation } from './FormulairesEdition';
 import { messageErreur } from './commun';
 
 /**
@@ -21,6 +21,7 @@ export function DialogueModifAssignation({
   regul,
   depuisTaux,
   projetId,
+  reste,
   onSucces,
   onFermer,
 }: {
@@ -32,6 +33,8 @@ export function DialogueModifAssignation({
   depuisTaux?: boolean;
   /** projet de l'assignation : lecture de `charge_depuis_taux` quand il n'est pas fourni (D-278) */
   projetId?: number;
+  /** onglet « Charge » du dialogue d'activité : réel et reste à faire liés (D-324) */
+  reste?: ResteAssignation;
   nomRessource: string;
   nomActivite: string;
   onSucces: () => void;
@@ -80,6 +83,7 @@ export function DialogueModifAssignation({
           taux={taux}
           {...(regul !== undefined ? { regul } : {})}
           depuisTaux={lu.depuisTaux}
+          reste={reste}
           onSucces={onSucces}
           onAnnuler={onFermer}
         />

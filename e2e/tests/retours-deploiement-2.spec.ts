@@ -85,7 +85,7 @@ test('E2E-642 : « Nouvelle activité » : « Durée validée (j) » et son aide
   await expect(d.getByLabel('Durée validée (jours ouvrés)', { exact: true })).toHaveCount(0);
 });
 
-test('E2E-643-r1 : « Modifier l’activité » : mêmes libellés et aides, mis à jour au changement de mode ; charge assignée et marge en lecture seule sans aide', async ({
+test('E2E-643-r2 : « Modifier l’activité » : mêmes libellés et aides, mis à jour au changement de mode ; charge assignée et marge en lecture seule sans aide', async ({
   page,
   request,
 }) => {
@@ -96,11 +96,14 @@ test('E2E-643-r1 : « Modifier l’activité » : mêmes libellés et aides, mis
   await page.getByRole('button', { name: 'Modifier Act modif', exact: true }).click();
   const d = dialogueModif(page);
   await expect(d).toBeVisible();
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await verifierDureeParMode(d, 'modification');
   // Lecture seule : aucune aide sur la charge assignée (somme) ni sur la marge.
   await choisirMode(d, 'FDUR');
-  await expect(d.getByText('Charge assignée (somme des ressources)')).toBeVisible();
-  const lecture = d.getByText('Charge assignée (somme des ressources)').locator('xpath=..');
+  // D-323 : charge assignée lue dans l'en-tête (règle (b))
+  const entete = d.getByRole('group', { name: 'Résumé de l’activité' });
+  await expect(entete.getByText('Charge assignée', { exact: true })).toBeVisible();
+  const lecture = entete.getByText('Charge assignée', { exact: true }).locator('xpath=..');
   await expect(lecture.getByText('Effet sur le planning')).toHaveCount(0);
   await expect(
     d.getByText('Marge', { exact: true }).locator('xpath=..').getByText('Effet sur le planning'),
@@ -206,9 +209,13 @@ test('E2E-647 : Planning manuel : en-tête « Total du mois (j) »', async ({ pa
 
 /** Pour chaque champ du dialogue : l'élément au centre du champ est dans le dialogue. Renvoie le nombre de champs
  *  dont la boîte recouvre l'en-tête collant (pour prouver que le test peut échouer). */
-async function verifierEmpilement(dialogue: Locator, selecteurEntete: string) {
+async function verifierEmpilement(
+  dialogue: Locator,
+  selecteurEntete: string,
+  elements = 'input:visible, select:visible, textarea:visible',
+) {
   await expect(dialogue).toBeVisible();
-  const champs = dialogue.locator('input:visible, select:visible, textarea:visible');
+  const champs = dialogue.locator(elements);
   const total = await champs.count();
   expect(total, 'champs du dialogue').toBeGreaterThan(3);
   let recouverts = 0;
@@ -267,7 +274,7 @@ test('E2E-648 : Gantt d’un projet, page défilée : le dialogue d’une activi
   expect(recouverts, 'au moins un champ sous l’en-tête collant').toBeGreaterThan(0);
 });
 
-test('E2E-649 : Accueil, page défilée : le dialogue d’une activité passe devant l’en-tête collant', async ({
+test('E2E-649-r1 : Accueil, page défilée : le dialogue d’une activité passe devant l’en-tête collant', async ({
   page,
   request,
 }) => {
@@ -279,9 +286,11 @@ test('E2E-649 : Accueil, page défilée : le dialogue d’une activité passe de
   await page.getByRole('button', { name: 'Act 30', exact: true }).click();
   const dialogue = page.getByRole('dialog', { name: 'Modifier l’activité' });
   // Locateur CSS : le dialogue modal rend le reste de la page `aria-hidden`, hors des requêtes par rôle.
+  // D-323 (e) : éléments visibles du dialogue (en-tête de synthèse, liste d'onglets, champs), tous confondus
   const recouverts = await verifierEmpilement(
     dialogue,
     '[aria-label="Tableau du Gantt global"] th',
+    '[aria-label="Résumé de l’activité"], [role="tablist"], input:visible, select:visible, textarea:visible',
   );
   expect(recouverts, 'au moins un champ sous l’en-tête collant').toBeGreaterThan(0);
 });

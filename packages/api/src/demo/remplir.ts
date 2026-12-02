@@ -17,7 +17,7 @@ const jourPlus = (lundi: string, n: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-/** Mot de passe d'un compte de démonstration (D-274, SEC-7) : « admin » pour l'administrateur (D-071), sinon `<identifiant>-demonstration`. */
+/** Mot de passe d'un compte de démonstration (D-274) : « admin » pour l'administrateur (D-071), sinon `<identifiant>-demonstration`. */
 export const motDePasseDemo = (login: string): string =>
   login === 'admin' ? 'admin' : `${login}-demonstration`;
 

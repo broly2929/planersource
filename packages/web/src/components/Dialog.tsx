@@ -19,6 +19,8 @@ interface ControleDialogue {
   demanderFermeture: () => void;
   declarerEnvoi: (enCours: boolean) => void;
   declarerPret: (pret: boolean) => void;
+  /** Valeur d'un champ posée par une action déjà enregistrée : reprise dans la référence de la garde (D-324 (xii)). */
+  accepterChamp: (id: string, valeur: string | boolean) => void;
 }
 const Controle = createContext<ControleDialogue | null>(null);
 
@@ -39,6 +41,15 @@ export function useDialoguePret(pret: boolean): void {
 export function useFermeture(repli: () => void): () => void {
   const controle = useContext(Controle);
   return () => (controle ? controle.demanderFermeture() : repli());
+}
+
+/**
+ * Champ modifié par une action déjà enregistrée (« Activité finie » coche « Close », D-324 (xii)) : la nouvelle valeur
+ * entre dans la référence de la garde, qui ne la compte donc pas comme une modification à abandonner.
+ */
+export function useAccepterChamp(): (id: string, valeur: string | boolean) => void {
+  const controle = useContext(Controle);
+  return (id, valeur) => controle?.accepterChamp(id, valeur);
 }
 
 /** Signale au dialogue englobant qu'un envoi est en cours : aucune confirmation pendant l'envoi (D-188 (5)). */
@@ -65,6 +76,7 @@ export function Dialog({
   focusInitial,
   role,
   moyen = false,
+  ample = false,
 }: {
   ouvert: boolean;
   onOuvertChange: (ouvert: boolean) => void;
@@ -85,6 +97,8 @@ export function Dialog({
   role?: 'alertdialog' | undefined;
   /** Dialogue de largeur moyenne (confirmations, docs/ui.md D-309). */
   moyen?: boolean;
+  /** Dialogue à onglets (D-323) : largeur intermédiaire entre le dialogue courant et `large`. */
+  ample?: boolean;
 }) {
   const contenu = useRef<HTMLDivElement>(null);
   const reference = useRef<Instantane | null>(null);
@@ -154,6 +168,11 @@ export function Dialog({
     declarerPret: (p) => {
       pret.current = p;
     },
+    accepterChamp: (id, valeur) => {
+      if (reference.current && id in reference.current) {
+        reference.current = { ...reference.current, [id]: valeur };
+      }
+    },
   });
 
   return (
@@ -205,7 +224,7 @@ export function Dialog({
               focusOuverture.current = focusPris(cible, () => document.activeElement);
             }
           }}
-          className={`fixed z-50 top-1/2 left-1/2 max-h-screen w-11/12 ${large ? 'max-w-5xl' : moyen ? 'max-w-lg' : 'max-w-md'} overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-ui border border-gray-200 bg-white p-6 shadow-ui`}
+          className={`fixed z-50 top-1/2 left-1/2 max-h-screen w-11/12 ${large ? 'max-w-5xl' : ample ? 'max-w-3xl' : moyen ? 'max-w-lg' : 'max-w-md'} overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-ui border border-gray-200 bg-white p-6 shadow-ui`}
         >
           <div className="mb-2 flex items-start justify-between gap-6">
             <div className="min-w-0 flex-1">

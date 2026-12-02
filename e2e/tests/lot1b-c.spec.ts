@@ -164,7 +164,7 @@ test('E2E-16-r1 : « Enregistrer comme modèle » (administrateur seul)', async 
   await contexte.close();
 });
 
-test('E2E-17 : un chef modifie puis supprime une activité', async ({ page, request }) => {
+test('E2E-17-r1 : un chef modifie puis supprime une activité', async ({ page, request }) => {
   const api = await preparer(request);
   const chef = await api.utilisateur('Chef E2E17', 'chef-e2e17@example.test', 'chef_de_projet');
   const projet = await api.projet('P-E2E17', 'Projet E2E17', chef.id);
@@ -175,6 +175,7 @@ test('E2E-17 : un chef modifie puis supprime une activité', async ({ page, requ
   await page.getByRole('button', { name: 'Modifier Étude E2E17', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nom').fill('Étude révisée E2E17');
+  await dialog.getByRole('tab', { name: 'Planification', exact: true }).click();
   await dialog.getByLabel('Mode').selectOption('START');
   await dialog.getByLabel('Début validé').fill('2027-01-06');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
@@ -183,6 +184,7 @@ test('E2E-17 : un chef modifie puis supprime une activité', async ({ page, requ
   await page.getByRole('button', { name: 'Modifier Étude révisée E2E17', exact: true }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Nom')).toHaveValue('Étude révisée E2E17');
+  await dialog.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(dialog.getByLabel('Mode')).toHaveValue('START');
   await expect(dialog.getByLabel('Début validé')).toHaveValue('2027-01-06');
   await dialog.getByRole('button', { name: 'Annuler' }).click();

@@ -1,4 +1,4 @@
-import { useAnnuaire } from '../../annuaire';
+import { useNomsUtilisateurs } from '../../annuaire';
 import { Chargement, Vide } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
 import { Table } from '../../components/Table';
@@ -61,9 +61,8 @@ function Valeur({ valeur }: { valeur: unknown }) {
 
 /** Onglet « Historique » : journal des modifications du projet, du plus récent au plus ancien. */
 export function HistoriqueProjet({ projetId }: { projetId: number }) {
-  const annuaire = useAnnuaire();
+  const nom = useNomsUtilisateurs();
   const [etat] = useListe<Entree[]>(`/api/projets/${projetId}/historique`);
-  const nom = (id: number) => annuaire?.find((u) => u.id === id)?.nom ?? '…';
 
   if (etat.statut === 'chargement') return <Chargement libelle="Chargement de l’historique…" />;
   if (etat.statut === 'erreur') {

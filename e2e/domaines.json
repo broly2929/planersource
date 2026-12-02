@@ -4,6 +4,7 @@
     "lot3b-connexion.spec.ts",
     "lot5b.spec.ts",
     "lot5i.spec.ts",
+    "mdp-libre.spec.ts",
     "mot-de-passe.spec.ts",
     "pile-worker.spec.ts",
     "rex2.spec.ts",
@@ -16,6 +17,7 @@
     "absences-grille.spec.ts",
     "absences-suite.spec.ts",
     "absences.spec.ts",
+    "correctif-suppression.spec.ts",
     "corrections-1.spec.ts",
     "couts-1.spec.ts",
     "couverture-ecrans.spec.ts",
@@ -34,6 +36,7 @@
     "rex2d.spec.ts",
     "rex5.spec.ts",
     "securite-2.spec.ts",
+    "suppression-utilisateur.spec.ts",
     "taux-2.spec.ts"
   ],
   "projets": [
@@ -59,6 +62,7 @@
     "pilotage-2.spec.ts",
     "priorites.spec.ts",
     "recette-auto-admin-retour.spec.ts",
+    "reste-activite.spec.ts",
     "retouches-rex6.spec.ts",
     "retours-deploiement-2.spec.ts",
     "rex-accueil.spec.ts",
@@ -175,6 +179,7 @@
     "recette-auto-admin-retour.spec.ts",
     "recette-auto-alice.spec.ts",
     "recette-auto-chefb.spec.ts",
+    "reste-activite.spec.ts",
     "retouche-feuille.spec.ts",
     "retouches-rex6.spec.ts",
     "securite-2.spec.ts",
@@ -209,6 +214,7 @@
     "couverture-ecrans.spec.ts",
     "dep-projets-3.spec.ts",
     "dep-robustesse.spec.ts",
+    "dialogue-activite.spec.ts",
     "droits-2.spec.ts",
     "etale-3.spec.ts",
     "etale-4.spec.ts",
@@ -218,6 +224,7 @@
     "garde-focus-auto.spec.ts",
     "notes.spec.ts",
     "recette-auto-admin-retour.spec.ts",
+    "reste-activite.spec.ts",
     "retours-deploiement-2.spec.ts",
     "saisie-activites.spec.ts",
     "sortie.spec.ts",
@@ -235,7 +242,8 @@
     "lot6f.spec.ts",
     "pilotage-2.spec.ts",
     "plan-de-charge-detail.spec.ts",
-    "recette-auto-admin.spec.ts"
+    "recette-auto-admin.spec.ts",
+    "reference.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",

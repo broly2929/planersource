@@ -42,24 +42,46 @@ export async function lireVendu(db: Db, projetId: number): Promise<Map<number, V
   return new Map(rows.map((r) => [r.id, { charge_vendue: r.charge_vendue, marge: r.marge }]));
 }
 
+/** Sommes des assignations d'une activité (D-220 (6), D-323) : charge assignée, réel et reste à faire. */
+export interface SommesAssignations {
+  charge_assignee: number;
+  charge_reelle: number;
+  reste_a_faire: number;
+}
+
 /**
- * Charge assignée de chaque activité du projet (D-220 (6)) : feuille = somme de ses assignations, parent = somme
- * des feuilles descendantes. Absent = 0. Calculée à la lecture, jamais stockée.
+ * Sommes des assignations de chaque activité du projet (D-220 (6), D-323) : feuille = somme de ses assignations,
+ * parent = somme des feuilles descendantes. Absent = 0. Calculées à la lecture, jamais stockées.
  */
-export async function lireAssignees(db: Db, projetId: number): Promise<Map<number, number>> {
-  const { rows } = await db.query<{ id: number; charge_assignee: number }>(
+export async function lireAssignees(
+  db: Db,
+  projetId: number,
+): Promise<Map<number, SommesAssignations>> {
+  const { rows } = await db.query<{ id: number } & SommesAssignations>(
     `WITH RECURSIVE lignee (racine, descendant) AS (
        SELECT id, id FROM element WHERE projet_id = $1 AND type = 'activite'
        UNION ALL
        SELECT l.racine, e.id FROM lignee l JOIN element e ON e.parent_id = l.descendant
      )
-     SELECT l.racine AS id, sum(s.charge_assignee) AS charge_assignee
+     SELECT l.racine AS id, sum(s.charge_assignee) AS charge_assignee,
+            sum(s.charge_reelle) AS charge_reelle, sum(s.reste_a_faire) AS reste_a_faire
        FROM lignee l JOIN assignation s ON s.activite_id = l.descendant
       GROUP BY l.racine`,
     [projetId],
   );
-  return new Map(rows.map((r) => [r.id, r.charge_assignee]));
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        charge_assignee: r.charge_assignee,
+        charge_reelle: r.charge_reelle,
+        reste_a_faire: r.reste_a_faire,
+      },
+    ]),
+  );
 }
+
+const AUCUNE_SOMME: SommesAssignations = { charge_assignee: 0, charge_reelle: 0, reste_a_faire: 0 };
 
 export const AUCUN: Vendu = { charge_vendue: null, marge: null };
 
@@ -85,7 +107,7 @@ export function vueActivite(
   a: Activite,
   vendu: Map<number, Vendu>,
   peutEcrire: boolean,
-  assignees: Map<number, number> = new Map(),
+  assignees: Map<number, SommesAssignations> = new Map(),
   finances: boolean = peutEcrire,
   notes = true,
 ): Record<string, unknown> {
@@ -96,7 +118,7 @@ export function vueActivite(
   return {
     ...reste,
     ...(finances ? champsActivite(vendu, a.id) : {}),
-    charge_assignee: assignees.get(a.id) ?? 0,
+    ...(assignees.get(a.id) ?? AUCUNE_SOMME),
   };
 }
 

@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { lirePlanning } from './elements.js';
 import { projetsVisibles, type Acteur } from './projets.js';
 import { elementsAvecRessource } from './sans-ressource.js';
@@ -69,7 +70,7 @@ export async function lirePriorites(db: Db, user: Acteur): Promise<LignePriorite
   const dernieres = new Map(
     (
       await db.query<Derniere>(
-        `SELECT DISTINCT ON (h.entite_id) h.entite_id AS activite_id, h.quand, u.nom AS auteur,
+        `SELECT DISTINCT ON (h.entite_id) h.entite_id AS activite_id, h.quand, ${nomAffiche('u')} AS auteur,
                 h.ancienne_valeur AS ancienne, h.nouvelle_valeur AS nouvelle
            FROM historique h
            JOIN utilisateur u ON u.id = h.utilisateur_id

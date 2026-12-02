@@ -303,16 +303,13 @@ describe('Lignes modifiées (D-120 (7), (9))', () => {
     ]);
   });
 
-  it('FTE-17 : reste modifié → reste envoyé avec les imputations actuelles ; tout effacé → imputations [] ; ligne non modifiable jamais envoyée', () => {
+  it('FTE-17-r1 : reste modifié → jamais envoyé (D-324) ; tout effacé → imputations [] ; ligne non modifiable jamais envoyée', () => {
     const s = saisieInitiale(lignes, JOURS);
     s[2]!.reste = '2,5';
     s[1]!.charges['2027-01-11'] = '0';
     s[1]!.charges['2027-01-12'] = '';
     s[3]!.charges['2027-01-11'] = '2';
-    expect(lignesModifiees(lignes, s)).toEqual([
-      { assignation_id: 1, imputations: [] },
-      { assignation_id: 2, imputations: [], reste: 2.5 },
-    ]);
+    expect(lignesModifiees(lignes, s)).toEqual([{ assignation_id: 1, imputations: [] }]);
   });
 });
 

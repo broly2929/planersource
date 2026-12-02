@@ -1,11 +1,10 @@
 // Lot securite-2 (D-274) : E2E-712 à E2E-716. SPEC §8, « Corrections de sécurité (securite-2, D-274) », points 1 à 4.
 // Base « administrateur seul » avant et après chaque test. Données préparées par l'API, sauf l'entité dont
 // l'écran est l'objet du test. Valeurs attendues recopiées de la SPEC.
-// Contrat des écrans (phase verte) :
-//   - aide « 12 caractères au moins » (texte exact, une fois) sous chaque champ de nouveau mot de passe :
-//     « Mot de passe » de « Nouvel utilisateur », « Nouveau mot de passe » de « Modifier <nom> », du dialogue
-//     « Changer mon mot de passe » et de la page « Changez votre mot de passe » ;
-//   - en dessous de 12 caractères : message exact en `role="alert"`, aucun envoi ;
+// Contrat des écrans (phase verte ; révisé par D-322 : plus de longueur minimale) :
+//   - aucune aide « 12 caractères au moins » sous les champs de nouveau mot de passe (« Nouvel utilisateur »,
+//     « Modifier <nom> », « Changer mon mot de passe », « Changez votre mot de passe ») ;
+//   - un mot de passe de 11 caractères est accepté et envoyé ;
 //   - écran Validation, ligne de sa propre feuille (hors administrateur) : ni « Valider », ni « Rejeter », ni
 //     « Dévalider » ; la phrase « Votre feuille est validée par un autre valideur. » ; « Voir » présent ;
 //   - onglet Affectations : pas de « Modifier les taux de <nom> » sur sa propre ligne.
@@ -24,7 +23,6 @@ test.afterEach(remettreAdminSeul6b);
 
 const LEADER = 'leader_metier' as unknown as Role;
 const AIDE = '12 caractères au moins';
-const MESSAGE = 'Le mot de passe doit contenir au moins 12 caractères.';
 const ONZE = 'abcdefghijk';
 const DOUZE = 'abcdefghijkl';
 const PHRASE = 'Votre feuille est validée par un autre valideur.';
@@ -50,7 +48,7 @@ function compterEnvois(page: Page, fin: RegExp): string[] {
   return envois;
 }
 
-test('E2E-712 : « Changer mon mot de passe » et page « Changez votre mot de passe » : aide, 11 caractères refusés sans envoi, 12 acceptés (SC2-9, SC2-12, SC2-15)', async ({
+test('E2E-712-r1 : « Changer mon mot de passe » et page « Changez votre mot de passe » : aucune aide, 11 caractères acceptés, 12 acceptés (SC2-9, SC2-12, SC2-15)', async ({
   page,
   request,
 }) => {
@@ -64,19 +62,25 @@ test('E2E-712 : « Changer mon mot de passe » et page « Changez votre mot de p
     .getByRole('button', { name: 'Changer mon mot de passe', exact: true })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Changer mon mot de passe' });
-  await expect(dialog.getByText(AIDE, { exact: true })).toHaveCount(1);
+  await expect(dialog.getByText(AIDE, { exact: true })).toHaveCount(0);
   await dialog.getByLabel('Mot de passe actuel', { exact: true }).fill(MOT_DE_PASSE);
   await dialog.getByLabel('Nouveau mot de passe', { exact: true }).fill(ONZE);
   await dialog.getByLabel('Confirmation', { exact: true }).fill(ONZE);
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(dialog.getByRole('alert').filter({ hasText: MESSAGE })).toBeVisible();
-  expect(envois).toHaveLength(0);
-  await dialog.getByLabel('Nouveau mot de passe', { exact: true }).fill(DOUZE);
-  await dialog.getByLabel('Confirmation', { exact: true }).fill(DOUZE);
-  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Mot de passe changé.')).toBeVisible();
   expect(envois).toHaveLength(1);
+  await page
+    .locator('aside')
+    .getByRole('button', { name: 'Changer mon mot de passe', exact: true })
+    .click();
+  const second = page.getByRole('dialog', { name: 'Changer mon mot de passe' });
+  await second.getByLabel('Mot de passe actuel', { exact: true }).fill(ONZE);
+  await second.getByLabel('Nouveau mot de passe', { exact: true }).fill(DOUZE);
+  await second.getByLabel('Confirmation', { exact: true }).fill(DOUZE);
+  await second.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(second).toBeHidden();
+  expect(envois).toHaveLength(2);
 
   // Page « Changez votre mot de passe » : même aide, même refus.
   await request.post('/api/utilisateurs', {
@@ -91,20 +95,15 @@ test('E2E-712 : « Changer mon mot de passe » et page « Changez votre mot de p
   await page.context().clearCookies();
   await seConnecter(page, 'force-712@securite-2.test', MOT_DE_PASSE);
   await expect(titreForce(page)).toBeVisible();
-  await expect(page.getByText(AIDE, { exact: true })).toHaveCount(1);
+  await expect(page.getByText(AIDE, { exact: true })).toHaveCount(0);
   await page.getByLabel('Mot de passe actuel', { exact: true }).fill(MOT_DE_PASSE);
   await page.getByLabel('Nouveau mot de passe', { exact: true }).fill(ONZE);
   await page.getByLabel('Confirmation', { exact: true }).fill(ONZE);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: MESSAGE })).toBeVisible();
-  await expect(titreForce(page)).toBeVisible();
-  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill(DOUZE);
-  await page.getByLabel('Confirmation', { exact: true }).fill(DOUZE);
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(titreForce(page)).toHaveCount(0);
 });
 
-test('E2E-713 : l’administrateur : aide dans « Nouvel utilisateur » et « Modifier <nom> », 11 caractères refusés sans envoi, 12 acceptés, champ vide inchangé (SC2-9, SC2-11)', async ({
+test('E2E-713-r1 : l’administrateur : aucune aide dans « Nouvel utilisateur » et « Modifier <nom> », 11 caractères acceptés, 12 acceptés, champ vide inchangé (SC2-9, SC2-11)', async ({
   page,
   request,
 }) => {
@@ -117,32 +116,30 @@ test('E2E-713 : l’administrateur : aide dans « Nouvel utilisateur » et « Mo
   // Création.
   await page.getByRole('button', { name: 'Nouvel utilisateur' }).click();
   let dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(AIDE, { exact: true })).toHaveCount(1);
+  await expect(dialog.getByText(AIDE, { exact: true })).toHaveCount(0);
   await dialog.getByLabel('Nom', { exact: true }).fill('Nouveau 713');
   await dialog.getByLabel('Email').fill('nouveau-713@securite-2.test');
   await dialog.getByLabel('Mot de passe', { exact: true }).fill(ONZE);
   await dialog.getByRole('button', { name: 'Créer' }).click();
-  await expect(dialog.getByRole('alert').filter({ hasText: MESSAGE })).toBeVisible();
-  expect(envois).toHaveLength(0);
-  await dialog.getByLabel('Mot de passe', { exact: true }).fill(DOUZE);
-  await dialog.getByRole('button', { name: 'Créer' }).click();
   await expect(page.getByRole('row', { name: /Nouveau 713/ })).toBeVisible();
   expect(envois).toHaveLength(1);
 
-  // Modification : aide, 11 caractères refusés, 12 acceptés.
+  // Modification : aucune aide, 11 caractères acceptés, puis 12 acceptés.
   await page.getByRole('button', { name: 'Modifier Ress 713' }).click();
   dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(AIDE, { exact: true })).toHaveCount(1);
+  await expect(dialog.getByText(AIDE, { exact: true })).toHaveCount(0);
   await dialog.getByLabel('Nouveau mot de passe', { exact: true }).fill(ONZE);
-  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(dialog.getByRole('alert').filter({ hasText: MESSAGE })).toBeVisible();
-  expect(envois).toHaveLength(1);
-  await dialog.getByLabel('Nouveau mot de passe', { exact: true }).fill(DOUZE);
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   expect(envois).toHaveLength(2);
+  await page.getByRole('button', { name: 'Modifier Ress 713' }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nouveau mot de passe', { exact: true }).fill(DOUZE);
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(dialog).toBeHidden();
+  expect(envois).toHaveLength(3);
 
-  // Champ vide : enregistrement sans contrôle de longueur.
+  // Champ vide : enregistrement sans changement de mot de passe.
   await page.getByRole('button', { name: 'Modifier Ress 713' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nom', { exact: true }).fill('Ress 713 bis');
@@ -155,7 +152,7 @@ test('E2E-713 : l’administrateur : aide dans « Nouvel utilisateur » et « Mo
   await seConnecter(page, 'ress-713@securite-2.test', DOUZE);
   await expect(page).not.toHaveURL(/\/connexion/);
   await page.context().clearCookies();
-  await seConnecter(page, 'nouveau-713@securite-2.test', DOUZE);
+  await seConnecter(page, 'nouveau-713@securite-2.test', ONZE);
   await expect(page).not.toHaveURL(/\/connexion/);
 });
 

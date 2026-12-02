@@ -281,11 +281,15 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       Object.entries(body.data).filter(([, v]) => v !== undefined),
     ) as Parameters<typeof modifierProjet>[3];
     // Un chef ne change pas le chef : seule la valeur déjà en place est acceptée (D-028).
-    const actuel = (await accesProjet(pool, user, id))?.projet.chef_id;
+    const projetActuel = (await accesProjet(pool, user, id))?.projet;
+    const actuel = projetActuel?.chef_id;
     if (estChef(user.role) && champs.chef_id !== undefined && champs.chef_id !== actuel) {
       return reply.code(403).send({ erreur: 'Seul l’administrateur désigne le chef de projet' });
     }
-    if (champs.chef_id !== undefined && !(await chefValide(pool, champs.chef_id))) {
+    if (
+      champs.chef_id !== undefined &&
+      !(await chefValide(pool, champs.chef_id, projetActuel?.est_modele === true))
+    ) {
       return reply.code(422).send({ erreur: 'Chef de projet invalide' });
     }
     if (champs.parent_id != null) {

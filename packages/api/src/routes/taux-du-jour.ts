@@ -13,7 +13,7 @@ export function tauxDuJourRoutes(app: FastifyInstance, { pool }: AppDeps): void 
     const query = requete.safeParse(request.query);
     if (!query.success) return reply.code(400).send({ erreur: 'Données invalides' });
     const { rows } = await pool.query<{ id: number }>(
-      'SELECT id FROM utilisateur WHERE est_ressource ORDER BY id',
+      'SELECT id FROM utilisateur WHERE est_ressource AND supprime_le IS NULL ORDER BY id',
     );
     let ids = rows.map((r) => r.id);
     if (user.role !== 'administrateur') {

@@ -32,12 +32,14 @@ async function ouvrirPriorites(page: Page): Promise<void> {
 async function poserPriorite(page: Page, nom: string, valeur: string): Promise<void> {
   await page.getByRole('button', { name: `Modifier ${nom}`, exact: true }).click();
   const d = dlgActivite(page);
+  // D-323 : « Priorité » est dans l'onglet « Planification » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await d.getByLabel('Priorité', { exact: true }).fill(valeur);
   await d.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(d).toHaveCount(0);
 }
 
-test('E2E-822 : parcours : priorité d’une activité modifiée par son dialogue ; onglet Priorités : ligne et dernière modification ; remise à 500 : ligne disparue', async ({
+test('E2E-822-r1 : parcours : priorité d’une activité modifiée par son dialogue ; onglet Priorités : ligne et dernière modification ; remise à 500 : ligne disparue', async ({
   page,
   request,
 }) => {

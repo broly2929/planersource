@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { aDroitsDeChef, api } from '../../api';
+import { api } from '../../api';
 import { useAnnuaire, type EntreeAnnuaire } from '../../annuaire';
 import { useAuth } from '../../auth';
 import { Case } from '../../components/Case';
@@ -9,6 +9,7 @@ import { Field } from '../../components/Field';
 import { Notification } from '../../components/Notification';
 import { Select } from '../../components/Select';
 import { optionsProjetParent, type ProjetArbre } from '../../projets/arbre';
+import { optionsChefProjet } from '../../projets/chef';
 import { CODE_UTILISE, FormulaireDialogue, useListe } from './commun';
 import { ChampOtp } from '../../components/ChampOtp';
 import { aideOtp, heriteDe, otpSaisi, type OtpLecture } from '../../couts';
@@ -61,14 +62,9 @@ function Formulaire({
     { value: '', label: 'Aucun (projet racine)' },
     ...optionsProjetParent(projets, p.id),
   ];
-  // Chef de projet : administrateur sur un projet ordinaire seulement (D-072) ; D-028 pour la liste.
-  const avecChef = admin && !p.est_modele;
-  const options = (annuaire ?? [])
-    .filter(
-      (u) =>
-        u.id === p.chef_id || (u.actif && (u.role === 'administrateur' || aDroitsDeChef(u.role))),
-    )
-    .map((u) => ({ value: String(u.id), label: u.nom }));
+  // Chef de projet : administrateur seul (D-072) ; sur un modèle aussi (D-327 (2c)), parmi les administrateurs actifs.
+  const avecChef = admin;
+  const options = optionsChefProjet(annuaire ?? [], p);
 
   // Seuls les champs modifiés partent dans le PATCH.
   const modifies = () => ({

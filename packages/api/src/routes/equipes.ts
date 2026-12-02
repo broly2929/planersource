@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { estDoublon, estReference } from '../db/erreurs.js';
+import { estDoublon, estReference, type Db } from '../db/erreurs.js';
+import { transaction } from '../db/transaction.js';
+import { NON_SUPPRIME } from '../db/utilisateurs.js';
+import { enregistrer } from '../planning/historique.js';
 import { identifiant } from '../planning/identifiant.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin, requireUser } from './acces.js';
@@ -65,13 +68,19 @@ export function equipesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const id = identifiant(request.params.id);
     if (id === null) return reply.code(404).send(introuvable);
     try {
-      const res = await pool.query('DELETE FROM equipe WHERE id = $1', [id]);
-      if (!res.rowCount) return reply.code(404).send(introuvable);
+      const resultat = await transaction(pool, (db) => supprimerEquipe(db, request.user!.id, id));
+      if (resultat === 'introuvable') return reply.code(404).send(introuvable);
+      if (resultat === 'utilisee') {
+        return reply.code(409).send({ erreur: 'Équipe utilisée : suppression refusée' });
+      }
       return reply.code(204).send();
     } catch (err) {
       if (estReference(err)) {
-        // Membres d'abord (refus existant), puis taux d'équipe (§12.6 point 7) ; rien n'est écrit.
-        const membres = await pool.query('SELECT 1 FROM utilisateur WHERE equipe_id = $1', [id]);
+        // Membres non supprimés d'abord (refus existant), puis taux d'équipe (§12.6 point 7) ; rien n'est écrit.
+        const membres = await pool.query(
+          `SELECT 1 FROM utilisateur WHERE equipe_id = $1 AND ${NON_SUPPRIME}`,
+          [id],
+        );
         if (!membres.rowCount) {
           return reply.code(409).send({ erreur: 'Équipe avec des taux' });
         }
@@ -80,4 +89,32 @@ export function equipesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       throw err;
     }
   });
+}
+
+/**
+ * Suppression d'une équipe (D-327 (2a)), dans une transaction : refusée tant qu'un membre n'est pas supprimé ;
+ * sinon les membres supprimés sont détachés (`equipe_id` NULL, une entrée d'historique chacun) puis l'équipe est
+ * supprimée. Une clé étrangère (taux d'équipe) refuse la suppression : l'appelant annule tout.
+ */
+async function supprimerEquipe(
+  db: Db,
+  par: number,
+  id: number,
+): Promise<'ok' | 'introuvable' | 'utilisee'> {
+  const existe = await db.query('SELECT 1 FROM equipe WHERE id = $1 FOR UPDATE', [id]);
+  if (!existe.rowCount) return 'introuvable';
+  const membres = await db.query<{ id: number; nom: string; role: string; supprime: boolean }>(
+    `SELECT id, nom, role, supprime_le IS NOT NULL AS supprime FROM utilisateur
+      WHERE equipe_id = $1 ORDER BY id FOR UPDATE`,
+    [id],
+  );
+  if (membres.rows.some((m) => !m.supprime)) return 'utilisee';
+  for (const m of membres.rows) {
+    await db.query('UPDATE utilisateur SET equipe_id = NULL WHERE id = $1', [m.id]);
+    const avant = { id: m.id, nom: m.nom, role: m.role, equipe_id: id };
+    const apres = { ...avant, equipe_id: null };
+    await enregistrer(db, { utilisateurId: par, entite: 'utilisateur', avant, apres });
+  }
+  await db.query('DELETE FROM equipe WHERE id = $1', [id]);
+  return 'ok';
 }

@@ -43,7 +43,7 @@ const pool = createPool(urlDemo);
 const lundi = lundiDeLaSemaine(new Date());
 try {
   await migrate(pool);
-  // Compte d'amorce de D-071 (admin / admin), exception à la longueur minimale (D-274, SEC-7).
+  // Compte d'amorce de D-071 (admin / admin), mot de passe d'amorce.
   await creerAdminDeDeveloppement(pool, { nodeEnv: 'development' }, { warn: () => undefined });
   const app = buildApp({ pool, config: { ...config, databaseUrl: urlDemo } });
   await app.ready();

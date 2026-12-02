@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { coutsMensuels, sommeMensuelle, totalMensuel } from './couts-mensuels.js';
 import type { ChargeJour, CoutMensuel, CoutTotal } from './couts-mensuels.js';
 import { lireOtpProjets } from './otp.js';
@@ -93,7 +94,7 @@ export async function lireCoutsPilotage(
 
   const idsRessources = [...new Set(charges.map((c) => c.ressource_id))];
   const { rows: utilisateurs } = await db.query<{ id: number; nom: string; actif: boolean }>(
-    'SELECT id, nom, actif FROM utilisateur WHERE id = ANY($1::int[])',
+    `SELECT u.id, ${nomAffiche('u')} AS nom, u.actif FROM utilisateur u WHERE u.id = ANY($1::int[])`,
     [idsRessources],
   );
   const parId = new Map(utilisateurs.map((u) => [u.id, u]));

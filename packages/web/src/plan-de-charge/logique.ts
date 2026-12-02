@@ -33,7 +33,7 @@ export function parametresPlan(
   return { debut, equipe, corrige };
 }
 
-export type OngletPilotage = 'charge' | 'couts';
+export type OngletPilotage = 'charge' | 'couts' | 'ecarts';
 
 /** Adresse canonique de l'écran Pilotage (D-245) : onglet, mois de départ, équipe si filtrée. */
 export function adressePlan(
@@ -68,8 +68,9 @@ export function formaterCharge1(n: number): string {
   return formaterNombre(n < 0 && arrondi > 0 ? -arrondi : arrondi);
 }
 
+/** « <nom> (inactif) » pour un utilisateur inactif ; un utilisateur supprimé garde « <nom> (supprimé) » seul (D-326). */
 export const libelleRessource = (nom: string, actif: boolean): string =>
-  actif ? nom : `${nom} (inactif)`;
+  actif || nom.endsWith(' (supprimé)') ? nom : `${nom} (inactif)`;
 
 /** Texte, title et indicateur de surcharge d'une cellule de ressource (D-154 (9)). */
 export function cellulePlan(m: { charge: number; disponible: number; ecart: number }): {

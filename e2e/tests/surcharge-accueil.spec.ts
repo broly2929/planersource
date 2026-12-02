@@ -134,7 +134,7 @@ async function lireParent(request: APIRequestContext, projetId: number, id: numb
   return toutes.find((a) => a.id === id)!.parent_id;
 }
 
-test('E2E-814 : « Modifier l’activité », « Prédécesseur à ajouter » choisi puis exclu par un changement de parent : sélection vidée, « Ajouter un prédécesseur » inopérant, aucune dépendance créée', async ({
+test('E2E-814-r1 : « Modifier l’activité », « Prédécesseur à ajouter » choisi puis exclu par un changement de parent : sélection vidée, « Ajouter un prédécesseur » inopérant, aucune dépendance créée', async ({
   page,
   request,
 }) => {
@@ -142,11 +142,15 @@ test('E2E-814 : « Modifier l’activité », « Prédécesseur à ajouter » ch
   const d = await ouvrirModif(page, m.p, m.emailChef, 'X');
   const section = d.getByRole('region', { name: 'Prédécesseurs', exact: true });
   const liste = section.getByLabel('Prédécesseur à ajouter', { exact: true });
+  // D-323 : sections de dépendances dans l'onglet « Planification », parent dans « Général » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   // B1 est proposé tant que le parent n'est pas B1 : il est choisi.
   await choisir(liste, { value: String(m.b1.id) });
   await expect(liste).toHaveValue(String(m.b1.id));
   // Parent changé vers B1 : B1 (et B) deviennent exclus, la sélection est vidée.
+  await d.getByRole('tab', { name: 'Général', exact: true }).click();
   await choisir(champ(d, 'Activité parente'), { value: String(m.b1.id) });
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect.poll(() => valeursOptions(liste)).not.toContain(String(m.b1.id));
   await expect(liste).toHaveValue('');
   await section.getByRole('button', { name: 'Ajouter un prédécesseur', exact: true }).click();
@@ -155,7 +159,7 @@ test('E2E-814 : « Modifier l’activité », « Prédécesseur à ajouter » ch
   expect(await lireParent(request, m.p, m.x.id)).toBe(m.a1.id);
 });
 
-test('E2E-815 : « Modifier l’activité », déplacement réussi puis PATCH en échec (500 sur l’URL exacte de l’activité) : arbre du dialogue relu, « Prédécesseur à ajouter » exclut B1 et B (ancêtres réels) et propose A et A1', async ({
+test('E2E-815-r1 : « Modifier l’activité », déplacement réussi puis PATCH en échec (500 sur l’URL exacte de l’activité) : arbre du dialogue relu, « Prédécesseur à ajouter » exclut B1 et B (ancêtres réels) et propose A et A1', async ({
   page,
   request,
 }) => {
@@ -171,10 +175,13 @@ test('E2E-815 : « Modifier l’activité », déplacement réussi puis PATCH en
   const liste = d
     .getByRole('region', { name: 'Prédécesseurs', exact: true })
     .getByLabel('Prédécesseur à ajouter', { exact: true });
+  // D-323 : sections de dépendances dans l'onglet « Planification », parent dans « Général » (règle (a))
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   // Avant : ancêtres actuels A et A1 exclus, B et B1 proposés.
   let valeurs = await valeursOptions(liste);
   for (const exclu of [m.a, m.a1]) expect(valeurs).not.toContain(String(exclu.id));
   for (const propose of [m.b, m.b1]) expect(valeurs).toContain(String(propose.id));
+  await d.getByRole('tab', { name: 'Général', exact: true }).click();
   await choisir(champ(d, 'Activité parente'), { value: String(m.b1.id) });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d.getByRole('alert')).toContainText(
@@ -183,6 +190,7 @@ test('E2E-815 : « Modifier l’activité », déplacement réussi puis PATCH en
   expect(refus).toBe(1);
   expect(await lireParent(request, m.p, m.x.id)).toBe(m.b1.id);
   // Arbre relu : les ancêtres réels (B1, B) sont exclus, les anciens (A1, A) proposés.
+  await d.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect.poll(async () => (await valeursOptions(liste)).includes(String(m.a1.id))).toBe(true);
   valeurs = await valeursOptions(liste);
   for (const exclu of [m.b1, m.b, m.x]) expect(valeurs).not.toContain(String(exclu.id));

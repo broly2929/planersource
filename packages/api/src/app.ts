@@ -32,6 +32,7 @@ import { planDeChargeRoutes } from './routes/plan-de-charge.js';
 import { coutsPilotageRoutes } from './routes/couts-pilotage.js';
 import { ressourcePlanningRoutes } from './routes/ressource-planning.js';
 import { projetsRoutes } from './routes/projets.js';
+import { referencesRoutes } from './routes/references.js';
 import { saisiesRoutes } from './routes/saisies.js';
 import { utilisateursRoutes } from './routes/utilisateurs.js';
 import { lireVersion } from './version.js';
@@ -157,6 +158,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => exportImputationsRoutes(instance, deps));
   app.register(async (instance) => exportCoutsRoutes(instance, deps));
   app.register(async (instance) => ressourcePlanningRoutes(instance, deps));
+  app.register(async (instance) => referencesRoutes(instance, deps));
   if (deps.dossierWeb) servirWeb(app, deps.dossierWeb);
   return app;
 }

@@ -607,6 +607,7 @@ function GanttGlobal() {
           ouvert
           onOuvertChange={(o) => !o && fermerEdition()}
           titre="Modifier l’activité"
+          ample
           description={`Modifiez ${edition.activite.nom}.`}
         >
           <FormulaireActivite

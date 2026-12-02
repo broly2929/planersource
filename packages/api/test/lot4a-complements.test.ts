@@ -56,7 +56,7 @@ describe('Compléments du lot 4a (D-119)', () => {
     expect(await empreinte(ctx)).toEqual(avant);
   });
 
-  it('IMP-27 : ligne fermée : reste différent → 422 ligne_fermee, base inchangée ; reste égal → 200', async () => {
+  it('IMP-27-r1 : ligne fermée : charge modifiée → 422 ligne_fermee, base inchangée ; reste envoyé → 400 (D-324) ; charges égales → 200', async () => {
     const { m, a } = await base(ctx);
     const s = a.assignation.id;
     await imputer(ctx, m.alice, S2, [
@@ -66,13 +66,18 @@ describe('Compléments du lot 4a (D-119)', () => {
     expect(await chargesAssignation(ctx, s)).toMatchObject({ reste_a_faire: 4 });
     const avant = await empreinte(ctx);
     const refus = await ecrireFeuille(ctx, m.alice, S2, {
-      lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 3 }],
+      lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 2 }] }],
     });
     expect(refus.statusCode, refus.body).toBe(422);
     expect(refus.json()).toMatchObject({ code: 'ligne_fermee' });
     expect(await empreinte(ctx)).toEqual(avant);
+    const cle = await ecrireFeuille(ctx, m.alice, S2, {
+      lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 3 }],
+    });
+    expect(cle.statusCode, cle.body).toBe(400);
+    expect(await empreinte(ctx)).toEqual(avant);
     const ok = await ecrireFeuille(ctx, m.alice, S2, {
-      lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 1 }], reste: 4 }],
+      lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 1 }] }],
     });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(await empreinte(ctx)).toEqual(avant);
@@ -90,7 +95,7 @@ describe('Compléments du lot 4a (D-119)', () => {
     expect(await empreinte(ctx)).toEqual(avant);
   });
 
-  it('IMP-29 : feuille absente, rien d’écrit : 200, id null, aucune feuille créée ; un reste modifié la crée', async () => {
+  it('IMP-29-r1 : feuille absente, rien d’écrit : 200, id null, aucune feuille créée ; une imputation la crée (D-324 : plus de clé `reste`)', async () => {
     const { m, a } = await base(ctx);
     const s = a.assignation.id;
     const avant = await empreinte(ctx);
@@ -98,7 +103,6 @@ describe('Compléments du lot 4a (D-119)', () => {
       [],
       [{ assignation_id: s, imputations: [] }],
       [{ assignation_id: s, imputations: [{ jour: j(11), charge: 0 }] }],
-      [{ assignation_id: s, imputations: [], reste: 5 }],
     ]) {
       const res = await ecrireFeuille(ctx, m.alice, S2, { lignes });
       expect(res.statusCode, res.body).toBe(200);
@@ -107,7 +111,7 @@ describe('Compléments du lot 4a (D-119)', () => {
       expect(await empreinte(ctx)).toEqual(avant);
     }
     const res = await ecrireFeuille(ctx, m.alice, S2, {
-      lignes: [{ assignation_id: s, imputations: [], reste: 3 }],
+      lignes: [{ assignation_id: s, imputations: [{ jour: j(11), charge: 2 }] }],
     });
     expect(res.statusCode, res.body).toBe(200);
     expect(await idFeuille(ctx, m.alice.id, S2)).not.toBeNull();

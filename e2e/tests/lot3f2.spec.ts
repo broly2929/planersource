@@ -872,7 +872,7 @@ test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (admini
   await expect(page.getByRole('row', { name: /Copie de Projet E2E207/ })).toBeVisible();
 });
 
-test('E2E-208-r3 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
+test('E2E-208-r4 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -923,6 +923,7 @@ test('E2E-208-r3 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
 
   await page.getByRole('button', { name: 'Modifier Tâche 3F-208', exact: true }).click();
   const modifier = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier.getByLabel('Mode').selectOption('START');
   await modifier.getByLabel('Début validé').fill('2027-01-11');
   await modifier.getByRole('button', { name: 'Enregistrer' }).click();
@@ -951,6 +952,7 @@ test('E2E-208-r3 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
   await expect(page.getByRole('row', { name: /Tâche bis 3F-208.*Ressource 3F-208/ })).toBeVisible();
   await page.getByRole('button', { name: 'Modifier Tâche bis 3F-208', exact: true }).click();
   const modifier2 = page.getByRole('dialog', { name: TITRE_ACTIVITE });
+  await modifier2.getByRole('tab', { name: 'Planification', exact: true }).click();
   await modifier2.getByLabel('Mode').selectOption('START');
   await modifier2.getByLabel('Début validé').fill('2027-01-11');
   await modifier2.getByRole('button', { name: 'Enregistrer' }).click();

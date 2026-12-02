@@ -1,4 +1,4 @@
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, ROLE_LABELS, type Role, type Utilisateur } from '../api';
@@ -6,6 +6,7 @@ import { Badge } from '../components/Badge';
 import { BoutonIcone } from '../components/BoutonIcone';
 import { Button } from '../components/Button';
 import { Case } from '../components/Case';
+import { Confirmation, messageRefusSuppression } from '../components/Confirmation';
 import { Dialog } from '../components/Dialog';
 import { Chargement, Vide } from '../components/Etat';
 import { Field } from '../components/Field';
@@ -17,7 +18,8 @@ import { navigate, usePath, useSearch } from '../router';
 import { FormulaireDialogue, messageErreur, ONGLET } from './projet/commun';
 import { OngletCalendriers, type Calendrier } from './Calendriers';
 import { OngletEquipes, type Equipe } from './Equipes';
-import { AIDE_LONGUEUR, MESSAGE_LONGUEUR, validerLongueur } from '../motDePasse';
+import { useAuth } from '../auth';
+import { lignesRefusSuppression, type MotifsBlocage } from '../utilisateurs/suppression';
 import { useTauxDuJour } from '../tauxDuJour';
 import { DialoguesTaux, SectionTaux, useTauxJournaliers } from './TauxJournaliers';
 
@@ -35,14 +37,6 @@ const LOGIN_OU_EMAIL = 'Renseignez un identifiant ou un email.';
 const validerIdentite = (login: string, email: string) => () =>
   login.trim() === '' && email.trim() === '' ? LOGIN_OU_EMAIL : null;
 
-/** Création : identité, puis longueur du mot de passe (D-274). */
-const validerCreation = (login: string, email: string, motDePasse: string) => () =>
-  validerIdentite(login, email)() ?? validerLongueur(motDePasse);
-
-/** Modification : identité, puis longueur du nouveau mot de passe s'il est renseigné (vide = inchangé). */
-const validerModification = (login: string, email: string, motDePasse: string) => () =>
-  validerIdentite(login, email)() ?? (motDePasse === '' ? null : validerLongueur(motDePasse));
-
 /** Texte d'un 409 de l'écran, distingué par le message d'erreur de l'API (D-073). */
 function conflitUtilisateur(err: ApiError): string {
   const m = (err.erreur ?? '').toLowerCase();
@@ -58,13 +52,22 @@ function conflitUtilisateur(err: ApiError): string {
 
 /** Refus 422 « Équipe inconnue » (D-147 (6)) ; les autres refus gardent leurs textes. */
 function texteErreurUtilisateur(err: unknown): string {
-  if (err instanceof ApiError && err.status === 400 && err.erreur === MESSAGE_LONGUEUR) {
-    return MESSAGE_LONGUEUR;
-  }
   return err instanceof ApiError && err.status === 422 && err.erreur === 'Équipe inconnue'
     ? EQUIPE_INCONNUE
     : messageErreur(err, conflitUtilisateur);
 }
+
+/** Texte du refus d'une suppression d'utilisateur : une ligne par élément (D-326). */
+const texteRefusSuppressionUtilisateur = (nom: string) => (err: unknown) => {
+  if (err instanceof ApiError && err.status === 422) {
+    const lignes = lignesRefusSuppression(nom, {
+      ...(err.code !== undefined ? { code: err.code } : {}),
+      ...(err.motifs !== undefined ? { motifs: err.motifs as MotifsBlocage } : {}),
+    });
+    if (lignes.length > 0) return lignes.join('\n');
+  }
+  return messageRefusSuppression(err);
+};
 
 type Liste =
   | { statut: 'chargement' }
@@ -114,7 +117,7 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
   return (
     <FormulaireDialogue
       libelle="Créer"
-      valider={validerCreation(login, email, motDePasse)}
+      valider={validerIdentite(login, email)}
       envoyer={() => {
         return api('/api/utilisateurs', {
           method: 'POST',
@@ -159,7 +162,6 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
       />
       <Field
         label="Mot de passe"
-        aide={AIDE_LONGUEUR}
         type="password"
         autoComplete="new-password"
         required
@@ -228,6 +230,9 @@ function FormulaireModification({
   const [motDePasse, setMotDePasse] = useState('');
   // Taux journaliers (D-225, SPEC §12.1 point 9) : utilisateur ressource seulement.
   const taux = useTauxJournaliers(u.id);
+  const { etat } = useAuth();
+  const estMoi = etat.statut === 'connecte' && String(etat.user.id) === String(u.id);
+  const [suppression, setSuppression] = useState(false);
 
   // Seuls les champs modifiés partent dans le PATCH ; mot de passe vide = inchangé.
   const modifies = () => ({
@@ -257,7 +262,7 @@ function FormulaireModification({
     <>
       <FormulaireDialogue
         libelle="Enregistrer"
-        valider={validerModification(login, email, motDePasse)}
+        valider={validerIdentite(login, email)}
         envoyer={() => {
           return api(`/api/utilisateurs/${u.id}`, { method: 'PATCH', body: modifies() });
         }}
@@ -320,7 +325,6 @@ function FormulaireModification({
         <Case label="Actif" checked={actif} onChange={(e) => setActif(e.target.checked)} />
         <Field
           label="Nouveau mot de passe"
-          aide={AIDE_LONGUEUR}
           type="password"
           autoComplete="new-password"
           value={motDePasse}
@@ -332,7 +336,25 @@ function FormulaireModification({
           onChange={(e) => setDoitChanger(e.target.checked)}
         />
         {u.est_ressource && <SectionTaux ctl={taux} />}
+        {!estMoi && (
+          <div className="border-t border-gray-200 pt-4">
+            <Button variante="danger" onClick={() => setSuppression(true)}>
+              <Trash2 aria-hidden className="size-4" />
+              {`Supprimer ${u.nom}`}
+            </Button>
+          </div>
+        )}
       </FormulaireDialogue>
+      {suppression && (
+        <Confirmation
+          titre={`Supprimer définitivement ${u.nom} ?`}
+          description={`Ses données passées restent, sous « ${u.nom} (supprimé) ». Cette action est irréversible.`}
+          action={() => api(`/api/utilisateurs/${u.id}`, { method: 'DELETE' })}
+          messageErreur={texteRefusSuppressionUtilisateur(u.nom)}
+          onSucces={onSucces}
+          onAnnuler={() => setSuppression(false)}
+        />
+      )}
       {u.est_ressource && <DialoguesTaux ctl={taux} />}
     </>
   );

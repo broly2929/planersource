@@ -77,7 +77,11 @@ export function Confirmation({
       description={description}
     >
       <div className="flex flex-col gap-4">
-        {erreur && <Notification type="erreur">{erreur}</Notification>}
+        {erreur && (
+          <Notification type="erreur">
+            <span className="whitespace-pre-line">{erreur}</span>
+          </Notification>
+        )}
         <div className="flex justify-end gap-2">
           <Button variante="secondaire" onClick={onAnnuler} data-focus-initial>
             Annuler

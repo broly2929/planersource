@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomAffiche } from '../db/utilisateurs.js';
 import { comparerDates, comparerProjetWbs, lireLignesRetenues, type Ligne } from './mes-taches.js';
 import { projetsVisibles, type Acteur } from './projets.js';
 import { estChef } from '../auth/user.js';
@@ -40,7 +41,7 @@ export async function lirePlanningRessource(
   ressourceId: number,
 ): Promise<PlanningRessource | null> {
   const { rows: u } = await db.query<{ id: number; nom: string; actif: boolean }>(
-    'SELECT id, nom, actif FROM utilisateur WHERE id = $1',
+    `SELECT u.id, ${nomAffiche('u')} AS nom, u.actif FROM utilisateur u WHERE u.id = $1`,
     [ressourceId],
   );
   if (u.length === 0) return null;

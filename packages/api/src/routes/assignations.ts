@@ -17,11 +17,23 @@ import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { invalide, traduireErreur } from './erreurs-planning.js';
 
+const UTILISATEUR_SUPPRIME = { erreur: 'Utilisateur supprimé', code: 'utilisateur_supprime' };
+
+/** Utilisateur supprimé (D-326) : plus d'assignation ni de reste à faire. */
+async function estSupprime(db: Db, id: number): Promise<boolean> {
+  const { rowCount } = await db.query(
+    'SELECT 1 FROM utilisateur WHERE id = $1 AND supprime_le IS NOT NULL',
+    [id],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 const taux = z.number().gt(0).lte(100);
 // charge en jours, positive, au plus 2 décimales
 const charge = z
   .number()
   .min(0)
+  .max(999999.99) // numeric(8, 2) : au-delà, 400 (SEC-50)
   .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9);
 const creation = z.strictObject({
   ressource_id: idCorps,
@@ -29,13 +41,29 @@ const creation = z.strictObject({
   charge_assignee: charge,
   charge_depuis_taux: z.boolean().default(false),
 });
+// D-324 : `reste_a_faire` saisi ; `charge_assignee` et `reste_a_faire` dans le même corps : 400
 const modification = z
-  .strictObject({ taux, charge_assignee: charge, charge_depuis_taux: z.boolean() })
-  .partial();
+  .strictObject({
+    taux,
+    charge_assignee: charge,
+    charge_depuis_taux: z.boolean(),
+    reste_a_faire: charge,
+  })
+  .partial()
+  .refine((b) => b.charge_assignee === undefined || b.reste_a_faire === undefined);
 
 /** Refus de la charge depuis le taux (D-276, points 11 et 14). */
 const MODE_INCOMPATIBLE = { erreur: 'Mode incompatible', code: 'mode_incompatible' };
 const CHARGE_CALCULEE = { erreur: 'Charge calculée', code: 'charge_calculee' };
+/** Refus du reste à faire (D-324, point 3). */
+const RESTE_CALCULE = { erreur: 'Reste calculé', code: 'reste_calcule' };
+const CHARGE_INFERIEURE = {
+  erreur: 'Charge inférieure au réel',
+  code: 'charge_inferieure_au_reel',
+};
+/** Plus grande valeur de `numeric(8, 2)`, en centièmes. */
+const MAX_CENTIEMES = 99999999;
+const cs = (x: number): number => Math.round(x * 100);
 
 /** Mode de l'activité (null pour un jalon ou un élément inconnu). */
 async function modeDe(db: Db, activiteId: number): Promise<string | null> {
@@ -68,6 +96,9 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
     ) {
       return reply.code(422).send(MODE_INCOMPATIBLE);
     }
+    if (await estSupprime(pool, body.data.ressource_id)) {
+      return reply.code(422).send(UTILISATEUR_SUPPRIME);
+    }
     try {
       // un jalon n'est pas une activité : la clé étrangère vers `activite` refuse (422)
       const assignation = await transaction(pool, (db) =>
@@ -86,25 +117,46 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
     if (acces.verdict || !assignation) return refuser(reply, acces.verdict ?? 'introuvable');
     const body = modification.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
+    // D-326 : plus de reste à faire sur l'assignation d'un utilisateur supprimé.
+    if (
+      body.data.reste_a_faire !== undefined &&
+      body.data.reste_a_faire > 0 &&
+      (await estSupprime(pool, assignation.ressource_id))
+    ) {
+      return reply.code(422).send(UTILISATEUR_SUPPRIME);
+    }
     // La transaction renvoie un verdict, jamais `reply` (thenable) : la route répond ensuite.
     const resultat = await transaction(pool, async (db) => {
       // relecture sous verrou : la fusion part de l'état courant
       await verrouiller(db, 'assignation', assignation.id);
       const courante = await lireAssignation(db, assignation.id);
       if (!courante) return null;
-      const champ = body.data.charge_depuis_taux ?? courante.charge_depuis_taux;
-      if (champ && !MODES_CHARGE_TAUX.includes((await modeDe(db, courante.activite_id)) ?? '')) {
-        return 'mode_incompatible' as const;
+      const { reste_a_faire: reste, charge_assignee: charge } = body.data;
+      // SEC-50 : débordement de la charge résultante (400) avant les 422
+      if (reste !== undefined && cs(courante.charge_reelle) + cs(reste) > MAX_CENTIEMES) {
+        return 'invalide' as const;
       }
+      const champ = body.data.charge_depuis_taux ?? courante.charge_depuis_taux;
+      const mode = (await modeDe(db, courante.activite_id)) ?? '';
+      if (champ && !MODES_CHARGE_TAUX.includes(mode)) return 'mode_incompatible' as const;
       if (champ && body.data.charge_assignee !== undefined) return 'charge_calculee' as const;
+      // D-324 : le calcul écrit le reste d'une charge depuis le taux et d'une feuille MAN
+      if (reste !== undefined && (champ || mode === 'MAN')) return 'reste_calcule' as const;
+      if (charge !== undefined && cs(charge) < cs(courante.charge_reelle)) {
+        return 'charge_inferieure' as const;
+      }
       return modifierAssignation(db, request.user!.id, assignation.id, {
         taux: body.data.taux ?? courante.taux,
-        charge_assignee: body.data.charge_assignee ?? courante.charge_assignee,
+        charge_assignee: charge,
+        reste_a_faire: reste,
         charge_depuis_taux: champ,
       });
     });
+    if (resultat === 'invalide') return reply.code(400).send(invalide);
     if (resultat === 'mode_incompatible') return reply.code(422).send(MODE_INCOMPATIBLE);
     if (resultat === 'charge_calculee') return reply.code(422).send(CHARGE_CALCULEE);
+    if (resultat === 'reste_calcule') return reply.code(422).send(RESTE_CALCULE);
+    if (resultat === 'charge_inferieure') return reply.code(422).send(CHARGE_INFERIEURE);
     return resultat ?? refuser(reply, 'introuvable');
   });
 

@@ -12,18 +12,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
-import { useAnnuaire } from '../../annuaire';
+import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
 import { BoutonIcone } from '../../components/BoutonIcone';
 import { Button } from '../../components/Button';
-import { Case } from '../../components/Case';
 import { Confirmation } from '../../components/Confirmation';
-import {
-  AIDE_CHARGE,
-  AIDE_CHARGE_TAUX,
-  CASE_CHARGE_TAUX,
-  texteRefusAssignation,
-  chargeDepuisTauxPermise,
-} from '../../chargeTaux';
+import { chargeDepuisTauxPermise } from '../../chargeTaux';
 import { Dialog } from '../../components/Dialog';
 import { Chargement, Vide } from '../../components/Etat';
 import { Field } from '../../components/Field';
@@ -43,6 +36,7 @@ import { messagePosition, wbsDe } from './deplacement';
 import { ChampParent, useArbo } from './ChampParent';
 import { parentChange } from '../../saisieActivites';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
+import { FormulaireAssignation } from './ChargeActivite';
 import { FormulaireDeplacement } from './FormulaireDeplacement';
 import { inverseLigne } from '../../gantt/annulation';
 import type { PileAnnulation } from './annulation';
@@ -66,8 +60,6 @@ import {
 import { ChampOtp } from '../../components/ChampOtp';
 import { ChampNotes } from '../../components/ChampNotes';
 import { otpSaisi } from '../../couts';
-import { ChampTaux } from '../../components/ChampTaux';
-import { AIDE_TAUX_ASSIGNATION } from '../../aidesTaux';
 
 interface Ligne {
   id: number;
@@ -211,72 +203,6 @@ export function FormulaireNom({
   );
 }
 
-function FormulaireAssignation({
-  ligne,
-  regul,
-  candidats,
-  onSucces,
-  onAnnuler,
-}: {
-  ligne: Ligne;
-  /** activité en mode REGUL : case « Charge depuis le taux » (D-276) */
-  regul: boolean;
-  candidats: { value: string; label: string }[];
-  onSucces: () => void;
-  onAnnuler: () => void;
-}) {
-  const [ressource, setRessource] = useState('');
-  const [charge, setCharge] = useState('');
-  const [taux, setTaux] = useState('100');
-  const [depuisTaux, setDepuisTaux] = useState(false);
-  return (
-    <FormulaireDialogue
-      libelle="Assigner"
-      envoyer={() =>
-        api(`/api/activites/${ligne.id}/assignations`, {
-          method: 'POST',
-          body: {
-            ressource_id: Number(ressource),
-            charge_assignee: Number(charge) || 0,
-            taux: Number(taux),
-            ...(depuisTaux ? { charge_depuis_taux: true } : {}),
-          },
-        })
-      }
-      texteErreur={texteRefusAssignation}
-      onSucces={onSucces}
-      onAnnuler={onAnnuler}
-    >
-      <Select
-        label="Ressource"
-        required
-        value={ressource}
-        onChange={(e) => setRessource(e.target.value)}
-        options={[{ value: '', label: 'Choisir une ressource' }, ...candidats]}
-      />
-      {regul && (
-        <Case
-          label={CASE_CHARGE_TAUX}
-          checked={depuisTaux}
-          onChange={(e) => setDepuisTaux(e.target.checked)}
-        />
-      )}
-      <Field
-        label="Charge assignée (j)"
-        aide={depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
-        type="number"
-        required={!depuisTaux}
-        readOnly={depuisTaux}
-        min="0.01"
-        step="0.01"
-        value={charge}
-        onChange={(e) => setCharge(e.target.value)}
-      />
-      <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_ASSIGNATION} />
-    </FormulaireDialogue>
-  );
-}
-
 function FormulaireDependance({
   projetId,
   elements,
@@ -353,6 +279,7 @@ export function PlanningProjet({
   pile: PileAnnulation;
 }) {
   const titreDependances = useId();
+  const nomRessource = useNomsUtilisateurs();
   const annuaire = useAnnuaire();
   const base = `/api/projets/${projetId}`;
   const [planning, chargerPlanning, modifierPlanning] = useListe<Ligne[]>(`${base}/planning`);
@@ -375,7 +302,6 @@ export function PlanningProjet({
     setFocusBouton(null);
   }, [focusBouton, planning]);
 
-  const nomRessource = (id: number) => annuaire?.find((u) => u.id === id)?.nom ?? '…';
   const lignes = planning.statut === 'ok' ? planning.donnees : [];
   const nomElement = (id: number) => lignes.find((l) => l.id === id)?.nom ?? '…';
   // Activités MAN sans enfant : accès au planning manuel, pour tout lecteur.
@@ -455,9 +381,13 @@ export function PlanningProjet({
     const deja = listeAssignations
       .filter((a) => a.activite_id === ligne.id)
       .map((a) => a.ressource_id);
-    return (affectations.statut === 'ok' ? affectations.donnees : [])
-      .filter((a) => !deja.includes(a.ressource_id))
-      .map((a) => ({ value: String(a.ressource_id), label: nomRessource(a.ressource_id) }));
+    return (
+      (affectations.statut === 'ok' ? affectations.donnees : [])
+        .filter((a) => !deja.includes(a.ressource_id))
+        // un utilisateur supprimé n'est plus proposé (D-326)
+        .filter((a) => annuaire === null || annuaire.some((u) => u.id === a.ressource_id))
+        .map((a) => ({ value: String(a.ressource_id), label: nomRessource(a.ressource_id) }))
+    );
   };
 
   const colonnes = [
@@ -778,7 +708,7 @@ export function PlanningProjet({
           description={`Assignez une ressource affectée au projet à ${dialogue.ligne.nom}.`}
         >
           <FormulaireAssignation
-            ligne={dialogue.ligne}
+            activiteId={dialogue.ligne.id}
             regul={estRegul(dialogue.ligne)}
             candidats={candidats(dialogue.ligne)}
             onSucces={apres}
@@ -806,6 +736,7 @@ export function PlanningProjet({
           ouvert
           onOuvertChange={(o) => !o && fermer()}
           titre="Modifier l’activité"
+          ample
           description={`Modifiez ${dialogue.activite.nom}.`}
         >
           <FormulaireActivite

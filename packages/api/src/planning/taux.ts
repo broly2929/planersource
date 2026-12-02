@@ -50,14 +50,14 @@ export async function lireUnTaux(db: Db, id: number): Promise<Taux | null> {
   return rows[0] ?? null;
 }
 
-/** L'utilisateur existe-t-il, et est-il ressource ? Verrouille sa ligne si `verrou` (§12.1 point 3). */
+/** L'utilisateur existe-t-il (non supprimé, D-326, SEC-56), et est-il ressource ? Verrouille sa ligne si `verrou` (§12.1 point 3). */
 export async function lireRessource(
   db: Db,
   id: number,
   verrou = false,
 ): Promise<{ est_ressource: boolean } | null> {
   const { rows } = await db.query<{ est_ressource: boolean }>(
-    `SELECT est_ressource FROM utilisateur WHERE id = $1${verrou ? ' FOR UPDATE' : ''}`,
+    `SELECT est_ressource FROM utilisateur WHERE id = $1 AND supprime_le IS NULL${verrou ? ' FOR UPDATE' : ''}`,
     [id],
   );
   return rows[0] ?? null;
