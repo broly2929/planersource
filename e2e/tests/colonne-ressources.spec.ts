@@ -334,7 +334,7 @@ test('E2E-655-r1 : pas de case « Recalcul automatique » ; modification par une
 });
 
 for (const v of ['projet', 'accueil'] as const) {
-  test(`E2E-656 (${v}) : critère 3b point 15 (a) à (c) à 1440 et 1024 px, colonnes par défaut dont Ressources`, async ({
+  test(`E2E-656-r1 (${v}) : critère 3b point 15 (a) à (c) à 1440 et 1024 px, colonnes par défaut dont Ressources`, async ({
     page,
     request,
   }) => {
@@ -347,13 +347,27 @@ for (const v of ['projet', 'accueil'] as const) {
       await boutonColonnes(page).click();
       await menu(page).getByRole('menuitemcheckbox', { name: 'Drapeaux', exact: true }).click();
       await page.keyboard.press('Escape');
+      // Révision D-348 : la largeur de la zone suit son minimum mesuré par `ResizeObserver` (rendu suivant) ;
+      // attente observable que la zone contienne Drapeaux, puis mesures des critères (a) à (c).
+      const enteteDrapeaux = zoneTableau(page, v).getByRole('columnheader', {
+        name: 'Drapeaux',
+        exact: true,
+      });
+      await expect
+        .poll(
+          async () => {
+            const z = await boite(zoneTableau(page, v));
+            const d = await boite(enteteDrapeaux);
+            return z.x + z.width + TOLERANCE - (d.x + d.width);
+          },
+          { message: `${largeur} px : Drapeaux dans la zone` },
+        )
+        .toBeGreaterThanOrEqual(0);
       const zone = await boite(zoneTableau(page, v));
       const ths = zoneTableau(page, v).getByRole('columnheader');
       const premiere = await boite(ths.nth(0));
       const seconde = await boite(ths.nth(1));
-      const drapeaux = await boite(
-        zoneTableau(page, v).getByRole('columnheader', { name: 'Drapeaux', exact: true }),
-      );
+      const drapeaux = await boite(enteteDrapeaux);
       for (const [b, quoi] of [
         [premiere, 'première colonne'],
         [seconde, 'colonne du nom'],

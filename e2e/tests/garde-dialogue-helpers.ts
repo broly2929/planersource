@@ -18,11 +18,24 @@ export const dialogueNomme = (page: Page, nom: string) =>
 
 export type Declencheur = 'echap' | 'dehors' | 'annuler' | 'croix';
 
+/**
+ * Clic hors d'un dialogue Radix : son écoute de `pointerdown` sur le document est posée par un `setTimeout(0)`
+ * lancé dans l'effet de montage du calque, avant l'effet qui passe `body` en `pointer-events: none` (dialogue
+ * modal). On attend ce second effet, observable, puis une tâche : le minuteur de Radix, déjà en file, est passé
+ * (D-348). Sans cela, un clic aussitôt après l'ouverture précède l'écoute et n'est pas vu (build de production).
+ */
+export async function attendreEcouteExterieure(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).toBe('none');
+  await page.evaluate(() => new Promise<void>((r) => setTimeout(r, 0)));
+}
+
 /** Ferme le dialogue `dialogue` par le déclencheur demandé (focus et clic dans la page). */
 export async function declencher(page: Page, dialogue: Locator, d: Declencheur): Promise<void> {
   if (d === 'echap') await page.keyboard.press('Escape');
-  else if (d === 'dehors') await page.mouse.click(4, 4);
-  else if (d === 'annuler')
+  else if (d === 'dehors') {
+    await attendreEcouteExterieure(page);
+    await page.mouse.click(4, 4);
+  } else if (d === 'annuler')
     await dialogue.getByRole('button', { name: 'Annuler', exact: true }).click();
   else await dialogue.getByRole('button', { name: 'Fermer', exact: true }).click();
 }

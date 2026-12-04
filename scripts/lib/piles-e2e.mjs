@@ -12,6 +12,14 @@ export const PORT_WEB_BASE = 5300;
 /** Variable d'environnement posée sur chaque processus de pile ; valeur : chemin du registre. */
 export const MARQUEUR = 'PLANERSOURCE_PILE_E2E';
 
+/**
+ * Environnement du build du front des e2e (D-333, D-348) : React de production, comme le build livré et la CI.
+ * Le `.env` de développement (`NODE_ENV=development`) passé au lanceur ne doit pas en faire un build de développement.
+ */
+export function envBuildFront(env) {
+  return { ...env, NODE_ENV: 'production' };
+}
+
 function numero(n) {
   const v = typeof n === 'string' && /^\d+$/.test(n) ? Number(n) : n;
   if (!Number.isInteger(v) || v < 1) {

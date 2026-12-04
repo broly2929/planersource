@@ -9,6 +9,7 @@ import { exigerBaseTest } from '../scripts/lib/garde-base-test.mjs';
 import {
   arreterPiles,
   attendrePort,
+  envBuildFront,
   lancerProcessus,
   nettoyerPiles,
   pileDuWorker,
@@ -52,7 +53,7 @@ async function construireFront(): Promise<void> {
     racine('node_modules/.bin/vite'),
     ['build', '--config', racine('e2e/vite-pile.config.ts')],
     racine('packages/web'),
-    process.env,
+    envBuildFront(process.env),
   );
 }
 

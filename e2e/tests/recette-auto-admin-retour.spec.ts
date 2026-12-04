@@ -62,7 +62,7 @@ async function ouvrirNouvelUtilisateur(page: Page) {
   return dialogue;
 }
 
-test('E2E-509 : ligne 173 : « Nouvel utilisateur » fermé sans saisie (Échap, croix, clic hors du dialogue, « Annuler »), puis saisie effacée : aucune confirmation', async ({
+test('E2E-509-r1 : ligne 173 : « Nouvel utilisateur » fermé sans saisie (Échap, croix, clic hors du dialogue, « Annuler »), puis saisie effacée : aucune confirmation', async ({
   page,
 }) => {
   await loginAsAdmin(page);

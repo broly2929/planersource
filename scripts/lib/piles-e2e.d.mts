@@ -6,6 +6,9 @@ export const PORT_API_BASE: number;
 export const PORT_WEB_BASE: number;
 export const MARQUEUR: string;
 
+/** Environnement du build du front des e2e : `NODE_ENV=production` (D-348). */
+export function envBuildFront(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+
 export interface Pile {
   n: number;
   base: Base;

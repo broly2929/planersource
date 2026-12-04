@@ -235,6 +235,11 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
   - chemin des parents affiché dans l'Accueil et le Pilotage ;
   - « Coût à terminaison » remplace « Coût réel » dans les libellés d'écran.
 
+### Notes de mise à jour 1.7.1 (D-348, D-349)
+
+- Aucune migration ; sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Correction : après « Abandonner » une saisie non enregistrée (Feuille de temps, planning manuel), la déconnexion et le retour à l'Accueil se font de nouveau.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`

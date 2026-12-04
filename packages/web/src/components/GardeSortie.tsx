@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { enregistrerGarde, sansConfirmation } from '../router';
 import { Confirmation } from './Confirmation';
 
@@ -10,7 +10,10 @@ import { Confirmation } from './Confirmation';
 export function GardeSortie({ modifie }: { modifie: boolean }) {
   const [attente, setAttente] = useState<(() => void) | null>(null);
 
-  useEffect(() => {
+  // Effet de mise en page et non passif (D-348) : quand l'écran est démonté (après « Abandonner »), la garde est
+  // retirée avant les effets de mise en page du nouvel écran, dont une redirection (`Redirect` : « / » → /mes-taches,
+  // déconnexion → /connexion) ; un effet passif la retirerait après, et la redirection serait retenue par la garde.
+  useLayoutEffect(() => {
     if (!modifie) return;
     const retirer = enregistrerGarde({ demander: (action) => setAttente(() => action) });
     const avantDecharger = (e: BeforeUnloadEvent) => {

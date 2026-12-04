@@ -36,6 +36,15 @@ describe('build des e2e (D-333)', () => {
   });
 });
 
+describe('build des e2e : React de production (D-333, D-348)', () => {
+  it('ENB-6 : envBuildFront force NODE_ENV=production et garde les autres variables', async () => {
+    const { envBuildFront } = await import('../lib/piles-e2e.mjs');
+    const env = envBuildFront({ NODE_ENV: 'development', CI: '1', VITE_API_URL: 'x' });
+    expect(env).toEqual({ NODE_ENV: 'production', CI: '1', VITE_API_URL: 'x' });
+    expect(envBuildFront({}).NODE_ENV).toBe('production');
+  });
+});
+
 describe('build des e2e : suppression à l’arrêt des piles (D-333 (9), D-334)', () => {
   const maintenance = () => exigerBaseTest(process.env);
   const nouveauBuild = () => {

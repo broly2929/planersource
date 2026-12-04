@@ -674,7 +674,7 @@ Lignes sorties de la recette manuelle (73). Critère : l’Attendu est vérifié
 | 159 | E2E-506 | e2e/tests/recette-auto-chefa-retour.spec.ts | automatisée (D-204) |
 | 160 | E2E-507 | e2e/tests/recette-auto-chefa-retour.spec.ts | automatisée (D-204) |
 | 170 | E2E-508 | e2e/tests/recette-auto-admin-retour.spec.ts | automatisée (D-204) |
-| 173 | E2E-509 | e2e/tests/recette-auto-admin-retour.spec.ts | automatisée (D-204) |
+| 173 | E2E-509-r1 | e2e/tests/recette-auto-admin-retour.spec.ts | automatisée (D-204) |
 | 174 | E2E-510 | e2e/tests/recette-auto-admin-retour.spec.ts | automatisée (D-204) |
 | 176 | E2E-511 | e2e/tests/recette-auto-admin-retour.spec.ts | automatisée (D-204) |
 

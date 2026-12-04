@@ -4,7 +4,7 @@
 
 Règle : chaque ligne est rangée dans une seule famille. Compteurs au 2026-12-03 (D-346, lignes du 2026-12-03 comprises) : 77 lignes, A 13, B 18, C 25, D 8, E 2, F 11 ; ouvertes 43 ; closes (→ fait) 20 ; closes en partie 7 ; en veille 1 ; non reproduites 6. Les lignes closes ou en partie portent un « → » en fin de ligne plus bas.
 
-### A. Intermittents e2e et vitest (total 13)
+### A. Intermittents e2e et vitest (total 14)
 
 Gantt vide ou `svg[data-zoom]` absent à 3 s :
 - 2026-12-02 (porteur, D-328) : E2E-205, E2E-204-r3, E2E-785-r1, Gantt vide ou zoom absent ; lot dédié. M → en partie (D-330) : cause prouvée sous charge (au montage du Gantt, deux GET identiques en développement, `StrictMode` ; D-311 fait attendre le second ; mutation sans `StrictMode` : 45 → 1 sur 120) ; E2E-205 seul non reproduit (0 sur 40) ; reste le correctif, à choisir par le porteur (D-330 (7) (i)) → en veille (D-334) : rouvrir seulement si une suite complète réelle échoue ; piste non essayée : API compilée au lieu de tsx
@@ -14,11 +14,14 @@ Gantt vide ou `svg[data-zoom]` absent à 3 s :
 rex3b sous charge :
 - 2026-11-24 (D-199, D-209) : E2E-264, E2E-267, E2E-272, E2E-277 sous charge ; retour à 3 workers non décidé. M → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
 - 2026-11-29 (D-308) : E2E-261, dialogue « Supprimer » encore présent, 0 sur 85. S → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
+- 2026-12-04 (D-347, suite 2 de la clôture 1.7.0, 49f3a95) : E2E-261 rouge une fois (dialogue « Supprimer » encore présent), vert 3 fois sur 3 seul et dans la suite 3 ; aucun test modifié.
 - 2026-11-26 (D-246) : E2E-203-r3 rouge une fois sous charge, 0 sur 60. S → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
 - 2026-11-26 (D-263) : restes rex3b et E2E-203-r3, non reproduits. S → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
 
 Focus ou touche après fermeture d'un dialogue :
 - 2026-11-23 (D-195, audit) : E2E-758, E2E-602, cloture-c2, saisie avant la fin de lecture, jamais rouges. S → non reproduit (D-330, 0 sur 200 : E2E-758-r1, E2E-602-r1, E2E-118-r1 à E2E-120-r1, 40 chacun, 4 workers, 4 boucles CPU)
+- 2026-12-04 (D-347, suite 1 de la clôture 1.7.0, 49f3a95) : E2E-118-r1 (cloture-c2) rouge une fois (confirmation d'abandon non visible), vert 3 fois sur 3 seul et dans les suites 2 et 3 ; aucun test modifié.
+- 2026-12-04 (D-348, CI de v1.7.0, d85c315) : E2E-509, clic hors du dialogue non pris en compte. XS → fait (D-348) : cause prouvée (écoute `pointerdown` de Radix posée par `setTimeout(0)`, clic du test plus tôt ; 5 rouges sur 10 en build de production), aide `attendreEcouteExterieure`, E2E-509-r1. À noter : de D-333 à D-348, les e2e locaux tournaient sur un build React de développement (`NODE_ENV` du `.env`), ceux de la CI sur un build de production ; aligné par ENB-6 (D-348).
 
 Base de test (`CREATE DATABASE`, `DROP … WITH (FORCE)`) :
 - 2026-11-30 (D-315) : `savegarde.test.ts`, DROP FORCE sans reprise, E2E-162, E2E-93-r5, E2E-79 non reproduits. S → en partie (D-330) : instrumentation faite (DGB-1 à DGB-4, `savegarde.test.ts` r1 : SQLSTATE et sessions connectées dans le message) ; reste à relever le message à la prochaine occurrence

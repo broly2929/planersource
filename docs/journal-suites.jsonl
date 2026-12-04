@@ -208,3 +208,5 @@
 {"evenement":"fin","date":"2026-12-04T03:54:22.026Z","commit":"49f3a95","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":494.6},"e2e":{"statut":"rouge","duree_s":980.6},"resultat":"échec e2e"}
 {"evenement":"debut","date":"2026-12-04T05:51:25.042Z","commit":"3ae1b83","arbre_propre":true,"lot":"cloture-2026-12-04","justification":"E2E-118-r1 puis E2E-261 rouges une fois chacun, intermittents connus du backlog A (D-195, D-308, D-330), verts en isolé ; accord du porteur pour une 3e suite"}
 {"evenement":"fin","date":"2026-12-04T06:16:12.065Z","commit":"3ae1b83","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":494.7},"e2e":{"statut":"vert","duree_s":992.3},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T07:24:40.404Z","commit":"82be8b2","arbre_propre":true,"lot":"ci-1.7.0"}
+{"evenement":"fin","date":"2026-12-04T07:46:46.304Z","commit":"82be8b2","lot":"ci-1.7.0","vitest":{"statut":"vert","duree_s":494.9},"e2e":{"statut":"vert","duree_s":831},"resultat":"vert"}

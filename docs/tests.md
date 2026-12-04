@@ -3252,7 +3252,7 @@ Lot recette-auto : une ligne de la recette du porteur devient un e2e, même comp
 | E2E-506 | 159 (chefa) | `role="status"` « Feuille dévalidée. » ; statut « Soumise » ; badge « DEMO-R · À valider » ; focus sur « Voir la feuille de Bob » | DEV-RD-3 ; SPEC Dévalidation (D-176) (2) ; D-145 (2) ; fichier e2e/tests/recette-auto-chefa-retour.spec.ts |
 | E2E-507 | 160 (chefa) | « Feuille validée. » ; statut « Validée » ; badge « DEMO-R · Validé » | DEV-RD-4 ; SPEC 4c (5) ; fichier e2e/tests/recette-auto-chefa-retour.spec.ts |
 | E2E-508 | 170 (admin) | Liste présente dès l'affichage (désactivée, « Chargement… »), l'en-tête ne bouge pas quand elle se remplit ; « Choisir… » grisée, non sélectionnable, en tête de liste | RET-RD-2 ; D-186 (1), (2) ; fichier e2e/tests/recette-auto-admin-retour.spec.ts |
-| E2E-509 | 173 (admin) | Aucune confirmation dans tous les cas | GDL-RD-2 ; D-188 (1) ; fichier e2e/tests/recette-auto-admin-retour.spec.ts |
+| E2E-509 (remplacé par E2E-509-r1, D-348) | 173 (admin) | Aucune confirmation dans tous les cas | GDL-RD-2 ; D-188 (1) ; fichier e2e/tests/recette-auto-admin-retour.spec.ts |
 | E2E-510 | 174 (admin) | Confirmation (la saisie existe encore) ; « Abandonner » ferme sans création | GDL-RD-3 ; D-188 (5) ; fichier e2e/tests/recette-auto-admin-retour.spec.ts |
 | E2E-511 | 176 (admin) | Sans toucher : aucune confirmation ; nom changé : confirmation | GDL-RD-4 ; D-188 (4), (10) b ; fichier e2e/tests/recette-auto-admin-retour.spec.ts |
 
@@ -3831,7 +3831,7 @@ Fichiers : `packages/api/test/colonne-ressources.test.ts` (CRS-1 à CRS-3), `pac
 | E2E-653 | Chef de projet sans droit d'écriture sur le projet : infobulles présentes, aucun bouton dans la colonne, dans les deux vues | §6 Colonne Ressources point 4 | colonne-ressources | colonne-ressources | e2e/tests/colonne-ressources.spec.ts |
 | E2E-654-r1 | (révisé, D-238, D-031) Menu « Colonnes » : « Ressources » juste après « Fin », cochée par défaut ; décochée : absente du DOM et conservée au rechargement ; « Rétablir l'affichage par défaut » la recoche ; pas d'entrée « Ressources » dans le planning d'une ressource | §6 Colonne Ressources point 1 ; Colonnes et défilement points 5, 9 | colonne-ressources | colonne-ressources | e2e/tests/colonne-ressources.spec.ts |
 | E2E-655 | « Recalcul automatique » cochée, modification par une initiale : calcul déclenché, bandeau effacé | §6 Colonne Ressources point 5 ; 3d-4 | colonne-ressources | colonne-ressources | e2e/tests/colonne-ressources.spec.ts |
-| E2E-656 | Critère 3b point 15 (a) à (c) à 1440 et 1024 px, colonnes par défaut, Gantt d'un projet et Accueil | §6 Colonne Ressources point 7 | colonne-ressources | colonne-ressources | e2e/tests/colonne-ressources.spec.ts |
+| E2E-656 (remplacé par E2E-656-r1, D-348) | Critère 3b point 15 (a) à (c) à 1440 et 1024 px, colonnes par défaut, Gantt d'un projet et Accueil | §6 Colonne Ressources point 7 | colonne-ressources | colonne-ressources | e2e/tests/colonne-ressources.spec.ts |
 
 ### Couverture des champs, colonne-ressources
 
@@ -5780,3 +5780,24 @@ Fondé sur D-346 (porteur, 2026-12-03). Préfixe nouveau : `RCH` (recouvrement d
 | RCH-3 | calendrier lundi-mardi-mercredi, fériés 2027-01-05, 2027-01-07, 2027-01-02 : janvier 11, février 12 (capacité 1), janvier 5,5, février 6 (capacité 0,5) ; calendrier par défaut avec férié 2027-01-01 : janvier 20, février 20 ; férié d'un autre calendrier sans effet (cas de PDC-5) | §7 « Vues de charge » point 2 ; §4 point 24 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
 | RCH-4 | ressources : inactive avec charge en mars 2027 présente (`actif` faux) ; inactive avec charge seulement hors période (2026-12-31, 2028-02-01) absente ; ancien `est_ressource` avec charge dans la période présent (cas de PDC-8) | §7 « Vues de charge » point 2 ; « Plan de charge » point 4 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
 | RCH-5 | tri : Charles, bruno, Alice, alice créées dans cet ordre → Alice, alice (même nom sans casse : par id), bruno, Charles (cas de PDC-9) | §7 « Vues de charge » point 2 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
+
+## Lot ci-1.7.0 (D-348) : CI rouge sur main d85c315 (v1.7.0)
+
+Fondé sur D-348 (porteur, 2026-12-04). Tag rouge `tests-ci-1.7.0`, révisions `tests-ci-1.7.0-rN`. Valeurs : D-333 (build des e2e), SPEC §7 4b (8) et D-172 (garde de sortie), §6 « Colonne Ressources » point 7, D-188 (garde des dialogues). Domaines : `feuille-de-temps`, `authentification`, `accueil`, `utilisateurs-equipes-calendriers` (specs touchées).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| ENB-6 | `envBuildFront` : l'environnement du build du front des e2e porte `NODE_ENV=production` quel que soit celui du lanceur (`.env` de développement), les autres variables gardées ; rouge prouvé | D-333 (1), (3) ; D-348 | ci-1.7.0 | scripts/test/e2e-build.test.ts |
+| E2E-656-r1 | Comme E2E-656 ; la zone du tableau est mesurée une fois sa largeur remesurée après l'ajout de Drapeaux (largeur suivie par `ResizeObserver`, rendu suivant) : attente observable « Drapeaux dans la zone », puis mêmes critères (a) à (c) | §6 Colonne Ressources point 7 ; D-348 | ci-1.7.0 | e2e/tests/colonne-ressources.spec.ts |
+| E2E-509-r1 | Comme E2E-509 ; le clic hors du dialogue attend l'écoute extérieure de Radix (`attendreEcouteExterieure` : `body` en `pointer-events: none`, puis une tâche) | D-188 (1) ; D-348 | ci-1.7.0 | e2e/tests/recette-auto-admin-retour.spec.ts |
+
+Rouges prouvés par le build de production des e2e (ENB-6) : E2E-568-r1 et E2E-402-r1 (tests existants, inchangés) rouges sur l'écran d'avant le correctif de `GardeSortie`, verts après.
+
+Révisions du lot (D-271) :
+
+| tag | test | fichier | raison |
+|---|---|---|---|
+| -r1 | E2E-656-r1 (E2E-656) | e2e/tests/colonne-ressources.spec.ts | zone mesurée avant sa remesure (`ResizeObserver`, rendu suivant) : signature de la CI reproduite par mutation (remesure retardée de 150 ms : 1 rouge sur 3, « Drapeaux, bord droit », ≤ 623,5, reçu 704) ; révisé : 6 sur 6 verts sous la même mutation ; Drapeaux exclu du minimum : rouge (« nom recouvert ») |
+| -r2 | E2E-509-r1 (E2E-509) ; aide `declencher` (`dehors`), aussi utilisée par E2E-440-r2 | e2e/tests/garde-dialogue-helpers.ts, e2e/tests/recette-auto-admin-retour.spec.ts | clic hors du dialogue avant l'écoute `pointerdown` de Radix (posée par `setTimeout(0)`) : 5 rouges sur 10 en build de production ; révisé : 10 sur 10 verts |
+
+Couverture des champs : sans objet (aucun champ d'API ni d'écran ajouté ou modifié).
