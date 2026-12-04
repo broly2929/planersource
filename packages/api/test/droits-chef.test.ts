@@ -17,7 +17,7 @@ import {
   S1,
   TOTAUX_COMPLETS,
 } from './droits-helpers.js';
-import { ancienne, ancienneJson } from './ancien-pilotage.js';
+import { coutsLus, planLu } from './lecture-service.js';
 
 interface Projet {
   id: number;
@@ -163,16 +163,17 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     }
     expect(planning.lignes.map((l) => l.projet?.id)).toContain(m.p.id);
 
-    const plan = await ancienneJson<{
-      ressources: { ressource_id: number; projets: { projet_id: number | null }[] }[];
-    }>(ctx, h, '/api/plan-de-charge?debut=2027-01');
+    // Lecture par `GET /api/charge` et par l'export du tableau (D-361).
+    const plan = await planLu(ctx, h, '?debut=2027-01');
     const alice = plan.ressources.find((r) => r.ressource_id === m.alice.id);
     expect(alice).toBeDefined();
     const ids = alice!.projets.map((p) => p.projet_id);
     expect(ids).not.toContain(null);
     expect(ids).toContain(m.p.id);
 
-    const csv = await ancienne(ctx, h, '/api/plan-de-charge/export?debut=2027-01');
+    const csv = await appel(ctx, h).get(
+      '/api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource',
+    );
     expect(csv.statusCode).toBe(200);
     expect(csv.body).not.toContain('Autres projets');
     expect(csv.body).toContain('PDR · Projet P');
@@ -206,11 +207,8 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
       'taux de Zoé',
     );
 
-    const couts = await ancienneJson<{ projets: { code: string }[] }>(
-      ctx,
-      h,
-      '/api/couts?debut=2027-01',
-    );
+    // Lecture par `GET /api/charge/couts` et `GET /api/charge` (D-361).
+    const couts = await coutsLus(ctx, h, '?debut=2027-01');
     const codes = couts.projets.map((p) => p.code);
     expect(codes).toContain('QDR');
     expect(codes).not.toContain('PDR');

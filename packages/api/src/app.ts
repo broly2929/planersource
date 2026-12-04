@@ -29,6 +29,7 @@ import { prioritesRoutes } from './routes/priorites.js';
 import { exportImputationsRoutes } from './routes/export-imputations.js';
 import { exportCoutsRoutes } from './routes/export-couts.js';
 import { arretesRoutes } from './routes/arretes.js';
+import { modelesVueRoutes } from './routes/modeles-vue.js';
 import { planDeChargeRoutes } from './routes/plan-de-charge.js';
 import { ressourcePlanningRoutes } from './routes/ressource-planning.js';
 import { projetsRoutes } from './routes/projets.js';
@@ -155,6 +156,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => prioritesRoutes(instance, deps));
   app.register(async (instance) => planDeChargeRoutes(instance, deps));
   app.register(async (instance) => arretesRoutes(instance, deps));
+  app.register(async (instance) => modelesVueRoutes(instance, deps));
   app.register(async (instance) => exportImputationsRoutes(instance, deps));
   app.register(async (instance) => exportCoutsRoutes(instance, deps));
   app.register(async (instance) => ressourcePlanningRoutes(instance, deps));

@@ -95,7 +95,7 @@ async function monde(request: APIRequestContext, s: string) {
   return { api, chef, alice, bob, p1, p2 };
 }
 
-test('E2E-902 : bascule « Afficher » : Charge par défaut, flèches du clavier, Coût en euros avec title, adresse, ligne « Disponible » en Charge seulement', async ({
+test('E2E-902-r1 : bascule « Afficher » : Charge par défaut, flèches du clavier, Coût en euros avec title, adresse, ligne « Disponible » en Charge seulement', async ({
   page,
   request,
 }) => {
@@ -114,6 +114,8 @@ test('E2E-902 : bascule « Afficher » : Charge par défaut, flèches du clavier
   await boutonColonnes(page).click();
   await expect(caseColonne(page, 'Taux du jour')).toHaveCount(0);
   await page.keyboard.press('Escape');
+  // E2E-902-r1 (D-363) : Radix rend le focus au bouton « Colonnes » par setTimeout(0) ; l'attendre avant de focaliser la bascule.
+  await expect(boutonColonnes(page)).toBeFocused();
 
   await charge.focus();
   await page.keyboard.press('ArrowRight');
@@ -129,6 +131,7 @@ test('E2E-902 : bascule « Afficher » : Charge par défaut, flèches du clavier
   await expect(caseColonne(page, 'Taux du jour')).toHaveCount(1);
   await caseColonne(page, 'Taux du jour').click();
   await page.keyboard.press('Escape');
+  await expect(boutonColonnes(page)).toBeFocused();
   await expect(cellules(alice).nth(1)).toHaveText(`${euros(600)} (propre)`);
 
   await cout.focus();
@@ -311,7 +314,7 @@ test('E2E-906-r1 : « Exporter CSV » porte la bascule, le regroupement et les c
     .toEqual(['Projet', 'Total de la période']);
 });
 
-test('E2E-907 : anciennes adresses : onglet=couts devient charge + Coût, `vue` retiré, valeurs inconnues corrigées ; leader métier : pas de bascule', async ({
+test('E2E-907-r1 : anciennes adresses : onglet=couts devient charge + Coût, `vue` retiré, valeurs inconnues corrigées ; leader métier : pas de bascule', async ({
   page,
   request,
 }) => {
@@ -330,7 +333,10 @@ test('E2E-907 : anciennes adresses : onglet=couts devient charge + Coût, `vue` 
   );
   await page.goto('/pilotage?onglet=charge&debut=2027-01&affichage=x&regroupement=y');
   await expect(page).toHaveURL(/affichage=charge&regroupement=ressource$/);
-  await expect(page.getByLabel('Vue', { exact: true })).toHaveCount(0);
+  // Liste « Vue » des modèles de vue (D-353, D-355) : sans modèle, « — Aucune — » seule ; l'ancienne `vue` n'y revient pas.
+  await expect(page.getByLabel('Vue', { exact: true }).locator('option')).toHaveText([
+    '— Aucune —',
+  ]);
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await connecterAvec(page, `leader-${s}@tb.test`);

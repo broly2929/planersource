@@ -315,7 +315,7 @@ test('E2E-920 : Pilotage, Charge : « Par ressource » (CRP-2) puis « Par proje
   ]);
 });
 
-test('E2E-921 : Pilotage, mode Coût (CRP-5) et arrêté enregistré à l’écran (CRP-6)', async ({
+test('E2E-921-r1 : Pilotage, mode Coût (CRP-5) et arrêté enregistré à l’écran (CRP-6)', async ({
   page,
   request,
 }) => {
@@ -337,14 +337,14 @@ test('E2E-921 : Pilotage, mode Coût (CRP-5) et arrêté enregistré à l’écr
   await expect(cheminsPilotage(page)).toHaveCount(3);
   for (let i = 0; i < 3; i += 1) await toutesVides(cheminsPilotage(page).nth(i));
   // CRP-6 : l'arrêté, enregistré par l'écran, s'affiche sans chemin, mêmes lignes de valeur.
-  await page.getByRole('tab', { name: 'Arrêtés', exact: true }).click();
-  await page.getByRole('button', { name: 'Enregistrer un arrêté', exact: true }).click();
-  const d = page.getByRole('dialog', { name: 'Enregistrer un arrêté' });
+  await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
+  await page.getByRole('button', { name: 'Enregistrer un bilan', exact: true }).click();
+  const d = page.getByRole('dialog', { name: 'Enregistrer un bilan' });
   await d.getByLabel('Nom').fill('Arrêté 921');
-  await d.getByLabel("Date d'arrêté").fill('2026-11-30');
+  await d.getByLabel('Date du bilan').fill('2026-11-30');
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
-  const arrete = page.getByRole('table', { name: 'Arrêté', exact: true });
+  const arrete = page.getByRole('table', { name: 'Bilan', exact: true });
   await expect(arrete).toBeVisible();
   await page.getByLabel('Regroupement', { exact: true }).selectOption({ label: 'Par projet' });
   await toutDeplier(page).click();

@@ -5,7 +5,6 @@ import type { TestCtx } from './helpers.js';
 import { affecter, creerActeur, creerProjet, type Acteur, type Corps } from './lot1-helpers.js';
 import { empreinte, tache } from './lot2a-helpers.js';
 import { poserTaux } from './couts-helpers.js';
-import { ancienne } from './ancien-pilotage.js';
 
 export const MOIS = [
   '2027-01',
@@ -269,7 +268,3 @@ export async function sansEffet(
   expect(await empreinte(ctx), `base inchangée ${libelle}`.trim()).toEqual(avant);
   return res;
 }
-
-/** Lecture des coûts du pilotage : oracle de calcul, route retirée (D-345, `ancien-pilotage.ts`). */
-export const lire = (ctx: TestCtx, qui: Acteur, requete: string) =>
-  ancienne(ctx, qui, `/api/couts${requete}`);

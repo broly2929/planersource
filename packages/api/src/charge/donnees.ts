@@ -164,13 +164,16 @@ export async function lireArbreWbs(
   return rows;
 }
 
-/** Données fines de charge sur 12 mois à partir de `debut` (AAAA-MM), filtre d'équipe appliqué. */
+/**
+ * Données fines de charge sur `n` mois (12 par défaut, §12.7 point 28) à partir de `debut` (AAAA-MM), filtre d'équipe
+ * appliqué.
+ */
 export async function lireChargeFine(
   db: Db,
   acteur: Acteur,
-  { debut, filtre }: { debut: string; filtre: FiltreEquipe },
+  { debut, filtre, n = 12 }: { debut: string; filtre: FiltreEquipe; n?: number },
 ): Promise<ChargeFine> {
-  const mois = listerMois(debut);
+  const mois = listerMois(debut, n);
   const vide: ChargeFine = {
     mois,
     ressources: [],
@@ -180,7 +183,7 @@ export async function lireChargeFine(
     lignes: [],
   };
   const d = `${mois[0]!}-01`;
-  const [aFin, mFin] = mois[11]!.split('-').map(Number) as [number, number];
+  const [aFin, mFin] = mois[n - 1]!.split('-').map(Number) as [number, number];
   const f = new Date(Date.UTC(aFin, mFin, 1)).toISOString().slice(0, 10);
 
   // Charge par ressource, activité et mois ; modèles jamais (D-154 (5)) ; sommes et conversions en SQL.

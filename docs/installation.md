@@ -240,6 +240,21 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Aucune migration ; sauvegarde recommandée avant la mise à jour (`backup.sh`).
 - Correction : après « Abandonner » une saisie non enregistrée (Feuille de temps, planning manuel), la déconnexion et le retour à l'Accueil se font de nouveau.
 
+### Notes de mise à jour 1.8.0 (D-350 à D-363, D-364)
+
+- Sauvegarde recommandée avant la mise à jour : lancer `backup.sh` comme pour toute mise à jour.
+- Migration appliquée au démarrage : 031 (D-354) crée la table `modele_vue` (vide à la mise à jour, création de table seulement) ; aucune donnée existante n'est lue, réécrite ni supprimée.
+- Nouveaux scripts de développement (non utilisés en production) : `npm run demo:bl` recrée la base `planersource_demo_bl` (jeu BL1, BL2, BL3) ; `npm run dev:demo:bl` lance l'API et le web sur cette base (D-351, D-362 ; voir §10).
+- API : paramètre facultatif `fin` (1 à 36 mois) sur `GET /api/charge`, `/api/charge/couts`, `/api/pilotage/export` et `GET /api/arretes/:id` ; sans `fin`, les réponses sont inchangées octet pour octet (D-357). Nouvelles routes `GET`, `POST`, `PATCH`, `DELETE /api/modeles-vue` (D-354).
+- Nouveautés :
+  - onglets du Pilotage renommés « Plan de charge », « Bilan à date », « Analyse des écarts » (D-350) ;
+  - bouton « ? » et aide sur les trois onglets du Pilotage (D-352) ;
+  - modèles de vue du tableau de Pilotage : liste « Vue » et gestes d'enregistrement dans l'onglet « Plan de charge » (D-354, D-355) ;
+  - liste « Période » (12, 24, 36 mois ou personnalisée) dans le Pilotage et l'export (D-357, D-358) ;
+  - motif « Autre » des absences : motif fixe, sans précision (D-359) ;
+  - arrêté sans disponible figé : vide à l'export, « — » à l'écran (D-360).
+- Interne : modules de lecture et d'export des anciennes routes retirés (D-361) ; tests révisés pour des intermittents (D-363) ; aucun changement pour l'exploitation.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`
@@ -320,3 +335,7 @@ Mise à jour sans Docker : sauvegarde préalable (section 6 pour le principe, `s
 - **Connexion acceptée puis retour à l'écran de connexion** : `COOKIE_SECURE=1` alors que l'accès se fait en HTTP. Passer par l'adresse HTTPS, ou mettre `COOKIE_SECURE=0`.
 - **Page blanche ou ancienne version après mise à jour** : recharger la page sans cache (Ctrl+Maj+R).
 - **Connexion refusée après plusieurs échecs (429)** : attendre la fin de la fenêtre indiquée. Les compteurs de tentatives de connexion sont gardés en mémoire et remis à zéro au redémarrage de l'application.
+
+## 10. Jeux de démonstration (développement seulement)
+
+`npm run demo` (base `planersource_demo`) et `npm run demo:bl` (base `planersource_demo_bl`, jeu nominal de trois projets, D-351) servent au développement et aux démonstrations locales. Leurs comptes ont des mots de passe prévisibles (`<identifiant>-demonstration`, `admin` / `admin`) : ne jamais les lancer ni les proposer en production (SEC-18). Chacune recrée sa base (DROP, CREATE) et refuse tout nom de base qui ne finit pas par `_demo` ou `_demo_bl`.

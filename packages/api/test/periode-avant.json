@@ -1,0 +1,791 @@
+{
+  "adm /api/charge?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\"},{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\"}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\"},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\"},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\"}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}]}"
+  },
+  "adm /api/charge?debut=2027-01&mesures=oui": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false},{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\",\"parent_id\":null,\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":3},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":null}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1}]}"
+  },
+  "adm /api/charge?debut=2027-03&mesures=oui": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\",\"2028-01\",\"2028-02\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":3}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2028-02\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2028-02\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2028-02\",\"disponible\":21}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4}]}"
+  },
+  "adm /api/charge?debut=2026-12&mesures=oui&equipe=aucune": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2026-12\",\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\"],\"ressources\":[{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\",\"parent_id\":null,\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":null}],\"disponibles\":[{\"ressource_id\":8,\"mois\":\"2026-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22}],\"lignes\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1}]}"
+  },
+  "adm /api/charge?debut=2027-01&mesures=oui&equipe=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":3}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4}]}"
+  },
+  "adm /api/charge/couts?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"date_lecture\":\"2027-02-15\",\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":600,\"realise_non_valide\":0,\"reste\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":400,\"realise_non_valide\":400,\"reste\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":800,\"realise_non_valide\":0,\"reste\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":true},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":false}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":1000,\"realise_non_valide\":400,\"reste\":1300,\"terminaison\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":800,\"realise_non_valide\":0,\"reste\":400,\"terminaison\":1200,\"taux_manquant\":true},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":0,\"taux_manquant\":false}],\"taux_du_jour\":[{\"ressource_id\":6,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":7,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":8,\"montant\":null,\"source\":null}]}"
+  },
+  "adm /api/charge/couts?debut=2027-03": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\",\"2028-01\",\"2028-02\"],\"date_lecture\":\"2027-02-15\",\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":1000,\"realise_non_valide\":400,\"reste\":1300,\"terminaison\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":800,\"realise_non_valide\":0,\"reste\":400,\"terminaison\":1200,\"taux_manquant\":true}],\"taux_du_jour\":[{\"ressource_id\":6,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":7,\"montant\":400,\"source\":\"equipe\"}]}"
+  },
+  "adm /api/charge/couts?debut=2027-01&equipe=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"date_lecture\":\"2027-02-15\",\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":600,\"realise_non_valide\":0,\"reste\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":400,\"realise_non_valide\":400,\"reste\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":800,\"realise_non_valide\":0,\"reste\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":1000,\"realise_non_valide\":400,\"reste\":1300,\"terminaison\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":800,\"realise_non_valide\":0,\"reste\":400,\"terminaison\":1200,\"taux_manquant\":true}],\"taux_du_jour\":[{\"ressource_id\":6,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":7,\"montant\":400,\"source\":\"equipe\"}]}"
+  },
+  "adm /api/arretes/1?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"arrete\":{\"id\":1,\"nom\":\"Février\",\"date_arrete\":\"2027-02-15\",\"cree_le\":\"X\",\"auteur\":{\"id\":1,\"nom\":\"Adm\"}},\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null,\"equipe_nom\":null,\"taux\":null,\"taux_source\":null}],\"projets\":[{\"projet_id\":1,\"parent_id\":null,\"code\":\"PT\",\"nom\":\"Projet test\",\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false},{\"projet_id\":2,\"parent_id\":null,\"code\":\"Q\",\"nom\":\"Projet Q\",\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":3},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":null}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":600,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":1,\"reste\":1.5,\"charge\":2.5,\"realise_cout\":400,\"realise_non_valide_cout\":400,\"reste_cout\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":2,\"realise_non_valide\":0,\"reste\":0,\"charge\":2,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":true},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":false}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5,\"realise_cout\":1000,\"realise_non_valide_cout\":400,\"reste_cout\":1300,\"terminaison_cout\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"terminaison_cout\":1200,\"taux_manquant\":true},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"terminaison_cout\":0,\"taux_manquant\":false}]}"
+  },
+  "adm /api/arretes/1?debut=2026-12": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"arrete\":{\"id\":1,\"nom\":\"Février\",\"date_arrete\":\"2027-02-15\",\"cree_le\":\"X\",\"auteur\":{\"id\":1,\"nom\":\"Adm\"}},\"mois\":[\"2026-12\",\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null,\"equipe_nom\":null,\"taux\":null,\"taux_source\":null}],\"projets\":[{\"projet_id\":1,\"parent_id\":null,\"code\":\"PT\",\"nom\":\"Projet test\",\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false},{\"projet_id\":2,\"parent_id\":null,\"code\":\"Q\",\"nom\":\"Projet Q\",\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":3},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":null}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":600,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":1,\"reste\":1.5,\"charge\":2.5,\"realise_cout\":400,\"realise_non_valide_cout\":400,\"reste_cout\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":2,\"realise_non_valide\":0,\"reste\":0,\"charge\":2,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":true},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":false}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5,\"realise_cout\":1000,\"realise_non_valide_cout\":400,\"reste_cout\":1300,\"terminaison_cout\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"terminaison_cout\":1200,\"taux_manquant\":true},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"terminaison_cout\":0,\"taux_manquant\":false}]}"
+  },
+  "adm /api/arretes/1?debut=2027-01&equipe=aucune": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"arrete\":{\"id\":1,\"nom\":\"Février\",\"date_arrete\":\"2027-02-15\",\"cree_le\":\"X\",\"auteur\":{\"id\":1,\"nom\":\"Adm\"}},\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null,\"equipe_nom\":null,\"taux\":null,\"taux_source\":null}],\"projets\":[{\"projet_id\":2,\"parent_id\":null,\"code\":\"Q\",\"nom\":\"Projet Q\",\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false}],\"activites\":[{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":null}],\"disponibles\":[{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":false}],\"mesures\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"terminaison_cout\":0,\"taux_manquant\":false}]}"
+  },
+  "chef /api/charge?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\"},{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\"}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\"},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\"},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\"}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}]}"
+  },
+  "chef /api/charge?debut=2027-01&mesures=oui": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false},{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\",\"parent_id\":null,\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":3},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1}]}"
+  },
+  "chef /api/charge?debut=2027-03&mesures=oui": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\",\"2028-01\",\"2028-02\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":3}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2028-02\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2028-02\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2028-02\",\"disponible\":21}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4}]}"
+  },
+  "chef /api/charge?debut=2026-12&mesures=oui&equipe=aucune": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2026-12\",\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\"],\"ressources\":[{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\",\"parent_id\":null,\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]}],\"disponibles\":[{\"ressource_id\":8,\"mois\":\"2026-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22}],\"lignes\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1}]}"
+  },
+  "chef /api/charge?debut=2027-01&mesures=oui&equipe=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[],\"charge_vendue\":3}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4}]}"
+  },
+  "chef /api/charge/couts?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"date_lecture\":\"2027-02-15\",\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":600,\"realise_non_valide\":0,\"reste\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":400,\"realise_non_valide\":400,\"reste\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":800,\"realise_non_valide\":0,\"reste\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":1000,\"realise_non_valide\":400,\"reste\":1300,\"terminaison\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":800,\"realise_non_valide\":0,\"reste\":400,\"terminaison\":1200,\"taux_manquant\":true}],\"taux_du_jour\":[{\"ressource_id\":6,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":7,\"montant\":400,\"source\":\"equipe\"}]}"
+  },
+  "chef /api/charge/couts?debut=2027-03": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\",\"2028-01\",\"2028-02\"],\"date_lecture\":\"2027-02-15\",\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":1000,\"realise_non_valide\":400,\"reste\":1300,\"terminaison\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":800,\"realise_non_valide\":0,\"reste\":400,\"terminaison\":1200,\"taux_manquant\":true}],\"taux_du_jour\":[{\"ressource_id\":6,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":7,\"montant\":400,\"source\":\"equipe\"}]}"
+  },
+  "chef /api/charge/couts?debut=2027-01&equipe=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"date_lecture\":\"2027-02-15\",\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":600,\"realise_non_valide\":0,\"reste\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":400,\"realise_non_valide\":400,\"reste\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":800,\"realise_non_valide\":0,\"reste\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":1000,\"realise_non_valide\":400,\"reste\":1300,\"terminaison\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":800,\"realise_non_valide\":0,\"reste\":400,\"terminaison\":1200,\"taux_manquant\":true}],\"taux_du_jour\":[{\"ressource_id\":6,\"montant\":400,\"source\":\"equipe\"},{\"ressource_id\":7,\"montant\":400,\"source\":\"equipe\"}]}"
+  },
+  "chef /api/arretes/1?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"arrete\":{\"id\":1,\"nom\":\"Février\",\"date_arrete\":\"2027-02-15\",\"cree_le\":\"X\",\"auteur\":{\"id\":1,\"nom\":\"Adm\"}},\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"}],\"projets\":[{\"projet_id\":1,\"parent_id\":null,\"code\":\"PT\",\"nom\":\"Projet test\",\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":3}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":600,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":1,\"reste\":1.5,\"charge\":2.5,\"realise_cout\":400,\"realise_non_valide_cout\":400,\"reste_cout\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":2,\"realise_non_valide\":0,\"reste\":0,\"charge\":2,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5,\"realise_cout\":1000,\"realise_non_valide_cout\":400,\"reste_cout\":1300,\"terminaison_cout\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"terminaison_cout\":1200,\"taux_manquant\":true}]}"
+  },
+  "chef /api/arretes/1?debut=2026-12": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"arrete\":{\"id\":1,\"nom\":\"Février\",\"date_arrete\":\"2027-02-15\",\"cree_le\":\"X\",\"auteur\":{\"id\":1,\"nom\":\"Adm\"}},\"mois\":[\"2026-12\",\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1,\"equipe_nom\":\"Dev\",\"taux\":400,\"taux_source\":\"equipe\"}],\"projets\":[{\"projet_id\":1,\"parent_id\":null,\"code\":\"PT\",\"nom\":\"Projet test\",\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false,\"non_recalcule\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":6},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"charge_vendue\":3}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"charge\":1,\"realise_cout\":600,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":600,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"realise\":1,\"realise_non_valide\":1,\"reste\":1.5,\"charge\":2.5,\"realise_cout\":400,\"realise_non_valide_cout\":400,\"reste_cout\":600,\"cout\":1000,\"taux_manquant\":false},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":700,\"cout\":700,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"realise\":2,\"realise_non_valide\":0,\"reste\":0,\"charge\":2,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":800,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"cout\":400,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"realise\":0,\"realise_non_valide\":0,\"reste\":1,\"charge\":1,\"realise_cout\":0,\"realise_non_valide_cout\":0,\"reste_cout\":0,\"cout\":0,\"taux_manquant\":true}],\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5,\"realise_cout\":1000,\"realise_non_valide_cout\":400,\"reste_cout\":1300,\"terminaison_cout\":2300,\"taux_manquant\":false},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4,\"realise_cout\":800,\"realise_non_valide_cout\":0,\"reste_cout\":400,\"terminaison_cout\":1200,\"taux_manquant\":true}]}"
+  },
+  "chef /api/arretes/1?debut=2027-01&equipe=aucune": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"arrete\":{\"id\":1,\"nom\":\"Février\",\"date_arrete\":\"2027-02-15\",\"cree_le\":\"X\",\"auteur\":{\"id\":1,\"nom\":\"Adm\"}},\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[],\"projets\":[],\"activites\":[],\"disponibles\":[],\"lignes\":[],\"mesures\":[]}"
+  },
+  "leader /api/charge?debut=2027-01": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\"},{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\"}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\"},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\"},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\"}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}]}"
+  },
+  "leader /api/charge?debut=2027-01&mesures=oui": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false},{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\",\"parent_id\":null,\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]},{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4},{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1}]}"
+  },
+  "leader /api/charge?debut=2027-03&mesures=oui": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\",\"2028-01\",\"2028-02\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2028-02\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2028-02\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2028-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2028-02\",\"disponible\":21}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4}]}"
+  },
+  "leader /api/charge?debut=2026-12&mesures=oui&equipe=aucune": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2026-12\",\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\"],\"ressources\":[{\"ressource_id\":8,\"nom\":\"Erin\",\"actif\":true,\"equipe_id\":null}],\"projets\":[{\"projet_id\":2,\"code\":\"Q\",\"nom\":\"Projet Q\",\"parent_id\":null,\"otp_effectif\":null,\"chef\":\"H\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":3,\"projet_id\":2,\"wbs\":\"1\",\"nom\":\"Support\",\"otp_effectif\":null,\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]}],\"disponibles\":[{\"ressource_id\":8,\"mois\":\"2026-12\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":8,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":8,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":8,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":8,\"mois\":\"2027-11\",\"disponible\":22}],\"lignes\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"mois\":\"2027-02\",\"planifie\":0,\"reel\":1}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":8,\"projet_id\":2,\"element_id\":3,\"realise\":1,\"realise_non_valide\":0,\"reste\":0,\"terminaison\":1}]}"
+  },
+  "leader /api/charge?debut=2027-01&mesures=oui&equipe=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"mois\":[\"2027-01\",\"2027-02\",\"2027-03\",\"2027-04\",\"2027-05\",\"2027-06\",\"2027-07\",\"2027-08\",\"2027-09\",\"2027-10\",\"2027-11\",\"2027-12\"],\"ressources\":[{\"ressource_id\":6,\"nom\":\"Alice\",\"actif\":true,\"equipe_id\":1},{\"ressource_id\":7,\"nom\":\"Dave\",\"actif\":true,\"equipe_id\":1}],\"projets\":[{\"projet_id\":1,\"code\":\"PT\",\"nom\":\"Projet test\",\"parent_id\":null,\"otp_effectif\":\"OTP-T\",\"chef\":\"C\",\"debut_planifie\":null,\"fin_planifiee\":null,\"clos\":false}],\"activites\":[{\"element_id\":1,\"projet_id\":1,\"wbs\":\"1\",\"nom\":\"Conception\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]},{\"element_id\":2,\"projet_id\":1,\"wbs\":\"2\",\"nom\":\"Réalisation\",\"otp_effectif\":\"OTP-T\",\"debut_planifie\":null,\"fin_planifiee\":null,\"parents\":[]}],\"disponibles\":[{\"ressource_id\":6,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":6,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":6,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":6,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":6,\"mois\":\"2027-12\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-01\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-02\",\"disponible\":20},{\"ressource_id\":7,\"mois\":\"2027-03\",\"disponible\":23},{\"ressource_id\":7,\"mois\":\"2027-04\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-05\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-06\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-07\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-08\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-09\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-10\",\"disponible\":21},{\"ressource_id\":7,\"mois\":\"2027-11\",\"disponible\":22},{\"ressource_id\":7,\"mois\":\"2027-12\",\"disponible\":23}],\"lignes\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":1},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-02\",\"planifie\":0.5,\"reel\":2},{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-01\",\"planifie\":0,\"reel\":2},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-03\",\"planifie\":1,\"reel\":0},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"mois\":\"2027-07\",\"planifie\":1,\"reel\":0}],\"date_lecture\":\"2027-02-15\",\"mesures\":[{\"ressource_id\":6,\"projet_id\":1,\"element_id\":1,\"realise\":2,\"realise_non_valide\":1,\"reste\":2.5,\"terminaison\":4.5},{\"ressource_id\":7,\"projet_id\":1,\"element_id\":2,\"realise\":2,\"realise_non_valide\":0,\"reste\":2,\"terminaison\":4}]}"
+  },
+  "leader /api/charge/couts?debut=2027-01": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/charge/couts?debut=2027-03": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/charge/couts?debut=2027-01&equipe=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/arretes/1?debut=2027-01": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/arretes/1?debut=2026-12": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/arretes/1?debut=2027-01&equipe=aucune": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge?debut=2027-01": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge?debut=2027-01&mesures=oui": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge?debut=2027-03&mesures=oui": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge?debut=2026-12&mesures=oui&equipe=aucune": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge?debut=2027-01&mesures=oui&equipe=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge/couts?debut=2027-01": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge/couts?debut=2027-03": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/charge/couts?debut=2027-01&equipe=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/arretes/1?debut=2027-01": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/arretes/1?debut=2026-12": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "ressource /api/arretes/1?debut=2027-01&equipe=aucune": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "anonyme /api/charge?debut=2027-01": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge?debut=2027-01&mesures=oui": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge?debut=2027-03&mesures=oui": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge?debut=2026-12&mesures=oui&equipe=aucune": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge?debut=2027-01&mesures=oui&equipe=1": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge/couts?debut=2027-01": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge/couts?debut=2027-03": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/charge/couts?debut=2027-01&equipe=1": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/arretes/1?debut=2027-01": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/arretes/1?debut=2026-12": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "anonyme /api/arretes/1?debut=2027-01&equipe=aucune": {
+    "statut": 401,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Non authentifié\"}"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;Dev;261;256,5;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;;;;;;;;;;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;;;;PT;OTP-T;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;Dev;261;257;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;;;;;;;;;;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;;;;PT;OTP-T;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;;261;260;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;;;;;;;;;;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;Dev;261;256,5;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;;;;;;;;;;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;;;;PT;OTP-T;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;Dev;261;257;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;;;;;;;;;;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;;;;PT;OTP-T;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;;261;260;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;;;;;;;;;;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;PT;OTP-T;8,5;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;Dev;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;Dev;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;PT;OTP-T;8,5;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;Dev;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;Dev;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;400;Dev;261;256,5;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;;;;;PT;OTP-T;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;400;Dev;261;257;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;;;;;PT;OTP-T;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;;;261;260;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;;;;;;Q;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;;;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;400;Dev;261;256,5;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;;;;;PT;OTP-T;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;400;Dev;261;257;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;;;;;PT;OTP-T;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;;;261;260;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;;;;;;Q;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;;;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;800;0;400;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;800;0;400;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;;PT;OTP-T;3500;1800;400;1700;3500;9;0,5;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;;2300;1000;400;1300;2300;6;1,5;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;400;Dev;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;;1200;800;0;400;1200;3;-1;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;400;Dev;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;;;;;;;Q;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;;;;;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;;;;;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;;PT;OTP-T;3500;1800;400;1700;3500;9;0,5;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;;2300;1000;400;1300;2300;6;1,5;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;400;Dev;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;;1200;800;0;400;1200;3;-1;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;400;Dev;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;;;;;;;Q;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;;;;;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;;;;;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;2;0;1;0;0;0;1;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;Dev;261;256,5;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;;;;;;;;;;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;;;;PT;OTP-T;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;Dev;261;257;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;;;;;;;;;;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;;;;PT;OTP-T;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;;261;260;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;;;;;;;;;;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;Dev;261;256,5;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;;;;;;;;;;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;;;;PT;OTP-T;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;Dev;261;257;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;;;;;;;;;;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;;;;PT;OTP-T;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;2;0;1;0;0;0;1;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;PT;OTP-T;8,5;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;Dev;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;Dev;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;PT;OTP-T;8,5;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;Dev;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;Dev;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;400;Dev;261;256,5;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;;;;;PT;OTP-T;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;400;Dev;261;257;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;;;;;PT;OTP-T;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;;;261;261;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;400;Dev;261;256,5;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;;;;;PT;OTP-T;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;400;Dev;261;257;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;;;;;PT;OTP-T;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;;PT;OTP-T;3500;1800;400;1700;3500;9;0,5;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;;2300;1000;400;1300;2300;6;1,5;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;400;Dev;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;;1200;800;0;400;1200;3;-1;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;400;Dev;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;;PT;OTP-T;3500;1800;400;1700;3500;9;0,5;1400;1000;1100;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;;2300;1000;400;1300;2300;6;1,5;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;400;Dev;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;;1200;800;0;400;1200;3;-1;800;0;400;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;400;Dev;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;Dev;261;256,5;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nAlice;Écart;;;;;;;;;;;;20;17,5;22;22;21;22;22;22;22;21;22;23\r\nAlice;PT · Projet test;;;;;PT;OTP-T;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nDave;;;Dev;261;257;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nDave;Écart;;;;;;;;;;;;19;20;22;22;21;22;21;22;22;21;22;23\r\nDave;PT · Projet test;;;;;PT;OTP-T;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nErin;;;;261;260;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;;;;;;;;;;;21;20;23;22;21;22;22;22;22;21;22;23\r\nErin;Écart;;;;;;;;;;;;21;19;23;22;21;22;22;22;22;21;22;23\r\nErin;Q · Projet Q;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nPT · Projet test;;;;;;PT;OTP-T;8,5;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;1 Conception;;;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;Dev;;;;;4,5;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;Dev;;;;;4;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0\r\nQ · Projet Q;;;;;;Q;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\nQ · Projet Q;1 Support;Erin;;;;;;1;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "leader /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
+    "statut": 403,
+    "entetes": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "corps": "{\"erreur\":\"Interdit\"}"
+  },
+  "adm /api/pilotage/export?debut=2027-03&affichage=charge&regroupement=projet": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2027-03.csv\""
+    },
+    "corps": "﻿Projet;Activité;Ressource;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027;01/2028;02/2028\r\nPT · Projet test;;;2;0;0;0;1;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;;1;0;0;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;1 Conception;Alice;1;0;0;0;0;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;;1;0;0;0;1;0;0;0;0;0;0;0\r\nPT · Projet test;2 Réalisation;Dave;1;0;0;0;1;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2026-12&affichage=charge&regroupement=ressource&colonnes=ressource.disponible,ressource.ecart": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"pilotage-2026-12.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Disponible (12 mois);Écart (12 mois);12/2026;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027\r\nAlice;;;261;256,5;0;1;2,5;1;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;23;21;20;23;22;21;22;22;22;22;21;22\r\nAlice;Écart;;;;23;20;17,5;22;22;21;22;22;22;22;21;22\r\nAlice;PT · Projet test;;;;0;1;2,5;1;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;0;1;2,5;1;0;0;0;0;0;0;0;0\r\nDave;;;261;257;0;2;0;1;0;0;0;1;0;0;0;0\r\nDave;Disponible;;;;23;21;20;23;22;21;22;22;22;22;21;22\r\nDave;Écart;;;;23;19;20;22;22;21;22;21;22;22;21;22\r\nDave;PT · Projet test;;;;0;2;0;1;0;0;0;1;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;0;2;0;1;0;0;0;1;0;0;0;0\r\nErin;;;261;260;0;0;1;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;;;23;21;20;23;22;21;22;22;22;22;21;22\r\nErin;Écart;;;;23;21;19;23;22;21;22;22;22;22;21;22\r\nErin;Q · Projet Q;;;;0;0;1;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;0;0;1;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/pilotage/export?debut=2026-12&affichage=charge&regroupement=ressource&colonnes=ressource.disponible,ressource.ecart&arrete=1": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-1-2026-12.csv\""
+    },
+    "corps": "﻿Ressource;Projet;Activité;Disponible (12 mois);Écart (12 mois);12/2026;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027\r\nAlice;;;238;233,5;0;1;2,5;1;0;0;0;0;0;0;0;0\r\nAlice;Disponible;;;;0;21;20;23;22;21;22;22;22;22;21;22\r\nAlice;Écart;;;;0;20;17,5;22;22;21;22;22;22;22;21;22\r\nAlice;PT · Projet test;;;;0;1;2,5;1;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;0;1;2,5;1;0;0;0;0;0;0;0;0\r\nDave;;;238;234;0;2;0;1;0;0;0;1;0;0;0;0\r\nDave;Disponible;;;;0;21;20;23;22;21;22;22;22;22;21;22\r\nDave;Écart;;;;0;19;20;22;22;21;22;21;22;22;21;22\r\nDave;PT · Projet test;;;;0;2;0;1;0;0;0;1;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;0;2;0;1;0;0;0;1;0;0;0;0\r\nErin;;;238;237;0;0;1;0;0;0;0;0;0;0;0;0\r\nErin;Disponible;;;;0;21;20;23;22;21;22;22;22;22;21;22\r\nErin;Écart;;;;0;21;19;23;22;21;22;22;22;22;21;22\r\nErin;Q · Projet Q;;;;0;0;1;0;0;0;0;0;0;0;0;0\r\nErin;Q · Projet Q;1 Support;;;0;0;1;0;0;0;0;0;0;0;0;0\r\n"
+  },
+  "adm /api/arretes/1/export": {
+    "statut": 200,
+    "entetes": {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": "attachment; filename=\"arrete-2027-02-15-1.csv\""
+    },
+    "corps": "﻿Projet;OTP;Activité;Ressource;Mois;Réalisé (j);Dont non validé (j);Reste (j);Terminaison (j);Réalisé (€);Dont non validé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé\r\nPT · Projet test;OTP-T;1 Conception;Alice;01/2027;1;0;0;1;600;0;0;600;6;1,5;non;non\r\nPT · Projet test;OTP-T;1 Conception;Alice;02/2027;1;1;1,5;2,5;400;400;600;1000;6;1,5;non;non\r\nPT · Projet test;OTP-T;1 Conception;Alice;03/2027;0;0;1;1;0;0;700;700;6;1,5;non;non\r\nPT · Projet test;OTP-T;2 Réalisation;Dave;01/2027;2;0;0;2;800;0;0;800;3;-1;non;non\r\nPT · Projet test;OTP-T;2 Réalisation;Dave;03/2027;0;0;1;1;0;0;400;400;3;-1;non;non\r\nPT · Projet test;OTP-T;2 Réalisation;Dave;07/2027;0;0;1;1;0;0;0;0;3;-1;oui;non\r\nQ · Projet Q;;1 Support;Erin;02/2027;1;0;0;1;0;0;0;0;;;non;non\r\n"
+  }
+}

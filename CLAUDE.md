@@ -106,6 +106,7 @@ Commandes (racine) :
 - `npm run sbom` : régénère `sbom.cdx.json` (CycloneDX, dépendances d'exécution) après tout changement de `package-lock.json` ; `npm run sbom -- --check` : contrôle sans écriture, exécuté par la CI (D-169)
 - `npm run dev` : API (3000) + web (5173)
 - `npm run demo` : recrée la base `planersource_demo` (DROP, CREATE, migrations, jeu de démonstration, D-117) ; `npm run dev:demo` : comme `npm run dev` sur cette base
+- `npm run demo:bl` : recrée la base `planersource_demo_bl` (DROP, CREATE, migrations, jeu nominal BL1, BL2, BL3, dates relatives au jour du lancement, D-351) ; `npm run dev:demo:bl` : comme `npm run dev` sur cette base
 - `npm run create-admin -- --login <id> [--email <e>] --nom <n>` avec `ADMIN_PASSWORD` dans l'environnement (login ou email requis ; login absent = email, D-077)
 
 Un contrôle d'accès ne renvoie jamais `reply` depuis une fonction async (reply est thenable) : il renvoie un verdict, la route répond.

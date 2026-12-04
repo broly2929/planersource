@@ -101,6 +101,12 @@ export interface EntreeTableau {
   equipes: { id: number; nom: string }[];
   /** Vrai si l'utilisateur voit les finances d'au moins un projet (D-265) : charge vendue lisible. */
   finances: boolean;
+  /**
+   * Arrêté (§12.7 point 30, D-360) : `charge.disponibles` ne porte que les mois figés ; un mois sans disponible
+   * figé n'a pas de disponible (vide à l'export, « — » à l'écran), jamais compté 0. Absent ou faux : tableau en
+   * direct, le disponible est calculé.
+   */
+  disponiblesFiges?: boolean | undefined;
 }
 
 export interface CelluleMois {
@@ -144,6 +150,8 @@ export interface LigneTableau {
   export: [string, string, string];
   /** Ligne de projet d'un arrêté marquée « planning non recalculé » (§12.7 point 13) ; faux sinon. */
   nonRecalcule: boolean;
+  /** Mois sans disponible figé (arrêté avec `fin`, ressource et ligne « Disponible ») ; absent sinon. */
+  sansDisponible?: boolean[] | undefined;
   ressource: {
     equipe: string | null;
     taux: { montant: number; source: 'propre' | 'equipe' } | null;
@@ -372,13 +380,22 @@ export function construireTableau(e: EntreeTableau): Tableau {
   const equipes = new Map(e.equipes.map((q) => [q.id, q.nom]));
   const tauxDuJour = new Map((couts?.taux_du_jour ?? []).map((t) => [t.ressource_id, t]));
   const dispo = new Map<number, number[]>();
+  const figes = new Map<number, boolean[]>();
   for (const d of charge.disponibles) {
     const i = indexMois.get(d.mois);
     if (i === undefined) continue;
     const l = dispo.get(d.ressource_id) ?? Array.from({ length: n }, () => 0);
     l[i] = centi(d.disponible);
     dispo.set(d.ressource_id, l);
+    const f = figes.get(d.ressource_id) ?? Array.from({ length: n }, () => false);
+    f[i] = true;
+    figes.set(d.ressource_id, f);
   }
+  /** Mois sans disponible figé d'une ressource (§12.7 point 30) ; undefined hors arrêté (D-360). */
+  const sansFige = (id: number): boolean[] | undefined =>
+    e.disponiblesFiges === true
+      ? (figes.get(id) ?? Array.from({ length: n }, () => false)).map((v) => !v)
+      : undefined;
 
   // Libellés de projet (D-285) : « <nom> (<code>) » si un autre projet du tableau porte le même nom.
   const projetsAffiches = new Set(
@@ -404,7 +421,9 @@ export function construireTableau(e: EntreeTableau): Tableau {
 
   const cellules = (
     c: Cumul,
-    ctx: { ressource?: { ecart: number[]; dispo: number[] } | undefined },
+    ctx: {
+      ressource?: { ecart: number[]; dispo: number[]; sans?: boolean[] | undefined } | undefined;
+    },
   ): CelluleMois[] =>
     c.val.map((v, i) => {
       const valeur = unite(v);
@@ -422,10 +441,12 @@ export function construireTableau(e: EntreeTableau): Tableau {
         valeur,
         texte: formaterCharge1(valeur),
         incomplet: false,
-        titre: r
-          ? `Charge ${formaterJours(valeur)} j, disponible ${formaterJours(unite(r.dispo[i]!))} j, écart ${formaterJours(unite(r.ecart[i]!))} j`
-          : null,
-        alerte: r !== undefined && r.ecart[i]! < 0,
+        titre: r?.sans?.[i]
+          ? `Charge ${formaterJours(valeur)} j`
+          : r
+            ? `Charge ${formaterJours(valeur)} j, disponible ${formaterJours(unite(r.dispo[i]!))} j, écart ${formaterJours(unite(r.ecart[i]!))} j`
+            : null,
+        alerte: r !== undefined && r.sans?.[i] !== true && r.ecart[i]! < 0,
       };
     });
 
@@ -586,10 +607,12 @@ export function construireTableau(e: EntreeTableau): Tableau {
     const c = cumulDe(ps);
     const d = dispo.get(id) ?? Array.from({ length: n }, () => 0);
     const ecart = c.jours.map((j, i) => d[i]! - j);
+    const sans = sansFige(id);
     l.ressource_id = id;
-    l.mois = cellules(c, complete ? { ressource: { ecart, dispo: d } } : {});
+    l.mois = cellules(c, complete ? { ressource: { ecart, dispo: d, sans } } : {});
     l.mesure = mesureDe(c, null, null);
     l.export = exp;
+    l.sansDisponible = sansFige(id);
     const t = tauxDuJour.get(id);
     l.ressource = {
       equipe: r.equipe_id === null ? null : (equipes.get(r.equipe_id) ?? null),
@@ -621,14 +644,16 @@ export function construireTableau(e: EntreeTableau): Tableau {
         const d = dispo.get(rid) ?? Array.from({ length: n }, () => 0);
         const l = base(`d:${rid}`, 'disponible', null, 0, 'Disponible');
         l.ressource_id = rid;
-        l.mois = d.map((v) => ({
+        const sans = sansFige(rid);
+        l.mois = d.map((v, k) => ({
           valeur: unite(v),
-          texte: formaterCharge1(unite(v)),
+          texte: sans?.[k] === true ? VIDE : formaterCharge1(unite(v)),
           incomplet: false,
           titre: null,
           alerte: false,
         }));
         l.export = [nomR, 'Disponible', ''];
+        l.sansDisponible = sansFige(rid);
         lier(l);
       }
       const pp = parProjet(mes);
@@ -849,7 +874,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
       };
     }
     case 'ressource.disponible':
-      return l.ressource && t.regroupement === 'ressource'
+      return l.ressource && t.regroupement === 'ressource' && !l.sansDisponible?.some(Boolean)
         ? {
             texte: formaterJours(l.ressource.disponible),
             alerte: false,
@@ -858,7 +883,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
           }
         : sansObjet();
     case 'ressource.ecart':
-      return l.ressource && t.regroupement === 'ressource'
+      return l.ressource && t.regroupement === 'ressource' && !l.sansDisponible?.some(Boolean)
         ? {
             texte: formaterJours(l.ressource.ecart),
             alerte: l.ressource.ecart < 0,
@@ -945,9 +970,19 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
   }
 }
 
+/**
+ * Libellé d'une colonne pour une période de `n` mois (§12.7 point 34) : « Disponible (N mois) » et « Écart (N mois) » ;
+ * les autres libellés ne changent pas.
+ */
+export function libelleColonne(id: string, n = 12): string {
+  if (id === 'ressource.disponible') return `Disponible (${n} mois)`;
+  if (id === 'ressource.ecart') return `Écart (${n} mois)`;
+  return PAR_ID.get(id)?.libelle ?? id;
+}
+
 /** En-têtes du fichier pour une colonne : « Réalisé à date » est suivi de « Dont non validé ». */
-export const entetesColonne = (id: string): string[] =>
-  id === 'mesure.realise' ? ['Réalisé à date', 'Dont non validé'] : [PAR_ID.get(id)?.libelle ?? id];
+export const entetesColonne = (id: string, n = 12): string[] =>
+  id === 'mesure.realise' ? ['Réalisé à date', 'Dont non validé'] : [libelleColonne(id, n)];
 
 /** En-têtes et lignes du fichier : une ligne par ligne du tableau tout déplié, dans l'ordre de l'écran. */
 export function lignesExport(
@@ -958,7 +993,11 @@ export function lignesExport(
     t.regroupement === 'ressource'
       ? ['Ressource', 'Projet', 'Activité']
       : ['Projet', 'Activité', 'Ressource'];
-  const entetes = [...niveaux, ...colonnes.flatMap(entetesColonne), ...t.mois.map(mmaaaa)];
+  const entetes = [
+    ...niveaux,
+    ...colonnes.flatMap((id) => entetesColonne(id, t.mois.length)),
+    ...t.mois.map(mmaaaa),
+  ];
   const ligneDe = (l: LigneTableau, valeurs: Champ[]): Champ[] => [
     ...l.export,
     ...colonnes.flatMap((id) => celluleColonne(t, l, id).csv),
@@ -969,7 +1008,9 @@ export function lignesExport(
     lignes.push(
       ligneDe(
         l,
-        l.mois.map((m) => m.valeur),
+        l.mois.map((m, k) =>
+          l.niveau === 'disponible' && l.sansDisponible?.[k] === true ? null : m.valeur,
+        ),
       ),
     );
     if (l.niveau !== 'disponible') return;
@@ -979,7 +1020,11 @@ export function lignesExport(
     lignes.push(
       ligneDe(
         ecart,
-        l.mois.map((m, k) => Math.round((m.valeur - charge[k]!.valeur) * 100) / 100),
+        l.mois.map((m, k) =>
+          l.sansDisponible?.[k] === true
+            ? null
+            : Math.round((m.valeur - charge[k]!.valeur) * 100) / 100,
+        ),
       ),
     );
   });

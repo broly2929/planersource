@@ -1,12 +1,15 @@
 // Adresse du tableau de Pilotage (SPEC §12.7 points 9 et 10, D-339). Aucune dépendance au DOM.
 import type { Affichage, Regroupement } from '../../../api/src/charge/tableau';
 import { parametresPlan, type FiltreEquipe } from './logique';
+import { lirePeriode } from './periode';
 
 export type OngletTableau = 'charge' | 'ecarts' | 'arretes';
 
 export interface ParametresPilotage {
   onglet: OngletTableau;
   debut: string;
+  /** Fin de la période (§12.7 point 33) : absent pour 12 mois. */
+  fin?: string | undefined;
   equipe: FiltreEquipe;
   affichage: Affichage;
   regroupement: Regroupement;
@@ -46,13 +49,17 @@ export function parametresPilotage(
   const regroupement: Regroupement = r === 'projet' ? 'projet' : 'ressource';
   if (r !== regroupement) corrige = true;
   if (search.has('vue')) corrige = true;
-  return { onglet, debut, equipe, affichage, regroupement, arrete, corrige };
+  const periode = lirePeriode(debut, search.get('fin'));
+  if (periode.corrige) corrige = true;
+  const fin = periode.fin === null ? {} : { fin: periode.fin };
+  return { onglet, debut, ...fin, equipe, affichage, regroupement, arrete, corrige };
 }
 
 /** Adresse canonique de l'écran Pilotage. */
 export function adressePilotage(p: {
   onglet: OngletTableau;
   debut: string;
+  fin?: string | undefined;
   equipe: FiltreEquipe;
   affichage: Affichage;
   regroupement: Regroupement;
@@ -60,12 +67,14 @@ export function adressePilotage(p: {
 }): string {
   const equipe = p.equipe === 'toutes' ? '' : `&equipe=${p.equipe}`;
   const arrete = p.onglet === 'arretes' && p.arrete ? `&arrete=${p.arrete}` : '';
-  return `/pilotage?onglet=${p.onglet}&debut=${p.debut}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${arrete}`;
+  const fin = p.fin ? `&fin=${p.fin}` : '';
+  return `/pilotage?onglet=${p.onglet}&debut=${p.debut}${fin}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${arrete}`;
 }
 
 /** Adresse de l'export : colonnes affichées ; en Charge, jamais les deux colonnes de charge vendue (D-338). */
 export function adresseExportTableau(p: {
   debut: string;
+  fin?: string | undefined;
   equipe: FiltreEquipe;
   affichage: Affichage;
   regroupement: Regroupement;
@@ -78,5 +87,6 @@ export function adresseExportTableau(p: {
   );
   const liste = colonnes.length === 0 ? '' : `&colonnes=${colonnes.join(',')}`;
   const arrete = p.arrete === undefined ? '' : `&arrete=${p.arrete}`;
-  return `/api/pilotage/export?debut=${p.debut}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${liste}${arrete}`;
+  const fin = p.fin ? `&fin=${p.fin}` : '';
+  return `/api/pilotage/export?debut=${p.debut}${fin}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${liste}${arrete}`;
 }

@@ -210,3 +210,21 @@
 {"evenement":"fin","date":"2026-12-04T06:16:12.065Z","commit":"3ae1b83","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":494.7},"e2e":{"statut":"vert","duree_s":992.3},"resultat":"vert"}
 {"evenement":"debut","date":"2026-12-04T07:24:40.404Z","commit":"82be8b2","arbre_propre":true,"lot":"ci-1.7.0"}
 {"evenement":"fin","date":"2026-12-04T07:46:46.304Z","commit":"82be8b2","lot":"ci-1.7.0","vitest":{"statut":"vert","duree_s":494.9},"e2e":{"statut":"vert","duree_s":831},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T13:22:58.970Z","commit":"50c3be2","arbre_propre":false,"lot":"vues-1"}
+{"evenement":"fin","date":"2026-12-04T13:31:05.022Z","commit":"50c3be2","lot":"vues-1","vitest":{"statut":"rouge","duree_s":486.1},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-12-04T13:32:52.927Z","commit":"5ec0ebd","arbre_propre":false,"lot":"vues-1","justification":"échec vitest DBL-16 (délai de 20 s) de la première suite, test révisé en tests-demo-bl-r1"}
+{"evenement":"fin","date":"2026-12-04T13:53:49.479Z","commit":"5ec0ebd","lot":"vues-1","vitest":{"statut":"vert","duree_s":489.1},"e2e":{"statut":"rouge","duree_s":767.4},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-04T14:34:01.323Z","commit":"5ef177e","arbre_propre":true,"lot":"vues-2"}
+{"evenement":"fin","date":"2026-12-04T14:55:58.130Z","commit":"5ef177e","lot":"vues-2","vitest":{"statut":"vert","duree_s":488.5},"e2e":{"statut":"vert","duree_s":828.3},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T16:12:04.227Z","commit":"63f1136","arbre_propre":true,"lot":"periode-1"}
+{"evenement":"fin","date":"2026-12-04T16:33:02.668Z","commit":"63f1136","lot":"periode-1","vitest":{"statut":"vert","duree_s":502},"e2e":{"statut":"vert","duree_s":756.4},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T16:53:56.351Z","commit":"c867c83","arbre_propre":true,"lot":"periode-2"}
+{"evenement":"fin","date":"2026-12-04T16:53:57.050Z","commit":"c867c83","lot":"periode-2","vitest":{"statut":"rouge","duree_s":0.7},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-12-04T16:54:25.450Z","commit":"fde72cf","arbre_propre":true,"lot":"periode-2","justification":"relance : les deux premiers départs ont été interrompus (pré-contrôle TC-5 puis vitest orphelin tué à la main), aucun résultat de test"}
+{"evenement":"fin","date":"2026-12-04T17:18:00.331Z","commit":"fde72cf","lot":"periode-2","vitest":{"statut":"vert","duree_s":502.7},"e2e":{"statut":"vert","duree_s":912.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T17:57:55.422Z","commit":"7e5506e","arbre_propre":true,"lot":"dette-3a"}
+{"evenement":"fin","date":"2026-12-04T18:24:59.650Z","commit":"7e5506e","lot":"dette-3a","vitest":{"statut":"vert","duree_s":621.9},"e2e":{"statut":"vert","duree_s":1002.4},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T19:11:38.199Z","commit":"9e66dab","arbre_propre":true,"lot":"dette-3b"}
+{"evenement":"fin","date":"2026-12-04T19:33:11.460Z","commit":"9e66dab","lot":"dette-3b","vitest":{"statut":"vert","duree_s":503},"e2e":{"statut":"vert","duree_s":790.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T22:19:27.950Z","commit":"5139128","arbre_propre":true,"lot":"cloture-2026-12-04","justification":"Première suite de la clôture 1.8.0 (HEAD 5139128) ; le nom de lot du jour a déjà servi à la clôture 1.7.0, hors D-362 et D-363"}
+{"evenement":"fin","date":"2026-12-04T22:41:40.776Z","commit":"5139128","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":502.3},"e2e":{"statut":"vert","duree_s":830.5},"resultat":"vert"}

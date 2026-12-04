@@ -5,11 +5,11 @@
 // « Étude » 1 j sur TA1 et « Recette » 2 j sur TA2 ; Carol (taux 500) « Suivi » 1 j sur TA3 (autre chef). Janvier 2027 :
 // Alice 2 j (1 200 €), Bob 3 j (1 200 €), Carol 1 j (500 €) : tout est « reste » à la date d'arrêté 30/11/2026.
 // Contrat des écrans (phase verte) :
-//   - onglet « Arrêtés » (`/pilotage?onglet=arretes&arrete=<id>`) ; liste « Arrêté » (« <nom> (JJ/MM/AAAA) ») ;
-//   - boutons « Enregistrer un arrêté » (dialogue du même nom : « Nom », « Date d'arrêté », « Enregistrer »),
-//     « Supprimer l'arrêté <nom> » (confirmation « Supprimer l'arrêté ? », bouton « Supprimer ») ; liens
-//     « Exporter l'arrêté (CSV) » et « Exporter CSV » ; en-tête « Arrêté au JJ/MM/AAAA, enregistré le … par <auteur> » ;
-//   - région « Arrêté » (table « Arrêté ») ; badge « planning non recalculé » sur la ligne d'un projet.
+//   - onglet « Bilan à date » (`/pilotage?onglet=arretes&arrete=<id>`) ; liste « Bilan » (« <nom> (JJ/MM/AAAA) ») ;
+//   - boutons « Enregistrer un bilan » (dialogue du même nom : « Nom », « Date du bilan », « Enregistrer »),
+//     « Supprimer le bilan <nom> » (confirmation « Supprimer le bilan ? », bouton « Supprimer ») ; liens
+//     « Exporter le bilan (CSV) » et « Exporter CSV » ; en-tête « Bilan au JJ/MM/AAAA, enregistré le … par <auteur> » ;
+//   - région « Bilan » (table « Bilan ») ; badge « planning non recalculé » sur la ligne d'un projet.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { connecterAvec, preparer, type Role } from './lot1-helpers.js';
@@ -42,18 +42,18 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettre);
 
-const table = (page: Page) => page.getByRole('table', { name: 'Arrêté', exact: true });
-const region = (page: Page) => page.getByRole('region', { name: 'Arrêté', exact: true });
+const table = (page: Page) => page.getByRole('table', { name: 'Bilan', exact: true });
+const region = (page: Page) => page.getByRole('region', { name: 'Bilan', exact: true });
 const lignes = (page: Page) => table(page).locator('tbody tr');
 const ligne = (page: Page, texte: string) => lignes(page).filter({ hasText: texte });
 const cellules = (l: Locator) => l.locator('th, td');
-const liste = (page: Page) => page.getByLabel('Arrêté', { exact: true });
+const liste = (page: Page) => page.getByLabel('Bilan', { exact: true });
 const bascule = (page: Page) => page.getByRole('radiogroup', { name: 'Afficher', exact: true });
 const boutonEnregistrer = (page: Page) =>
-  page.getByRole('button', { name: 'Enregistrer un arrêté', exact: true });
-const dialogue = (page: Page) => page.getByRole('dialog', { name: 'Enregistrer un arrêté' });
+  page.getByRole('button', { name: 'Enregistrer un bilan', exact: true });
+const dialogue = (page: Page) => page.getByRole('dialog', { name: 'Enregistrer un bilan' });
 const lienExportArrete = (page: Page) =>
-  page.getByRole('link', { name: "Exporter l'arrêté (CSV)", exact: true });
+  page.getByRole('link', { name: 'Exporter le bilan (CSV)', exact: true });
 const lienExportTableau = (page: Page) =>
   page.getByRole('link', { name: 'Exporter CSV', exact: true });
 const euros = (n: number): string => {
@@ -103,7 +103,7 @@ async function arrete(request: APIRequestContext, nom: string, date = A_PASSE): 
   return ((await r.json()) as { id: number }).id;
 }
 
-test('E2E-909 : l’administrateur enregistre un arrêté à l’écran (date passée), refus du nom déjà pris, lecture en Charge puis en Coût', async ({
+test('E2E-909-r1 : l’administrateur enregistre un arrêté à l’écran (date passée), refus du nom déjà pris, lecture en Charge puis en Coût', async ({
   page,
   request,
 }) => {
@@ -111,21 +111,21 @@ test('E2E-909 : l’administrateur enregistre un arrêté à l’écran (date pa
   await monde(request, s);
   await loginAsAdmin(page);
   await page.goto('/pilotage?onglet=charge&debut=2027-01');
-  await page.getByRole('tab', { name: 'Arrêtés', exact: true }).click();
+  await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
   await expect(page).toHaveURL(/onglet=arretes/);
-  await expect(page.getByText('Aucun arrêté.')).toBeVisible();
+  await expect(page.getByText('Aucun bilan.')).toBeVisible();
 
   await boutonEnregistrer(page).click();
   const d = dialogue(page);
   await expect(d.getByText('Tous les projets.')).toBeVisible();
   // Date préremplie et bornée à la date du navigateur (06/01/2027) ; date future : bouton désactivé.
-  await expect(d.getByLabel("Date d'arrêté")).toHaveValue('2027-01-06');
-  await expect(d.getByLabel("Date d'arrêté")).toHaveAttribute('max', '2027-01-06');
+  await expect(d.getByLabel('Date du bilan')).toHaveValue('2027-01-06');
+  await expect(d.getByLabel('Date du bilan')).toHaveAttribute('max', '2027-01-06');
   await expect(d.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
   await d.getByLabel('Nom').fill(`Fin novembre ${s}`);
-  await d.getByLabel("Date d'arrêté").fill('2027-01-07');
+  await d.getByLabel('Date du bilan').fill('2027-01-07');
   await expect(d.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
-  await d.getByLabel("Date d'arrêté").fill(A_PASSE);
+  await d.getByLabel('Date du bilan').fill(A_PASSE);
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
 
@@ -133,7 +133,7 @@ test('E2E-909 : l’administrateur enregistre un arrêté à l’écran (date pa
   await expect(liste(page).locator('option:checked')).toHaveText(`Fin novembre ${s} (30/11/2026)`);
   await expect(page).toHaveURL(/onglet=arretes&debut=2027-01.*&arrete=\d+/);
   await expect(
-    page.getByText(/^Arrêté au 30\/11\/2026, enregistré le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2} par /),
+    page.getByText(/^Bilan au 30\/11\/2026, enregistré le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2} par /),
   ).toContainText(NOM_ADMIN);
   await expect(table(page)).toBeVisible();
   await expect(cellules(ligne(page, `Alice ${s}`).first()).nth(1)).toHaveText('2');
@@ -149,15 +149,15 @@ test('E2E-909 : l’administrateur enregistre un arrêté à l’écran (date pa
   await boutonEnregistrer(page).click();
   const d2 = dialogue(page);
   await d2.getByLabel('Nom').fill(`FIN NOVEMBRE ${s}`);
-  await d2.getByLabel("Date d'arrêté").fill(A_PASSE);
+  await d2.getByLabel('Date du bilan').fill(A_PASSE);
   await d2.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(d2.getByText('Vous avez déjà un arrêté de ce nom.')).toBeVisible();
+  await expect(d2.getByText('Vous avez déjà un bilan de ce nom.')).toBeVisible();
   await expect(d2).toBeVisible();
   await d2.getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(liste(page).locator('option')).toHaveCount(1);
 });
 
-test('E2E-910 : chef de projet : onglet présent, arrêté de l’administrateur limité à ses projets, enregistre le sien, ne supprime pas ; leader métier : onglet absent', async ({
+test('E2E-910-r1 : chef de projet : onglet présent, arrêté de l’administrateur limité à ses projets, enregistre le sien, ne supprime pas ; leader métier : onglet absent', async ({
   page,
   request,
 }) => {
@@ -166,33 +166,33 @@ test('E2E-910 : chef de projet : onglet présent, arrêté de l’administrateur
   const id = await arrete(request, `Admin ${s}`);
   await connecterAvec(page, `chef-${s}@ar.test`);
   await page.goto(ADRESSE);
-  await expect(page.getByRole('tab', { name: 'Arrêtés', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Bilan à date', exact: true })).toBeVisible();
   await expect(liste(page).locator('option:checked')).toHaveText(`Admin ${s} (30/11/2026)`);
   await expect(table(page)).toBeVisible();
   await expect(ligne(page, `Alice ${s}`).first()).toBeVisible();
   await expect(ligne(page, `Bob ${s}`).first()).toBeVisible();
   await expect(ligne(page, `Carol ${s}`)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Supprimer l'arrêté/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Supprimer le bilan/ })).toHaveCount(0);
 
   await boutonEnregistrer(page).click();
   const d = dialogue(page);
   await expect(d.getByText('Les projets dont vous êtes chef.')).toBeVisible();
   await d.getByLabel('Nom').fill(`Chef ${s}`);
-  await d.getByLabel("Date d'arrêté").fill(A_PASSE);
+  await d.getByLabel('Date du bilan').fill(A_PASSE);
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
   await expect(liste(page).locator('option:checked')).toHaveText(`Chef ${s} (30/11/2026)`);
   expect(id).toBeGreaterThan(0);
 
-  // Un chef sans aucun projet : « Aucun projet à arrêter. ».
+  // Un chef sans aucun projet : « Aucun projet pour ce bilan. ».
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await connecterAvec(page, `leader-${s}@ar.test`);
   await page.goto(ADRESSE);
-  await expect(page.getByRole('tab', { name: 'Arrêtés', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Bilan à date', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/onglet=charge/);
 });
 
-test('E2E-911 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adresses, fichiers téléchargés, vendu en Coût', async ({
+test('E2E-911-r1 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adresses, fichiers téléchargés, vendu en Coût', async ({
   page,
   request,
 }) => {
@@ -234,7 +234,7 @@ test('E2E-911 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adress
   );
 });
 
-test('E2E-912 : suppression par l’administrateur avec confirmation ; le plus récent restant choisi ; « Aucun arrêté. » ; adresse inconnue corrigée sans rechargement', async ({
+test('E2E-912-r1 : suppression par l’administrateur avec confirmation ; le plus récent restant choisi ; « Aucun arrêté. » ; adresse inconnue corrigée sans rechargement', async ({
   page,
   request,
 }) => {
@@ -248,25 +248,25 @@ test('E2E-912 : suppression par l’administrateur avec confirmation ; le plus r
   await expect(page).toHaveURL(new RegExp(`arrete=${recent}`));
   await expect(table(page)).toBeVisible();
 
-  await page.getByRole('button', { name: `Supprimer l'arrêté Récent ${s}`, exact: true }).click();
+  await page.getByRole('button', { name: `Supprimer le bilan Récent ${s}`, exact: true }).click();
   const c = page
-    .getByRole('alertdialog', { name: "Supprimer l'arrêté ?" })
-    .or(page.getByRole('dialog', { name: "Supprimer l'arrêté ?" }));
-  await expect(c.getByText(`L'arrêté Récent ${s} sera supprimé définitivement.`)).toBeVisible();
+    .getByRole('alertdialog', { name: 'Supprimer le bilan ?' })
+    .or(page.getByRole('dialog', { name: 'Supprimer le bilan ?' }));
+  await expect(c.getByText(`Le bilan Récent ${s} sera supprimé définitivement.`)).toBeVisible();
   await c.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(c).toHaveCount(0);
   await expect(liste(page).locator('option:checked')).toHaveText(`Ancien ${s} (01/11/2026)`);
   await expect(page).toHaveURL(new RegExp(`arrete=${ancien}`));
 
-  await page.getByRole('button', { name: `Supprimer l'arrêté Ancien ${s}`, exact: true }).click();
+  await page.getByRole('button', { name: `Supprimer le bilan Ancien ${s}`, exact: true }).click();
   await c.getByRole('button', { name: 'Supprimer', exact: true }).click();
-  await expect(page.getByText('Aucun arrêté.')).toBeVisible();
+  await expect(page.getByText('Aucun bilan.')).toBeVisible();
   await expect(table(page)).toHaveCount(0);
   const reste = await request.get('/api/arretes');
   expect(await reste.json()).toEqual([]);
 });
 
-test('E2E-913 : région « Arrêté » focalisable, pas de défilement horizontal à 1440 ni à 1024 px, badge « planning non recalculé » avec texte', async ({
+test('E2E-913-r1 : région « Arrêté » focalisable, pas de défilement horizontal à 1440 ni à 1024 px, badge « planning non recalculé » avec texte', async ({
   page,
   request,
 }) => {

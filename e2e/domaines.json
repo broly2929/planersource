@@ -239,20 +239,26 @@
   ],
   "plan-de-charge": [
     "absences-suite.spec.ts",
+    "aide-pilotage.spec.ts",
     "arretes-parcours.spec.ts",
+    "arretes-sans-fige.spec.ts",
     "arretes.spec.ts",
     "droits-2.spec.ts",
     "export-plan-de-charge.spec.ts",
     "lisibilite.spec.ts",
     "lot6d.spec.ts",
     "lot6f.spec.ts",
+    "modeles-vue.spec.ts",
+    "onglets-pilotage.spec.ts",
+    "periode.spec.ts",
     "pilotage-2.spec.ts",
     "pilotage-tableau.spec.ts",
     "pilotage-tout-deplier.spec.ts",
     "plan-de-charge-detail.spec.ts",
     "recette-auto-admin.spec.ts",
     "reference.spec.ts",
-    "rex-chemins.spec.ts"
+    "rex-chemins.spec.ts",
+    "vue-equipes.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",

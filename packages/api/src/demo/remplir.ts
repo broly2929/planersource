@@ -8,10 +8,10 @@ export interface OptionsDemo {
   lundi: string;
 }
 
-type Corps = Record<string, unknown>;
-type Objet = Corps & { id: number };
+export type Corps = Record<string, unknown>;
+export type Objet = Corps & { id: number };
 
-const jourPlus = (lundi: string, n: number): string => {
+export const jourPlus = (lundi: string, n: number): string => {
   const d = new Date(`${lundi}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -21,7 +21,7 @@ const jourPlus = (lundi: string, n: number): string => {
 export const motDePasseDemo = (login: string): string =>
   login === 'admin' ? 'admin' : `${login}-demonstration`;
 
-class Session {
+export class Session {
   constructor(
     private readonly app: FastifyInstance,
     private readonly cookie: string,

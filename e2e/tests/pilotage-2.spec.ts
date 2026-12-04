@@ -175,7 +175,7 @@ async function monde(request: APIRequestContext) {
   return { api, chef, projet, sous, alice };
 }
 
-test('E2E-658-r1 : menu « Pilotage » (administrateur, chef de projet), ressource redirigée ; onglets, adresse, filtres conservés', async ({
+test('E2E-658-r2 : menu « Pilotage » (administrateur, chef de projet), ressource redirigée ; onglets, adresse, filtres conservés', async ({
   page,
   request,
 }) => {
@@ -195,7 +195,7 @@ test('E2E-658-r1 : menu « Pilotage » (administrateur, chef de projet), ressour
     await nav(page).getByRole('link', { name: 'Pilotage', exact: true }).click();
     await expect(page).toHaveURL(/\/pilotage/);
     await expect(onglet(page, 'Plan de charge')).toHaveAttribute('aria-selected', 'true');
-    await expect(onglet(page, 'Écarts')).toHaveAttribute('aria-selected', 'false');
+    await expect(onglet(page, 'Analyse des écarts')).toHaveAttribute('aria-selected', 'false');
     await expect(onglet(page, 'Coûts')).toHaveCount(0);
     if (role === 'administrateur') {
       await page.context().clearCookies();
@@ -229,7 +229,7 @@ test('E2E-658-r1 : menu « Pilotage » (administrateur, chef de projet), ressour
   await expect(page.getByRole('radio', { name: 'Coût', exact: true })).toBeChecked();
   await expect(champMois(page)).toHaveValue('2027-03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
-  await onglet(page, 'Écarts').click();
+  await onglet(page, 'Analyse des écarts').click();
   await expect(page).toHaveURL(/onglet=ecarts/);
   await expect(page).toHaveURL(/debut=2027-03/);
   await onglet(page, 'Plan de charge').click();

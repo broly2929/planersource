@@ -52,20 +52,19 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
     enInstantane(pool, (db) => listerArretes(db, request.user!)),
   );
 
-  app.get<{ Params: { id: string }; Querystring: { debut?: unknown; equipe?: unknown } }>(
-    '/api/arretes/:id',
-    { preHandler: requireFinances },
-    async (request, reply) => {
-      const p = lireParametresPlan(request.user!.role, request.query);
-      if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
-      const id = identifiant(request.params.id);
-      if (id === null) return reply.code(404).send(INTROUVABLE);
-      const l = await enInstantane(pool, (db) =>
-        lireArrete(db, request.user!, id, { debut: p.debut, filtre: p.filtre }),
-      );
-      return l ?? reply.code(404).send(INTROUVABLE);
-    },
-  );
+  app.get<{
+    Params: { id: string };
+    Querystring: { debut?: unknown; equipe?: unknown; fin?: unknown };
+  }>('/api/arretes/:id', { preHandler: requireFinances }, async (request, reply) => {
+    const p = lireParametresPlan(request.user!.role, request.query);
+    if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
+    const id = identifiant(request.params.id);
+    if (id === null) return reply.code(404).send(INTROUVABLE);
+    const l = await enInstantane(pool, (db) =>
+      lireArrete(db, request.user!, id, { debut: p.debut, filtre: p.filtre, n: p.n }),
+    );
+    return l ?? reply.code(404).send(INTROUVABLE);
+  });
 
   app.delete<{ Params: { id: string } }>(
     '/api/arretes/:id',

@@ -1,0 +1,324 @@
+import { Pencil, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { api, ApiError } from '../../api';
+import { Button } from '../../components/Button';
+import { Confirmation } from '../../components/Confirmation';
+import { Dialog } from '../../components/Dialog';
+import { Field } from '../../components/Field';
+import { Notification } from '../../components/Notification';
+import { Select } from '../../components/Select';
+import {
+  appliquerModele,
+  contenuCourant,
+  estModifiee,
+  texteRefusVue,
+  type ContenuVue,
+  type ModeleVue,
+} from '../../plan-de-charge/modeles-vue';
+import { FormulaireDialogue } from '../projet/commun';
+
+const ID_ENREGISTRER = 'enregistrer-vue';
+const ID_RENOMMER = 'renommer-vue';
+const ID_SUPPRIMER = 'supprimer-vue';
+const bouton = (id: string) => (): HTMLElement | null => document.getElementById(id);
+const AUCUNE = '— Aucune —';
+
+type Dialogue =
+  | { type: 'enregistrer' }
+  | { type: 'renommer'; modele: ModeleVue }
+  | { type: 'supprimer'; modele: ModeleVue };
+
+/**
+ * Liste « Vue » et gestes des modèles de vue du Pilotage (SPEC §12.7 points 22 et 23, D-355), onglet « Plan de
+ * charge ». Le modèle choisi n'est gardé nulle part : il vit avec l'onglet. `courant` est le contenu affiché ;
+ * `onAppliquer` écrit un contenu dans l'adresse et dans le choix de colonnes (le tableau reste lu depuis eux).
+ */
+export function BarreVues({
+  courant,
+  peutCout,
+  equipes,
+  equipesLues,
+  onAppliquer,
+}: {
+  courant: ContenuVue;
+  peutCout: boolean;
+  /** Identifiants des équipes de la liste « Équipe ». */
+  equipes: readonly number[];
+  /** Lecture de la liste « Équipe » terminée, réussie ou non : liste « Vue » et « Enregistrer la vue » actives (D-360). */
+  equipesLues: boolean;
+  onAppliquer: (contenu: ContenuVue) => void;
+}) {
+  const [modeles, setModeles] = useState<ModeleVue[]>([]);
+  const [echecLecture, setEchecLecture] = useState(false);
+  // Modèle choisi et référence de « (modifiée) » : le contenu appliqué (neutralisations comprises), ou enregistré.
+  const [choisi, setChoisi] = useState<{ id: number; reference: ContenuVue } | null>(null);
+  const [message, setMessage] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(null);
+  const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const idModifiee = useId();
+  const vivant = useRef(true);
+  const courantRef = useRef(courant);
+  courantRef.current = courant;
+  useEffect(() => {
+    vivant.current = true;
+    return () => {
+      vivant.current = false;
+    };
+  }, []);
+
+  const lire = useCallback(
+    () =>
+      api<ModeleVue[]>('/api/modeles-vue')
+        .then((l) => {
+          if (vivant.current) {
+            setModeles(l);
+            setEchecLecture(false);
+          }
+          return l;
+        })
+        .catch(() => {
+          if (vivant.current) {
+            setModeles([]);
+            setEchecLecture(true);
+          }
+          return null;
+        }),
+    [],
+  );
+  useEffect(() => {
+    void lire();
+  }, [lire]);
+
+  const modele = choisi ? (modeles.find((m) => m.id === choisi.id) ?? null) : null;
+  const modifiee = choisi !== null && estModifiee(choisi.reference, courant);
+
+  /** 404 : la vue n'existe plus ; liste relue, « — Aucune — ». */
+  const disparue = () => {
+    setChoisi(null);
+    void lire();
+  };
+  /** Refus d'un dialogue : un 404 relit la liste et retire le choix, le message reste dans le dialogue. */
+  const surRefus = (err: unknown) => {
+    if (err instanceof ApiError && err.status === 404) disparue();
+  };
+
+  const choisir = (valeur: string) => {
+    setMessage(null);
+    const m = modeles.find((x) => String(x.id) === valeur);
+    if (!m) {
+      setChoisi(null);
+      return;
+    }
+    const reference = appliquerModele(m, { peutCout, equipes });
+    setChoisi({ id: m.id, reference });
+    onAppliquer(reference);
+  };
+
+  const miseAJour = async () => {
+    if (!modele) return;
+    setMessage(null);
+    setOccupe(true);
+    const contenu = courantRef.current;
+    try {
+      await api(`/api/modeles-vue/${modele.id}`, {
+        method: 'PATCH',
+        body: contenuCourant(contenu),
+      });
+      await lire();
+      if (!vivant.current) return;
+      setChoisi({ id: modele.id, reference: contenu });
+      setMessage({ type: 'succes', texte: `Vue ${modele.nom} mise à jour.` });
+    } catch (err) {
+      if (!vivant.current) return;
+      setMessage({ type: 'erreur', texte: texteRefusVue(err, 'ecriture') });
+      surRefus(err);
+    } finally {
+      if (vivant.current) setOccupe(false);
+    }
+  };
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
+      <Select
+        label="Vue"
+        className="w-56 max-w-full"
+        value={modele ? String(modele.id) : ''}
+        aria-describedby={modifiee ? idModifiee : undefined}
+        data-liste-vues
+        disabled={!equipesLues}
+        onChange={(e) => choisir(e.target.value)}
+        options={[
+          { value: '', label: AUCUNE },
+          ...modeles.map((m) => ({ value: String(m.id), label: m.nom })),
+        ]}
+      />
+      {modifiee && (
+        <span id={idModifiee} className="pb-1.5 text-gray-800">
+          (modifiée)
+        </span>
+      )}
+      <Button
+        id={ID_ENREGISTRER}
+        variante="secondaire"
+        disabled={!equipesLues}
+        onClick={() => setDialogue({ type: 'enregistrer' })}
+      >
+        <Save aria-hidden className="size-4" />
+        Enregistrer la vue
+      </Button>
+      {modele && (
+        <>
+          <Button
+            id={ID_RENOMMER}
+            variante="secondaire"
+            onClick={() => setDialogue({ type: 'renommer', modele })}
+          >
+            <Pencil aria-hidden className="size-4" />
+            Renommer la vue {modele.nom}
+          </Button>
+          <Button variante="secondaire" disabled={occupe} onClick={() => void miseAJour()}>
+            <RefreshCw aria-hidden className="size-4" />
+            Mettre à jour la vue {modele.nom}
+          </Button>
+          <Button
+            id={ID_SUPPRIMER}
+            variante="secondaire"
+            onClick={() => setDialogue({ type: 'supprimer', modele })}
+          >
+            <Trash2 aria-hidden className="size-4" />
+            Supprimer la vue {modele.nom}
+          </Button>
+        </>
+      )}
+      {echecLecture && <Notification type="erreur">Impossible de charger les vues.</Notification>}
+      {message && <Notification type={message.type}>{message.texte}</Notification>}
+
+      <Dialog
+        ouvert={dialogue?.type === 'enregistrer'}
+        onOuvertChange={(o) => !o && setDialogue(null)}
+        titre="Enregistrer la vue"
+        focusRetour={bouton(ID_ENREGISTRER)}
+        description="Vue du tableau de Pilotage, pour votre compte."
+      >
+        <FormulaireVue
+          libelle="Enregistrer"
+          nomInitial=""
+          aide="Affichage, regroupement, équipe et colonnes actuels."
+          envoyer={(nom) =>
+            api<ModeleVue>('/api/modeles-vue', {
+              method: 'POST',
+              body: { nom, ...contenuCourant(courantRef.current) },
+            })
+          }
+          onSucces={(cree) => {
+            const contenu = courantRef.current;
+            setDialogue(null);
+            setMessage(null);
+            void lire().then(() => {
+              if (vivant.current) setChoisi({ id: cree.id, reference: contenu });
+            });
+          }}
+          onAnnuler={() => setDialogue(null)}
+          surRefus={surRefus}
+        />
+      </Dialog>
+      <Dialog
+        ouvert={dialogue?.type === 'renommer'}
+        onOuvertChange={(o) => !o && setDialogue(null)}
+        titre="Renommer la vue"
+        focusRetour={bouton(ID_RENOMMER)}
+        description={
+          dialogue?.type === 'renommer' ? `Nouveau nom de la vue ${dialogue.modele.nom}.` : ''
+        }
+      >
+        {dialogue?.type === 'renommer' && (
+          <FormulaireVue
+            libelle="Renommer"
+            nomInitial={dialogue.modele.nom}
+            envoyer={(nom) =>
+              api<ModeleVue>(`/api/modeles-vue/${dialogue.modele.id}`, {
+                method: 'PATCH',
+                body: { nom },
+              })
+            }
+            onSucces={() => {
+              setDialogue(null);
+              setMessage(null);
+              void lire();
+            }}
+            onAnnuler={() => setDialogue(null)}
+            surRefus={surRefus}
+          />
+        )}
+      </Dialog>
+      {dialogue?.type === 'supprimer' && (
+        <Confirmation
+          alerte
+          titre="Supprimer la vue ?"
+          description={`La vue ${dialogue.modele.nom} sera supprimée définitivement.`}
+          action={() =>
+            api(`/api/modeles-vue/${dialogue.modele.id}`, { method: 'DELETE' }).catch((err) => {
+              surRefus(err);
+              throw err;
+            })
+          }
+          messageErreur={(err) => texteRefusVue(err, 'suppression')}
+          onSucces={() => {
+            setDialogue(null);
+            setMessage(null);
+            disparue();
+          }}
+          onAnnuler={() => setDialogue(null)}
+          focusRetour={() =>
+            document.getElementById(ID_SUPPRIMER) ??
+            document.querySelector<HTMLElement>('select[data-liste-vues]')
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function FormulaireVue({
+  libelle,
+  nomInitial,
+  aide,
+  envoyer,
+  onSucces,
+  onAnnuler,
+  surRefus,
+}: {
+  libelle: string;
+  nomInitial: string;
+  aide?: string;
+  envoyer: (nom: string) => Promise<ModeleVue>;
+  onSucces: (m: ModeleVue) => void;
+  onAnnuler: () => void;
+  surRefus: (err: unknown) => void;
+}) {
+  const [nom, setNom] = useState(nomInitial);
+  return (
+    <FormulaireDialogue<ModeleVue>
+      libelle={libelle}
+      inactif={nom.trim() === ''}
+      envoyer={() =>
+        envoyer(nom.trim()).catch((err) => {
+          surRefus(err);
+          throw err;
+        })
+      }
+      texteErreur={(err) => texteRefusVue(err, 'ecriture')}
+      onSucces={onSucces}
+      onAnnuler={onAnnuler}
+    >
+      <Field
+        label="Nom"
+        required
+        maxLength={80}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+        {...(aide === undefined ? {} : { aide })}
+      />
+    </FormulaireDialogue>
+  );
+}

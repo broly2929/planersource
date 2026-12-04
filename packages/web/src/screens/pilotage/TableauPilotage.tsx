@@ -24,6 +24,7 @@ import {
   type LigneTableau,
   type Regroupement,
 } from '../../../../api/src/charge/tableau';
+import { libelleMenuColonne } from '../../plan-de-charge/periode';
 import { usePublierTout, type CommandeTout } from './tout-deplier';
 
 type Etat =
@@ -50,7 +51,7 @@ const NIVEAU_COLONNE: Record<string, 'texte' | 'nombre'> = {
   'activite.debut': 'texte',
   'activite.fin': 'texte',
 };
-const LIBELLE_COLONNE = new Map(CATALOGUE.map((c) => [c.id, c.libelleMenu]));
+const DEF_COLONNE = new Map(CATALOGUE.map((c) => [c.id, c]));
 
 const FOND = ['bg-white', 'bg-gray-50', 'bg-white'];
 
@@ -70,6 +71,7 @@ function MarqueNonRecalcule() {
  */
 export function TableauPilotage({
   debut,
+  fin,
   equipe,
   affichage,
   regroupement,
@@ -80,6 +82,8 @@ export function TableauPilotage({
   arrete,
 }: {
   debut: string;
+  /** Fin de la période (§12.7 point 32) : absent pour 12 mois ; jamais transmis pour un arrêté (point 35). */
+  fin?: string | undefined;
   equipe: FiltreEquipe;
   affichage: Affichage;
   regroupement: Regroupement;
@@ -98,6 +102,7 @@ export function TableauPilotage({
     let courant = true;
     setEtat({ statut: 'chargement' });
     const filtre = equipe === 'toutes' ? '' : `&equipe=${equipe}`;
+    const periode = fin ? `&fin=${fin}` : '';
     if (arrete !== undefined) {
       api<LectureArrete>(`/api/arretes/${arrete}?debut=${debut}${filtre}`)
         .then((l) => {
@@ -116,8 +121,10 @@ export function TableauPilotage({
       };
     }
     const lectures: [Promise<EntreeCharge>, Promise<EntreeCouts | null>] = [
-      api<EntreeCharge>(`/api/charge?debut=${debut}${filtre}&mesures=oui`),
-      cout ? api<EntreeCouts>(`/api/charge/couts?debut=${debut}${filtre}`) : Promise.resolve(null),
+      api<EntreeCharge>(`/api/charge?debut=${debut}${periode}${filtre}&mesures=oui`),
+      cout
+        ? api<EntreeCouts>(`/api/charge/couts?debut=${debut}${periode}${filtre}`)
+        : Promise.resolve(null),
     ];
     Promise.all(lectures)
       .then(([charge, couts]) => courant && setEtat({ statut: 'ok', charge, couts }))
@@ -125,7 +132,7 @@ export function TableauPilotage({
     return () => {
       courant = false;
     };
-  }, [debut, equipe, cout, arrete]);
+  }, [debut, fin, equipe, cout, arrete]);
 
   // Changement de bascule ou de regroupement : replis remis à zéro.
   useEffect(() => setDeplies(new Set()), [affichage, regroupement]);
@@ -140,9 +147,10 @@ export function TableauPilotage({
             couts: cout ? etat.couts : null,
             equipes: etat.equipes ?? equipes,
             finances,
+            disponiblesFiges: arrete !== undefined,
           })
         : null,
-    [etat, affichage, regroupement, equipes, finances],
+    [etat, affichage, regroupement, equipes, finances, arrete],
   );
 
   const depliables = tableau ? clesDepliables(tableau) : [];
@@ -156,7 +164,7 @@ export function TableauPilotage({
     return (
       <Notification type="erreur">
         {arrete !== undefined
-          ? "Impossible de charger l'arrêté."
+          ? 'Impossible de charger le bilan.'
           : cout
             ? 'Impossible de charger les coûts.'
             : 'Impossible de charger le plan de charge.'}
@@ -192,6 +200,10 @@ export function TableauPilotage({
   );
   // Chemin des parents (D-343) : lignes grises avant la première activité qui en dépend ; aucune sur un arrêté.
   const visibles = cheminsPilotage(lignesVisibles(tableau, deplies), (id) => parents.get(id));
+  const libelleEntete = (id: string): string => {
+    const d = DEF_COLONNE.get(id);
+    return d ? libelleMenuColonne(d, tableau.mois.length) : id;
+  };
   const titreLibelle = regroupement === 'ressource' ? 'Ressource' : 'Projet';
 
   const nomBouton = (l: LigneTableau): string => {
@@ -310,12 +322,12 @@ export function TableauPilotage({
   return (
     <div
       role="region"
-      aria-label={arrete === undefined ? 'Plan de charge' : 'Arrêté'}
+      aria-label={arrete === undefined ? 'Plan de charge' : 'Bilan'}
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui focus-visible:outline-offset-[-2px]"
     >
       <table className="w-full border-separate border-spacing-0 text-left">
-        <caption className="sr-only">{arrete === undefined ? 'Plan de charge' : 'Arrêté'}</caption>
+        <caption className="sr-only">{arrete === undefined ? 'Plan de charge' : 'Bilan'}</caption>
         <thead className="bg-gray-100 text-gray-700">
           <tr>
             <th
@@ -330,7 +342,7 @@ export function TableauPilotage({
                 scope="col"
                 className={`border-b border-gray-200 px-2 py-2 font-semibold whitespace-nowrap ${NIVEAU_COLONNE[id] === 'texte' ? 'text-left' : 'text-right'}`}
               >
-                {LIBELLE_COLONNE.get(id) ?? id}
+                {libelleEntete(id)}
               </th>
             ))}
             {tableau.mois.map((m) => (

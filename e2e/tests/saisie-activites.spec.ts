@@ -154,7 +154,7 @@ test('E2E-584 : « Nouvelle activité » : liste « Activité parente » (racine
   await expect(page.getByRole('row', { name: /2\.3 Nouvelle fille de B/ })).toBeVisible();
 });
 
-test('E2E-585 : « Nouveau jalon » : même liste ; parent choisi à la création, dernier de sa fratrie', async ({
+test('E2E-585-r1 : « Nouveau jalon » : même liste ; parent choisi à la création, dernier de sa fratrie', async ({
   page,
   request,
 }) => {
@@ -162,6 +162,8 @@ test('E2E-585 : « Nouveau jalon » : même liste ; parent choisi à la créatio
   await ouvrirPlanning(page, m.p, m.emailChef);
   await page.getByRole('button', { name: 'Nouveau jalon', exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Nouveau jalon' });
+  // E2E-585-r1 (D-363) : liste affichée seulement après la lecture du planning ; `allTextContents` n'attend pas.
+  await expect(parentDe(d)).toBeVisible();
   expect(await libelles(parentDe(d))).toEqual([
     RACINE,
     '1 A',

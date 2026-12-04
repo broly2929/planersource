@@ -9,6 +9,7 @@ import {
   peutDeplacer,
   type Affichage,
 } from '../../../../api/src/charge/tableau';
+import { libelleMenuColonne } from '../../plan-de-charge/periode';
 
 const ITEM =
   'flex h-8 cursor-default items-center gap-2 rounded-ui whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-gray-900 data-[disabled]:text-gray-400';
@@ -20,12 +21,15 @@ const ITEM =
  */
 export function MenuColonnesPilotage({
   affichage,
+  n = 12,
   finances,
   choix,
   onChoix,
   onRetablir,
 }: {
   affichage: Affichage;
+  /** Nombre de mois de la période (§12.7 point 34). */
+  n?: number;
   finances: boolean;
   choix: string[];
   onChoix: (colonnes: string[]) => void;
@@ -65,6 +69,7 @@ export function MenuColonnesPilotage({
         >
           {proposees.map((c) => {
             const coche = choix.includes(c.id);
+            const libelle = libelleMenuColonne(c, n);
             return (
               <div key={c.id} role="group" className="flex items-center">
                 <Menu.CheckboxItem
@@ -78,7 +83,7 @@ export function MenuColonnesPilotage({
                       <Check className="size-4 text-accent" />
                     </Menu.ItemIndicator>
                   </span>
-                  {c.libelleMenu}
+                  {libelle}
                 </Menu.CheckboxItem>
                 {([-1, 1] as const).map((sens) => (
                   <Menu.Item
@@ -87,7 +92,7 @@ export function MenuColonnesPilotage({
                       actions.current.set(`${c.id}:${sens}`, el);
                     }}
                     disabled={!peutDeplacer(choix, c.id, sens)}
-                    aria-label={`${sens === -1 ? 'Monter' : 'Descendre'} ${c.libelleMenu}`}
+                    aria-label={`${sens === -1 ? 'Monter' : 'Descendre'} ${libelle}`}
                     onSelect={(e) => {
                       e.preventDefault();
                       const suite = deplacerColonne(choix, c.id, sens);

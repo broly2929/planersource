@@ -179,16 +179,19 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
   };
 }
 
-/** `GET /api/arretes/:id` : 12 mois à partir de `debut`, filtre d'équipe sur la copie ; null : 404. */
+/**
+ * `GET /api/arretes/:id` : `n` mois (12 par défaut, §12.7 point 30) à partir de `debut`, filtre d'équipe sur la copie ;
+ * `disponibles` ne porte que les mois figés de la période ; null : 404.
+ */
 export async function lireArrete(
   db: Db,
   acteur: Acteur,
   id: number,
-  { debut, filtre }: { debut: string; filtre: FiltreEquipe },
+  { debut, filtre, n = 12 }: { debut: string; filtre: FiltreEquipe; n?: number },
 ): Promise<LectureArrete | null> {
   const c = await chargerVisible(db, acteur, id);
   if (!c) return null;
-  const mois = listerMois(debut);
+  const mois = listerMois(debut, n);
   const dansMois = new Set(mois);
   const retenue = (r: Ressource): boolean =>
     filtre.genre === 'toutes' ||

@@ -7,14 +7,14 @@ import { resoudreTaux } from './taux.js';
  * au centime une seule fois, à la sortie de chaque cellule.
  */
 
-export interface ChargeJour {
+interface ChargeJour {
   /** AAAA-MM-JJ */
   jour: string;
   /** Jours, 2 décimales au plus. */
   charge: number;
 }
 
-export interface CoutMensuel {
+interface CoutMensuel {
   mois: string;
   reel: number;
   planifie: number;
@@ -22,7 +22,7 @@ export interface CoutMensuel {
   taux_manquant: boolean;
 }
 
-export interface CoutTotal {
+interface CoutTotal {
   reel: number;
   planifie: number;
   cout: number;

@@ -1,6 +1,6 @@
 // Lot arretes-3 (D-341 ; SPEC §12.7 point 13 ; CLAUDE.md « Parcours IHM ») : E2E-914. Parcours complet, base où seul
 // l'administrateur existe, tout à l'écran : ressource, projet, affectation, activité, assignation, calcul, puis arrêté
-// enregistré à l'écran (date passée) et relu dans l'onglet « Arrêtés » (écran consommateur), en Charge et en Coût.
+// enregistré à l'écran (date passée) et relu dans l'onglet « Bilan à date » (écran consommateur), en Charge et en Coût.
 import { expect, test, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 import { MOT_DE_PASSE } from './lot1-helpers.js';
@@ -21,7 +21,7 @@ async function calculerAEcran(page: Page, adresseProjet: string): Promise<void> 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
 }
 
-test('E2E-914 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul, puis arrêté enregistré et relu', async ({
+test('E2E-914-r1 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul, puis arrêté enregistré et relu', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 914';
@@ -72,19 +72,19 @@ test('E2E-914 : parcours complet, base « administrateur seul », tout à l’é
   await expect(d).toHaveCount(0);
   await calculerAEcran(page, adresseProjet);
 
-  // Arrêté enregistré à l'écran, à une date passée, puis relu dans l'onglet « Arrêtés ».
+  // Arrêté enregistré à l'écran, à une date passée, puis relu dans l'onglet « Bilan à date ».
   await page.goto('/pilotage?onglet=charge&debut=2027-01');
-  await page.getByRole('tab', { name: 'Arrêtés', exact: true }).click();
-  await page.getByRole('button', { name: 'Enregistrer un arrêté', exact: true }).click();
-  const dr = page.getByRole('dialog', { name: 'Enregistrer un arrêté' });
+  await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
+  await page.getByRole('button', { name: 'Enregistrer un bilan', exact: true }).click();
+  const dr = page.getByRole('dialog', { name: 'Enregistrer un bilan' });
   await dr.getByLabel('Nom').fill('Fin novembre');
-  await dr.getByLabel("Date d'arrêté").fill('2026-11-30');
+  await dr.getByLabel('Date du bilan').fill('2026-11-30');
   await dr.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(dr).toHaveCount(0);
-  await expect(page.getByLabel('Arrêté', { exact: true }).locator('option:checked')).toHaveText(
+  await expect(page.getByLabel('Bilan', { exact: true }).locator('option:checked')).toHaveText(
     'Fin novembre (30/11/2026)',
   );
-  const table = page.getByRole('table', { name: 'Arrêté', exact: true });
+  const table = page.getByRole('table', { name: 'Bilan', exact: true });
   const alice = table.locator('tbody tr').filter({ hasText: RESSOURCE }).first();
   await expect(alice.locator('th, td').nth(1)).toHaveText('4');
   for (const largeur of [1440, 1024]) {

@@ -1,5 +1,5 @@
 import { Save, Trash2 } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -131,9 +131,12 @@ type ProjetListe = ProjetArbre & { peut_ecrire: boolean };
 export function OngletEcarts({
   utilisateurId,
   administrateur,
+  aide,
 }: {
   utilisateurId: number | string;
   administrateur: boolean;
+  /** Bouton « ? » (§12.7 point 17), en bout de rangée. */
+  aide: ReactNode;
 }) {
   const [projets, setProjets] = useState<ProjetListe[] | null | 'erreur'>(null);
   const [projetId, setProjetId] = useState<number | null>(() =>
@@ -252,6 +255,7 @@ export function OngletEcarts({
             Exporter (CSV)
           </LienTelechargement>
         )}
+        {aide}
       </div>
 
       {!projet && <Vide>Choisissez un projet.</Vide>}
@@ -349,7 +353,7 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
   return (
     <div
       role="region"
-      aria-label="Écarts"
+      aria-label="Analyse des écarts"
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui focus-visible:outline-offset-[-2px]"
     >
@@ -357,7 +361,7 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
         <Vide>Aucun élément dans ce projet.</Vide>
       ) : (
         <table className="w-full border-separate border-spacing-0 text-left">
-          <caption className="sr-only">Écarts</caption>
+          <caption className="sr-only">Analyse des écarts</caption>
           <thead className="bg-gray-100 text-gray-700">
             <tr>
               <th

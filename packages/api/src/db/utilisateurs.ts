@@ -5,10 +5,6 @@ export function libelleUtilisateur(nom: string, supprimeLe: Date | string | null
   return supprimeLe === null ? nom : `${nom} (supprimé)`;
 }
 
-/** Libellé d'une ressource dans un export : « (inactif) » si elle est inactive, sauf si son nom porte déjà « (supprimé) ». */
-export const libelleExport = (nom: string, actif: boolean): string =>
-  actif || nom.endsWith(' (supprimé)') ? nom : `${nom} (inactif)`;
-
 /** Prédicat SQL « utilisateur non supprimé » : listes de choix, filtres, écran Utilisateurs (point 3). */
 export const NON_SUPPRIME = 'supprime_le IS NULL';
 

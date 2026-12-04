@@ -215,6 +215,7 @@ Définis une seule fois dans `packages/web/src/index.css` (`@theme` Tailwind 4) 
 ## Pilotage (pilotage-2, D-245)
 
 - Écran `screens/Pilotage.tsx` (remplace `PlanDeCharge`), route `/pilotage?onglet=charge|couts&debut=AAAA-MM&equipe=…` ; onglets Radix `Tabs` avec le jeton `ONGLET` de `screens/projet/commun.tsx`. Filtres (Équipe, Mois de départ, mois précédent/suivant) et « Exporter CSV » communs, sous les onglets, conservés par l'adresse. Tableaux dans `screens/pilotage/TableauPlan.tsx` (contenu inchangé de l'ancien écran, D-154) et `TableauCouts.tsx`.
+- Aide « ? » des onglets (D-352) : `AideOnglet` (`Button` secondaire « ? », dans la rangée des filtres ; encadré non modal `absolute top-full`, `w-80`, `rounded-ui border-gray-200 bg-white p-3 shadow-ui`, titre `font-semibold`, gardé dans la fenêtre). Aucun jeton créé. Captures : `e2e/captures/aide-pilotage-{charge,arretes,ecarts}-{1440,1024}.png`.
 - Onglet « Coûts » : même région que le plan (`role="region"` « Coûts », `tabIndex=0`, carte, défilement horizontal interne, colonne « Projet » figée). Ligne de projet : « <code> · <nom> » en `font-semibold`, OTP effectif en `text-petit text-gray-600` dessous ; ressources en `bg-gray-50 text-gray-700` `pl-11` ; ligne « Total » en `bg-gray-100 font-semibold`. Cellule : `formatMontant`, `title` « Réel …, planifié … », `MarqueIncomplet` (`gantt/CelluleCout.tsx`) si taux manquant. Sans projet (`projets` vide) : la région « Coûts » reste présente et focalisable, elle ne contient que `Vide` « Aucun coût sur la période. » (ni tableau, ni ligne « Total »).
 - Gantt du projet : « Exporter les coûts » au bout de la région « Totaux du projet » (`ml-3`).
 
@@ -379,3 +380,8 @@ Trois niveaux indentés de 16 px (`PAS_INDENTATION`). Ressource : chevron à 12 
 - Lignes de chemin de l'Accueil (planning d'une ressource, prop `cheminDe` de `Table`) : `tr[data-chemin="projet"|"parent"]`, une cellule `th scope="row"` sur toute la largeur, fond du jeton `--fond-sans-ressource`, texte `text-gray-700 font-normal` tronqué (`truncate`, `title` = libellé), hauteur `h-ligne-gantt` (26 px, comme les lignes du Gantt) ; le calendrier SVG reçoit une ligne vide de même hauteur en regard. Retrait : `0,5 rem + data-retrait x 0,75 rem`.
 - Lignes de chemin du Pilotage (`ligneChemin` de `TableauPilotage`) : libellé dans la colonne figée (`sticky left-0`, même fond), cellules de données vides au même fond, `py-1`, retrait d'un cran (1 rem) par niveau à partir du retrait des lignes d'activité, qui gardent le leur.
 - Contraste `gray-700` sur `#eef0f3` : 9,0:1 (AA). Aucun jeton créé ; `data-chemin` et `data-retrait` sont lus par les e2e (E2E-919 à E2E-923).
+
+## Modèles de vue (D-355)
+
+- Liste « Vue » en tête de la barre des filtres de l'onglet « Plan de charge », suivie de ses boutons secondaires avec icône ; la barre passe à la ligne (`flex-wrap`), sans défilement horizontal à 1024 px.
+- « (modifiée) » est aligné verticalement sur le centre de la liste (`pb-1.5` en `items-end`), texte `text-gray-800`, rattaché à la liste par `aria-describedby`.

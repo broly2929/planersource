@@ -15,7 +15,7 @@ import {
   type ProjetPil,
 } from './pilotage-helpers.js';
 import { compterRequetesTaux, creerMondeTaux, urlDuJour, type MondeTaux } from './taux-helpers.js';
-import { ancienne } from './ancien-pilotage.js';
+import { coutsLus } from './lecture-service.js';
 
 interface MondeCoutsTaux extends MondeTaux {
   pt: ProjetPil;
@@ -200,15 +200,15 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
 
   it('TRS-9 : cas TRS-M : GET /api/couts?debut=2027-01, projet PT', async () => {
     const m = await mondePilotage(ctx);
-    const res = await ancienne(ctx, m.admin, '/api/couts?debut=2027-01');
-    expect(res.statusCode, res.body).toBe(200);
+    // Lecture par `GET /api/charge/couts` et `GET /api/charge` (D-361).
+    const couts = await coutsLus(ctx, m.admin, '?debut=2027-01');
     const moisProjet = mensuel({
       '2027-01': [1000, 0, 1000],
       '2027-02': [400, 200, 600],
       '2027-03': [0, 400, 400],
       '2027-07': [0, 0, 0, true],
     });
-    expect(res.json()).toEqual({
+    expect(couts).toEqual({
       mois: MOIS,
       projets: [
         {
@@ -248,9 +248,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
   it('TRS-10 : cas TRS-N : Dave passé à Ops, ligne de Dave dans GET /api/couts', async () => {
     const m = await mondePilotage(ctx);
     await passerAOps(ctx, m);
-    const res = await ancienne(ctx, m.admin, '/api/couts?debut=2027-01');
-    expect(res.statusCode, res.body).toBe(200);
-    const r = res.json() as { projets: { ressources: Record<string, unknown>[] }[] };
+    const r = await coutsLus(ctx, m.admin, '?debut=2027-01');
     const dave = r.projets[0]!.ressources.find((x) => x.ressource_id === m.dave.id)!;
     expect({ mois: dave.mois, total: dave.total }).toEqual({
       mois: mensuel({
@@ -264,16 +262,32 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
 
   it('TRS-11 : export du pilotage (TRS-M) : fichier exact', async () => {
     const m = await mondePilotage(ctx);
-    const res = await ancienne(ctx, m.admin, '/api/couts/export?debut=2027-01');
+    // Export du tableau de Pilotage en Coût, par projet, avec les colonnes OTP et Total de la période (D-361).
+    const res = await appel(ctx, m.admin).get(
+      '/api/pilotage/export?debut=2027-01&affichage=cout&regroupement=projet&colonnes=projet.otp,mesure.total',
+    );
     expect(res.statusCode, res.body).toBe(200);
     const attendu = [
-      'Projet;OTP;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027;Total;Taux manquant',
-      'PT · Projet T;;Total;1000;600;400;0;0;0;0;0;0;0;0;0;2000;oui',
-      'PT · Projet T;;Alice;600;600;0;0;0;0;0;0;0;0;0;0;1200;non',
-      'PT · Projet T;;Dave;400;0;400;0;0;0;0;0;0;0;0;0;800;oui',
-      'Total;;;1000;600;400;0;0;0;0;0;0;0;0;0;2000;oui',
+      'Projet;Activité;Ressource;OTP;Total de la période;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
+      'PT · Projet T;;;;2000;1000;600;400;0;0;0;0;0;0;0;0;0',
+      'PT · Projet T;1 A1;;;1200;600;600;0;0;0;0;0;0;0;0;0;0',
+      'PT · Projet T;1 A1;Alice;;1200;600;600;0;0;0;0;0;0;0;0;0;0',
+      'PT · Projet T;2 A2;;;800;400;0;400;0;0;0;0;0;0;0;0;0',
+      'PT · Projet T;2 A2;Dave;;800;400;0;400;0;0;0;0;0;0;0;0;0',
     ];
-    expect(res.body).toBe(`﻿${attendu.join('\r\n')}\r\n`);
+    expect(res.body).toBe(`\uFEFF${attendu.join('\r\n')}\r\n`);
+    // Le fichier en service n'a ni colonne « Taux manquant » ni ligne « Total » : leurs valeurs de l'ancien
+    // fichier (Total 1000, 600, 400 / 2000, oui ; Alice non ; Dave oui) sont vérifiées par la recomposition
+    // des coûts (D-361).
+    const c = await coutsLus(ctx, m.admin, '?debut=2027-01');
+    const p = c.projets[0]!;
+    expect(p.total).toEqual(total(1400, 600, 2000, true));
+    expect(c.total.mois.slice(0, 3).map((x) => x.cout)).toEqual([1000, 600, 400]);
+    expect(c.total.total).toEqual(total(1400, 600, 2000, true));
+    expect(p.ressources.map((r) => [r.nom, r.total.cout, r.total.taux_manquant])).toEqual([
+      ['Alice', 1200, false],
+      ['Dave', 800, true],
+    ]);
   });
 
   it('TRS-12 : une seule requête de lecture des taux pour le Gantt et pour GET /api/couts, 2 ou 10 ressources', async () => {
@@ -283,7 +297,9 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
         appel(ctx, m.admin).get(`/api/projets/${m.pt.id}/gantt`),
       );
       expect(g.resultat.statusCode, g.resultat.body).toBe(200);
-      const c = await compterRequetesTaux(() => ancienne(ctx, m.admin, '/api/couts?debut=2027-01'));
+      const c = await compterRequetesTaux(() =>
+        appel(ctx, m.admin).get('/api/charge/couts?debut=2027-01'),
+      );
       expect(c.resultat.statusCode, c.resultat.body).toBe(200);
       return { gantt: g.requetes, couts: c.requetes };
     };

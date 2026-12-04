@@ -617,3 +617,24 @@ Audit en lecture seule, commit audité b0a82a3, aucun test lancé. Verdict : auc
 - **SEC-80** (conforme) : SQL de `arbre-wbs.ts` paramétré (`ANY($1::int[])`), le fragment interpolé est une constante de code ; aucune entrée utilisateur dans l'identifiant SQL.
 - **SEC-81** (conforme) : aucun montant ni charge vendue ajouté (`{ id, wbs, nom }` seulement) ; `charge_vendue` reste sous `voit_finances` ; réponse sans `mesures` inchangée ; arrêté sans `parents` (photo, CSV inchangé).
 - **SEC-82** (à suivre, basse, XS) : test d'API explicite « chef de projet / leader métier ne voit pas les parents d'une ligne d'un projet non lisible » sur les deux routes (même nature que SEC-77). Aucun bloquant.
+
+## Passe vues-1 (D-354)
+
+Commit audité : cf41734. Périmètre : `git diff f304ec3..HEAD -- packages/api/src packages/api/migrations` (migration 031, `routes/modeles-vue.ts`, `app.ts`, `planning/suppression-utilisateur.ts`). Méthode : lecture du code, aucun test lancé, aucune base touchée.
+
+Aucun constat bloquant. Numérotation à la suite de SEC-82.
+
+- **SEC-83** (conforme) : droits. `requireNonRessource` sur les quatre routes (`modeles-vue.ts:70`, 401 puis 403 rôle ressource). Le compte vient toujours de la session (`request.user!.id`), jamais du corps ni de l'adresse ; lecture, mise à jour et suppression filtrées par `compte` (`WHERE id = $1 AND compte = $2`) : un modèle d'autrui répond 404 comme un identifiant inconnu, sans fuite d'existence. Ordre 400 avant 404 sur PATCH sans fuite, car la validation du corps ne dépend pas de la base.
+- **SEC-84** (conforme) : corps `strictObject`, nom rogné, 1 à 80 caractères, NUL refusé, `colonnes` restreintes au catalogue sans doublon (donc bornée par la taille du catalogue ; le corps reste limité par la taille maximale de Fastify), `equipe` entier 1 à 2^31-1, `aucune` ou null, avec CHECK SQL en filet. SQL entièrement paramétré, aucun identifiant SQL issu d'une entrée. Réponses limitées aux champs du modèle : aucune donnée de charge ni de coût (les identifiants de colonnes financières stockés pour un leader métier en mode coût sont des chaînes du catalogue, sans valeur).
+- **SEC-85** (conforme) : concurrence. POST verrouille la ligne `utilisateur` (`FOR UPDATE`, `supprime_le IS NULL`) avant le contrôle de doublon et du plafond de 50 : plafond et unicité sérialisés par compte, index unique `(compte, lower(nom))` en filet (23505 en 422). `supprimerUtilisateur` verrouille la même ligne puis supprime les modèles dans la transaction : pas de modèle orphelin (POST attend la suppression et répond 401, ou la suppression attend le POST et efface son modèle). PATCH et DELETE sans verrou de compte : sûrs, le verrou de ligne du modèle suffit. Aucune écriture d'historique (conforme au point 24).
+- **SEC-86** (backlog, basse, XS) : aucun `Cache-Control: no-store` sur `GET /api/modeles-vue` (même cause que SEC-65) ; données sans sensibilité propre, mais propres à un compte. Correction : en-tête `no-store` sur la route.
+- **SEC-87** (info, basse, XS) : `equipe` n'est vérifiée ni pour l'existence ni pour la visibilité par le compte (voulu par la migration : texte sans clé étrangère). Aucune fuite : la valeur n'est jamais résolue par cette route. À contrôler que l'écran consommateur applique les droits habituels sur l'équipe rappelée.
+
+## Passe periode-1 (D-357)
+
+Commit audité : 3b1fe83. Périmètre : `git diff 5d56457..3b1fe83 -- packages/api/src` (paramètre `fin` de `GET /api/charge`, `/api/charge/couts`, `/api/pilotage/export`, `/api/arretes/:id`). Méthode : lecture seule.
+
+Aucun constat bloquant. Numérotation à la suite de SEC-87.
+
+- **SEC-88** (backlog, basse, S) : aucun limiteur dédié sur ces lectures ; avec `fin`, une lecture coûte au plus 3 fois celle de 12 mois (une requête SQL bornée par la période, coût linéaire, `n` plafonné à 36 côté serveur avant toute requête). Un compte légitime peut répéter les lectures lourdes ; à joindre à un limiteur général d'API si on le décide (même thème que SEC-47).
+- Conformes : `fin` validé par la même expression que `debut` (répété, vide, injection : 400), années 2000 à 2099, `n` de 1 à 36 ; ordre des refus inchangé (401, 403, 400, 404) ; nom de fichier composé seulement de chiffres et de tirets (SEC-11 : `debut`, `fin` validés, identifiant numérique) ; droits inchangés, `fin` ne touche aucun filtre de droits ; disponible figé d'un arrêté jamais recalculé (mois sans figé : champs vides).

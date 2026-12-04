@@ -4,10 +4,10 @@
 // test (référence enregistrée ou supprimée, reste saisi, calcul de E2E-872). Dates des versions posées en base quand
 // le libellé « <nom> (<JJ/MM/AAAA>) » est vérifié (date du serveur sinon).
 // Contrat de l'écran (phase verte) :
-//   - Pilotage, onglet « Écarts » (`/pilotage?onglet=ecarts`) ; listes « Projet » et « Comparer à » ;
+//   - Pilotage, onglet « Analyse des écarts » (`/pilotage?onglet=ecarts`) ; listes « Projet » et « Comparer à » ;
 //   - boutons « Enregistrer une référence » (dialogue du même nom, « Nom », « Date : JJ/MM/AAAA », « Enregistrer »),
 //     « Supprimer la référence <nom> » (confirmation « Supprimer la référence ? », bouton « Supprimer ») ;
-//   - lien « Exporter (CSV) » ; tableau « Écarts » : première cellule `th` (libellé), sept cellules `td`.
+//   - lien « Exporter (CSV) » ; tableau « Analyse des écarts » : première cellule `th` (libellé), sept cellules `td`.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import pg from 'pg';
@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul6b);
 
-const tableau = (page: Page) => page.getByRole('table', { name: 'Écarts' });
+const tableau = (page: Page) => page.getByRole('table', { name: 'Analyse des écarts' });
 const listeProjet = (page: Page) => page.getByLabel('Projet', { exact: true });
 const listeVersion = (page: Page) => page.getByLabel('Comparer à', { exact: true });
 const ligne = (page: Page, texte: string) =>
@@ -99,7 +99,7 @@ async function choisirProjet(page: Page, nom: string): Promise<void> {
   await listeProjet(page).selectOption({ label: nom });
 }
 
-test('E2E-872 : parcours IHM : le chef enregistre « Initiale », modifie un reste et calcule à l’écran ; écarts affichés ; base relue', async ({
+test('E2E-872-r1 : parcours IHM : le chef enregistre « Initiale », modifie un reste et calcule à l’écran ; écarts affichés ; base relue', async ({
   page,
   request,
 }) => {
@@ -107,7 +107,7 @@ test('E2E-872 : parcours IHM : le chef enregistre « Initiale », modifie un res
   const { p } = await monde(request, s);
   await connecterAvec(page, `chef-${s}@ref.test`);
   await page.goto(ADRESSE);
-  await expect(page.getByRole('tab', { name: 'Écarts', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Analyse des écarts', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -181,7 +181,7 @@ test('E2E-872 : parcours IHM : le chef enregistre « Initiale », modifie un res
   expect(await versionsEnBase(p.id)).toEqual([{ nom: 'Initiale', charges: '4.00' }]);
 });
 
-test('E2E-873-r1 : deux versions : « Comparer à » propose les deux, la plus récente choisie ; changer de version change les valeurs', async ({
+test('E2E-873-r2 : deux versions : « Comparer à » propose les deux, la plus récente choisie ; changer de version change les valeurs', async ({
   page,
   request,
 }) => {
@@ -209,7 +209,7 @@ test('E2E-873-r1 : deux versions : « Comparer à » propose les deux, la plus r
     .toEqual(['4', '8', '4', '100']);
 });
 
-test('E2E-874 : « Exporter (CSV) » : fichier téléchargé conforme au tableau de l’écran', async ({
+test('E2E-874-r1 : « Exporter (CSV) » : fichier téléchargé conforme au tableau de l’écran', async ({
   page,
   request,
 }) => {
@@ -259,7 +259,7 @@ test('E2E-874 : « Exporter (CSV) » : fichier téléchargé conforme au tableau
   );
 });
 
-test('E2E-875-r1 : leader : onglets « Plan de charge » et « Écarts », aucun montant ; ressource : pas de Pilotage', async ({
+test('E2E-875-r2 : leader : onglets « Plan de charge » et « Analyse des écarts », aucun montant ; ressource : pas de Pilotage', async ({
   page,
   request,
 }) => {
@@ -270,7 +270,7 @@ test('E2E-875-r1 : leader : onglets « Plan de charge » et « Écarts », aucun
   await connecterAvec(page, `leader-${s}@ref.test`);
   await page.goto(ADRESSE);
   // Révision r1 (D-271) : assertion qui attend le rendu (allTextContents ne réessaie pas).
-  await expect(page.getByRole('tab')).toHaveText(['Plan de charge', 'Écarts']);
+  await expect(page.getByRole('tab')).toHaveText(['Plan de charge', 'Analyse des écarts']);
   await choisirProjet(page, `Projet ${s}`);
   await expect(ligne(page, `1 Étude ${s}`)).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Enregistrer une référence' })).toBeVisible();
@@ -333,7 +333,7 @@ test('E2E-876-r1 : l’administrateur supprime une version (confirmation, Annule
   ).toEqual([{ n: 0 }]);
 });
 
-test('E2E-877 : invite sans projet, message sans version ; projet gardé par compte, hors adresse ; nom en double : message', async ({
+test('E2E-877-r1 : invite sans projet, message sans version ; projet gardé par compte, hors adresse ; nom en double : message', async ({
   page,
   request,
 }) => {
@@ -380,7 +380,7 @@ async function calculerAEcran(page: Page, adresseProjet: string): Promise<void> 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
 }
 
-test('E2E-878 : parcours complet, base « administrateur seul », tout à l’écran : référence, reste, calcul, écarts ; pas de défilement horizontal', async ({
+test('E2E-878-r1 : parcours complet, base « administrateur seul », tout à l’écran : référence, reste, calcul, écarts ; pas de défilement horizontal', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 878';
@@ -482,7 +482,7 @@ test('E2E-878 : parcours complet, base « administrateur seul », tout à l’é
   expect(await versionsEnBase(projetId)).toEqual([{ nom: 'Initiale', charges: '4.00' }]);
 });
 
-test('E2E-889-r1 : changement de projet pendant le chargement des références : les versions du premier projet, arrivées après, ne s’appliquent pas (D-334)', async ({
+test('E2E-889-r2 : changement de projet pendant le chargement des références : les versions du premier projet, arrivées après, ne s’appliquent pas (D-334)', async ({
   page,
   request,
 }) => {

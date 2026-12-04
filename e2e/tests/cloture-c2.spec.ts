@@ -61,6 +61,12 @@ async function attendreAnnuaire(dialog: Locator): Promise<void> {
   ).toHaveCount(1);
 }
 
+/** Attend la lecture du planning (liste « Activité parente » affichée) : les gestes faits avant sont ignorés par la garde
+ * (D-188 (10) b ; D-363 : E2E-116-r2 à E2E-120-r2). */
+async function attendreParent(dialog: Locator): Promise<void> {
+  await expect(dialog.getByLabel('Activité parente')).toBeVisible();
+}
+
 /** Refus attendu, formulaire modifié par saisie : « Annuler » ouvre la confirmation, « Abandonner » ferme (D-188). */
 async function refuseEtAbandonne(dialog: Locator, texte: string): Promise<void> {
   await expect(dialog.getByRole('alert')).toHaveText(texte);
@@ -208,7 +214,7 @@ test('E2E-115-r1 « Nouveau projet » sous un parent clos : « Le projet parent 
   await expect(page.getByRole('row').filter({ hasText: 'Nouveau 115' })).toHaveCount(0);
 });
 
-test('E2E-116-r1 clore une activité parente avec une sous-activité ouverte : texte, Close relue non cochée', async ({
+test('E2E-116-r2 clore une activité parente avec une sous-activité ouverte : texte, Close relue non cochée', async ({
   page,
   request,
 }) => {
@@ -220,6 +226,7 @@ test('E2E-116-r1 clore une activité parente avec une sous-activité ouverte : t
   await loginAsAdmin(page);
   await fiche(page, p.id, 'Projet 116');
   const dialog = await ouvrir(page, 'Modifier Activité A116');
+  await attendreParent(dialog);
   await caseCochee(dialog, 'Close').check();
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await refuseEtAbandonne(dialog, ENFANTS_ACTIVITE);
@@ -229,7 +236,7 @@ test('E2E-116-r1 clore une activité parente avec une sous-activité ouverte : t
   await expect(caseCochee(relu, 'Close')).not.toBeChecked();
 });
 
-test('E2E-117-r1 rouvrir une activité sous une activité close : texte, Close relue cochée', async ({
+test('E2E-117-r2 rouvrir une activité sous une activité close : texte, Close relue cochée', async ({
   page,
   request,
 }) => {
@@ -243,6 +250,7 @@ test('E2E-117-r1 rouvrir une activité sous une activité close : texte, Close r
   await loginAsAdmin(page);
   await fiche(page, p.id, 'Projet 117');
   const dialog = await ouvrir(page, 'Modifier Activité B117');
+  await attendreParent(dialog);
   await caseCochee(dialog, 'Close').uncheck();
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await refuseEtAbandonne(dialog, PARENT_CLOS_ELEMENT);
@@ -262,7 +270,7 @@ async function projetClosAvecTemoin(request: APIRequestContext, code: string, no
   return p;
 }
 
-test('E2E-118-r1 « Nouvelle activité » dans un projet clos : texte, aucune ligne créée', async ({
+test('E2E-118-r2 « Nouvelle activité » dans un projet clos : texte, aucune ligne créée', async ({
   page,
   request,
 }) => {
@@ -271,6 +279,7 @@ test('E2E-118-r1 « Nouvelle activité » dans un projet clos : texte, aucune li
   await loginAsAdmin(page);
   await fiche(page, p.id, 'Projet 118');
   const dialog = await ouvrir(page, 'Nouvelle activité');
+  await attendreParent(dialog);
   await dialog.getByLabel('Nom').fill('Activité 118');
   await dialog.getByRole('button', { name: 'Créer' }).click();
   await refuseEtAbandonne(dialog, PARENT_CLOS_ELEMENT);
@@ -279,7 +288,7 @@ test('E2E-118-r1 « Nouvelle activité » dans un projet clos : texte, aucune li
   expect(await nomsPlanning(page)).toEqual(['Témoin']);
 });
 
-test('E2E-119-r1 « Nouveau jalon » dans un projet clos : texte, aucune ligne créée', async ({
+test('E2E-119-r2 « Nouveau jalon » dans un projet clos : texte, aucune ligne créée', async ({
   page,
   request,
 }) => {
@@ -288,6 +297,7 @@ test('E2E-119-r1 « Nouveau jalon » dans un projet clos : texte, aucune ligne c
   await loginAsAdmin(page);
   await fiche(page, p.id, 'Projet 119');
   const dialog = await ouvrir(page, 'Nouveau jalon');
+  await attendreParent(dialog);
   await dialog.getByLabel('Nom').fill('Jalon 119');
   await dialog.getByRole('button', { name: 'Créer' }).click();
   await refuseEtAbandonne(dialog, PARENT_CLOS_ELEMENT);
@@ -296,7 +306,7 @@ test('E2E-119-r1 « Nouveau jalon » dans un projet clos : texte, aucune ligne c
   expect(await nomsPlanning(page)).toEqual(['Témoin']);
 });
 
-test('E2E-120-r1 sous-activité sous une activité close : texte, aucune ligne créée', async ({
+test('E2E-120-r2 sous-activité sous une activité close : texte, aucune ligne créée', async ({
   page,
   request,
 }) => {
@@ -308,6 +318,7 @@ test('E2E-120-r1 sous-activité sous une activité close : texte, aucune ligne c
   await loginAsAdmin(page);
   await fiche(page, p.id, 'Projet 120');
   const dialog = await ouvrir(page, 'Ajouter une sous-activité à Activité A120');
+  await attendreParent(dialog);
   await dialog.getByLabel('Nom').fill('Sous-activité 120');
   await dialog.getByRole('button', { name: 'Créer' }).click();
   await refuseEtAbandonne(dialog, PARENT_CLOS_ELEMENT);

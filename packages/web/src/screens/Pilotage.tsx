@@ -1,7 +1,7 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { TOUT_ABSENT, type CommandeTout } from './pilotage/tout-deplier';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
@@ -19,18 +19,28 @@ import {
 import { ecrireColonnes, lireColonnes, retablirColonnes } from '../plan-de-charge/colonnes';
 import {
   adressePlan,
-  boutonsMois,
   decalerMois,
   moisDe,
   parametresPlan,
   type FiltreEquipe,
 } from '../plan-de-charge/logique';
+import {
+  decalerPeriode,
+  finPourN,
+  lirePeriode,
+  peutDecalerPeriode,
+  periodeValide,
+} from '../plan-de-charge/periode';
 import { stockageNavigateur } from '../plan-de-charge/vue';
 import { navigate, Redirect, useSearch } from '../router';
 import type { Equipe } from './Equipes';
 import { ONGLET } from './projet/commun';
 import { TableauPilotage } from './pilotage/TableauPilotage';
 import { MenuColonnesPilotage } from './pilotage/MenuColonnesPilotage';
+import { AideOnglet } from './pilotage/AideOnglet';
+import { BarreVues } from './pilotage/BarreVues';
+import type { ContenuVue } from '../plan-de-charge/modeles-vue';
+import { ETAT_AIDE_FERME, reduireAide } from './pilotage/aide-logique';
 import { OngletEcarts } from './pilotage/OngletEcarts';
 import { BarreArretes } from './pilotage/OngletArretes';
 import type { ResumeArrete } from '../../../api/src/charge/arrete-entrees';
@@ -40,6 +50,7 @@ import {
   type Regroupement,
 } from '../../../api/src/charge/tableau';
 
+const indiceMois = (m: string): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
 const valeurEquipe = (e: FiltreEquipe): string => (e === 'toutes' ? '' : String(e));
 
 /** Ancienne adresse /plan-de-charge (D-245) : redirige vers l'onglet « Plan de charge » en gardant les filtres. */
@@ -90,7 +101,7 @@ function Contenu({
   peutCout: boolean;
   administrateur: boolean;
 }) {
-  const { onglet, debut, equipe, affichage, regroupement } = p;
+  const { onglet, debut, fin, equipe, affichage, regroupement } = p;
   const surArretes = onglet === 'arretes';
   // Arrêtés (§12.7 point 13) : liste lue à l'ouverture de l'onglet ; arrêté absent ou inconnu : le plus récent.
   const [arretes, setArretes] = useState<ResumeArrete[] | null | 'erreur'>(null);
@@ -119,8 +130,15 @@ function Contenu({
       navigate(adressePilotage({ ...p, arrete: idCourant }), { replace: true });
     }
   }, [surArretes, arretes, idCourant, p]);
+  // Aide « ? » (§12.7 point 17) : un seul encadré ouvert, fermé au changement d'onglet.
+  const [aide, envoyerAide] = useReducer(reduireAide, ETAT_AIDE_FERME);
+  useEffect(() => {
+    envoyerAide({ type: 'changement-onglet' });
+  }, [onglet]);
   const [tout, setTout] = useState<CommandeTout>(TOUT_ABSENT);
   const [equipes, setEquipes] = useState<Equipe[]>([]);
+  // Lecture de la liste « Équipe » terminée (réussie ou non) : la liste « Vue » n'est utilisable qu'ensuite (point 22).
+  const [equipesLues, setEquipesLues] = useState(false);
   // Colonnes choisies (§12.7 point 8) : gardées par compte et par regroupement dans le navigateur, hors de l'adresse.
   const [choix, setChoix] = useState<Record<Regroupement, string[]>>(() => ({
     ressource: lireColonnes(stockageNavigateur(), 'ressource', utilisateurId),
@@ -134,17 +152,64 @@ function Contenu({
     retablirColonnes(stockageNavigateur(), regroupement, utilisateurId);
     setChoix((c) => ({ ...c, [regroupement]: lireColonnes(null, regroupement, utilisateurId) }));
   };
+  // Modèle de vue choisi (§12.7 point 22) : écrit l'adresse et les colonnes du regroupement du modèle.
+  const appliquerVue = (c: ContenuVue) => {
+    setChoix((x) => ({ ...x, [c.regroupement]: c.colonnes }));
+    ecrireColonnes(stockageNavigateur(), c.regroupement, utilisateurId, c.colonnes);
+    aller({ affichage: c.affichage, regroupement: c.regroupement, equipe: c.equipe });
+  };
   useEffect(() => {
     api<Equipe[]>('/api/equipes')
       .then(setEquipes)
-      .catch(() => setEquipes([]));
+      .catch(() => setEquipes([]))
+      .finally(() => setEquipesLues(true));
   }, []);
 
   const proposees = new Set(colonnesProposees(affichage, peutCout).map((c) => c.id));
   const affichees = choix[regroupement].filter((id) => proposees.has(id));
-  const permis = boutonsMois(debut);
   const aller = (suite: Partial<ParametresPilotage>) =>
     navigate(adressePilotage({ ...p, ...suite }));
+  // Période (§12.7 points 32 et 33) : 12, 24 ou 36 mois, ou « Personnalisée » (De, À) ; seule l'adresse la garde.
+  const lue = lirePeriode(debut, fin ?? null);
+  const finEffective = fin ?? decalerMois(debut, 11);
+  const [modePerso, setModePerso] = useState(false);
+  const [brouillon, setBrouillon] = useState<{ de: string; a: string } | null>(null);
+  useEffect(() => setBrouillon(null), [debut, fin]);
+  const perso = onglet === 'charge' && (modePerso || lue.choix === 'perso');
+  const permis = peutDecalerPeriode(debut, fin ?? null);
+  const decaler = (sens: -1 | 1) => {
+    const d = decalerPeriode(debut, fin ?? null, sens);
+    aller({ debut: d.debut, fin: d.fin ?? undefined });
+  };
+  const changerPeriode = (valeur: string) => {
+    if (valeur === 'perso') {
+      setModePerso(true);
+      return;
+    }
+    setModePerso(false);
+    aller({ fin: finPourN(debut, valeur === '24' ? 24 : valeur === '36' ? 36 : 12) ?? undefined });
+  };
+  /** « Personnalisée » : saisie de De ou de À ; invalide : rien ne change, le message s'affiche. */
+  const saisirPerso = (nouveauDe: string, nouveauA: string) => {
+    if (!periodeValide(nouveauDe, nouveauA)) {
+      setBrouillon({ de: nouveauDe, a: nouveauA });
+      return;
+    }
+    setBrouillon(null);
+    aller({
+      debut: nouveauDe,
+      fin: lirePeriode(nouveauDe, nouveauA).n === 12 ? undefined : nouveauA,
+    });
+  };
+  // Mois de départ (12, 24, 36 mois, Bilan à date) : N gardé, `fin` suit `debut`.
+  const changerDebut = (v: string) => {
+    if (parametresPlan(new URLSearchParams({ debut: v }), '').corrige) return;
+    if (fin === undefined) return aller({ debut: v });
+    const nouvelleFin = decalerMois(fin, indiceMois(v) - indiceMois(debut));
+    if (nouvelleFin > '2099-12' || nouvelleFin < '2000-01') return;
+    aller({ debut: v, fin: nouvelleFin });
+  };
+  const periodeInvalide = brouillon !== null && !periodeValide(brouillon.de, brouillon.a);
 
   return (
     <Tabs.Root
@@ -160,14 +225,14 @@ function Contenu({
         <Tabs.Trigger value="charge" className={ONGLET}>
           Plan de charge
         </Tabs.Trigger>
-        <Tabs.Trigger value="ecarts" className={ONGLET}>
-          Écarts
-        </Tabs.Trigger>
         {peutCout && (
           <Tabs.Trigger value="arretes" className={ONGLET}>
-            Arrêtés
+            Bilan à date
           </Tabs.Trigger>
         )}
+        <Tabs.Trigger value="ecarts" className={ONGLET}>
+          Analyse des écarts
+        </Tabs.Trigger>
       </Tabs.List>
       {surArretes && (
         <BarreArretes
@@ -179,10 +244,22 @@ function Contenu({
             void chargerArretes().then(() => navigate(adressePilotage({ ...p, arrete: a.id })));
           }}
           onSupprime={() => void chargerArretes()}
+          aide={<AideOnglet onglet="arretes" etat={aide} envoyer={envoyerAide} />}
         />
       )}
       {onglet !== 'ecarts' && (!surArretes || courant !== null) && (
-        <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div
+          className={`flex flex-wrap items-end gap-x-3 ${periodeInvalide ? 'gap-y-6' : 'gap-y-2'}`}
+        >
+          {onglet === 'charge' && (
+            <BarreVues
+              courant={{ affichage, regroupement, equipe, colonnes: choix[regroupement] }}
+              peutCout={peutCout}
+              equipes={equipes.map((e) => Number(e.id))}
+              equipesLues={equipesLues}
+              onAppliquer={appliquerVue}
+            />
+          )}
           <Select
             label="Équipe"
             value={valeurEquipe(equipe)}
@@ -196,23 +273,58 @@ function Contenu({
               ...equipes.map((e) => ({ value: String(e.id), label: e.nom })),
             ]}
           />
-          <Field
-            label="Mois de départ"
-            type="month"
-            min="2000-01"
-            max="2099-12"
-            value={debut}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (parametresPlan(new URLSearchParams({ debut: v }), '').corrige) return;
-              aller({ debut: v });
-            }}
-          />
+          {perso ? (
+            <>
+              <Field
+                label="De"
+                type="month"
+                min="2000-01"
+                max="2099-12"
+                id="periode-de"
+                value={brouillon?.de ?? debut}
+                aria-describedby={periodeInvalide ? 'periode-a-erreur' : undefined}
+                onChange={(e) => saisirPerso(e.target.value, brouillon?.a ?? finEffective)}
+              />
+              <Field
+                label="À"
+                type="month"
+                min="2000-01"
+                max="2099-12"
+                id="periode-a"
+                className="relative [&>p]:absolute [&>p]:top-full [&>p]:mt-1 [&>p]:whitespace-nowrap"
+                value={brouillon?.a ?? finEffective}
+                {...(periodeInvalide ? { erreur: 'Période invalide.' } : {})}
+                onChange={(e) => saisirPerso(brouillon?.de ?? debut, e.target.value)}
+              />
+            </>
+          ) : (
+            <Field
+              label="Mois de départ"
+              type="month"
+              min="2000-01"
+              max="2099-12"
+              value={debut}
+              onChange={(e) => changerDebut(e.target.value)}
+            />
+          )}
+          {onglet === 'charge' && (
+            <Select
+              label="Période"
+              value={perso ? 'perso' : lue.choix}
+              onChange={(e) => changerPeriode(e.target.value)}
+              options={[
+                { value: '12', label: '12 mois' },
+                { value: '24', label: '24 mois' },
+                { value: '36', label: '36 mois' },
+                { value: 'perso', label: 'Personnalisée' },
+              ]}
+            />
+          )}
           <Button
             variante="secondaire"
             className="px-2!"
             disabled={!permis.precedent}
-            onClick={() => aller({ debut: decalerMois(debut, -1) })}
+            onClick={() => decaler(-1)}
           >
             <ChevronLeft aria-hidden className="size-4" />
             Mois précédent
@@ -221,7 +333,7 @@ function Contenu({
             variante="secondaire"
             className="px-2!"
             disabled={!permis.suivant}
-            onClick={() => aller({ debut: decalerMois(debut, 1) })}
+            onClick={() => decaler(1)}
           >
             Mois suivant
             <ChevronRight aria-hidden className="size-4" />
@@ -268,6 +380,7 @@ function Contenu({
           />
           <MenuColonnesPilotage
             affichage={affichage}
+            n={onglet === 'charge' ? lue.n : 12}
             finances={peutCout}
             choix={choix[regroupement]}
             onChoix={choisir}
@@ -281,6 +394,7 @@ function Contenu({
           <LienTelechargement
             href={adresseExportTableau({
               debut,
+              ...(surArretes ? {} : { fin }),
               equipe,
               affichage,
               regroupement,
@@ -290,11 +404,13 @@ function Contenu({
           >
             Exporter CSV
           </LienTelechargement>
+          {onglet === 'charge' && <AideOnglet onglet="charge" etat={aide} envoyer={envoyerAide} />}
         </div>
       )}
       <Tabs.Content value="charge">
         <TableauPilotage
           debut={debut}
+          fin={fin}
           equipe={equipe}
           affichage={affichage}
           regroupement={regroupement}
@@ -320,7 +436,11 @@ function Contenu({
         )}
       </Tabs.Content>
       <Tabs.Content value="ecarts">
-        <OngletEcarts utilisateurId={utilisateurId} administrateur={administrateur} />
+        <OngletEcarts
+          utilisateurId={utilisateurId}
+          administrateur={administrateur}
+          aide={<AideOnglet onglet="ecarts" etat={aide} envoyer={envoyerAide} />}
+        />
       </Tabs.Content>
     </Tabs.Root>
   );

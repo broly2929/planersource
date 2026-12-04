@@ -19,7 +19,7 @@ import {
   S1,
   TOTAUX_COMPLETS,
 } from './droits-helpers.js';
-import { ancienne, ancienneJson } from './ancien-pilotage.js';
+import { planLu } from './lecture-service.js';
 
 interface Projet {
   id: number;
@@ -322,15 +322,16 @@ describe('Lot droits-1 : rôle leader métier (SPEC §2, D-265)', () => {
   it('LDM-11 : plan de charge et export sans « Autres projets », planning d’une ressource sans ligne masquée, export des imputations avec P et Q (DR-31, DR-32, DR-38)', async () => {
     const m = await creerMondeDroits(ctx);
     const l = leaderDe(m);
-    const plan = await ancienneJson<{
-      ressources: { ressource_id: number; projets: { projet_id: number | null }[] }[];
-    }>(ctx, l, '/api/plan-de-charge?debut=2027-01');
+    // Lecture par `GET /api/charge` et par l'export du tableau (D-361).
+    const plan = await planLu(ctx, l, '?debut=2027-01');
     const alice = plan.ressources.find((r) => r.ressource_id === m.alice.id);
     expect(alice).toBeDefined();
     const ids = alice!.projets.map((p) => p.projet_id);
     expect(ids).not.toContain(null);
     expect(ids).toEqual(expect.arrayContaining([m.p.id, m.q.id]));
-    const csv = await ancienne(ctx, l, '/api/plan-de-charge/export?debut=2027-01');
+    const csv = await appel(ctx, l).get(
+      '/api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource',
+    );
     expect(csv.statusCode, csv.body).toBe(200);
     expect(csv.body).not.toContain('Autres projets');
 

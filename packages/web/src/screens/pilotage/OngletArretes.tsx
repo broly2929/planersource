@@ -1,5 +1,5 @@
 import { Save, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../api';
 import { Button } from '../../components/Button';
 import { Confirmation } from '../../components/Confirmation';
@@ -25,11 +25,11 @@ export const libelleArrete = (a: ResumeArrete): string => `${a.nom} (${jourLocal
 export function enteteArrete(a: ResumeArrete): string {
   const d = new Date(a.cree_le);
   const jour = `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()}`;
-  return `Arrêté au ${jourLocal(a.date_arrete)}, enregistré le ${jour} à ${deux(d.getHours())}:${deux(d.getMinutes())} par ${a.auteur.nom}`;
+  return `Bilan au ${jourLocal(a.date_arrete)}, enregistré le ${jour} à ${deux(d.getHours())}:${deux(d.getMinutes())} par ${a.auteur.nom}`;
 }
 
 /**
- * Barre de l'onglet « Arrêtés » (SPEC §12.7 point 13) : liste « Arrêté », en-tête, « Enregistrer un arrêté »,
+ * Barre de l'onglet « Arrêtés » (SPEC §12.7 point 13) : liste « Arrêté », en-tête, « Enregistrer un bilan »,
  * suppression (administrateur seul), export de l'arrêté. Le tableau et ses filtres sont ceux du Pilotage.
  */
 export function BarreArretes({
@@ -39,6 +39,7 @@ export function BarreArretes({
   onChoisir,
   onEnregistre,
   onSupprime,
+  aide,
 }: {
   liste: ResumeArrete[] | null | 'erreur';
   courant: ResumeArrete | null;
@@ -46,20 +47,22 @@ export function BarreArretes({
   onChoisir: (id: number) => void;
   onEnregistre: (a: ResumeArrete) => void;
   onSupprime: () => void;
+  /** Bouton « ? » (§12.7 point 17), en bout de rangée. */
+  aide: ReactNode;
 }) {
   const [enregistrement, setEnregistrement] = useState(false);
   const [suppression, setSuppression] = useState(false);
 
   if (liste === null) return <Chargement />;
   if (liste === 'erreur') {
-    return <Notification type="erreur">Impossible de charger les arrêtés.</Notification>;
+    return <Notification type="erreur">Impossible de charger les bilans.</Notification>;
   }
   return (
     <div className="flex flex-col gap-3 rounded-ui border border-gray-200 bg-white p-3 shadow-ui">
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         {liste.length > 0 && (
           <Select
-            label="Arrêté"
+            label="Bilan"
             className="min-w-64"
             value={courant ? String(courant.id) : ''}
             onChange={(e) => onChoisir(Number(e.target.value))}
@@ -68,30 +71,31 @@ export function BarreArretes({
         )}
         <Button variante="secondaire" onClick={() => setEnregistrement(true)}>
           <Save aria-hidden className="size-4" />
-          Enregistrer un arrêté
+          Enregistrer un bilan
         </Button>
         {administrateur && courant && (
           <Button id={ID_SUPPRIMER} variante="secondaire" onClick={() => setSuppression(true)}>
             <Trash2 aria-hidden className="size-4" />
-            Supprimer l'arrêté {courant.nom}
+            Supprimer le bilan {courant.nom}
           </Button>
         )}
         {courant && (
           <LienTelechargement href={`/api/arretes/${courant.id}/export`}>
-            Exporter l'arrêté (CSV)
+            Exporter le bilan (CSV)
           </LienTelechargement>
         )}
+        {aide}
       </div>
       {courant ? (
         <p className="text-gray-800">{enteteArrete(courant)}</p>
       ) : (
-        <Vide>Aucun arrêté.</Vide>
+        <Vide>Aucun bilan.</Vide>
       )}
 
       <Dialog
         ouvert={enregistrement}
         onOuvertChange={setEnregistrement}
-        titre="Enregistrer un arrêté"
+        titre="Enregistrer un bilan"
         description={administrateur ? 'Tous les projets.' : 'Les projets dont vous êtes chef.'}
       >
         <FormulaireArrete
@@ -105,8 +109,8 @@ export function BarreArretes({
       {suppression && courant && (
         <Confirmation
           alerte
-          titre="Supprimer l'arrêté ?"
-          description={`L'arrêté ${courant.nom} sera supprimé définitivement.`}
+          titre="Supprimer le bilan ?"
+          description={`Le bilan ${courant.nom} sera supprimé définitivement.`}
           action={() => api(`/api/arretes/${courant.id}`, { method: 'DELETE' })}
           onSucces={() => {
             setSuppression(false);
@@ -122,9 +126,9 @@ export function BarreArretes({
 
 function texteRefus(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.code === 'nom_existant') return 'Vous avez déjà un arrêté de ce nom.';
-    if (err.code === 'date_future') return "La date d'arrêté ne peut pas dépasser la date du jour.";
-    if (err.code === 'aucun_projet') return 'Aucun projet à arrêter.';
+    if (err.code === 'nom_existant') return 'Vous avez déjà un bilan de ce nom.';
+    if (err.code === 'date_future') return 'La date du bilan ne peut pas dépasser la date du jour.';
+    if (err.code === 'aucun_projet') return 'Aucun projet pour ce bilan.';
   }
   return 'Enregistrement impossible pour le moment. Réessayez.';
 }
@@ -158,7 +162,7 @@ function FormulaireArrete({
         onChange={(e) => setNom(e.target.value)}
       />
       <Field
-        label="Date d'arrêté"
+        label="Date du bilan"
         type="date"
         required
         min="2000-01-01"

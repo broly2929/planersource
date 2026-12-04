@@ -1,6 +1,6 @@
 {
   "name": "planersource",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -33,7 +33,9 @@
     "audit-securite": "node scripts/audit-securite.mjs",
     "create-admin": "npm run create-admin -w @planersource/api --",
     "demo": "npm run demo -w @planersource/api",
+    "demo:bl": "npm run demo:bl -w @planersource/api",
     "dev:demo": "concurrently -n api,web \"npm run dev-demo -w @planersource/api\" \"npm run dev -w @planersource/web\"",
+    "dev:demo:bl": "concurrently -n api,web \"npm run dev-demo-bl -w @planersource/api\" \"npm run dev -w @planersource/web\"",
     "dev": "concurrently -n api,web \"npm run dev -w @planersource/api\" \"npm run dev -w @planersource/web\""
   },
   "devDependencies": {

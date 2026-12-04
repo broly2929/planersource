@@ -6,7 +6,7 @@ import { creerActivite, creerAssignation } from './lot1-t2-helpers.js';
 import { calculer, datesActivite, empreinte, travail } from './lot2a-helpers.js';
 import { poserTaux } from './couts-helpers.js';
 import { action, idFeuille, imputer, S1, type LigneEnvoyee } from './lot4a-helpers.js';
-import { ancienne } from './ancien-pilotage.js';
+import { planLu } from './lecture-service.js';
 
 /**
  * Imputer à l'avance (D-292, SPEC §7 4a points 6, 7 et 10 (a), D-181, §4 points 4 et 12, §5.1) : IFU-1 à IFU-8.
@@ -225,20 +225,30 @@ describe('imputation à l’avance (D-292)', () => {
       ['2027-01-08', '2027-01-31', 600],
     ]);
     await imputer(ctx, m.alice, S1, [ligne(m.assignation.id, '2027-01-08', 1)]);
-    const plan = await ancienne(ctx, m.admin, '/api/plan-de-charge?debut=2027-01');
-    expect(plan.statusCode, plan.body).toBe(200);
-    const alice = (
-      plan.json() as { ressources: { ressource_id: number; mois: { reel: number }[] }[] }
-    ).ressources.find((r) => r.ressource_id === m.alice.id)!;
+    // Lecture par `GET /api/charge` et `GET /api/charge/couts` (D-361).
+    const plan = await planLu(ctx, m.admin, '?debut=2027-01');
+    const alice = plan.ressources.find((r) => r.ressource_id === m.alice.id)!;
     expect(alice.mois[0]!.reel).toBe(1);
-    const couts = await ancienne(ctx, m.admin, '/api/couts?debut=2027-01');
+    const couts = await appel(ctx, m.admin).get('/api/charge/couts?debut=2027-01');
     expect(couts.statusCode, couts.body).toBe(200);
-    const p = (couts.json() as { projets: { projet_id: number; mois: object[] }[] }).projets.find(
-      (x) => x.projet_id === m.projet.id,
-    )!;
-    expect(p.mois[0]).toMatchObject({
+    // SPEC §12.7 point 1 (D-337) : une imputation datée après J (jeudi 07/01, imputation du 08/01) compte en
+    // reste, non en réalisé. L'ancienne route `/api/couts` la comptait en réel (réel 600, planifié 0) : D-361 (0).
+    const coutJanvier = (
+      couts.json() as {
+        lignes: {
+          projet_id: number;
+          mois: string;
+          realise: number;
+          reste: number;
+          cout: number;
+          taux_manquant: boolean;
+        }[];
+      }
+    ).lignes.find((x) => x.projet_id === m.projet.id && x.mois === '2027-01')!;
+    expect(coutJanvier).toMatchObject({
       mois: '2027-01',
-      reel: 600,
+      realise: 0,
+      reste: 600,
       cout: 600,
       taux_manquant: false,
     });

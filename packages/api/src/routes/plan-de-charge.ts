@@ -24,23 +24,45 @@ export function lireFiltreEquipe(equipe: unknown): FiltreEquipe | null {
   return null;
 }
 
-/** Mêmes droits, refus et ordre des refus pour la lecture et l'export (plan de charge et coûts). */
+/** Nombre maximal de mois d'une période (§12.7 point 28). */
+const MAX_MOIS = 36;
+
+/** Rang absolu d'un mois AAAA-MM déjà validé par `DEBUT`. */
+const rangMois = (m: RegExpExecArray): number => Number(m[1]) * 12 + Number(m[2]) - 1;
+
+/**
+ * Mêmes droits, refus et ordre des refus pour la lecture et l'export (plan de charge et coûts). `fin` (§12.7 points
+ * 28 et 29) : facultatif, AAAA-MM, de `debut` à 36 mois après, années 2000 à 2099 ; `n` = nombre de mois de la
+ * période (12 sans `fin`), `fin` = la valeur reçue ou null.
+ */
 export function lireParametresPlan(
   role: string,
-  query: { debut?: unknown; equipe?: unknown },
-): { debut: string; filtre: FiltreEquipe } | { statut: 400 | 403; erreur: string } {
+  query: { debut?: unknown; equipe?: unknown; fin?: unknown },
+):
+  | { debut: string; fin: string | null; n: number; filtre: FiltreEquipe }
+  | { statut: 400 | 403; erreur: string } {
   if (role === 'ressource') return { statut: 403, erreur: 'Interdit' };
-  const { debut, equipe } = query;
+  const { debut, equipe, fin } = query;
   const m = typeof debut === 'string' ? DEBUT.exec(debut) : null;
   const annee = m ? Number(m[1]) : 0;
   const filtre = lireFiltreEquipe(equipe);
   if (!m || annee < 2000 || annee > 2099 || filtre === null) {
     return { statut: 400, erreur: 'Données invalides' };
   }
-  return { debut: debut as string, filtre };
+  if (fin === undefined) return { debut: debut as string, fin: null, n: 12, filtre };
+  const f = typeof fin === 'string' ? DEBUT.exec(fin) : null;
+  const n = f ? rangMois(f) - rangMois(m) + 1 : 0;
+  if (!f || Number(f[1]) < 2000 || Number(f[1]) > 2099 || n < 1 || n > MAX_MOIS) {
+    return { statut: 400, erreur: 'Données invalides' };
+  }
+  return { debut: debut as string, fin: fin as string, n, filtre };
 }
 
-type Requete = { Querystring: { debut?: unknown; equipe?: unknown } };
+/** Période du nom de fichier (§12.7 point 31) : `AAAA-MM`, ou `AAAA-MM-AAAA-MM` avec `fin`. */
+const nomPeriode = (p: { debut: string; fin: string | null }): string =>
+  p.fin === null ? p.debut : `${p.debut}-${p.fin}`;
+
+type Requete = { Querystring: { debut?: unknown; equipe?: unknown; fin?: unknown } };
 
 /**
  * Données fines de charge (D-317), coûts fins (D-337) et export du tableau de Pilotage (D-339) : lecture
@@ -81,6 +103,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     Querystring: {
       debut?: unknown;
       equipe?: unknown;
+      fin?: unknown;
       affichage?: unknown;
       regroupement?: unknown;
       colonnes?: unknown;
@@ -112,7 +135,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
         id === null
           ? null
           : await enInstantane(pool, (db) =>
-              lireArrete(db, user, id, { debut: p.debut, filtre: p.filtre }),
+              lireArrete(db, user, id, { debut: p.debut, filtre: p.filtre, n: p.n }),
             );
       if (id === null || !lecture) return reply.code(404).send({ erreur: 'Introuvable' });
       const { charge, couts } = entreesDepuisArrete(lecture);
@@ -127,11 +150,13 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
             : [{ id: r.equipe_id, nom: r.equipe_nom }],
         ),
         finances: affichage === 'cout',
+        // Un mois sans disponible figé reste vide, jamais recalculé (§12.7 point 30, D-360).
+        disponiblesFiges: true,
       });
       const { entetes, lignes } = lignesExport(tableau, ids);
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="arrete-${id}-${p.debut}.csv"`)
+        .header('Content-Disposition', `attachment; filename="arrete-${id}-${nomPeriode(p)}.csv"`)
         .send(produireCsv(entetes, lignes));
     }
     const jour = jourDuServeur();
@@ -152,7 +177,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     const { entetes, lignes } = lignesExport(tableau, ids);
     return reply
       .header('Content-Type', 'text/csv; charset=utf-8')
-      .header('Content-Disposition', `attachment; filename="pilotage-${p.debut}.csv"`)
+      .header('Content-Disposition', `attachment; filename="pilotage-${nomPeriode(p)}.csv"`)
       .send(produireCsv(entetes, lignes));
   });
 }

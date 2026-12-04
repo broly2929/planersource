@@ -1426,3 +1426,77 @@ Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en produ
 4. Pilotage, « Par projet » : mêmes lignes grises sous la ligne de projet ; ajouter des colonnes par le menu « Colonnes » : elles restent vides sur les lignes grises ; le « Total » et les valeurs des activités sont inchangés.
 5. Basculer sur « Coût » : mêmes lignes grises, aucun montant dessus ; l'onglet « Arrêtés » affiche un arrêté sans lignes grises (la photo ne garde pas la hiérarchie).
 6. « Exporter CSV » (tableau et arrêté) : les fichiers ne contiennent aucune ligne de chemin. Connecté comme leader métier : lignes grises en « Charge », aucun montant.
+
+## Recette demo-bl (D-351)
+
+Préparation : `npm run demo:bl`, puis `npm run dev:demo:bl` ; se connecter en `admin` / `admin` (autres comptes : `chef1`, `chef2`, `leader`, mot de passe `<identifiant>-demonstration`).
+
+1. Projet BL1, onglet Gantt : trois activités Système, Logiciel, Validation de 5 sous-activités chacune (Validation de BL1 : 4, « Essais unitaires » supprimée) ; Système 90 %, Logiciel 69,2 %, Validation 10 % ; « Revue système » à 50 % ; les quatre premières sous-activités de Système sont closes ; fin du projet six mois après aujourd'hui ; aucun badge « Retard » ni « Surcharge », aucun lien rouge.
+2. Pilotage, « Plan de charge », bascule « Coût », « Par projet » : BL1, BL2 et BL3 portent leur OTP (OTP-BL1 à OTP-BL3) ; les trois projets ont un vendu (564, 900, 1200 j) et un écart à terminaison positif (colonnes « Vendu (j) » et « Écart à terminaison (j) »).
+3. Pilotage, « Bilan à date » : deux bilans nommés « Bilan AAAA-MM » (D-362), aux fins des deux derniers mois ; ouvrir le plus récent : réalisé de BL1 et de BL2, aucun badge « planning non recalculé ».
+4. Pilotage, « Analyse des écarts », comparer BL1 à « Initiale » (D-362) : charge 540 → 517 (−23), « Essais unitaires » retirée, « Intégration » +10 j, aucune activité nouvelle, fin inchangée ; comparer BL2 à « Initiale » : aucun écart de charge ni de fin.
+5. Imputations, « Validation » (connecté en `chef1`, puis `chef2`) : toutes les semaines jusqu'à la semaine dernière sont validées ; Feuille de temps d'une ressource (`sys1`) : la semaine en cours est en brouillon.
+6. Connecté en `leader` : mêmes projets en lecture ; aucun montant ni colonne de coût.
+
+## Recette aide-pilotage (D-352)
+
+Préparation : `npm run demo:bl`, puis `npm run dev:demo:bl` ; se connecter en `admin` / `admin` (leader : `leader` / `leader-demonstration`).
+
+1. Pilotage, « Plan de charge » : un bouton « ? » est le dernier de la barre des filtres, après « Exporter CSV » ; clic : un encadré « Plan de charge » s'ouvre sous le bouton avec le texte d'aide (charge ou coût sur 12 mois, renvoi vers Bilan à date).
+2. Échap ferme l'encadré et le focus revient sur le bouton ; un nouveau clic sur le bouton le ferme ; un clic ailleurs sur la page le ferme aussi.
+3. « Bilan à date » : le « ? » est en bout de la rangée de la liste « Bilan » ; l'encadré rappelle que les chiffres sont figés et que seul l'administrateur supprime un bilan. Changer d'onglet pendant qu'il est ouvert le ferme.
+4. « Analyse des écarts » : le « ? » est en bout de la rangée « Projet », « Comparer à » ; l'encadré renvoie vers Bilan à date.
+5. Réduire la fenêtre à 1024 px, ouvrir chaque encadré : il reste entièrement dans la fenêtre, la page ne défile pas en horizontal.
+6. Connecté en `leader` : « ? » présent dans « Plan de charge » et « Analyse des écarts », pas d'onglet « Bilan à date ».
+
+## Recette vues-1 (D-354)
+
+Sans objet pour l'écran : le lot n'ajoute aucun écran (la liste « Vue » et les gestes arrivent avec vues-2). Gestes par l'API seulement (jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin` ; `curl -b` avec le cookie de session, ou l'onglet Réseau du navigateur) :
+
+1. `POST /api/modeles-vue` avec `{ "nom": "Ma vue", "affichage": "charge", "regroupement": "ressource", "colonnes": [] }` : 201, un objet de clés `id, nom, affichage, regroupement, colonnes, equipe, cree_le, modifie_le`, `equipe` null. Le même appel avec `"nom": "MA VUE"` : 422 « Nom déjà utilisé ».
+2. `GET /api/modeles-vue` : la liste du compte, triée par nom sans tenir compte de la casse. Connecté en `leader`, la liste est vide (chacun ne voit que les siens).
+3. `PATCH /api/modeles-vue/<id>` avec `{ "nom": "Ma vue 2" }` : 200, nom changé ; avec `{ "affichage": "cout", "regroupement": "projet", "colonnes": ["mesure.total"], "equipe": "aucune" }` : 200, contenu remplacé. Mélange des deux formes : 400.
+4. `DELETE /api/modeles-vue/<id>` : 204 ; le relire : 404 « Modèle de vue introuvable ». Rôle ressource : 403 sur les quatre routes.
+5. Supprimer un utilisateur (écran Utilisateurs) qui a un modèle : son modèle disparaît ; ceux des autres comptes restent.
+
+## Recette vues-2 (D-355)
+
+Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, écran Pilotage, onglet « Plan de charge » :
+
+1. « Par projet », bascule « Coût », ajouter la colonne « OTP » au menu « Colonnes », choisir une équipe, puis « Enregistrer la vue », nom « Ma vue » : le dialogue se ferme, « Ma vue » est choisie dans la liste « Vue », les trois boutons « Renommer la vue Ma vue », « Mettre à jour la vue Ma vue » et « Supprimer la vue Ma vue » apparaissent, pas de « (modifiée) ».
+2. Recharger la page : la liste « Vue » est sur « — Aucune — », les trois boutons ont disparu. Choisir « Ma vue » : l'adresse, la bascule, le regroupement, l'équipe et les colonnes reviennent comme enregistrés.
+3. Changer le regroupement : « (modifiée) » apparaît juste après la liste. Changer seulement le mois : rien ne s'affiche. « Mettre à jour la vue Ma vue » : « (modifiée) » disparaît, le message « Vue Ma vue mise à jour. » s'affiche.
+4. « Renommer la vue Ma vue » : le champ est prérempli ; un nom déjà pris donne « Vous avez déjà une vue de ce nom. » et le dialogue reste ouvert ; un autre nom renomme la vue, l'état « (modifiée) » est gardé.
+5. « Supprimer la vue … » : confirmation « Supprimer la vue ? » ; après « Supprimer », la liste est sur « — Aucune — », les boutons disparaissent, le tableau ne change pas.
+6. Connecté en `leader` avec une vue en Coût (le leader n'a pas la bascule Coût : la vue est créée par `POST /api/modeles-vue` avec `"affichage": "cout"` depuis sa session, comme à la recette vues-1) : la choisir affiche la Charge, sans message ni « (modifiée) ». À 1024 px, la page ne défile pas en horizontal, la barre des filtres passe à la ligne.
+
+## Recette periode-1 (D-357)
+
+Sans objet pour l'écran : le lot n'ajoute aucun écran (la liste « Période » arrive avec periode-2). Gestes par l'API seulement (jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin` ; `curl -b` avec le cookie de session) :
+
+1. `GET /api/charge?debut=2026-09&fin=2029-08` : 200, `mois` de 36 entrées de `2026-09` à `2029-08` ; sans `fin`, 12 entrées ; `fin=2029-09` (37 mois), `fin=2026-08` ou `fin=` : 400 « Données invalides ».
+2. `GET /api/charge?debut=2026-09&fin=2026-09&mesures=oui` : un seul mois ; `mesures` inchangées (toute la vie du projet).
+3. `GET /api/pilotage/export?debut=2026-09&fin=2028-08&affichage=charge&regroupement=ressource&colonnes=ressource.disponible,ressource.ecart` : fichier `pilotage-2026-09-2028-08.csv`, 24 colonnes de mois, en-têtes « Disponible (24 mois) » et « Écart (24 mois) » ; sans `fin`, `pilotage-2026-09.csv` et « (12 mois) ».
+4. Le même export avec `&arrete=<id>` d'un arrêté de la liste : `arrete-<id>-2026-09-2028-08.csv` ; les mois sans disponible figé ont des champs vides, rien n'est recalculé.
+5. `GET /api/arretes/<id>/export?fin=2028-08` : même fichier que sans `fin`.
+
+## Recette periode-2 (D-358)
+
+Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, Pilotage, onglet « Plan de charge » :
+
+1. La liste « Période » propose « 12 mois » (choisie), « 24 mois », « 36 mois », « Personnalisée ». Choisir « 24 mois » : 24 colonnes de mois, l'adresse porte `fin=` (mois de départ + 23) ; « Total de la période » et, une fois cochés dans « Colonnes », « Disponible (24 mois) » et « Écart (24 mois) » portent sur les 24 mois ; « 12 mois » : `fin` disparaît de l'adresse, libellés « (12 mois) ».
+2. « Mois suivant » et « Mois précédent » : le mois de départ et la fin avancent d'un mois, la durée est gardée ; changer le « Mois de départ » garde aussi la durée.
+3. « Personnalisée » : « Mois de départ » devient « De », un champ « À » apparaît (prérempli du dernier mois affiché). Saisir un « À » valable (ex. 15 mois) : le tableau suit. Saisir un « À » avant « De », vide, ou 37 mois et plus : « Période invalide. » s'affiche, le tableau et l'adresse ne changent pas ; une saisie valable ensuite retire le message.
+4. « Exporter CSV » avec 24 mois : fichier `pilotage-<debut>-<fin>.csv`, 24 colonnes de mois ; avec 12 mois : `pilotage-<debut>.csv`.
+5. Onglet « Bilan à date » : pas de liste « Période », le tableau reste sur 12 mois ; revenir sur « Plan de charge » : la durée choisie est retrouvée (la fin a suivi les changements de mois).
+6. Choisir un modèle de vue avec 24 mois : la période reste ; changer de période n'affiche pas « (modifiée) » ; changer le regroupement l'affiche. L'aide « ? » du Plan de charge parle de « la période choisie, 12 mois par défaut ».
+
+## Recette dette-3a (D-360)
+
+1. Ouvrir le Pilotage, « Plan de charge », avec un réseau lent : la liste « Vue » et « Enregistrer la vue » sont grisées un court instant, puis actives ; un modèle de vue rattaché à une équipe, choisi ensuite, garde son équipe.
+2. Onglet « Bilan à date », choisir un arrêté dont le premier mois de charge est postérieur au mois de départ (mois de départ un mois avant le premier mois) : dans la ligne « Disponible » de ce mois, « — » ; les mois suivants gardent leur valeur.
+3. Même réglage, « Exporter CSV » avec les colonnes « Disponible » et « Écart » : champ vide pour ce mois dans les lignes « Disponible » et « Écart » et dans les deux colonnes ; les mois figés sont inchangés.
+
+## Recette dette-3b (D-361)
+
+Sans objet : aucun effet visible dans l'application (retrait de modules de lecture et d'export des anciennes routes, déjà en 404 depuis D-345 ; tests seulement).
