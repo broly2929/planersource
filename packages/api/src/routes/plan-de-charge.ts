@@ -1,9 +1,15 @@
 import type { FastifyInstance } from 'fastify';
+import { entreesDepuisArrete } from '../charge/arrete-entrees.js';
+import { lireArrete } from '../arretes/lecture.js';
 import { lireChargeFine } from '../charge/donnees.js';
-import { detailParActivite, synthese } from '../charge/regroupement.js';
-import { exporterPlanDeCharge, type VueCharge } from '../export/plan.js';
+import { identifiant } from '../planning/identifiant.js';
+import { enInstantane } from '../db/transaction.js';
+import { etendreChargeFine, lireCoutsFins } from '../charge/lecture-mesures.js';
+import { colonnesExportValides, construireTableau, lignesExport } from '../charge/tableau.js';
+import { produireCsv } from '../export/csv.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { AppDeps } from '../app.js';
+import { roleVoitFinances } from '../auth/user.js';
 import { requireUser } from './acces.js';
 
 const DEBUT = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -34,52 +40,119 @@ export function lireParametresPlan(
   return { debut: debut as string, filtre };
 }
 
-/** Paramètre `vue` des présélections (D-317, point 4) : absent = synthèse ; valeur inconnue : null (400). */
-export function lireVue(vue: unknown): VueCharge | null {
-  if (vue === undefined || vue === 'synthese') return 'synthese';
-  if (vue === 'detail-activite') return 'detail-activite';
-  return null;
-}
-
-type Requete = { Querystring: { debut?: unknown; equipe?: unknown; vue?: unknown } };
+type Requete = { Querystring: { debut?: unknown; equipe?: unknown } };
 
 /**
- * Plan de charge (lot 6d, D-154 (2)), son export CSV (lot 6f, D-160 (3)) et les données fines (D-317) : lecture
- * seule. Les trois routes lisent les données fines (brique 1) ; les présélections les regroupent (brique 2).
+ * Données fines de charge (D-317), coûts fins (D-337) et export du tableau de Pilotage (D-339) : lecture
+ * seule. Les anciennes routes `/api/plan-de-charge*` et `/api/couts*` sont retirées (D-345, §12.7 point 5).
  */
-export function planDeChargeRoutes(app: FastifyInstance, { pool }: AppDeps): void {
-  app.get<Requete>('/api/charge', { preHandler: requireUser }, async (request, reply) => {
-    const user = request.user!;
-    const p = lireParametresPlan(user.role, request.query);
-    if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
-    return lireChargeFine(pool, user, p);
-  });
+export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
 
-  app.get<Requete>('/api/plan-de-charge', { preHandler: requireUser }, async (request, reply) => {
-    const user = request.user!;
-    const p = lireParametresPlan(user.role, request.query);
-    if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
-    const vue = lireVue(request.query.vue);
-    if (vue === null) return reply.code(400).send({ erreur: 'Données invalides' });
-    const fines = await lireChargeFine(pool, user, p);
-    return vue === 'synthese' ? synthese(fines) : detailParActivite(fines);
-  });
-
-  app.get<Requete>(
-    '/api/plan-de-charge/export',
+  app.get<Requete & { Querystring: { mesures?: unknown } }>(
+    '/api/charge',
     { preHandler: requireUser },
     async (request, reply) => {
       const user = request.user!;
       const p = lireParametresPlan(user.role, request.query);
       if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
-      const vue = lireVue(request.query.vue);
-      if (vue === null) return reply.code(400).send({ erreur: 'Données invalides' });
-      const corps = await exporterPlanDeCharge(pool, await lireChargeFine(pool, user, p), vue);
-      const nom = vue === 'synthese' ? 'plan-de-charge' : 'plan-de-charge-detail';
-      return reply
-        .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="${nom}-${p.debut}.csv"`)
-        .send(corps);
+      // Paramètre `mesures` (§12.7 point 4) : absent ou « oui », sinon 400, contrôlé avec les autres paramètres.
+      const { mesures } = request.query;
+      if (mesures !== undefined && mesures !== 'oui') {
+        return reply.code(400).send({ erreur: 'Données invalides' });
+      }
+      const fines = await lireChargeFine(pool, user, p);
+      return mesures === 'oui' ? etendreChargeFine(pool, user, fines, jourDuServeur()) : fines;
     },
   );
+
+  // Coûts fins (§12.7 point 5) : leader métier et rôle ressource, 403 avant 400 (D-265 (3)).
+  app.get<Requete>('/api/charge/couts', { preHandler: requireUser }, async (request, reply) => {
+    const user = request.user!;
+    if (!roleVoitFinances(user.role)) return reply.code(403).send({ erreur: 'Interdit' });
+    const p = lireParametresPlan(user.role, request.query);
+    if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
+    return lireCoutsFins(pool, user, await lireChargeFine(pool, user, p), jourDuServeur());
+  });
+
+  // Export du tableau de Pilotage (§12.7 point 9) : mêmes lignes et même ordre que l'écran (module `tableau.ts`).
+  // Ordre des refus : 401 ; 403 (rôle ressource ; leader métier en Coût ou avec `arrete`) ; 400 ; 404 (arrêté).
+  app.get<{
+    Querystring: {
+      debut?: unknown;
+      equipe?: unknown;
+      affichage?: unknown;
+      regroupement?: unknown;
+      colonnes?: unknown;
+      arrete?: unknown;
+    };
+  }>('/api/pilotage/export', { preHandler: requireUser }, async (request, reply) => {
+    const user = request.user!;
+    const { affichage, regroupement, colonnes, arrete } = request.query;
+    const finances = roleVoitFinances(user.role);
+    if (user.role !== 'ressource' && !finances && (affichage === 'cout' || arrete !== undefined)) {
+      return reply.code(403).send({ erreur: 'Interdit' });
+    }
+    const p = lireParametresPlan(user.role, request.query);
+    if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
+    const ids = colonnes === undefined || colonnes === '' ? [] : String(colonnes).split(',');
+    if (
+      (affichage !== 'charge' && affichage !== 'cout') ||
+      (regroupement !== 'ressource' && regroupement !== 'projet') ||
+      (colonnes !== undefined && typeof colonnes !== 'string') ||
+      !colonnesExportValides(ids, affichage)
+    ) {
+      return reply.code(400).send({ erreur: 'Données invalides' });
+    }
+    // Tableau d'un arrêté (point 9) : mêmes colonnes et mêmes lignes, sur la photo figée (404 : inconnu, mal formé,
+    // invisible).
+    if (arrete !== undefined) {
+      const id = typeof arrete === 'string' && /^\d+$/.test(arrete) ? identifiant(arrete) : null;
+      const lecture =
+        id === null
+          ? null
+          : await enInstantane(pool, (db) =>
+              lireArrete(db, user, id, { debut: p.debut, filtre: p.filtre }),
+            );
+      if (id === null || !lecture) return reply.code(404).send({ erreur: 'Introuvable' });
+      const { charge, couts } = entreesDepuisArrete(lecture);
+      const tableau = construireTableau({
+        affichage,
+        regroupement,
+        charge,
+        couts: affichage === 'cout' ? couts : null,
+        equipes: lecture.ressources.flatMap((r) =>
+          r.equipe_id === null || r.equipe_nom === null
+            ? []
+            : [{ id: r.equipe_id, nom: r.equipe_nom }],
+        ),
+        finances: affichage === 'cout',
+      });
+      const { entetes, lignes } = lignesExport(tableau, ids);
+      return reply
+        .header('Content-Type', 'text/csv; charset=utf-8')
+        .header('Content-Disposition', `attachment; filename="arrete-${id}-${p.debut}.csv"`)
+        .send(produireCsv(entetes, lignes));
+    }
+    const jour = jourDuServeur();
+    const fines = await lireChargeFine(pool, user, p);
+    const charge = await etendreChargeFine(pool, user, fines, jour);
+    const couts = affichage === 'cout' ? await lireCoutsFins(pool, user, fines, jour) : null;
+    const { rows: equipes } = await pool.query<{ id: number; nom: string }>(
+      'SELECT id, nom FROM equipe',
+    );
+    const tableau = construireTableau({
+      affichage,
+      regroupement,
+      charge,
+      couts,
+      equipes,
+      finances: affichage === 'cout',
+    });
+    const { entetes, lignes } = lignesExport(tableau, ids);
+    return reply
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="pilotage-${p.debut}.csv"`)
+      .send(produireCsv(entetes, lignes));
+  });
 }

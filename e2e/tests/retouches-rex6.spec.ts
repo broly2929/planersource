@@ -388,7 +388,7 @@ const ENTETES_ACCUEIL = [
   'Drapeaux',
 ];
 
-test('E2E-569-r4 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
+test('E2E-569-r5 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
   page,
   request,
 }) => {
@@ -408,7 +408,7 @@ test('E2E-569-r4 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début
     ...ENTETES_ACCUEIL.slice(1, -1),
     'OTP',
     'Coût planifié',
-    'Coût réel',
+    'Coût à terminaison',
     'Notes',
     'Drapeaux',
   ]);

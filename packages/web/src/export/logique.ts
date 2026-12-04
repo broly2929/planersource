@@ -33,18 +33,5 @@ export function periodeExportValide(du: string, au: string): boolean {
 const suffixeEquipe = (equipe: EquipeExport): string =>
   equipe === 'toutes' ? '' : `&equipe=${equipe}`;
 
-/** Export du plan de charge ; la vue « Détail par activité » ajoute `&vue=detail-activite` (D-317). */
-export const adresseExportPlan = (
-  debut: string,
-  equipe: EquipeExport,
-  vue: 'synthese' | 'detail-activite' = 'synthese',
-): string =>
-  `/api/plan-de-charge/export?debut=${debut}${suffixeEquipe(equipe)}${
-    vue === 'synthese' ? '' : `&vue=${vue}`
-  }`;
-
-export const adresseExportCouts = (debut: string, equipe: EquipeExport): string =>
-  `/api/couts/export?debut=${debut}${suffixeEquipe(equipe)}`;
-
 export const adresseExportImputations = (du: string, au: string, equipe: EquipeExport): string =>
   `/api/imputations/export?du=${du}&au=${au}${suffixeEquipe(equipe)}`;

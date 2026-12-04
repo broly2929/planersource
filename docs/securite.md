@@ -533,3 +533,87 @@ Aucun constat haut ni critique : droits et ordre des refus, effacement de l'iden
 - **Gravité** : basse (pas une faille). **Effort** : XS.
 - **Preuve** : un PATCH `chef_id` égal au chef actuel d'un modèle dont le chef a été désactivé ou n'est plus administrateur est refusé en 422 (même comportement qu'un projet ordinaire). Le dialogue n'envoie `chef_id` que s'il a changé.
 - **Statut** : accepté, consigné en « Choix à ratifier » de D-327.
+
+### Passe lot arretes-1 (D-338) : `GET /api/charge?mesures=oui`, `GET /api/charge/couts`
+
+Verdict : aucun bloquant. Droits de §12.7 points 4 et 5 tenus : 403 avant 400 pour le leader métier et le rôle ressource sur les coûts ; portée financière = `voit_finances` ; `charge_vendue` absente hors `voit_finances` ; aucune clé de coût ou de taux dans `GET /api/charge` ; requêtes paramétrées ; messages d'erreur fixes ; date de lecture prise sur le serveur.
+
+#### SEC-59 Coût de requête des mesures (D-338)
+
+- **Gravité** : basse. **Effort** : S.
+- **Preuve** : `charge/lecture-mesures.ts` : `lireOtpActivites` appelé par projet en boucle séquentielle ; `lireJours` lit toute la vie par produit croisé ressources × activités, puis jette les lignes hors paires.
+- **Correction proposée** : un appel groupé pour l'OTP ; jointure sur les paires (`unnest`).
+- **Statut** : ouvert (backlog).
+
+#### SEC-60 `otp_effectif` hérité d'un ancêtre non lisible (D-338)
+
+- **Gravité** : basse (antérieure au lot, impact nul : tous les rôles atteignant ces routes lisent tous les projets, D-265). **Effort** : XS.
+- **Statut** : accepté ; à revoir si un rôle à lecture restreinte accède à ces routes.
+
+#### SEC-61 Portée des taux du jour fondée sur la clé étrangère d'affectation (D-338)
+
+- **Gravité** : note. Toute ressource d'une ligne de la portée financière est affectée au projet (clé étrangère de l'assignation) : pas de filtre de portée supplémentaire dans `taux_du_jour`.
+- **Statut** : accepté ; à revoir si la clé est assouplie.
+
+### Lot arretes-2 (D-339) : `GET /api/pilotage/export`, affichage Coût, tableau de Pilotage
+
+Audit en lecture seule, commit audité fa2964a, aucun test lancé. Verdict : aucun bloquant.
+
+#### SEC-62 Contrôle d'accès de l'export (D-339)
+
+- **Gravité** : aucune faille (vérification). **Effort** : sans objet.
+- **Preuve** : `routes/plan-de-charge.ts:94-102` : `requireUser`, puis 403 pour le leader métier en Coût ou avec `arrete` (contrôlé avant la validation, donc avant tout 400/404), puis `lireParametresPlan` (403 ressource, 400 debut/equipe). Le chef de projet passe par `lireChargeFine`/`lireCoutsFins` avec l'utilisateur : portée des projets et des taux identique à `/api/charge/couts` (SEC-61). `arrete` répond 404 pour tout appelant autorisé : aucune lecture de base.
+- **Statut** : conforme à §12.7 point 9.
+
+#### SEC-63 Validation des paramètres de l'export (D-339)
+
+- **Gravité** : note. **Effort** : XS.
+- **Preuve** : `plan-de-charge.ts:103-113` : `affichage` et `regroupement` en liste blanche ; `colonnes` doit être une chaîne (un paramètre répété donne un tableau, donc 400) ; `colonnesExportValides` (`charge/tableau.ts:791`) refuse inconnues, doublons, colonnes en euros et `financier` en Charge. Une colonne `financier` en Coût n'est lisible que par chef et administrateur (leader refusé en amont). Equipe : entier borné (`MAX_ID`, `charge/donnees.ts:136`). Nom de fichier construit depuis `debut`, validé par l'expression `AAAA-MM` : pas d'injection d'en-tête.
+- **Statut** : conforme.
+
+#### SEC-64 Injection de formules CSV (D-339)
+
+- **Gravité** : note. **Effort** : XS.
+- **Preuve** : `export/csv.ts:30-37` : tout texte passe par `champTexte` (apostrophe devant `= + - @ tab CR`, guillemets) ; les nombres passent par `formaterNombre`. Libellés issus de données (code projet, nom de ressource, chef, équipe) donc protégés. Réserve : une cellule texte négative (ex. montant formaté en chaîne) recevrait l'apostrophe ; les valeurs CSV des montants sont des nombres.
+- **Statut** : conforme.
+
+#### SEC-65 Pas d'en-tête `Cache-Control: no-store` sur les exports (D-339)
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `plan-de-charge.ts:130-132` (et `/api/plan-de-charge/export`) : seuls `Content-Type` et `Content-Disposition`. L'export Coût contient des montants ; aucun `no-store` dans `packages/api/src/routes`.
+- **Risque** : copie en cache d'un proxy ou navigateur partagé.
+- **Correction proposée** : `Cache-Control: no-store` sur les exports et sur `/api/charge/couts`.
+- **Statut** : au backlog.
+
+#### SEC-66 Tableau de l'écran et stockage local (D-339)
+
+- **Gravité** : note. **Effort** : sans objet.
+- **Preuve** : `screens/pilotage/TableauPilotage.tsx:164,216` et `OngletEcarts.tsx:386` : `title` reçoit du texte via React (échappé) ; aucun `dangerouslySetInnerHTML` dans `screens/pilotage`. `plan-de-charge/colonnes.ts:17-39` et `vue.ts` : localStorage ne garde que des identifiants de colonnes et la vue, par compte, jamais de montant ni de taux. Les identifiants stockés sont filtrés par `normaliserColonnes` (liste blanche) ; si un compte perd `voit_finances`, la validation serveur (403/400) reste la barrière.
+- **Statut** : conforme.
+
+### Lot arretes-3 (D-341) : migration 030, routes `/api/arretes`, paramètre `arrete` de l'export du Pilotage
+
+Audit en lecture seule, commit audité b0a82a3, aucun test lancé. Verdict : aucun bloquant.
+
+- **SEC-67** (basse à moyenne, XS) : `arretes/photo.ts` prend le verrou consultatif `arretes` sans `delaiMs` (`transactionSerialisee`) ; une rafale de POST par un chef immobilise le pool (10 connexions). Correction : délai borné et 503 sur `ErreurVerrouOccupe` (comme `routes/calcul.ts`). Au backlog.
+- **SEC-68** (basse, XS) : un `nom` contenant `\u0000` donne un 500 (PostgreSQL refuse NUL), base inchangée. Correction : refuser les caractères de contrôle (400). Au backlog.
+- **SEC-69** (basse, S) : un arrêté dont le périmètre n'a que des activités à vendu (aucune ligne) est listé mais répond 404 à la lecture et à l'export, y compris à son auteur. Aucune fuite. À trancher avec le porteur (422 `aucun_projet` ou lecture à zéro ligne) ; voir D-341 (4) (v). Au backlog.
+- **SEC-70** (basse, XS) : pas de `Cache-Control: no-store` sur `/api/arretes*` ni sur l'export avec `arrete` (même cause que SEC-65). Au backlog avec SEC-65.
+- **SEC-71** (basse, S) : aucun plafond d'arrêtés par auteur, aucune trace de la suppression en cascade (SEC-6). Au backlog.
+- **SEC-72** (conforme) : 401 puis 403 (leader métier, rôle ressource) sur toutes les routes, suppression réservée à l'administrateur ; chef : lignes filtrées par `peut_ecrire` à la lecture dans les arrêtés d'autrui ; `ressources`, `projets`, `activites`, `disponibles`, `mesures` et l'export dérivés des seules lignes visibles.
+- **SEC-73** (conforme) : ordre 401, 403, 400, 404 ; identifiants hors plage en 404 ; SQL paramétré (`unnest`) ; migration 030 : création de tables seulement, seule clé étrangère vers `arrete` en cascade.
+- **SEC-74** (conforme) : CSV par `champTexte`, nom de fichier numérique, verrou avant REPEATABLE READ, doublon de nom contrôlé sous verrou, index unique en filet.
+
+## Passe du lot rex-imputations (D-342), 2026-12-03
+
+- **SEC-75** (conforme) : `GET /api/absences/grille` pour le rôle ressource, sa seule ligne (identifiant de session en paramètre SQL, jamais de la requête) ; `ressource_id`, `equipe_id` et clés inconnues refusés en 400 (`strictObject`) ; ordre 401 puis 400 ; aucun champ d'annuaire réservé ; écritures d'absence inchangées (`peutEcrireAbsences`, ABR-4).
+- **SEC-76** (conforme) : `projet_nom`, `parents`, `planifie_semaine` de `GET /api/feuilles` calculés par ligne puis filtrés par `projetsEcrits` comme la feuille ; `parents` limité aux éléments du même projet.
+- **SEC-77** (backlog, basse, XS) : test d'API « chef qui ne voit qu'une partie des lignes » sur les nouveaux champs de `GET /api/feuilles`.
+
+## Lot rex-chemins (D-343), 2026-12-03
+
+- **SEC-78** (conforme) : `GET /api/ressources/:id/planning` : `parents` demandés seulement pour les lignes non masquées (`planning-ressource.ts`, filtre `masquee`), ligne masquée : `activite` null ; parents du même projet que l'activité ; rôle ressource refusé en 403 avant lecture.
+- **SEC-79** (conforme) : `GET /api/charge?mesures=oui` : `parents` calculés sur les seules activités déjà retenues par `lireChargeFine` (périmètre des droits inchangé) ; aucun parent hors projet de l'activité.
+- **SEC-80** (conforme) : SQL de `arbre-wbs.ts` paramétré (`ANY($1::int[])`), le fragment interpolé est une constante de code ; aucune entrée utilisateur dans l'identifiant SQL.
+- **SEC-81** (conforme) : aucun montant ni charge vendue ajouté (`{ id, wbs, nom }` seulement) ; `charge_vendue` reste sous `voit_finances` ; réponse sans `mesures` inchangée ; arrêté sans `parents` (photo, CSV inchangé).
+- **SEC-82** (à suivre, basse, XS) : test d'API explicite « chef de projet / leader métier ne voit pas les parents d'une ligne d'un projet non lisible » sur les deux routes (même nature que SEC-77). Aucun bloquant.

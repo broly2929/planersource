@@ -11,7 +11,7 @@ const jeton = (nom: string) => new RegExp(`${nom}:\\s*([^;]+);`).exec(css)?.[1]?
 
 describe('Taille d’affichage (D-306)', () => {
   it('TAF-1 : constantes de géométrie du Gantt', () => {
-    const e = echelle as Record<string, number>;
+    const e = echelle as unknown as Record<string, number>;
     expect(e.HAUTEUR_LIGNE).toBe(26);
     expect(e.HAUTEUR_BARRE).toBe(13);
     expect(e.DECALAGE_BARRE).toBe(6);
@@ -32,7 +32,7 @@ describe('Taille d’affichage (D-306)', () => {
   });
 
   it('TAF-3 : taille et pas des repères entre projets', () => {
-    const e = echelle as Record<string, number>;
+    const e = echelle as unknown as Record<string, number>;
     expect(e.TAILLE_REPERE).toBe(6);
     expect(e.PAS_REPERE).toBe(12);
   });

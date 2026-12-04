@@ -21,12 +21,7 @@ const AUJOURDHUI = '2027-01-08';
 
 const poses = (t: { jour: string; charge: number }[]) => t.map((x) => [x.jour, x.charge]);
 
-async function calcul(
-  ctx: TestCtx,
-  qui: Parameters<typeof calculer>[1],
-  _projets: number[],
-  d0: string,
-) {
+async function calcul(ctx: TestCtx, qui: Parameters<typeof calculer>[1], d0: string) {
   const res = await calculer(ctx, qui, { d0 });
   expect(res.statusCode, res.body).toBe(200);
 }
@@ -63,7 +58,7 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
         ],
       },
     ]);
-    await calcul(ctx, m.chef, [m.projet.id], '2027-01-06');
+    await calcul(ctx, m.chef, '2027-01-06');
     expect(poses(await travail(ctx, a.assignation.id))).toEqual([
       [j(6), 0.5],
       [j(11), 1],
@@ -77,7 +72,7 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
 
   it('CALR-2 : 1 j imputé le jour D0 (04/01) sur B consomme la disponibilité d’Alice : A (2 j, ASAP) posée les 05 et 06/01 ; B sans travail planifié, dates 04/01', async () => {
     const { m, a, b } = await reelLeJourD0(ctx);
-    await calcul(ctx, m.chef, [m.projet.id], '2027-01-04');
+    await calcul(ctx, m.chef, '2027-01-04');
     expect(poses(await travail(ctx, a.assignation.id))).toEqual([
       [j(5), 1],
       [j(6), 1],
@@ -100,7 +95,7 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
     // Révision D-318 (règle (b), SPEC « Calcul global » point 11) : Q, non sélectionné, est clos en base.
     await ctx.pool.query('UPDATE projet SET clos = true WHERE id = $1', [m.autre.id]);
     const avantQ = await etatDes(ctx, [m.autre.id]);
-    await calcul(ctx, m.chef, [m.projet.id], '2027-01-04');
+    await calcul(ctx, m.chef, '2027-01-04');
     expect(poses(await travail(ctx, a.assignation.id))).toEqual([
       [j(5), 1],
       [j(6), 1],
@@ -121,7 +116,7 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
       },
     ]);
     await clore(ctx, m.chef, a.activite.id);
-    await calcul(ctx, m.chef, [m.projet.id], '2027-01-11');
+    await calcul(ctx, m.chef, '2027-01-11');
     expect(await travail(ctx, a.assignation.id)).toEqual([]);
     expect(await datesActivite(ctx, a.activite.id)).toMatchObject({
       debut_planifie: j(4),
@@ -134,7 +129,7 @@ describe('Calcul avec le travail réel (lot 4a)', () => {
     const id = (await idFeuille(ctx, m.alice.id, S1))!;
     await agir(ctx, m.alice, id, 'soumettre');
     await agir(ctx, m.chef, id, 'valider');
-    await calcul(ctx, m.chef, [m.projet.id], '2027-01-04');
+    await calcul(ctx, m.chef, '2027-01-04');
     expect(poses(await travail(ctx, a.assignation.id))).toEqual(jours(5, 6).map((d) => [d, 1]));
   });
 

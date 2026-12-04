@@ -179,7 +179,7 @@ test('E2E-753 : administrateur saisissant pour Alice : cases futures saisissable
   expect(f.feuille.statut).toBe('brouillon');
 });
 
-test('E2E-754-r1 : parcours à l’écran : Alice saisit un jour futur et enregistre, le chef met le reste à 0 (D-324) ; le Plan de charge de janvier 2027 montre sa charge', async ({
+test('E2E-754-r2 : parcours à l’écran : Alice saisit un jour futur et enregistre, l’administrateur met le reste à 0 (D-324, D-334) ; le Plan de charge de janvier 2027 montre sa charge', async ({
   page,
   request,
 }) => {

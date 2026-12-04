@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import type pg from 'pg';
 
 export const MIGRATIONS_DIR = new URL('../../migrations/', import.meta.url).pathname;
+/** Ce fichier : son contenu entre dans l'empreinte du modèle de base de test (D-196, D-345). */
+export const MIGRATE_FICHIER = new URL(import.meta.url).pathname;
 
 export interface MigrateResult {
   /** Versions appliquées pendant cet appel. */

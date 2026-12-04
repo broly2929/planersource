@@ -17,11 +17,6 @@ function lundiDe(jour: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export interface Ignore {
-  id: number;
-  motif: 'clos' | 'modele';
-}
-
 /**
  * Ensemble calculé (D-318, SPEC §6 « Calcul global » point 1) : projets ordinaires dont ni le projet ni un
  * ancêtre n'est clos, sous-projets compris. Seule fonction de cet ensemble : calcul et nombre de projets.
@@ -382,14 +377,15 @@ export interface Reponse {
   d0: string;
   horizon: string;
   projets: number[];
-  ignores: Ignore[];
+  /** Toujours vide (SPEC « Calcul global » point 3) : la clé reste dans la réponse. */
+  ignores: never[];
   lignes: number;
   avertissements: { code: string; assignation_id: number | null; reste: number | null }[];
 }
 
 export async function lancerCalcul(db: Db, utilisateurId: number, d0: string): Promise<Reponse> {
   const effectifs = await ensembleCalcule(db);
-  const reponse = { d0, horizon: horizonDe(d0), projets: effectifs, ignores: [] as Ignore[] };
+  const reponse = { d0, horizon: horizonDe(d0), projets: effectifs, ignores: [] as never[] };
   let resultat: Reponse = { ...reponse, lignes: 0, avertissements: [] };
   if (effectifs.length > 0) {
     const sortie = calculer(await charger(db, effectifs, d0));

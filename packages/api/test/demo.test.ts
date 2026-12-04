@@ -5,6 +5,7 @@ import { motDePasseDemo, remplirDemo } from '../src/demo/remplir.js';
 import { useTestApp } from './helpers.js';
 import { type Acteur } from './lot1-helpers.js';
 import { calculer, empreinte } from './lot2a-helpers.js';
+import { ancienne } from './ancien-pilotage.js';
 
 /** Jeu de démonstration (D-117) : lundi de la semaine du jour fixé, valeurs de la consigne. */
 const LUNDI = '2027-01-04';
@@ -336,11 +337,7 @@ describe('Jeu de démonstration (D-117)', () => {
 
     const admin = await connecter(ctx, 'admin');
     const debut = decale(lundi, -14).slice(0, 7);
-    const res = await ctx.app.inject({
-      method: 'GET',
-      url: `/api/plan-de-charge?debut=${debut}`,
-      headers: { cookie: admin.cookie },
-    });
+    const res = await ancienne(ctx, admin, `/api/plan-de-charge?debut=${debut}`);
     expect(res.statusCode, res.body).toBe(200);
     const plan = res.json() as { ressources: { nom: string; mois: { reel: number }[] }[] };
     const alice = plan.ressources.find((r) => r.nom === 'Alice');

@@ -150,7 +150,8 @@ test('E2E-222 : adresse absente ou invalide → lundi courant, adresse corrigée
   ).toBeVisible();
 });
 
-test('E2E-223-r2 : colonnes, valeurs à la virgule décimale, tri par projet ; boutons de semaine', async ({
+// Révision E2E-223-r3 (D-342 point 2, tag tests-lot4b-r4) : « Planifié (semaine) » remplace « Assigné » ; sans calcul, 0.
+test('E2E-223-r3 : colonnes, valeurs à la virgule décimale, tri par projet ; boutons de semaine', async ({
   page,
   request,
   playwright,
@@ -166,7 +167,7 @@ test('E2E-223-r2 : colonnes, valeurs à la virgule décimale, tri par projet ; b
   const nomsEntetes = [
     'Projet',
     'Activité',
-    'Assigné',
+    'Planifié (semaine)',
     'Réel cumulé',
     LUN,
     MAR,
@@ -185,7 +186,7 @@ test('E2E-223-r2 : colonnes, valeurs à la virgule décimale, tri par projet ; b
   const a = cellules(page, m.sa.id);
   await expect(a.nth(0)).toHaveText('P4B');
   await expect(a.nth(1)).toHaveText(A);
-  await expect(a.nth(2)).toHaveText('5');
+  await expect(a.nth(2)).toHaveText('0');
   await expect(a.nth(3)).toHaveText('0,5');
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
   await expect(caseCharge(page, A, MAR)).toHaveValue('');
@@ -613,14 +614,15 @@ test('E2E-240 : refus feuille_verrouillee (soumise après le chargement) : texte
   expect(imputationsDe(apres, 'Tâche A')).toEqual([{ jour: jS(12), charge: 0.5 }]);
 });
 
-test('E2E-241 : refus 400 (corps altéré en route) : « Données invalides. », saisie gardée, base inchangée', async ({
+test('E2E-241-r1 : refus 400 (corps altéré en route) : « Données invalides. », saisie gardée, base inchangée', async ({
   page,
   request,
   playwright,
 }) => {
   await monde4b(request);
   await ouvrir(page);
-  await page.route('**/api/feuilles?semaine=*', async (route) => {
+  // Révision D-345 (-r1) : interception limitée à PUT de la feuille de la semaine ouverte.
+  await page.route(`**/api/feuilles?semaine=${S}`, async (route) => {
     if (route.request().method() !== 'PUT') return route.continue();
     const corps = route.request().postDataJSON() as {
       lignes: { imputations: { charge: number }[] }[];

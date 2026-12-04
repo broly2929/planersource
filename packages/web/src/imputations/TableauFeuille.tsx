@@ -2,6 +2,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import { titreAbsence, type Motif } from '../absences/logique';
+import { cheminAAfficher } from '../../../api/src/charge/chemin';
 import {
   analyserCharge,
   etatJour,
@@ -17,6 +18,9 @@ import {
 
 export const nomLigne = (l: LigneFeuille) => `${l.wbs} ${l.activite_nom}`;
 
+/** Colonnes du tableau : Projet, Activité, Planifié (semaine), Réel cumulé, sept jours, Reste à faire. */
+const COLONNES = 12;
+
 export interface ErreurSaisie {
   cle: string;
   id: string;
@@ -25,7 +29,7 @@ export interface ErreurSaisie {
 
 /**
  * `lectureSeule` : toutes les cases désactivées (feuille soumise ou validée, ou consultation par un validateur).
- * `modifier(id, jour | null, texte)` : `jour` null = reste à faire.
+ * `modifier(id, jour, texte)` : saisie d'une charge (le reste à faire est en lecture seule, D-324).
  */
 export function TableauFeuille({
   lignes,
@@ -45,10 +49,12 @@ export function TableauFeuille({
   aujourdhui: string;
   /** Jours d'absence en journée entière de la ressource (D-276) : jour -> motif ; absent en consultation. */
   absences?: Map<string, Motif> | undefined;
-  modifier: (id: number, jour: string | null, texte: string) => void;
+  modifier: (id: number, jour: string, texte: string) => void;
 }) {
   const totaux = useMemo(() => totauxJours(saisie, jours), [saisie, jours]);
   const vue = { lignes, jours };
+  // chemin des parents (D-342 point 6) : chaque projet et chaque parent n'apparaît qu'une fois
+  const vus = new Set<string>();
   const erreurParCase = useMemo(() => new Map(erreurs.map((e) => [e.cle, e.id])), [erreurs]);
   return (
     <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui">
@@ -57,20 +63,20 @@ export function TableauFeuille({
         <colgroup>
           <col className="w-24 min-[1280px]:w-28" />
           <col />
-          <col className="w-16" />
+          <col className="w-[4.875rem]" />
           <col className="w-16" />
           {vue.jours.map((j) => (
-            <col key={j.jour} className="w-12" />
+            <col key={j.jour} className="w-[2.875rem]" />
           ))}
           <col className="w-[3.75rem]" />
         </colgroup>
         <thead className="bg-gray-100 text-petit text-gray-700">
           <tr>
-            {['Projet', 'Activité', 'Assigné', 'Réel cumulé'].map((t, i) => (
+            {['Projet', 'Activité', 'Planifié (semaine)', 'Réel cumulé'].map((t, i) => (
               <th
                 key={t}
                 scope="col"
-                className={`border-b border-gray-200 py-2 font-semibold px-2 ${i >= 2 ? 'text-right' : ''}`}
+                className={`border-b border-gray-200 py-2 font-semibold ${i === 2 ? 'px-1' : 'px-2'} ${i >= 2 ? 'text-right' : ''}`}
               >
                 {t}
               </th>
@@ -106,7 +112,26 @@ export function TableauFeuille({
             const s = saisie[l.assignation_id];
             if (!s) return null;
             const lecture = lectureSeule || !l.modifiable;
-            return (
+            return [
+              ...cheminAAfficher({ id: l.projet_id, nom: l.projet_nom }, l.parents, vus).map(
+                (c) => (
+                  <tr
+                    key={c.cle}
+                    data-chemin={c.type}
+                    data-retrait={c.retrait}
+                    className="border-b border-gray-200"
+                  >
+                    <th
+                      scope="row"
+                      colSpan={COLONNES}
+                      style={{ paddingLeft: `${0.5 + c.retrait}rem` }}
+                      className="truncate bg-(--fond-sans-ressource) py-2 pr-2 text-left font-normal text-gray-700"
+                    >
+                      {c.libelle}
+                    </th>
+                  </tr>
+                ),
+              ),
               <tr
                 key={l.assignation_id}
                 data-ligne-assignation={l.assignation_id}
@@ -123,7 +148,7 @@ export function TableauFeuille({
                   {nomLigne(l)}
                 </td>
                 <td className="px-2 py-2 text-right align-top leading-8">
-                  {formaterJours(l.assignee)}
+                  {formaterJours(l.planifie_semaine)}
                 </td>
                 <td className="px-2 py-2 text-right align-top leading-8">
                   {formaterJours(l.reel_cumule)}
@@ -153,8 +178,8 @@ export function TableauFeuille({
                 <td className="px-2 py-2 text-right align-top leading-8">
                   {formaterJours(l.reste)}
                 </td>
-              </tr>
-            );
+              </tr>,
+            ];
           })}
         </tbody>
         <tfoot>

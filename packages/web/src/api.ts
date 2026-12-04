@@ -59,11 +59,12 @@ export function surMotDePasseRequis(rappel: () => void): () => void {
 
 export async function api<T>(
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const response = await fetch(path, {
     method: init.method ?? 'GET',
     credentials: 'same-origin',
+    ...(init.signal === undefined ? {} : { signal: init.signal }),
     ...(init.body === undefined
       ? {}
       : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(init.body) }),

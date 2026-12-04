@@ -1,5 +1,5 @@
 import { Save, Trash2 } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -21,6 +21,7 @@ import { aujourdhuiLocal } from '../../imputations/logique';
 import { racines, sousProjets, type ProjetArbre } from '../../projets/arbre';
 import { libellesProjets } from '../../projets/libelle';
 import { stockageNavigateur } from '../../plan-de-charge/vue';
+import { creerChargeur } from '../projet/chargements';
 import { FormulaireDialogue } from '../projet/commun';
 
 /** Version de référence (GET /api/projets/:id/references, D-325 point 3). */
@@ -154,14 +155,22 @@ export function OngletEcarts({
   const projet = liste.find((p) => p.id === projetId) ?? null;
   const libelles = libellesProjets(liste);
 
+  // D-334 : seule la réponse du dernier chargement des références s'applique (motif de `useListe`, D-311, D-331) ;
+  // un changement de projet abandonne le chargement en cours.
+  const chargeurVersions = useRef(creerChargeur());
   const chargerVersions = useCallback((id: number, choisir?: number) => {
     setVersions(null);
-    api<Version[]>(`/api/projets/${id}/references`)
-      .then((v) => {
-        setVersions(v);
-        setVersionId(choisir ?? v[0]?.id ?? null);
-      })
-      .catch(() => setVersions('erreur'));
+    chargeurVersions.current.lancer(
+      (signal) => api<Version[]>(`/api/projets/${id}/references`, { signal }),
+      (r) => {
+        if (r.statut === 'erreur') {
+          setVersions('erreur');
+          return;
+        }
+        setVersions(r.donnees);
+        setVersionId(choisir ?? r.donnees[0]?.id ?? null);
+      },
+    );
   }, []);
 
   useEffect(() => {
@@ -169,6 +178,7 @@ export function OngletEcarts({
     setVersionId(null);
     if (projet) chargerVersions(projet.id);
     else setVersions(null);
+    return () => chargeurVersions.current.abandonner();
   }, [projet, chargerVersions]);
 
   useEffect(() => {

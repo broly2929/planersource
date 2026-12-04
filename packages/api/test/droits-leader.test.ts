@@ -19,6 +19,7 @@ import {
   S1,
   TOTAUX_COMPLETS,
 } from './droits-helpers.js';
+import { ancienne, ancienneJson } from './ancien-pilotage.js';
 
 interface Projet {
   id: number;
@@ -264,13 +265,13 @@ describe('Lot droits-1 : rôle leader métier (SPEC §2, D-265)', () => {
     expect(corps(change).chef_id).toBe(l.id);
   });
 
-  it('LDM-9 : coûts du pilotage, leur export et export des coûts d’un projet → 403 pour le leader, avant 400 et 404, base inchangée (DR-29)', async () => {
+  it('LDM-9-r1 : coûts fins, export du tableau en Coût et export des coûts d’un projet → 403 pour le leader, avant 400 et 404, base inchangée (DR-29)', async () => {
     const m = await creerMondeDroits(ctx);
     const l = leaderDe(m);
     for (const url of [
-      '/api/couts?debut=2027-01',
-      '/api/couts/export?debut=2027-01',
-      '/api/couts',
+      '/api/charge/couts?debut=2027-01',
+      '/api/pilotage/export?debut=2027-01&affichage=cout',
+      '/api/charge/couts',
       `/api/projets/${m.p.id}/couts/export`,
       '/api/projets/999999/couts/export',
     ]) {
@@ -321,7 +322,7 @@ describe('Lot droits-1 : rôle leader métier (SPEC §2, D-265)', () => {
   it('LDM-11 : plan de charge et export sans « Autres projets », planning d’une ressource sans ligne masquée, export des imputations avec P et Q (DR-31, DR-32, DR-38)', async () => {
     const m = await creerMondeDroits(ctx);
     const l = leaderDe(m);
-    const plan = await lire<{
+    const plan = await ancienneJson<{
       ressources: { ressource_id: number; projets: { projet_id: number | null }[] }[];
     }>(ctx, l, '/api/plan-de-charge?debut=2027-01');
     const alice = plan.ressources.find((r) => r.ressource_id === m.alice.id);
@@ -329,7 +330,7 @@ describe('Lot droits-1 : rôle leader métier (SPEC §2, D-265)', () => {
     const ids = alice!.projets.map((p) => p.projet_id);
     expect(ids).not.toContain(null);
     expect(ids).toEqual(expect.arrayContaining([m.p.id, m.q.id]));
-    const csv = await appel(ctx, l).get('/api/plan-de-charge/export?debut=2027-01');
+    const csv = await ancienne(ctx, l, '/api/plan-de-charge/export?debut=2027-01');
     expect(csv.statusCode, csv.body).toBe(200);
     expect(csv.body).not.toContain('Autres projets');
 

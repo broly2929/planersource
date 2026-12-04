@@ -87,6 +87,7 @@ function normalise(sbom) {
     readFileSync(join(root, 'package.json'), 'utf8'),
   );
   sbom.metadata.component.name = name;
+  sbom.metadata.component.supplier = { name: 'planersource' }; // composant racine (D-345)
   const depot = typeof repository === 'string' ? repository : repository?.url;
   delete sbom.serialNumber;
   delete sbom.metadata.timestamp;

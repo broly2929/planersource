@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { useTestApp } from './helpers.js';
 import { affecter, creerActeur, creerProjet } from './lot1-helpers.js';
-import { calculer, etatDes, jours, tache, travail } from './lot2a-helpers.js';
+import { calculer, empreinte, etatDes, jours, tache, travail } from './lot2a-helpers.js';
 
 /**
  * Lot 3g : portée d'écriture d'un chef sur les sous-projets (SPEC §6 Édition point 14, D-114 (7)).
@@ -10,10 +10,14 @@ import { calculer, etatDes, jours, tache, travail } from './lot2a-helpers.js';
  */
 const calcul = { d0: '2027-01-04' };
 
+/** Empreinte de la base sans la table du dernier calcul (D-334). */
+const sansDernierCalcul = (e: Record<string, string[]>) =>
+  Object.fromEntries(Object.entries(e).filter(([table]) => table !== 'dernier_calcul'));
+
 describe('Calcul : un chef et les sous-projets d’un autre chef (lot 3g)', () => {
   const ctx = useTestApp();
 
-  it('CALC-51-r2 : A calcule R → R et S, travail de S écrit ; B (chef de S) relance le calcul global : R et S, mêmes résultats ; B, sans écriture sur R, affecté ou non à R : 200 (D-318)', async () => {
+  it('CALC-51-r3 : A calcule R → R et S, travail de S écrit ; B (chef de S) relance le calcul global : R et S, mêmes résultats ; B, sans écriture sur R, affecté ou non à R : 200 (D-318)', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const chefA = await creerActeur(ctx, 'chef-a@example.test', 'chef_de_projet');
     const chefB = await creerActeur(ctx, 'chef-b@example.test', 'chef_de_projet', true);
@@ -42,6 +46,7 @@ describe('Calcul : un chef et les sous-projets d’un autre chef (lot 3g)', () =
 
     // B calcule S seul : S identique, R (travail, dates, drapeaux) non réécrit, mais compté.
     const etatR = await etatDes(ctx, [r.id]);
+    const empreinteApresA = sansDernierCalcul(await empreinte(ctx));
     const parB = await calculer(ctx, chefB, { ...calcul });
     expect(parB.statusCode, parB.body).toBe(200);
     // Révision D-318 (règle (b), SPEC « Calcul global » points 1, 2 et 11) : calcul global, R et S recalculés ; mêmes entrées, mêmes sorties.
@@ -49,6 +54,10 @@ describe('Calcul : un chef et les sous-projets d’un autre chef (lot 3g)', () =
     expect(await travail(ctx, aS.assignation.id)).toEqual(travailS);
     expect(await travail(ctx, aR.assignation.id)).toEqual(travailR);
     expect(await etatDes(ctx, [r.id])).toEqual(etatR);
+    // D-334 : mêmes entrées, mêmes sorties : toute la base est inchangée, hors le dernier calcul (SPEC « Calcul global » point 4).
+    const apresB = await empreinte(ctx);
+    expect(sansDernierCalcul(apresB)).toEqual(empreinteApresA);
+    expect(apresB['dernier_calcul']).toHaveLength(1);
 
     // Révision D-265 (4) : B lit R, en lecture seule : 403, rien n'est écrit.
     // Révision D-318 (règle (b), SPEC « Calcul global » points 1, 2 et 11) : calcul global sans condition d'écriture : 200, travail de R et de S inchangé.

@@ -222,6 +222,19 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
   - une équipe ou un calendrier utilisé seulement par des utilisateurs supprimés peut être supprimé (D-327) ;
   - le chef d'un modèle est modifiable par l'administrateur (D-327).
 
+### Notes de mise à jour 1.7.0 (D-329 à D-346, D-347)
+
+- Sauvegarde recommandée avant la mise à jour : lancer `backup.sh` comme pour toute mise à jour.
+- Migration appliquée au démarrage : 030 (D-341) crée les tables `arrete`, `arrete_projet`, `arrete_activite`, `arrete_ressource`, `arrete_disponible` et `arrete_ligne` (vides à la mise à jour) ; aucune donnée existante n'est lue, réécrite ni supprimée.
+- Routes retirées (réponse 404) : `GET /api/plan-de-charge`, `GET /api/plan-de-charge/export`, `GET /api/couts`, `GET /api/couts/export`. À signaler pour tout script externe qui les appelait.
+- Nouveautés :
+  - Pilotage à tableau unique : bascule Charge | Coût, regroupements « Par ressource » et « Par projet », choix des colonnes ;
+  - arrêtés : photos figées de la charge et des coûts à une date, consultables dans l'onglet « Arrêtés » du Pilotage ;
+  - Feuille de temps : colonne « Planifié (semaine) » et chemin des activités parentes ;
+  - absences : le rôle ressource gère les siennes dans la grille ;
+  - chemin des parents affiché dans l'Accueil et le Pilotage ;
+  - « Coût à terminaison » remplace « Coût réel » dans les libellés d'écran.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`

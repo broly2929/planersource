@@ -11,6 +11,8 @@
 //     « Modifier l'assignation de <ressource> à <nom> » et « Retirer <ressource> de <nom> » (noms du Planning) ;
 //     activité parente : « Une activité parente ne porte pas d’assignation. ».
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import pg from 'pg';
+import { exigerBaseTest } from '../../scripts/lib/garde-base-test.mjs';
 import { connecterAvec, preparer, type Role } from './lot1-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
@@ -40,6 +42,21 @@ async function ouvrirPlanning(page: Page, projetId: number, email: string) {
   await connecterAvec(page, email);
   await page.goto(`/projets/${projetId}`);
   await page.getByRole('tab', { name: 'Planning', exact: true }).click();
+}
+
+/** Priorité d'une activité relue en base (D-334). */
+async function prioriteEnBase(activiteId: number): Promise<number> {
+  const client = new pg.Client({ connectionString: exigerBaseTest(process.env) });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ priorite: number }>(
+      'SELECT priorite FROM activite WHERE id = $1',
+      [activiteId],
+    );
+    return rows[0]!.priorite;
+  } finally {
+    await client.end();
+  }
 }
 
 const lecture = (d: Locator, cle: string) => d.locator(`[data-lecture="${cle}"]`);
@@ -225,12 +242,13 @@ test('E2E-861 : assigner une ressource depuis l’onglet « Charge » (à l’é
   await expect(r.getByRole('button', { name: /^Modifier l'assignation de Alice/ })).toHaveCount(0);
 });
 
-test('E2E-862 : champ invalide dans un onglet non affiché : l’onglet s’ouvre, le champ a le focus, rien n’est envoyé', async ({
+test('E2E-862-r1 : champ invalide dans un onglet non affiché : l’onglet s’ouvre, le champ a le focus, rien n’est envoyé', async ({
   page,
   request,
 }) => {
   const m = await monde3b(request, 'E2E862', ['Alice']);
-  await activiteAvec(request, m.projet.id, 'Tâche A');
+  const tacheA = await activiteAvec(request, m.projet.id, 'Tâche A');
+  const prioriteAvant = await prioriteEnBase(tacheA.id);
   await ouvrirPlanning(page, m.projet.id, m.emailChef);
   let envois = 0;
   page.on('request', (r) => {
@@ -246,6 +264,32 @@ test('E2E-862 : champ invalide dans un onglet non affiché : l’onglet s’ouvr
   await expect(d.getByLabel('Priorité', { exact: true })).toBeFocused();
   expect(envois).toBe(0);
   await expect(d).toBeVisible();
+  expect(await prioriteEnBase(tacheA.id)).toBe(prioriteAvant);
+});
+
+test('E2E-890 : hauteur du dialogue « Modifier l’activité » identique dans les trois onglets, à 1440 et 1024 px (SPEC point 8)', async ({
+  page,
+  request,
+}) => {
+  const m = await monde3b(request, 'E2E890', ['Alice']);
+  const tache = await activiteAvec(request, m.projet.id, 'Tâche A', { charge_vendue: 5 });
+  await request.post(`/api/activites/${tache.id}/assignations`, {
+    data: { ressource_id: m.gens.Alice!.id, charge_assignee: 3 },
+  });
+  await ouvrirPlanning(page, m.projet.id, m.emailChef);
+  for (const largeur of [1440, 1024]) {
+    await page.setViewportSize({ width: largeur, height: 900 });
+    const d = await ouvrirModif(page, 'Tâche A');
+    const hauteurs: number[] = [];
+    for (const nom of ['Général', 'Planification', 'Charge']) {
+      await onglet(d, nom).click();
+      await expect(onglet(d, nom)).toHaveAttribute('aria-selected', 'true');
+      hauteurs.push((await d.boundingBox())!.height);
+    }
+    expect(hauteurs, `${largeur} px`).toEqual([hauteurs[0], hauteurs[0], hauteurs[0]]);
+    await d.getByRole('button', { name: 'Annuler', exact: true }).click();
+    await expect(d).toHaveCount(0);
+  }
 });
 
 test('E2E-863 : onglet « Charge » : leader sans « Charge vendue » ni « Marge », chef avec les deux ; parente : message, ni liste ni bouton', async ({

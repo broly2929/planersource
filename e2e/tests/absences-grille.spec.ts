@@ -265,11 +265,12 @@ test('E2E-735 : demi-journées en deux demi-cases ; hors portée, infobulle seul
   await expect(page.getByRole('dialog', { name: "Modifier l'absence", exact: true })).toBeVisible();
 });
 
-test('E2E-736 : clavier (Entrée), bouton « Nouvelle absence » limité à la portée ; rôle ressource : vue inchangée', async ({
+// Révision E2E-736-r1 (D-342 point 4, tag tests-absences-grille-r3) : le rôle ressource voit la grille réduite à sa ligne.
+test('E2E-736-r1 : clavier (Entrée), bouton « Nouvelle absence » limité à la portée ; rôle ressource : sa seule ligne', async ({
   page,
   request,
 }) => {
-  const m = await monde(request);
+  await monde(request);
   await ouvrirGrille(page, 'chef@grille.test');
   const vide = cellule(page, 'Alice Grille', '2027-01-18').getByRole('button');
   await vide.focus();
@@ -286,10 +287,11 @@ test('E2E-736 : clavier (Entrée), bouton « Nouvelle absence » limité à la p
     'Alice Grille',
   ]);
   await d.getByRole('button', { name: 'Annuler', exact: true }).click();
-  // Rôle ressource : vue du point 10, sans grille.
+  // Rôle ressource : grille réduite à sa ligne, sans listes « Équipe » ni « Ressource ».
   await page.context().clearCookies();
   await ouvrirGrille(page, 'alice@grille.test');
-  await expect(page.getByRole('table', { name: /^Absences de / })).toHaveCount(0);
-  await expect(page.getByLabel('Ressource', { exact: true })).toHaveValue(String(m.alice.id));
-  await expect(page.getByText('Aucune absence.', { exact: true })).toBeVisible();
+  await expect(grille(page)).toBeVisible();
+  expect(await noms(page)).toEqual(['Alice Grille']);
+  await expect(page.getByLabel('Ressource', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Équipe', { exact: true })).toHaveCount(0);
 });

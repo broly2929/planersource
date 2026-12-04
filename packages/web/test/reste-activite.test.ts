@@ -39,7 +39,7 @@ describe('Reste à faire : champs liés du dialogue « Modifier l’assignation 
 });
 
 describe('Reste à faire : feuille de temps (D-324, point 4)', () => {
-  it('RSW-4 : `lignesModifiees` n’envoie jamais de reste, même si son texte a changé', () => {
+  it('RSW-4-r1 : `lignesModifiees` n’envoie jamais de reste (D-334 : la saisie ne porte plus de reste)', () => {
     const jours = ['2027-01-04'];
     const ligne: LigneFeuille = {
       assignation_id: 1,
@@ -48,6 +48,9 @@ describe('Reste à faire : feuille de temps (D-324, point 4)', () => {
       activite_id: 1,
       activite_nom: 'A',
       wbs: '1',
+      projet_nom: 'Projet',
+      parents: [],
+      planifie_semaine: 0,
       assignee: 5,
       reel_cumule: 0,
       reste: 5,
@@ -55,7 +58,6 @@ describe('Reste à faire : feuille de temps (D-324, point 4)', () => {
       imputations: [],
     };
     const s = saisieInitiale([ligne], jours);
-    s[1]!.reste = '2';
     expect(lignesModifiees([ligne], s)).toEqual([]);
     s[1]!.charges['2027-01-04'] = '1';
     const envoi = lignesModifiees([ligne], s);

@@ -9,6 +9,7 @@ import { creerActivite, creerAssignation } from './lot1-t2-helpers.js';
 import { imputer, S1 } from './lot4a-helpers.js';
 import { calculer, empreinte } from './lot2a-helpers.js';
 import { joursAbsence } from '../src/planning/absences.js';
+import { ancienne } from './ancien-pilotage.js';
 
 // Entrées du moteur capturées (ASU-1) : le moteur réel est appelé, son entrée est gardée.
 const entrees = vi.hoisted(() => [] as unknown[]);
@@ -185,7 +186,7 @@ describe('absences-suite, plan de charge (SPEC §4 point 24, PCA-1 à PCA-8)', (
   }
 
   async function moisDe(admin: Acteur, alice: Acteur): Promise<MoisLu[]> {
-    const r = await appel(ctx, admin).get('/api/plan-de-charge?debut=2027-01');
+    const r = await ancienne(ctx, admin, '/api/plan-de-charge?debut=2027-01');
     expect(r.statusCode, r.body).toBe(200);
     const ressources = (r.json() as { ressources: { ressource_id: number; mois: MoisLu[] }[] })
       .ressources;
@@ -246,7 +247,7 @@ describe('absences-suite, plan de charge (SPEC §4 point 24, PCA-1 à PCA-8)', (
   it('ASU-6 : export, lignes « Disponible » et « Écart » de PCA-8', async () => {
     const m = await monde();
     await poser(m.alice, '2027-01-04', '2027-01-08');
-    const r = await appel(ctx, m.admin).get('/api/plan-de-charge/export?debut=2027-01');
+    const r = await ancienne(ctx, m.admin, '/api/plan-de-charge/export?debut=2027-01');
     expect(r.statusCode, r.body).toBe(200);
     const lignes = r.body.replace(/^\uFEFF/, '').split('\r\n');
     expect(lignes).toContain('Alice;Dev;Disponible;16;20;23;22;21;22;22;22;22;21;22;23');

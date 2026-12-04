@@ -15,14 +15,12 @@ import { empreinte, tache } from './lot2a-helpers.js';
 const csv = () => import('../src/export/csv.js');
 
 /**
- * Lot 6f (D-160, SPEC « Exports CSV (lot 6f, D-160) ») : CSV-1 à CSV-20. Valeurs attendues recopiées
+ * Lot 6f (D-160, SPEC « Exports CSV (lot 6f, D-160) ») : CSV-1 à CSV-4 et CSV-12 à CSV-20 (CSV-5-r1 à CSV-11-r1, export du plan de charge, retirés : D-345). Valeurs attendues recopiées
  * de D-160. Fichiers lus tels que le serveur les envoie : BOM, lignes séparées par CRLF, la dernière
  * comprise. Travail planifié et imputations posés par SQL (le moteur n'est jamais appelé).
  */
 
 const BOM = '﻿';
-const ENTETE_PLAN =
-  'Ressource;Équipe;Ligne;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027';
 const ENTETE_IMP = 'Ressource;Équipe;Semaine;Statut;Projet;Activité;Jour;Charge';
 const TYPE = 'text/csv; charset=utf-8';
 
@@ -37,7 +35,6 @@ function lignesDe(texte: string): string[] {
   return sansBom.slice(0, -2).split('\r\n');
 }
 
-const adressePlan = (requete: string) => `/api/plan-de-charge/export${requete}`;
 const adresseImp = (requete: string) => `/api/imputations/export${requete}`;
 
 async function exporter(
@@ -122,12 +119,6 @@ async function assigner(
   return t.assignation.id;
 }
 
-const planifier = (ctx: TestCtx, assignation: number, jour: string, charge: number) =>
-  ctx.pool.query(
-    'INSERT INTO travail_planifie (assignation_id, jour, charge) VALUES ($1, $2, $3)',
-    [assignation, jour, charge],
-  );
-
 const imputer = (ctx: TestCtx, assignation: number, jour: string, charge: number) =>
   ctx.pool.query('INSERT INTO imputation (assignation_id, jour, charge) VALUES ($1, $2, $3)', [
     assignation,
@@ -146,8 +137,6 @@ const feuille = (
     'INSERT INTO feuille_temps (ressource_id, lundi, statut, commentaire) VALUES ($1, $2, $3, $4)',
     [ressource.id, lundi, statut, commentaire],
   );
-
-const prefixe = (lignes: string[], debut: string) => lignes.filter((l) => l.startsWith(debut));
 
 describe('Exports CSV : fonctions pures (D-160 (2))', () => {
   it('CSV-1 : BOM, CRLF, en-tête, guillemets', async () => {
@@ -196,185 +185,6 @@ describe('Exports CSV : fonctions pures (D-160 (2))', () => {
     for (const texte of ['Alice', 'a=b', '']) expect(champTexte(texte)).toBe(texte);
     expect(produireCsv(['N'], [[-1], ['-1']])).toBe(`${BOM}N\r\n-1\r\n'-1\r\n`);
     expect(produireCsv(['N', 'M'], [[null, 'x']])).toBe(`${BOM}N;M\r\n;x\r\n`);
-  });
-});
-
-describe('Export du plan de charge (D-160 (3))', () => {
-  const ctx = useTestApp();
-
-  it('CSV-5-r1 : accès et refus (401, 403, 400), ordre des refus, base inchangée', async () => {
-    const a = await admin(ctx);
-    const chef = await utilisateur(ctx, 'Chef', 'chef_de_projet');
-    const res1 = await utilisateur(ctx, 'Res1', 'ressource', { ressource: true });
-    const res2 = await utilisateur(ctx, 'Res2', 'ressource', { ressource: false });
-    await sansEffet(ctx, 401, () => appel(ctx).get(adressePlan('?debut=2027-01')), 'sans session');
-    await sansEffet(ctx, 401, () => appel(ctx).get(adressePlan('?debut=abc')), '401 avant 400');
-    for (const r of [res1, res2]) {
-      const res = await sansEffet(ctx, 403, () => appel(ctx, r).get(adressePlan('?debut=2027-01')));
-      expect(corps(res)).toEqual({ erreur: 'Interdit' });
-      await sansEffet(
-        ctx,
-        403,
-        () => appel(ctx, r).get(adressePlan('?debut=abc')),
-        '403 avant 400',
-      );
-    }
-    for (const requete of [
-      '',
-      '?debut=2027-13',
-      '?debut=1999-12',
-      '?debut=2100-01',
-      '?debut=2027-01&equipe=abc',
-      '?debut=2027-01&equipe=1.5',
-      '?debut=2027-01&equipe=1e2',
-    ]) {
-      await sansEffet(ctx, 400, () => appel(ctx, a).get(adressePlan(requete)), requete);
-    }
-    for (const acteur of [a, chef]) {
-      const { lignes } = await exporter(ctx, acteur, adressePlan('?debut=2027-01'));
-      expect(lignes[0]).toBe(ENTETE_PLAN);
-    }
-  });
-
-  it('CSV-6-r1 : en-têtes HTTP, nom du fichier, première ligne', async () => {
-    const a = await admin(ctx);
-    const { res, lignes } = await exporter(ctx, a, adressePlan('?debut=2027-01'));
-    expect(res.headers['content-type']).toBe(TYPE);
-    expect(res.headers['content-disposition']).toBe(
-      'attachment; filename="plan-de-charge-2027-01.csv"',
-    );
-    expect(lignes[0]).toBe(ENTETE_PLAN);
-    const autre = await appel(ctx, a).get(adressePlan('?debut=2026-11'));
-    expect(autre.headers['content-disposition']).toBe(
-      'attachment; filename="plan-de-charge-2026-11.csv"',
-    );
-  });
-
-  it('CSV-7-r1 : lignes Charge, Disponible, Écart puis une ligne par projet, valeurs à virgule', async () => {
-    const a = await admin(ctx);
-    const dev = await equipe(ctx, 'Dev');
-    const alice = await utilisateur(ctx, 'Alice', 'ressource', { equipe: dev });
-    const p = await projet(ctx, a, 'P1', a, { nom: 'Projet un' });
-    const ass = await assigner(ctx, a, p.id, alice);
-    await planifier(ctx, ass, '2027-01-05', 1.5);
-    await feuille(ctx, alice, '2027-01-11', 'brouillon');
-    await imputer(ctx, ass, '2027-01-12', 0.5);
-
-    const { lignes } = await exporter(ctx, a, adressePlan('?debut=2027-01'));
-    expect(lignes).toEqual([
-      ENTETE_PLAN,
-      'Alice;Dev;Charge;2;0;0;0;0;0;0;0;0;0;0;0',
-      'Alice;Dev;Disponible;21;20;23;22;21;22;22;22;22;21;22;23',
-      'Alice;Dev;Écart;19;20;23;22;21;22;22;22;22;21;22;23',
-      'Alice;Dev;P1 · Projet un;2;0;0;0;0;0;0;0;0;0;0;0',
-    ]);
-  });
-
-  it('CSV-8-r1 : équipe vide, suffixe (inactif), écart négatif sans apostrophe', async () => {
-    const a = await admin(ctx);
-    const dev = await equipe(ctx, 'Dev');
-    const carl = await utilisateur(ctx, 'Carl', 'ressource', { actif: false });
-    const bob = await utilisateur(ctx, 'Bob', 'ressource', { equipe: dev });
-    const p = await projet(ctx, a, 'P8');
-    await planifier(ctx, await assigner(ctx, a, p.id, carl), '2027-03-10', 2);
-    await planifier(ctx, await assigner(ctx, a, p.id, bob), '2027-01-04', 22);
-
-    const { lignes } = await exporter(ctx, a, adressePlan('?debut=2027-01'));
-    expect(lignes).toContain('Carl (inactif);;Charge;0;0;2;0;0;0;0;0;0;0;0;0');
-    expect(lignes).toContain('Carl (inactif);;Écart;21;20;21;22;21;22;22;22;22;21;22;23');
-    expect(lignes).toContain('Bob;Dev;Charge;22;0;0;0;0;0;0;0;0;0;0;0');
-    expect(lignes).toContain('Bob;Dev;Écart;-1;20;23;22;21;22;22;22;22;21;22;23');
-    expect(lignes.some((l) => l.includes("'-1"))).toBe(false);
-  });
-
-  it('CSV-9-r2 : chef de projet, tous les projets nommés, sans « Autres projets » (D-265) ; administrateur : tout', async () => {
-    const a = await admin(ctx);
-    const chef = await utilisateur(ctx, 'Chef', 'chef_de_projet');
-    const autreChef = await utilisateur(ctx, 'Autre', 'chef_de_projet');
-    const alice = await utilisateur(ctx, 'Alice');
-    const p1 = await projet(ctx, a, 'M-PROJ1', chef);
-    const pl = await projet(ctx, a, 'N-LECT', autreChef);
-    const p2 = await projet(ctx, a, 'A-ILLISIBLE2', autreChef);
-    const p3 = await projet(ctx, a, 'B-ILLISIBLE3', autreChef);
-    await affecter(ctx, pl.id, chef.id);
-    await planifier(ctx, await assigner(ctx, a, p1.id, alice), '2027-01-05', 2);
-    await planifier(ctx, await assigner(ctx, a, pl.id, alice), '2027-01-06', 1);
-    await planifier(ctx, await assigner(ctx, a, p2.id, alice), '2027-01-07', 4);
-    await imputer(ctx, await assigner(ctx, a, p3.id, alice), '2027-01-08', 0.5);
-
-    const vue = (lignes: string[]) => {
-      const projets: string[] = [];
-      for (const l of prefixe(lignes, 'Alice;;')) {
-        const colonnes = l.split(';');
-        if (
-          !['Charge', 'Disponible', 'Écart'].includes(colonnes[2]!) &&
-          !projets.includes(colonnes[2]!)
-        )
-          projets.push(colonnes[2]!);
-      }
-      return projets;
-    };
-    const { lignes: duChef } = await exporter(ctx, chef, adressePlan('?debut=2027-01'));
-    // Révision D-265 (4) : le chef lit tous les projets ; plus de ligne « Autres projets ».
-    expect(vue(duChef)).toEqual([
-      'A-ILLISIBLE2 · Nom A-ILLISIBLE2',
-      'B-ILLISIBLE3 · Nom B-ILLISIBLE3',
-      'M-PROJ1 · Nom M-PROJ1',
-      'N-LECT · Nom N-LECT',
-    ]);
-    expect(prefixe(duChef, 'Alice;;Autres projets;')).toHaveLength(0);
-
-    const { lignes: deAdmin } = await exporter(ctx, a, adressePlan('?debut=2027-01'));
-    expect(vue(deAdmin)).toEqual([
-      'A-ILLISIBLE2 · Nom A-ILLISIBLE2',
-      'B-ILLISIBLE3 · Nom B-ILLISIBLE3',
-      'M-PROJ1 · Nom M-PROJ1',
-      'N-LECT · Nom N-LECT',
-    ]);
-  });
-
-  it('CSV-10-r1 : filtres équipe, équipe inconnue et base vide : en-tête seul ; aucune écriture', async () => {
-    const a = await admin(ctx);
-    const chef = await utilisateur(ctx, 'Chef', 'chef_de_projet');
-    const vide = await exporter(ctx, a, adressePlan('?debut=2027-01'));
-    expect(vide.res.body).toBe(`${BOM}${ENTETE_PLAN}\r\n`);
-
-    const dev = await equipe(ctx, 'Dev');
-    await utilisateur(ctx, 'Alice', 'ressource', { equipe: dev });
-    await utilisateur(ctx, 'Bob', 'ressource', { equipe: dev });
-    await utilisateur(ctx, 'Carl');
-    const noms = (lignes: string[]) => [...new Set(lignes.slice(1).map((l) => l.split(';')[0]))];
-    expect(
-      noms((await exporter(ctx, a, adressePlan(`?debut=2027-01&equipe=${dev}`))).lignes),
-    ).toEqual(['Alice', 'Bob']);
-    expect(
-      noms((await exporter(ctx, a, adressePlan('?debut=2027-01&equipe=aucune'))).lignes),
-    ).toEqual(['Carl']);
-    const inconnue = await exporter(ctx, a, adressePlan('?debut=2027-01&equipe=9999'));
-    expect(inconnue.res.body).toBe(`${BOM}${ENTETE_PLAN}\r\n`);
-
-    const avant = await empreinte(ctx);
-    for (const acteur of [a, chef]) {
-      await exporter(ctx, acteur, adressePlan('?debut=2027-01'));
-      await exporter(ctx, acteur, adressePlan(`?debut=2027-01&equipe=${dev}`));
-    }
-    expect(await empreinte(ctx)).toEqual(avant);
-  });
-
-  it('CSV-11-r1 : injection sur le nom de la ressource, de l’équipe et le code du projet ; nom de projet interne non préfixé', async () => {
-    const a = await admin(ctx);
-    const eq = await equipe(ctx, '@Eq');
-    const eve = await utilisateur(ctx, '=Eve', 'ressource', { equipe: eq });
-    const p1 = await projet(ctx, a, '=C1', a, { nom: 'Nom' });
-    const p2 = await projet(ctx, a, 'Z-1', a, { nom: '=Nom' });
-    await planifier(ctx, await assigner(ctx, a, p1.id, eve), '2027-01-05', 1);
-    await planifier(ctx, await assigner(ctx, a, p2.id, eve), '2027-01-06', 1);
-
-    const { lignes } = await exporter(ctx, a, adressePlan('?debut=2027-01'));
-    expect(lignes).toContain("'=Eve;'@Eq;Charge;2;0;0;0;0;0;0;0;0;0;0;0");
-    expect(lignes).toContain("'=Eve;'@Eq;'=C1 · Nom;1;0;0;0;0;0;0;0;0;0;0;0");
-    expect(lignes).toContain("'=Eve;'@Eq;Z-1 · =Nom;1;0;0;0;0;0;0;0;0;0;0;0");
-    expect(lignes.some((l) => l.includes(";'Z-1") || l.includes(";'1;"))).toBe(false);
   });
 });
 

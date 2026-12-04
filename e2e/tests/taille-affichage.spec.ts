@@ -99,13 +99,14 @@ test('E2E-779 : tailles de texte calculées dans la page : corps 12 px, titre 16
 });
 
 for (const v of ['projet', 'accueil', 'ressource'] as const) {
-  test(`E2E-780-r1 (${v}) : lignes du tableau de 26 px, en-tête de 52 px, barre alignée sur la ligne`, async ({
+  // Révision D-343 (tag `tests-taille-affichage-r11`) : lignes d'activité seulement, sans les lignes grises du chemin.
+  test(`E2E-780-r2 (${v}) : lignes du tableau de 26 px, en-tête de 52 px, barre alignée sur la ligne`, async ({
     page,
     request,
   }) => {
     const m = await monde(request, `E780${v.slice(0, 3)}`);
     const tableau = await ouvrir(page, m, v);
-    const lignes = tableau.locator('tbody tr');
+    const lignes = tableau.locator('tbody tr:not([data-chemin])');
     const n = await lignes.count();
     expect(n).toBeGreaterThan(0);
     for (let i = 0; i < n; i++) {
@@ -283,7 +284,7 @@ test('E2E-784 : captures des trois vues Gantt à 1440 et 1024 px (sans assertion
   }
 });
 
-test('E2E-785-r1 : lignes de 26 px avec boutons : crayon du sous-projet (Gantt), poignée de l’administrateur (Accueil)', async ({
+test('E2E-785-r2 : lignes de 26 px avec boutons : crayon du sous-projet (Gantt), poignée de l’administrateur (Accueil)', async ({
   page,
   request,
 }) => {
@@ -309,6 +310,9 @@ test('E2E-785-r1 : lignes de 26 px avec boutons : crayon du sous-projet (Gantt),
   await page.locator('svg[data-zoom]').waitFor();
   const accueil = page.getByRole('region', { name: 'Tableau du Gantt global', exact: true });
   await expect(accueil.getByRole('button', { name: /^Déplacer / }).first()).toBeVisible();
+  // D-334 : les lignes ne sont mesurées qu'une fois le contenu des projets chargé (les lignes « Chargement du
+  // contenu… » sont remplacées à l'arrivée du GET : « élément sans boîte », prouvé en retenant ce GET).
+  await expect(accueil.getByText('Chargement du contenu…')).toHaveCount(0);
   // Révision D-316 : plus de flèches « Monter » ni « Descendre » sur l'Accueil, la poignée reste.
   await expect(accueil.getByRole('button', { name: /^(Monter|Descendre) / })).toHaveCount(0);
   const rangs = accueil.locator('tbody tr');

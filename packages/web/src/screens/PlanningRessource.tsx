@@ -1,4 +1,9 @@
 import { useMemo } from 'react';
+import {
+  regrouperParChemin,
+  type ElementChemin,
+  type Parent,
+} from '../../../api/src/charge/chemin';
 import { BORNES_LECTURE, joursAbsenceJournee, type Absence } from '../absences/logique';
 import { Chargement, Vide } from '../components/Etat';
 import { Notification } from '../components/Notification';
@@ -36,6 +41,9 @@ interface Planning {
   ressource: { id: number; nom: string; actif: boolean };
   lignes: LigneRessource[];
 }
+
+/** Ligne affichée : une ligne de chemin (grise) ou une activité du planning (D-343). */
+type Affichee = ElementChemin<LigneRessource>;
 
 /** Ligne du planning rendue comme une activité à barre pleine (accent, ou grise si masquée). */
 function elementDe(l: LigneRessource): ElementGantt {
@@ -103,11 +111,31 @@ export function PlanningRessource({ id }: { id: number }) {
   }
   if (lignes.length === 0) return <Vide>Aucune tâche pour cette ressource.</Vide>;
 
-  // Colonnes resserrées (un pas de marge, sauf Drapeaux) : le tableau tient dans les 4/5 à 1024 px.
+  // Colonnes resserrées (un pas de marge, sauf Drapeaux) : le tableau tient dans les 4/5 à 1024 px. Une ligne de
+  // chemin n'a aucune valeur : les cellules ne sont rendues que pour une activité (D-343).
   const resserrer = (
     cols: (Colonne<LigneRessource> & { id: string })[],
-  ): (Colonne<LigneRessource> & { id: string })[] =>
-    cols.map((c) => (c.id === 'drapeaux' ? c : { ...c, serree: true }));
+  ): (Colonne<Affichee> & { id: string })[] =>
+    cols.map((c) => {
+      const { classeCelluleLigne, titreCellule, cellule, ...reste } = c;
+      const base = c.id === 'drapeaux' ? reste : { ...reste, serree: true };
+      return {
+        ...base,
+        cellule: (e: Affichee) => (e.genre === 'ligne' ? cellule(e.item) : null),
+        ...(classeCelluleLigne
+          ? {
+              classeCelluleLigne: (e: Affichee) =>
+                e.genre === 'ligne' ? classeCelluleLigne(e.item) : '',
+            }
+          : {}),
+        ...(titreCellule
+          ? {
+              titreCellule: (e: Affichee) =>
+                e.genre === 'ligne' ? titreCellule(e.item) : undefined,
+            }
+          : {}),
+      };
+    });
   const colonnes = disposition.colonnes(
     resserrer([
       {
@@ -149,7 +177,21 @@ export function PlanningRessource({ id }: { id: number }) {
       },
     ]),
   );
-  const lignesSvg: LigneSvg[] = lignes.map((l) => ({ genre: 'element', element: elementDe(l) }));
+  // Chemin des parents (D-343) : lignes grises avant chaque activité, regroupées par projet et par parent ; une ligne
+  // vide du calendrier en regard de chaque ligne de chemin, pour garder les lignes alignées.
+  const affichees: Affichee[] = regrouperParChemin(lignes, (l) => ({
+    projet: l.projet
+      ? { id: l.projet.id, nom: libelles.get(l.projet.id)?.texte ?? l.projet.nom }
+      : null,
+    parents: (l.activite?.parents ?? []) as Parent[],
+  }));
+  const cleAffichee = (e: Affichee): string =>
+    e.genre === 'chemin' ? e.ligne.cle : String(e.item.assignation_id);
+  const lignesSvg: LigneSvg[] = affichees.map((e) =>
+    e.genre === 'ligne'
+      ? { genre: 'element', element: elementDe(e.item) }
+      : { genre: 'vide', cle: `chemin-${e.ligne.cle}` },
+  );
 
   return (
     <section aria-label="Planning de la ressource" className="flex flex-col gap-4">
@@ -171,8 +213,9 @@ export function PlanningRessource({ id }: { id: number }) {
             compact
             legende="Tâches de la ressource"
             colonnes={colonnes}
-            lignes={lignes}
-            cle={(l) => l.assignation_id}
+            lignes={affichees}
+            cle={cleAffichee}
+            cheminDe={(e) => (e.genre === 'chemin' ? e.ligne : null)}
             poigneeLargeur={poigneeColonne(disposition)}
           />
         }

@@ -81,7 +81,7 @@ describe('Accueil : planning d’une ressource (lot 6e, D-157)', () => {
     const clair = {
       assignation_id: 1,
       projet: { id: 1, code: 'P1', nom: 'Projet un' },
-      activite: { id: 2, nom: 'Analyse', wbs: '1.2' },
+      activite: { id: 2, nom: 'Analyse', wbs: '1.2', mode: 'ASAP', bornes: null, parents: [] },
       debut_planifie: '2027-01-04',
       fin_planifiee: '2027-01-06',
       charge_assignee: 2,

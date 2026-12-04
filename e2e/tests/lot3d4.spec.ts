@@ -402,7 +402,7 @@ test('E2E-167-r2 : modification par le dialogue de l’onglet Planning puis gest
   expect(calculs.etat.corps.length).toBe(0);
 });
 
-test('E2E-168-r1 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; PATCH accepté : aucun calcul non plus (D-318)', async ({
+test('E2E-168-r2 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul ; PATCH accepté : aucun calcul non plus (D-318)', async ({
   page,
   request,
 }) => {
@@ -410,7 +410,8 @@ test('E2E-168-r1 : PATCH refusé (422 sans code) : alerte de 3d-3a, aucun calcul
   const m = await mondeA(request, 'E2E168');
   const calculs = await suivreCalculs(page);
   let refuser = true;
-  await page.route('**/api/activites/*', async (route) => {
+  // Révision D-345 (-r2) : interception limitée au PATCH de l'activité déplacée.
+  await page.route(`**/api/activites/${m.a.id}`, async (route) => {
     if (route.request().method() !== 'PATCH' || !refuser) return route.fallback();
     return route.fulfill({ status: 422, json: { erreur: 'Règle de planning non respectée' } });
   });

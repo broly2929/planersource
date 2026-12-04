@@ -9,7 +9,7 @@ import { activiteAvec, calculer } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 
 const BOM = '﻿';
-const ADRESSE = '/plan-de-charge?debut=2027-01';
+const ADRESSE = '/pilotage?onglet=charge&debut=2027-01';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(remettreAdminSeul6b);
 
 const tableauPlan = (page: Page) => page.getByRole('table', { name: 'Plan de charge' });
-const ligneDe = (page: Page, texte: string) =>
+const ligneContenant = (page: Page, texte: string) =>
   tableauPlan(page).locator('tbody tr').filter({ hasText: texte });
 /** Textes des 13 cellules d'une ligne (ressource, puis 12 mois). */
 const textes = async (l: Locator) =>
@@ -32,7 +32,7 @@ const titreDe = (cellule: Locator): Promise<string | null> =>
     return null;
   });
 
-test('E2E-657 : « Exporter CSV » du plan de charge : en-tête des 12 mois de l’écran, lignes Charge, Disponible, Écart et projets, valeurs égales aux cellules et à leur title', async ({
+test('E2E-657-r2 : « Exporter CSV » du tableau de Pilotage : en-tête des 12 mois de l’écran, lignes ressource, Disponible, projets et activités, valeurs égales aux cellules et à leur title', async ({
   page,
   request,
 }) => {
@@ -55,15 +55,22 @@ test('E2E-657 : « Exporter CSV » du plan de charge : en-tête des 12 mois de l
   await page.goto(ADRESSE);
   await expect(tableauPlan(page)).toBeVisible();
   await page.getByRole('button', { name: 'Déplier Alice 657' }).click();
-  await expect(ligneDe(page, 'Projet export deux')).toBeVisible();
+  await expect(ligneContenant(page, 'Projet export deux')).toBeVisible();
+  await page.getByRole('button', { name: 'Déplier Projet export un de Alice 657' }).click();
+  await page.getByRole('button', { name: 'Déplier Projet export deux de Alice 657' }).click();
+  const activitesEcran = [
+    (await textes(ligneContenant(page, '1 Tâche un'))).slice(1),
+    (await textes(ligneContenant(page, '1 Tâche deux'))).slice(1),
+  ];
+  expect(activitesEcran.map((a) => a[0])).toEqual(['4', '2']);
 
   // Valeurs de l'écran : en-tête, cellule de la ressource et son title, lignes de projet.
   const entete = (await tableauPlan(page).getByRole('columnheader').allTextContents()).map((t) =>
     t.trim(),
   );
   expect(entete).toHaveLength(13);
-  const cellulesAlice = ligneDe(page, 'Alice 657').first().locator('th, td');
-  const chargeEcran = (await textes(ligneDe(page, 'Alice 657').first())).slice(1);
+  const cellulesAlice = ligneContenant(page, 'Alice 657').first().locator('th, td');
+  const chargeEcran = (await textes(ligneContenant(page, 'Alice 657').first())).slice(1);
   const titres: string[] = [];
   for (let i = 1; i <= 12; i += 1) titres.push((await titreDe(cellulesAlice.nth(i))) ?? '');
   const lecture = titres.map((t) => /^Charge (\S+) j, disponible (\S+) j, écart (\S+) j$/.exec(t));
@@ -72,8 +79,8 @@ test('E2E-657 : « Exporter CSV » du plan de charge : en-tête des 12 mois de l
     titres.join(' | '),
   ).toBe(true);
   const projetsEcran = [
-    (await textes(ligneDe(page, 'Projet export un'))).slice(1),
-    (await textes(ligneDe(page, 'Projet export deux'))).slice(1),
+    (await textes(ligneContenant(page, 'Projet export un'))).slice(1),
+    (await textes(ligneContenant(page, 'Projet export deux'))).slice(1),
   ];
   expect(chargeEcran[0]).toBe('6');
   expect(projetsEcran.map((p) => p[0])).toEqual(['4', '2']);
@@ -85,19 +92,23 @@ test('E2E-657 : « Exporter CSV » du plan de charge : en-tête des 12 mois de l
       .or(page.getByRole('button', { name: 'Exporter CSV', exact: true }))
       .click(),
   ]);
-  expect(telechargement.suggestedFilename()).toBe('plan-de-charge-2027-01.csv');
+  // Révision D-339 (-r1) : fichier du tableau (§12.7 point 9) : « Par ressource », tous les niveaux. Révision D-340 (-r2) :
+  // la ligne « Écart » mensuelle revient après « Disponible » (valeur du title de la cellule lu à l'écran).
+  expect(telechargement.suggestedFilename()).toBe('pilotage-2027-01.csv');
   const texte = await readFile((await telechargement.path())!, 'utf8');
   expect(texte.startsWith(BOM), 'BOM').toBe(true);
   expect(texte.endsWith('\r\n'), 'CRLF final').toBe(true);
   const lignes = texte.slice(1, -2).split('\r\n');
 
   expect(lignes).toEqual([
-    ['Ressource', 'Équipe', 'Ligne', ...entete.slice(1)].join(';'),
-    ['Alice 657', '', 'Charge', ...chargeEcran].join(';'),
-    ['Alice 657', '', 'Disponible', ...lecture.map((m) => m![2])].join(';'),
-    ['Alice 657', '', 'Écart', ...lecture.map((m) => m![3])].join(';'),
-    ['Alice 657', '', 'PCX1 · Projet export un', ...projetsEcran[0]!].join(';'),
-    ['Alice 657', '', 'PCX2 · Projet export deux', ...projetsEcran[1]!].join(';'),
+    ['Ressource', 'Projet', 'Activité', ...entete.slice(1)].join(';'),
+    ['Alice 657', '', '', ...chargeEcran].join(';'),
+    ['Alice 657', 'Disponible', '', ...lecture.map((m) => m![2])].join(';'),
+    ['Alice 657', 'Écart', '', ...lecture.map((m) => m![3])].join(';'),
+    ['Alice 657', 'PCX1 · Projet export un', '', ...projetsEcran[0]!].join(';'),
+    ['Alice 657', 'PCX1 · Projet export un', '1 Tâche un', ...activitesEcran[0]!].join(';'),
+    ['Alice 657', 'PCX2 · Projet export deux', '', ...projetsEcran[1]!].join(';'),
+    ['Alice 657', 'PCX2 · Projet export deux', '1 Tâche deux', ...activitesEcran[1]!].join(';'),
   ]);
   expect(lecture.map((m) => m![1])).toEqual(chargeEcran);
   expect(texte).not.toMatch(/Réel|Planifié/);

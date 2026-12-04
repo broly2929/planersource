@@ -1,5 +1,6 @@
 {
   "authentification": [
+    "e2e-build.spec.ts",
     "login.spec.ts",
     "lot3b-connexion.spec.ts",
     "lot5b.spec.ts",
@@ -76,6 +77,7 @@
     "taux-2.spec.ts"
   ],
   "gantt": [
+    "abandon-chargement.spec.ts",
     "absences-suite.spec.ts",
     "calcul-global.spec.ts",
     "charge-lisible.spec.ts",
@@ -157,6 +159,7 @@
     "retours-deploiement-1.spec.ts",
     "retours-deploiement-2.spec.ts",
     "rex-accueil.spec.ts",
+    "rex-chemins.spec.ts",
     "rex3b-modif.spec.ts",
     "rex3b-r4.spec.ts",
     "surcharge-accueil.spec.ts",
@@ -170,6 +173,7 @@
     "correctif-244.spec.ts",
     "corrections-1.spec.ts",
     "feuille-1024.spec.ts",
+    "rex-imputations.spec.ts",
     "imputation-future-2.spec.ts",
     "lot4b-corr.spec.ts",
     "lot4b.spec.ts",
@@ -235,15 +239,20 @@
   ],
   "plan-de-charge": [
     "absences-suite.spec.ts",
+    "arretes-parcours.spec.ts",
+    "arretes.spec.ts",
     "droits-2.spec.ts",
     "export-plan-de-charge.spec.ts",
     "lisibilite.spec.ts",
     "lot6d.spec.ts",
     "lot6f.spec.ts",
     "pilotage-2.spec.ts",
+    "pilotage-tableau.spec.ts",
+    "pilotage-tout-deplier.spec.ts",
     "plan-de-charge-detail.spec.ts",
     "recette-auto-admin.spec.ts",
-    "reference.spec.ts"
+    "reference.spec.ts",
+    "rex-chemins.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",
@@ -255,6 +264,7 @@
     "notes.spec.ts",
     "retouches-rex6.spec.ts",
     "retours-deploiement-1.spec.ts",
+    "rex-chemins.spec.ts",
     "taille-affichage.spec.ts",
     "version.spec.ts"
   ],
@@ -275,6 +285,7 @@
     "lot5d-captures.spec.ts",
     "lot6a-captures.spec.ts",
     "lot6b-captures.spec.ts",
+    "plan-de-charge-detail-captures.spec.ts",
     "retouche-feuille-captures.spec.ts",
     "retouche-voir-captures.spec.ts",
     "retouches-rex6.spec.ts",

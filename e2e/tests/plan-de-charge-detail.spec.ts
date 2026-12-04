@@ -2,12 +2,8 @@
 // Base « administrateur seul » avant et après chaque test. Données posées par l'API (sauf E2E-845, à l'écran),
 // planifiées par le calcul de l'API depuis D0 = 04/01/2027 (E2E-845 : calcul à l'écran, horloge fixée au
 // 06/01/2027), capacité 1, calendrier par défaut.
-// Contrat de l'écran (phase verte) :
-//   - onglet « Plan de charge » : liste « Vue » (label visible), options « Synthèse » et « Détail par activité » ;
-//   - Détail : bouton « Déplier <projet> de <ressource> » / « Replier … » par ligne de projet, tout replié ;
-//     ligne d'activité « <wbs> <nom> », charge arrondie à 1 décimale, `title` = code du projet ;
-//   - choix gardé dans localStorage, clé `planersource.pilotage.vue.<id>` ; adresse sans `vue` ;
-//   - « Exporter CSV » porte `&vue=detail-activite` dans la vue Détail.
+// Révision D-339 (§12.7) : la liste « Vue » disparaît ; « Par ressource » se déplie jusqu'à l'activité ; le choix gardé
+// est celui des colonnes (clé `planersource.pilotage.colonnes.<regroupement>.<id>`) ; l'export est celui du tableau.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
@@ -27,7 +23,10 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(remettreAdminSeul6b);
 
 const tableau = (page: Page) => page.getByRole('table', { name: 'Plan de charge' });
-const listeVue = (page: Page) => page.getByLabel('Vue', { exact: true });
+const listeRegroupement = (page: Page) => page.getByLabel('Regroupement', { exact: true });
+const boutonColonnes = (page: Page) => page.getByRole('button', { name: 'Colonnes', exact: true });
+const caseColonne = (page: Page, nom: string) =>
+  page.getByRole('menuitemcheckbox', { name: nom, exact: true });
 const ligne = (page: Page, texte: string) =>
   tableau(page).locator('tbody tr').filter({ hasText: texte });
 const textes = async (l: Locator) =>
@@ -60,12 +59,7 @@ async function monde(request: APIRequestContext, s: string) {
   return { api, chef, alice, p1, p2 };
 }
 
-async function choisirDetail(page: Page): Promise<void> {
-  await listeVue(page).selectOption({ label: 'Détail par activité' });
-  await expect(listeVue(page)).toHaveValue('detail-activite');
-}
-
-test('E2E-841 : « Détail par activité » : déplier la ressource puis le projet, lignes « <wbs> <nom> », charge et title ; changement de vue : replis remis à zéro', async ({
+test('E2E-841-r1 : « Par ressource » : déplier la ressource puis le projet, lignes « <wbs> <nom> », charge et title ; changement de regroupement : replis remis à zéro', async ({
   page,
   request,
 }) => {
@@ -74,18 +68,12 @@ test('E2E-841 : « Détail par activité » : déplier la ressource puis le proj
   await loginAsAdmin(page);
   await page.goto(ADRESSE);
   await expect(tableau(page)).toBeVisible();
-  await expect(listeVue(page)).toHaveValue('synthese');
-  expect(await listeVue(page).locator('option').allTextContents()).toEqual([
-    'Synthèse',
-    'Détail par activité',
+  await expect(listeRegroupement(page)).toHaveValue('ressource');
+  expect(await listeRegroupement(page).locator('option').allTextContents()).toEqual([
+    'Par ressource',
+    'Par projet',
   ]);
-  // Synthèse : aucun bouton de projet.
-  await page.getByRole('button', { name: `Déplier Alice ${s}` }).click();
-  await expect(ligne(page, `Projet détail un ${s}`)).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Déplier Projet détail/ })).toHaveCount(0);
-
-  await choisirDetail(page);
-  // Relecture : tout replié.
+  // Tout replié ; ressource dépliée : les projets, repliés.
   await expect(ligne(page, `Projet détail un ${s}`)).toHaveCount(0);
   await page.getByRole('button', { name: `Déplier Alice ${s}` }).click();
   await expect(ligne(page, `Projet détail un ${s}`)).toBeVisible();
@@ -118,58 +106,65 @@ test('E2E-841 : « Détail par activité » : déplier la ressource puis le proj
     expect.stringContaining(`Projet détail deux ${s}`),
   ]);
 
-  // Retour à la Synthèse puis au Détail : relecture, replis remis à zéro.
-  await listeVue(page).selectOption({ label: 'Synthèse' });
+  // Changement de regroupement, retour : relecture, replis remis à zéro.
+  await listeRegroupement(page).selectOption({ label: 'Par projet' });
   await expect(ligne(page, `1 Analyse ${s}`)).toHaveCount(0);
-  await expect(ligne(page, `Projet détail un ${s}`)).toHaveCount(0);
-  await choisirDetail(page);
+  await listeRegroupement(page).selectOption({ label: 'Par ressource' });
   await expect(ligne(page, `Projet détail un ${s}`)).toHaveCount(0);
   await expect(ligne(page, `1 Analyse ${s}`)).toHaveCount(0);
 });
 
-test('E2E-842 : choix gardé après rechargement et reconnexion, propre à chaque compte ; valeur inconnue : Synthèse ; adresse sans vue', async ({
+test('E2E-842-r1 : colonnes choisies gardées après rechargement et reconnexion, propres à chaque compte ; valeur inconnue : défaut ; adresse sans colonnes', async ({
   page,
   request,
 }) => {
   const s = '842';
   const { chef } = await monde(request, s);
   await loginAsAdmin(page);
-  await page.goto(ADRESSE);
+  await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(tableau(page)).toBeVisible();
-  await choisirDetail(page);
-  expect(new URL(page.url()).searchParams.has('vue')).toBe(false);
+  await boutonColonnes(page).click();
+  await caseColonne(page, 'OTP').click();
+  await page.keyboard.press('Escape');
+  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText('OTP');
+  expect(new URL(page.url()).searchParams.has('colonnes')).toBe(false);
   await page.reload();
   await expect(tableau(page)).toBeVisible();
-  await expect(listeVue(page)).toHaveValue('detail-activite');
-  await page.getByRole('button', { name: `Déplier Alice ${s}` }).click();
-  await expect(
-    page.getByRole('button', { name: `Déplier Projet détail un ${s} de Alice ${s}` }),
-  ).toBeVisible();
+  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText('OTP');
 
   // Déconnexion, reconnexion : choix gardé.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByLabel('Identifiant')).toBeVisible();
   await loginAsAdmin(page);
-  await page.goto(ADRESSE);
-  await expect(listeVue(page)).toHaveValue('detail-activite');
+  await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
+  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText('OTP');
 
-  // Autre compte, même navigateur : Synthèse.
+  // Autre compte, même navigateur : colonnes par défaut.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByLabel('Identifiant')).toBeVisible();
   await connecterAvec(page, `chef-${s}@pcd.test`);
-  await page.goto(ADRESSE);
+  await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(tableau(page)).toBeVisible();
-  await expect(listeVue(page)).toHaveValue('synthese');
+  expect(
+    (await tableau(page).getByRole('columnheader').allTextContents())
+      .map((t) => t.trim())
+      .slice(1, 2),
+  ).toEqual(['Total de la période']);
+  await expect(tableau(page).getByRole('columnheader', { name: 'OTP', exact: true })).toHaveCount(
+    0,
+  );
 
-  // Valeur inconnue dans le stockage : Synthèse, aucune erreur.
+  // Valeur inconnue dans le stockage : défaut, aucune erreur.
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   await page.evaluate((id) => {
-    localStorage.setItem(`planersource.pilotage.vue.${id}`, 'inconnue');
+    localStorage.setItem(`planersource.pilotage.colonnes.projet.${id}`, 'inconnue');
   }, chef.id);
   await page.reload();
   await expect(tableau(page)).toBeVisible();
-  await expect(listeVue(page)).toHaveValue('synthese');
+  await expect(
+    tableau(page).getByRole('columnheader', { name: 'Total de la période', exact: true }),
+  ).toHaveCount(1);
   expect(erreurs).toEqual([]);
 });
 
@@ -182,45 +177,51 @@ async function telecharger(page: Page): Promise<{ nom: string; lignes: string[] 
   return { nom: t.suggestedFilename(), lignes: texte.slice(1, -2).split('\r\n') };
 }
 
-test('E2E-843 : export : le fichier téléchargé suit la vue choisie', async ({ page, request }) => {
+test('E2E-843-r2 : export : le fichier téléchargé suit le regroupement choisi', async ({
+  page,
+  request,
+}) => {
   const s = '843';
   await monde(request, s);
   await loginAsAdmin(page);
   await page.goto(ADRESSE);
   await expect(tableau(page)).toBeVisible();
 
-  const synthese = await telecharger(page);
-  expect(synthese.nom).toBe('plan-de-charge-2027-01.csv');
-  expect(synthese.lignes.map((l) => l.split(';')[2])).toEqual([
-    'Ligne',
-    'Charge',
-    'Disponible',
-    'Écart',
-    `DET1-${s} · Projet détail un ${s}`,
-    `DET2-${s} · Projet détail deux ${s}`,
+  const parRessource = await telecharger(page);
+  expect(parRessource.nom).toBe('pilotage-2027-01.csv');
+  expect(parRessource.lignes.map((l) => l.split(';').slice(0, 4).join(';'))).toEqual([
+    'Ressource;Projet;Activité;01/2027',
+    `Alice ${s};;;6`,
+    `Alice ${s};Disponible;;21`,
+    `Alice ${s};Écart;;15`,
+    `Alice ${s};DET1-${s} · Projet détail un ${s};;3`,
+    `Alice ${s};DET1-${s} · Projet détail un ${s};1 Analyse ${s};2`,
+    `Alice ${s};DET1-${s} · Projet détail un ${s};2 Recette ${s};1`,
+    `Alice ${s};DET2-${s} · Projet détail deux ${s};;3`,
+    `Alice ${s};DET2-${s} · Projet détail deux ${s};1 Développement ${s};3`,
   ]);
 
-  await choisirDetail(page);
+  await listeRegroupement(page).selectOption({ label: 'Par projet' });
   await expect(page.getByRole('link', { name: 'Exporter CSV', exact: true })).toHaveAttribute(
     'href',
-    /&vue=detail-activite$/,
+    /regroupement=projet/,
   );
-  const detail = await telecharger(page);
-  expect(detail.nom).toBe('plan-de-charge-detail-2027-01.csv');
-  expect(detail.lignes.map((l) => l.split(';').slice(2, 4).join(';'))).toEqual([
-    'Ligne;01/2027',
-    'Charge;6',
-    expect.stringMatching(/^Disponible;/),
-    expect.stringMatching(/^Écart;/),
-    `DET1-${s} · Projet détail un ${s};3`,
-    `DET1-${s} · 1 Analyse ${s};2`,
-    `DET1-${s} · 2 Recette ${s};1`,
-    `DET2-${s} · Projet détail deux ${s};3`,
-    `DET2-${s} · 1 Développement ${s};3`,
+  const parProjet = await telecharger(page);
+  expect(parProjet.nom).toBe('pilotage-2027-01.csv');
+  expect(parProjet.lignes.map((l) => l.split(';').slice(0, 5).join(';'))).toEqual([
+    'Projet;Activité;Ressource;Total de la période;01/2027',
+    `DET1-${s} · Projet détail un ${s};;;3;3`,
+    `DET1-${s} · Projet détail un ${s};1 Analyse ${s};;2;2`,
+    `DET1-${s} · Projet détail un ${s};1 Analyse ${s};Alice ${s};2;2`,
+    `DET1-${s} · Projet détail un ${s};2 Recette ${s};;1;1`,
+    `DET1-${s} · Projet détail un ${s};2 Recette ${s};Alice ${s};1;1`,
+    `DET2-${s} · Projet détail deux ${s};;;3;3`,
+    `DET2-${s} · Projet détail deux ${s};1 Développement ${s};;3;3`,
+    `DET2-${s} · Projet détail deux ${s};1 Développement ${s};Alice ${s};3;3`,
   ]);
 });
 
-test('E2E-844 : leader métier : Détail visible, aucun montant à l’écran ni dans le fichier', async ({
+test('E2E-844-r1 : leader métier : tableau dépliable jusqu’à l’activité, aucun montant à l’écran ni dans le fichier', async ({
   page,
   request,
 }) => {
@@ -231,18 +232,18 @@ test('E2E-844 : leader métier : Détail visible, aucun montant à l’écran ni
   await page.goto(ADRESSE);
   await expect(tableau(page)).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Coûts' })).toHaveCount(0);
-  await choisirDetail(page);
+  await expect(page.getByRole('radio', { name: 'Coût', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: `Déplier Alice ${s}` }).click();
   await page.getByRole('button', { name: `Déplier Projet détail un ${s} de Alice ${s}` }).click();
   await expect(ligne(page, `1 Analyse ${s}`)).toBeVisible();
   await expect(page.locator('main')).not.toContainText('€');
   const detail = await telecharger(page);
-  expect(detail.nom).toBe('plan-de-charge-detail-2027-01.csv');
-  expect(detail.lignes.some((l) => l.includes(`DET1-${s} · 1 Analyse ${s}`))).toBe(true);
+  expect(detail.nom).toBe('pilotage-2027-01.csv');
+  expect(detail.lignes.some((l) => l.includes(`1 Analyse ${s}`))).toBe(true);
   expect(detail.lignes.join('\n')).not.toMatch(/€|Coût|Taux|Vendu|Marge/);
 });
 
-test('E2E-845 : parcours IHM : activité et assignation créées à l’écran, calcul à l’écran, effet lu dans le Détail', async ({
+test('E2E-845-r2 : parcours IHM : activité et assignation créées à l’écran, calcul à l’écran, effet lu dans le Détail', async ({
   page,
   request,
 }) => {
@@ -281,10 +282,10 @@ test('E2E-845 : parcours IHM : activité et assignation créées à l’écran, 
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
 
+  // D-334 : le clic sur « Pilotage » menait à une page rechargée aussitôt par `goto` ; le mois se règle à l'écran.
   await page.getByRole('link', { name: 'Pilotage', exact: true }).click();
-  await page.goto(ADRESSE);
+  await page.getByLabel('Mois de départ').fill('2027-01');
   await expect(tableau(page)).toBeVisible();
-  await choisirDetail(page);
   await page.getByRole('button', { name: `Déplier Alice ${s}` }).click();
   await page.getByRole('button', { name: `Déplier Projet parcours ${s} de Alice ${s}` }).click();
   const etude = ligne(page, `1 Étude ${s}`);

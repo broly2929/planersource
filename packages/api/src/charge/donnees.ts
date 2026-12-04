@@ -78,6 +78,92 @@ interface LigneSql {
   planifie: string;
 }
 
+/**
+ * Disponible du mois : jours ouvrés × capacité, absences déduites (D-154 (3), D-278), pour chaque utilisateur et
+ * chaque mois de `mois` (liste de mois consécutifs AAAA-MM). Partagé avec la photo d'un arrêté (D-341).
+ */
+export async function lireDisponibles(
+  db: Db,
+  utilisateurs: { id: number; capacite: string; calendrier_id: number }[],
+  mois: string[],
+): Promise<{ ressource_id: number; mois: string; disponible: number }[]> {
+  const d = `${mois[0]!}-01`;
+  const [aFin, mFin] = mois[mois.length - 1]!.split('-').map(Number) as [number, number];
+  const f = new Date(Date.UTC(aFin, mFin, 1)).toISOString().slice(0, 10);
+  const { rows: calendriers } = await db.query<{ id: number; jours_travailles: number[] }>(
+    'SELECT id, jours_travailles FROM calendrier',
+  );
+  const { rows: feries } = await db.query<{ calendrier_id: number; jour: string }>(
+    `SELECT calendrier_id, to_char(jour, 'YYYY-MM-DD') AS jour FROM calendrier_ferie
+      WHERE jour >= $1::date AND jour < $2::date`,
+    [d, f],
+  );
+  const ouvres = new Map<number, number[]>();
+  const feriesDe = new Map<number, Set<string>>();
+  const travaillesDe = new Map<number, number[]>();
+  for (const c of calendriers) {
+    const set = new Set(feries.filter((x) => x.calendrier_id === c.id).map((x) => x.jour));
+    feriesDe.set(c.id, set);
+    travaillesDe.set(c.id, c.jours_travailles);
+    ouvres.set(c.id, joursOuvres(mois, c.jours_travailles, set));
+  }
+  const dernier = new Date(Date.parse(`${f}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const absencesDe = new Map<number, JourAbsence[]>();
+  for (const a of await joursAbsence(
+    db,
+    utilisateurs.map((u) => u.id),
+    d,
+    dernier,
+  )) {
+    absencesDe.set(a.ressource_id, [...(absencesDe.get(a.ressource_id) ?? []), a]);
+  }
+  return utilisateurs.flatMap((u) => {
+    const capacite = cents(u.capacite);
+    const ouvresU = ouvres.get(u.calendrier_id) ?? mois.map(() => 0);
+    const retrait = retraitAbsences(
+      mois,
+      absencesDe.get(u.id) ?? [],
+      capacite,
+      travaillesDe.get(u.calendrier_id) ?? [],
+      feriesDe.get(u.calendrier_id) ?? new Set(),
+    );
+    return mois.map((m, i) => ({
+      ressource_id: u.id,
+      mois: m,
+      disponible: jours(ouvresU[i]! * capacite - retrait[i]!),
+    }));
+  });
+}
+
+/** WBS des éléments des projets (parcours en profondeur, comme le Gantt), dans l'ordre de l'arbre par projet. */
+export async function lireArbreWbs(
+  db: Db,
+  idsProjets: number[],
+): Promise<{ element_id: number; projet_id: number; wbs: string; nom: string }[]> {
+  const { rows } = await db.query<{
+    element_id: number;
+    projet_id: number;
+    wbs: string;
+    nom: string;
+  }>(
+    `WITH RECURSIVE classes AS (
+       SELECT id, projet_id, parent_id, nom,
+              row_number() OVER (PARTITION BY projet_id, parent_id ORDER BY rang) AS pos
+         FROM element WHERE projet_id = ANY($1::int[])
+     ), arbre AS (
+       SELECT id, projet_id, nom, pos::text AS wbs, lpad(pos::text, 9, '0') AS chemin
+         FROM classes WHERE parent_id IS NULL
+       UNION ALL
+       SELECT c.id, c.projet_id, c.nom, a.wbs || '.' || c.pos,
+              a.chemin || '.' || lpad(c.pos::text, 9, '0')
+         FROM classes c JOIN arbre a ON c.parent_id = a.id
+     )
+     SELECT id AS element_id, projet_id, wbs, nom FROM arbre ORDER BY projet_id, chemin`,
+    [idsProjets],
+  );
+  return rows;
+}
+
 /** Données fines de charge sur 12 mois à partir de `debut` (AAAA-MM), filtre d'équipe appliqué. */
 export async function lireChargeFine(
   db: Db,
@@ -156,50 +242,7 @@ export async function lireChargeFine(
   const listes = new Set(utilisateurs.map((u) => u.id));
   const lignes = charges.filter((l) => listes.has(l.ressource_id));
 
-  // Disponible du mois : jours ouvrés × capacité, absences déduites (D-154 (3), D-278).
-  const { rows: calendriers } = await db.query<{ id: number; jours_travailles: number[] }>(
-    'SELECT id, jours_travailles FROM calendrier',
-  );
-  const { rows: feries } = await db.query<{ calendrier_id: number; jour: string }>(
-    `SELECT calendrier_id, to_char(jour, 'YYYY-MM-DD') AS jour FROM calendrier_ferie
-      WHERE jour >= $1::date AND jour < $2::date`,
-    [d, f],
-  );
-  const ouvres = new Map<number, number[]>();
-  const feriesDe = new Map<number, Set<string>>();
-  const travaillesDe = new Map<number, number[]>();
-  for (const c of calendriers) {
-    const set = new Set(feries.filter((x) => x.calendrier_id === c.id).map((x) => x.jour));
-    feriesDe.set(c.id, set);
-    travaillesDe.set(c.id, c.jours_travailles);
-    ouvres.set(c.id, joursOuvres(mois, c.jours_travailles, set));
-  }
-  const dernier = new Date(Date.parse(`${f}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  const absencesDe = new Map<number, JourAbsence[]>();
-  for (const a of await joursAbsence(
-    db,
-    utilisateurs.map((u) => u.id),
-    d,
-    dernier,
-  )) {
-    absencesDe.set(a.ressource_id, [...(absencesDe.get(a.ressource_id) ?? []), a]);
-  }
-  const disponibles = utilisateurs.flatMap((u) => {
-    const capacite = cents(u.capacite);
-    const ouvresU = ouvres.get(u.calendrier_id) ?? mois.map(() => 0);
-    const retrait = retraitAbsences(
-      mois,
-      absencesDe.get(u.id) ?? [],
-      capacite,
-      travaillesDe.get(u.calendrier_id) ?? [],
-      feriesDe.get(u.calendrier_id) ?? new Set(),
-    );
-    return mois.map((m, i) => ({
-      ressource_id: u.id,
-      mois: m,
-      disponible: jours(ouvresU[i]! * capacite - retrait[i]!),
-    }));
-  });
+  const disponibles = await lireDisponibles(db, utilisateurs, mois);
 
   // Projets et activités portés par les lignes ; WBS calculé comme dans le Gantt (parcours en profondeur).
   const idsProjets = [...new Set(lignes.map((l) => l.projet_id))];
@@ -209,27 +252,7 @@ export async function lireChargeFine(
     [idsProjets],
   );
   projets.sort((x, y) => comparer(x.code, y.code) || x.projet_id - y.projet_id);
-  const { rows: arbre } = await db.query<{
-    element_id: number;
-    projet_id: number;
-    wbs: string;
-    nom: string;
-  }>(
-    `WITH RECURSIVE classes AS (
-       SELECT id, projet_id, parent_id, nom,
-              row_number() OVER (PARTITION BY projet_id, parent_id ORDER BY rang) AS pos
-         FROM element WHERE projet_id = ANY($1::int[])
-     ), arbre AS (
-       SELECT id, projet_id, nom, pos::text AS wbs, lpad(pos::text, 9, '0') AS chemin
-         FROM classes WHERE parent_id IS NULL
-       UNION ALL
-       SELECT c.id, c.projet_id, c.nom, a.wbs || '.' || c.pos,
-              a.chemin || '.' || lpad(c.pos::text, 9, '0')
-         FROM classes c JOIN arbre a ON c.parent_id = a.id
-     )
-     SELECT id AS element_id, projet_id, wbs, nom FROM arbre ORDER BY projet_id, chemin`,
-    [idsProjets],
-  );
+  const arbre = await lireArbreWbs(db, idsProjets);
   const rangProjet = new Map(projets.map((p, i) => [p.projet_id, i]));
   const activites = arbre
     .filter((a) => idsActivites.has(a.element_id))

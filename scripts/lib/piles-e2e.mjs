@@ -149,6 +149,7 @@ export async function arreterPiles({
   urlMaintenance,
   famille = 'e2e',
   proprietaire = false,
+  dossiers = [],
 }) {
   const r = lireRegistre(registre);
   // Mode propriétaire (D-199 (14)) : teardown ou arrêt sur échec, rien si le registre est à un autre lanceur.
@@ -158,6 +159,8 @@ export async function arreterPiles({
     if (await arreterGroupe(p.pgid, registre)) arretes.push(p.pgid);
   }
   const bases = await nettoyerBasesWorker(urlMaintenance, { famille });
+  // D-334 : dossiers produits par l'exécution (build du front des e2e), supprimés avec les piles.
+  for (const d of dossiers) rmSync(d, { recursive: true, force: true });
   rmSync(registre, { force: true });
   return { arretes, bases };
 }

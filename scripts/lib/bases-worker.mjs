@@ -3,15 +3,16 @@
 // par le garde-fou (D-193) avant toute connexion.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import pg from 'pg';
-import { verifierBaseTest } from './garde-base-test.mjs';
+import { exigerBaseTest, verifierBaseTest } from './garde-base-test.mjs';
 
 /** Version du mécanisme, comprise dans l'empreinte du modèle. */
 export const VERSION_MECANISME = '1';
 const LONGUEUR_MAX = 63; // octets ; PostgreSQL tronquerait au-delà, suffixe _test compris
 const NOM_VALIDE = /^[a-z0-9_]+$/;
 const VERROU = 196_001; // clé du verrou consultatif (D-196)
+const VERROU_EXECUTION = 345_001; // clé du verrou d'exécution, tenu pendant toute une exécution (D-345)
 
 function nomDeBase(url) {
   return decodeURIComponent(new URL(url).pathname.slice(1));
@@ -60,9 +61,27 @@ export function nomsBases(urlMaintenance, opts = {}) {
   return r;
 }
 
-/** sha256 des noms et contenus des fichiers .sql du dossier, triés, et de la version du mécanisme. */
-export function empreinte(dossier) {
+/**
+ * URL de la base de maintenance : `TEST_DATABASE_MAINTENANCE_URL` si elle est posée (un processus
+ * qui a déjà remplacé `TEST_DATABASE_URL` par la base de son worker), sinon `TEST_DATABASE_URL`.
+ * Garde-fou D-193 appliqué dans les deux cas (D-345).
+ */
+export function urlMaintenance(env) {
+  return exigerBaseTest({
+    TEST_DATABASE_URL: env.TEST_DATABASE_MAINTENANCE_URL ?? env.TEST_DATABASE_URL,
+  });
+}
+
+/**
+ * sha256 des noms et contenus des fichiers .sql du dossier, triés, de la version du mécanisme et des
+ * `fichiers` supplémentaires (le code qui applique les migrations, D-345).
+ */
+export function empreinte(dossier, fichiers = []) {
   const h = createHash('sha256').update(`mecanisme:${VERSION_MECANISME}\n`);
+  for (const f of fichiers) {
+    const contenu = readFileSync(f);
+    h.update(`fichier:${basename(f)}\n${contenu.length}\n`).update(contenu);
+  }
   for (const f of readdirSync(dossier)
     .filter((n) => n.endsWith('.sql'))
     .sort()) {
@@ -76,6 +95,30 @@ async function connecterParDefaut(url) {
   const c = new pg.Client({ connectionString: url });
   await c.connect();
   return c;
+}
+
+/**
+ * Verrou d'exécution (D-345) : une seule exécution de vitest à la fois sur la même base de
+ * maintenance (sinon la seconde supprime les bases de worker de la première, D-179). Tenu par une
+ * connexion ouverte jusqu'à la libération ; refus immédiat si déjà tenu. Renvoie la fonction de libération.
+ */
+export async function prendreVerrouExecution(urlBase, opts = {}) {
+  const connecter = opts.connecter ?? connecterParDefaut;
+  const c = await connecter(verifierBaseTest(urlBase));
+  try {
+    const r = await c.query('SELECT pg_try_advisory_lock($1) AS pris', [
+      opts.cle ?? VERROU_EXECUTION,
+    ]);
+    if (!r.rows[0].pris) {
+      throw new Error(
+        'Une autre exécution de vitest utilise déjà cette base de test (D-179, D-345) : attendre sa fin.',
+      );
+    }
+  } catch (e) {
+    await c.end();
+    throw e;
+  }
+  return () => c.end();
 }
 
 /** Ouvre la base de maintenance, prend le verrou, exécute `f`, rend le verrou. */

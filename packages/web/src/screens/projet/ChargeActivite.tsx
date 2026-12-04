@@ -232,7 +232,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
         reste={{
           reel: a.charge_reelle ?? 0,
           reste: a.reste_a_faire ?? a.charge_assignee,
-          motif: motifResteCalcule(ctl.mode, false),
+          motif: motifResteCalcule(ctl.mode, a.charge_depuis_taux ?? false),
         }}
         nomRessource={nomRessource(a.ressource_id)}
         nomActivite={nomActivite}

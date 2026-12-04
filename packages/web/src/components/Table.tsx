@@ -54,6 +54,7 @@ export function Table<T>({
   sansRessource,
   tableRef,
   poigneeLargeur,
+  cheminDe,
 }: {
   legende: string;
   colonnes: Colonne<T>[];
@@ -72,6 +73,11 @@ export function Table<T>({
   tableRef?: Ref<HTMLTableElement>;
   /** Tableau compact : poignée de largeur rendue au bord droit de chaque en-tête (D-212 (4)). */
   poigneeLargeur?: (colonne: Colonne<T>) => ReactNode;
+  /**
+   * Ligne de chemin des parents (D-343) : si elle renvoie un libellé, la ligne est rendue grise, en lecture seule, d'une
+   * seule cellule sur toute la largeur (aucune valeur) ; `retrait` : 0 pour le projet, 1 pour un parent de premier niveau, etc.
+   */
+  cheminDe?: (ligne: T) => { libelle: string; type: 'projet' | 'parent'; retrait: number } | null;
 }) {
   const interieur = (c: Colonne<T>) =>
     c.largeur === undefined
@@ -107,24 +113,47 @@ export function Table<T>({
           </tr>
         </thead>
         <tbody>
-          {lignes.map((ligne) => (
-            <tr
-              key={cle(ligne)}
-              {...attributsLigne?.(ligne)}
-              {...attributsSansRessource(sansRessource?.(ligne))}
-              className={`group border-b border-gray-200 hover:bg-gray-50 data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}`}
-            >
-              {colonnes.map((c) => (
-                <td
-                  key={c.id ?? c.titre}
-                  title={c.titreCellule?.(ligne)}
-                  className={`group-data-[sans-ressource=true]:bg-(--fond-sans-ressource) group-data-[sans-ressource=true]:group-hover:bg-gray-200 group-data-[sans-ressource=true]:group-data-[deplacee]:bg-accent-bg group-data-[sans-ressource=true]:group-data-[insertion=dans]:bg-accent-bg ${compact ? 'h-ligne-gantt px-2 whitespace-nowrap' : 'px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeCellule ?? ''} ${c.classeCelluleLigne?.(ligne) ?? ''}`}
+          {lignes.map((ligne) => {
+            const chemin = cheminDe?.(ligne) ?? null;
+            if (chemin) {
+              return (
+                <tr
+                  key={cle(ligne)}
+                  data-chemin={chemin.type}
+                  data-retrait={chemin.retrait}
+                  className="border-b border-gray-200"
                 >
-                  <Cadre largeur={interieur(c)}>{c.cellule(ligne)}</Cadre>
-                </td>
-              ))}
-            </tr>
-          ))}
+                  <th
+                    scope="row"
+                    colSpan={colonnes.length}
+                    title={chemin.libelle}
+                    style={{ paddingLeft: `${0.5 + chemin.retrait * 0.75}rem` }}
+                    className={`max-w-0 truncate bg-(--fond-sans-ressource) pr-2 text-left font-normal whitespace-nowrap text-gray-700 ${compact ? 'h-ligne-gantt' : 'py-2'}`}
+                  >
+                    {chemin.libelle}
+                  </th>
+                </tr>
+              );
+            }
+            return (
+              <tr
+                key={cle(ligne)}
+                {...attributsLigne?.(ligne)}
+                {...attributsSansRessource(sansRessource?.(ligne))}
+                className={`group border-b border-gray-200 hover:bg-gray-50 data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}`}
+              >
+                {colonnes.map((c) => (
+                  <td
+                    key={c.id ?? c.titre}
+                    title={c.titreCellule?.(ligne)}
+                    className={`group-data-[sans-ressource=true]:bg-(--fond-sans-ressource) group-data-[sans-ressource=true]:group-hover:bg-gray-200 group-data-[sans-ressource=true]:group-data-[deplacee]:bg-accent-bg group-data-[sans-ressource=true]:group-data-[insertion=dans]:bg-accent-bg ${compact ? 'h-ligne-gantt px-2 whitespace-nowrap' : 'px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeCellule ?? ''} ${c.classeCelluleLigne?.(ligne) ?? ''}`}
+                  >
+                    <Cadre largeur={interieur(c)}>{c.cellule(ligne)}</Cadre>
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

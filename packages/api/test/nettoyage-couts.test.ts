@@ -40,7 +40,7 @@ const urlTaux = (id: number) => `/api/utilisateurs/${id}/taux`;
 describe('Lot nettoyage-couts : copie et OTP (SPEC §12.2, D-233 (a))', () => {
   const ctx = useTestApp();
 
-  it('NCO-1 : la réponse de POST /copie porte otp_effectif et otp_source, égaux à ceux du GET de la copie', async () => {
+  it('NCO-1-r1 : la réponse de POST /copie porte otp_effectif et otp_source, égaux à ceux du GET de la copie ; valeurs absolues : OTP propre copié, valeur héritée jamais écrite (SPEC §12.2 point 8, D-334)', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const parent = await creerProjet(ctx, admin, { code: 'PAR', otp: 'FIN-PAR' });
     const propre = await creerProjet(ctx, admin, { code: 'PRO', otp: 'FIN-PRO' });
@@ -53,10 +53,12 @@ describe('Lot nettoyage-couts : copie et OTP (SPEC §12.2, D-233 (a))', () => {
     });
     expect(resModele.statusCode, resModele.body).toBe(201);
     const modele = corps(resModele) as Corps & { id: number };
+    // `otp` : OTP propre attendu de la copie, tiré des données ci-dessus (SPEC §12.2 point 8 : l'OTP propre est copié,
+    // la valeur héritée n'est jamais écrite : l'enfant de PAR n'a pas d'OTP propre, sa copie non plus).
     const cas = [
-      { source: propre.id, code: 'C1', modele: false },
-      { source: enfant.id, code: 'C2', modele: false },
-      { source: modele.id, code: 'C3', modele: true },
+      { source: propre.id, code: 'C1', modele: false, otp: 'FIN-PRO' },
+      { source: enfant.id, code: 'C2', modele: false, otp: null },
+      { source: modele.id, code: 'C3', modele: true, otp: 'FIN-MOD' },
     ];
     for (const c of cas) {
       const res = await appel(ctx, admin).post(`/api/projets/${c.source}/copie`, {
@@ -71,6 +73,8 @@ describe('Lot nettoyage-couts : copie et OTP (SPEC §12.2, D-233 (a))', () => {
       expect(reponse.otp_effectif, c.code).toEqual(lu.otp_effectif);
       expect(reponse.otp_source, c.code).toEqual(lu.otp_source);
       expect(lu.otp_effectif, c.code).not.toBeUndefined();
+      expect(lu.otp, c.code).toBe(c.otp);
+      if (c.otp !== null) expect(lu.otp_effectif, c.code).toBe(c.otp);
     }
     // PRO et sa copie : OTP propre conservé.
     const c1 = await ctx.pool.query("SELECT id FROM projet WHERE code = 'C1'");

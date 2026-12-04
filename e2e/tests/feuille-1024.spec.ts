@@ -35,7 +35,8 @@ test.afterEach(remettreAdminSeul4b);
 const tableau = (page: Page) =>
   page.getByRole('table', { name: 'Imputations de la semaine', exact: true });
 
-test('E2E-804 : en-têtes sans débordement ni chevauchement, valeurs non tronquées, « 1 Tâche A » entier (1440 et 1024 px)', async ({
+// Révision E2E-804-r1 (D-342 point 6, tag tests-feuille-1024-r5) : la première ligne du tableau est une ligne de chemin (cellule unique) ; mesures sur la première ligne d'activité.
+test('E2E-804-r1 : en-têtes sans débordement ni chevauchement, valeurs non tronquées, « 1 Tâche A » entier (1440 et 1024 px)', async ({
   page,
   request,
   playwright,
@@ -56,13 +57,12 @@ test('E2E-804 : en-têtes sans débordement ni chevauchement, valeurs non tronqu
         gauche: boite(e).left,
         droite: boite(e).right,
       }));
-      const tds = [...t.querySelectorAll('tbody tr:first-child td, tbody tr:first-child th')].map(
-        (e) => ({
-          texte: e.textContent ?? '',
-          trop: e.scrollWidth > e.clientWidth,
-          largeur: boite(e).width,
-        }),
-      );
+      const ligne = t.querySelector('tbody tr[data-ligne-assignation]')!;
+      const tds = [...ligne.querySelectorAll(':scope > th, :scope > td')].map((e) => ({
+        texte: e.textContent ?? '',
+        trop: e.scrollWidth > e.clientWidth,
+        largeur: boite(e).width,
+      }));
       return { ths, tds };
     });
     for (const h of mesures.ths)

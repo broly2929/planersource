@@ -64,26 +64,28 @@ describe('Requêtes inverses (REX-3b)', () => {
       duree_validee: 5,
     };
     // START, corps.
-    expect(requeteInverse(inverseBarre(avant, { debut_valide: '2027-01-14' }))).toEqual({
+    expect(requeteInverse(inverseBarre(avant, { debut_valide: '2027-01-14' }, null))).toEqual({
       methode: 'PATCH',
       chemin: '/api/activites/5',
       corps: { debut_valide: '2027-01-11' },
     });
     // ALAP, poignée droite.
-    expect(requeteInverse(inverseBarre(avant, { fin_valide: '2027-02-02' }))).toEqual({
+    expect(requeteInverse(inverseBarre(avant, { fin_valide: '2027-02-02' }, null))).toEqual({
       methode: 'PATCH',
       chemin: '/api/activites/5',
       corps: { fin_valide: '2027-01-29' },
     });
     // FDUR, poignée droite.
-    expect(requeteInverse(inverseBarre(avant, { duree_validee: 7 }))).toEqual({
+    expect(requeteInverse(inverseBarre(avant, { duree_validee: 7 }, null))).toEqual({
       methode: 'PATCH',
       chemin: '/api/activites/5',
       corps: { duree_validee: 5 },
     });
     // REGUL, corps.
     expect(
-      requeteInverse(inverseBarre(avant, { debut_valide: '2027-01-13', fin_valide: '2027-01-31' })),
+      requeteInverse(
+        inverseBarre(avant, { debut_valide: '2027-01-13', fin_valide: '2027-01-31' }, null),
+      ),
     ).toEqual({
       methode: 'PATCH',
       chemin: '/api/activites/5',
@@ -91,9 +93,15 @@ describe('Requêtes inverses (REX-3b)', () => {
     });
     // Valeurs d'avant nulles ou absentes : null.
     expect(
-      requeteInverse(inverseBarre({ id: 6, debut_valide: null }, { debut_valide: '2027-01-12' })),
+      requeteInverse(
+        inverseBarre(
+          { id: 6, debut_valide: null } as { id: number },
+          { debut_valide: '2027-01-12' },
+          null,
+        ),
+      ),
     ).toEqual({ methode: 'PATCH', chemin: '/api/activites/6', corps: { debut_valide: null } });
-    expect(requeteInverse(inverseBarre({ id: 6 }, { duree_validee: 3 }))).toEqual({
+    expect(requeteInverse(inverseBarre({ id: 6 }, { duree_validee: 3 }, null))).toEqual({
       methode: 'PATCH',
       chemin: '/api/activites/6',
       corps: { duree_validee: null },

@@ -1399,7 +1399,7 @@ Rouges attendus : FTE-1 à FTE-19 (module absent). Fichier : packages/web/test/i
 | FTE-8 | `formaterJours` : virgule décimale | §7 4b (3) | 4b | imputations.test.ts |
 | FTE-9 | `analyserCharge` valide : vide et espaces = 0, virgule ou point, 0 à 10, « 0,50 » | §7 4b (4) | 4b | imputations.test.ts |
 | FTE-10 | `analyserCharge` invalide (« abc », négatif, 3 décimales, > 10, « 1,2,3 », « 1e1 », « 0x1 », « ,5 ») : message `CHARGE_INVALIDE` | §7 4b (4) | 4b | imputations.test.ts |
-| FTE-11 | `analyserReste` : ≥ 0, 2 décimales, sans borne haute ; invalide : `RESTE_INVALIDE` | §7 4b (4) | 4b | imputations.test.ts |
+| FTE-11 (retiré (D-334 : `analyserReste` supprimé, code mort)) | `analyserReste` : ≥ 0, 2 décimales, sans borne haute ; invalide : `RESTE_INVALIDE` | §7 4b (4) | 4b | imputations.test.ts |
 | FTE-12 | `saisieInitiale` : charges formatées, vide sans imputation, reste formaté | §7 4b (3) | 4b | imputations.test.ts |
 | FTE-13 | `saisieValide` : faux dès qu'une charge ou un reste est invalide | §7 4b (4) | 4b | imputations.test.ts |
 | FTE-14 | `totauxJours` : somme au centième (0,1 + 0,2 = 0,3), lignes non modifiables comprises, invalide = 0, dépassement si total > capacité (capacité 0 comprise) | §7 4b (5) | 4b | imputations.test.ts |
@@ -2211,19 +2211,19 @@ API :
 
 | ID | Test | Spec | Lot | Fichier |
 |---|---|---|---|---|
-| PDC-1 | Accès : sans session 401 ; ressource (`est_ressource` ou non) 403 `{ erreur: 'Interdit' }` ; administrateur et chef de projet 200 ; base inchangée pour 401 et 403 | D-154 (2) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-2 | 400 : `debut` absent, `2027-13`, `2027-00`, `2027-1`, `2027`, `abcd-ef`, `2027-01-01`, `1999-12`, `2100-01` ; `equipe` = `abc`, `1.5`, `1e2` ; base inchangée. 200 : `debut` = `2000-01` et `2099-12` | D-154 (2) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-3 | Forme : `debut=2026-11` → `mois` = 2026-11, 2026-12, 2027-01 … 2027-10 (12) ; `debut=2099-12` → premier `2099-12`, second `2100-01` ; une ressource sans charge : clés exactes `ressource_id`, `nom`, `actif`, `equipe_id`, `mois`, `projets` ; chaque mois : `mois`, `disponible`, `reel`, `planifie`, `charge`, `ecart` (nombres), `projets` [] | D-154 (3) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-4 | Disponible, calendrier par défaut, ressource sans charge, `debut=2027-01` : capacité 1 → 21, 20, 23, 22, 21, 22, 22, 22, 22, 21, 22, 23 ; capacité 0,5 → 10,5, 10, 11,5, 11, 10,5, 11, 11, 11, 11, 10,5, 11, 11,5 ; capacité 2 → 42, 40, 46, 44, 42, 44, 44, 44, 44, 42, 44, 46 ; `reel`, `planifie`, `charge` à 0, `ecart` = `disponible` | D-154 (4) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-5 | Calendrier non standard et fériés : calendrier lundi-mardi-mercredi, fériés 2027-01-05 (mardi, travaillé), 2027-01-07 (jeudi, non travaillé), 2027-01-02 (samedi) → janvier 11, février 12, capacité 1 ; même calendrier, capacité 0,5 → janvier 5,5 ; calendrier par défaut avec férié 2027-01-01 (vendredi) → janvier 20, février 20 ; un férié d'un autre calendrier est sans effet | D-154 (4) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-6 | Réel et planifié dans le même mois (Alice, capacité 1, une assignation, un projet) : planifié 2027-01-18 1,5, 2027-01-19 1, 2027-02-01 0,5 ; imputations 2027-01-05 0,75 (feuille validée), 2027-01-12 0,5 (feuille brouillon), 2027-02-02 0,25 (feuille rejetée), 2027-03-01 0,1, 2027-03-02 0,2, 2027-12-31 0,5 ; hors période : 2026-12-31 et 2028-01-03 (non comptés). Janvier : reel 1,25, planifie 2,5, charge 3,75, disponible 21, ecart 17,25 ; février : 0,25, 0,5, 0,75, 20, 19,25 ; mars : reel 0,3 (exactement), charge 0,3, disponible 23, ecart 22,7 ; décembre : reel 0,5, disponible 23, ecart 22,5 ; ligne du projet : mêmes reel, planifie, charge par mois (douze entrées) | D-154 (3), (4), (6) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-7 | Écart négatif : Bob, capacité 1, planifié 22 le 2027-01-04 : janvier charge 22, disponible 21, ecart −1 (nombre) ; le moteur n'est pas appelé (travail planifié « tel que laissé ») | D-154 (4) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-8 | Ressources prises en compte : utilisateur `est_ressource` actif sans charge présent ; `est_ressource` inactif avec planifié 2027-03-10 présent (`actif` faux, charge en mars) ; `est_ressource` inactif avec charge seulement hors période (2026-12-31, 2028-02-01) absent ; inactif sans charge absent ; chef de projet non ressource actif sans charge absent ; utilisateur dont `est_ressource` est devenu faux après assignation, avec charge dans la période : présent | D-154 (5) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-9 | Tri des ressources : créées Charles, bruno, Alice, alice → ordre Alice, alice (même nom sans casse : par id), bruno, Charles | D-154 (5) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-10 | Filtres équipe : « Dev » (alice, bob), « Pilotage » (chefa ressource), carl sans équipe ; `equipe=<Dev>` → alice, bob (`equipe_id` renvoyé) ; `equipe=<Pilotage>` → chefa ; `equipe=aucune` → carl seul ; équipe inconnue (9999) → 200, `ressources` [] ; sans `equipe` → tous ; un inactif à charge hors de l'équipe filtrée est absent, dans l'équipe filtrée présent | D-154 (2), (5) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-11 | Projets d'une ressource : seuls ceux à charge non nulle dans la période (charge en 2028-01 ou 2026-12 : projet absent) ; projet clos présent ; tri par code sans casse (créés `b-2`, `c-3`, `A-1` → `A-1`, `b-2`, `c-3`) ; aucun modèle ; un projet sans charge n'apparaît pas | D-154 (6) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-12 | Chef de projet : Alice charge dans P1 (chef = le chef, planifié janvier 2), PL (autre chef, chef en lecture seule car affecté, janvier 1), P2 et P3 (autre chef, illisibles ; P2 planifié janvier 4 et février 1, P3 reel janvier 0,5 ; codes triant avant P1). Le chef reçoit pour Alice `projets` = P1, PL (par code), puis une seule ligne `{ projet_id: null, code: null, nom: null }` en dernier (janvier reel 0,5, planifie 4, charge 4,5 ; février planifie 1, charge 1) ; totaux d'Alice janvier : reel 0,5, planifie 7, charge 7,5. Bob, charge seulement dans P2 : le chef reçoit Bob avec la seule ligne null. Sans projet illisible : aucune ligne null. Administrateur : quatre lignes P1, PL, P2, P3 par code, aucune ligne null, mêmes totaux | D-154 (6) | 6d | packages/api/test/lot6d-plan.test.ts |
-| PDC-13 | La route n'écrit rien : GET administrateur et chef avec `equipe` et sans ; empreinte de la base identique avant et après | D-154 (2) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-1 | Accès : sans session 401 ; ressource (`est_ressource` ou non) 403 `{ erreur: 'Interdit' }` ; administrateur et chef de projet 200 ; base inchangée pour 401 et 403 (retiré, D-345) | D-154 (2) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-2 | 400 : `debut` absent, `2027-13`, `2027-00`, `2027-1`, `2027`, `abcd-ef`, `2027-01-01`, `1999-12`, `2100-01` ; `equipe` = `abc`, `1.5`, `1e2` ; base inchangée. 200 : `debut` = `2000-01` et `2099-12` (retiré, D-345) | D-154 (2) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-3 | Forme : `debut=2026-11` → `mois` = 2026-11, 2026-12, 2027-01 … 2027-10 (12) ; `debut=2099-12` → premier `2099-12`, second `2100-01` ; une ressource sans charge : clés exactes `ressource_id`, `nom`, `actif`, `equipe_id`, `mois`, `projets` ; chaque mois : `mois`, `disponible`, `reel`, `planifie`, `charge`, `ecart` (nombres), `projets` [] (retiré, D-345) | D-154 (3) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-4 | Disponible, calendrier par défaut, ressource sans charge, `debut=2027-01` : capacité 1 → 21, 20, 23, 22, 21, 22, 22, 22, 22, 21, 22, 23 ; capacité 0,5 → 10,5, 10, 11,5, 11, 10,5, 11, 11, 11, 11, 10,5, 11, 11,5 ; capacité 2 → 42, 40, 46, 44, 42, 44, 44, 44, 44, 42, 44, 46 ; `reel`, `planifie`, `charge` à 0, `ecart` = `disponible` (retiré, D-345) | D-154 (4) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-5 | Calendrier non standard et fériés : calendrier lundi-mardi-mercredi, fériés 2027-01-05 (mardi, travaillé), 2027-01-07 (jeudi, non travaillé), 2027-01-02 (samedi) → janvier 11, février 12, capacité 1 ; même calendrier, capacité 0,5 → janvier 5,5 ; calendrier par défaut avec férié 2027-01-01 (vendredi) → janvier 20, février 20 ; un férié d'un autre calendrier est sans effet (retiré, D-345) | D-154 (4) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-6 | Réel et planifié dans le même mois (Alice, capacité 1, une assignation, un projet) : planifié 2027-01-18 1,5, 2027-01-19 1, 2027-02-01 0,5 ; imputations 2027-01-05 0,75 (feuille validée), 2027-01-12 0,5 (feuille brouillon), 2027-02-02 0,25 (feuille rejetée), 2027-03-01 0,1, 2027-03-02 0,2, 2027-12-31 0,5 ; hors période : 2026-12-31 et 2028-01-03 (non comptés). Janvier : reel 1,25, planifie 2,5, charge 3,75, disponible 21, ecart 17,25 ; février : 0,25, 0,5, 0,75, 20, 19,25 ; mars : reel 0,3 (exactement), charge 0,3, disponible 23, ecart 22,7 ; décembre : reel 0,5, disponible 23, ecart 22,5 ; ligne du projet : mêmes reel, planifie, charge par mois (douze entrées) (retiré, D-345) | D-154 (3), (4), (6) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-7 | Écart négatif : Bob, capacité 1, planifié 22 le 2027-01-04 : janvier charge 22, disponible 21, ecart −1 (nombre) ; le moteur n'est pas appelé (travail planifié « tel que laissé ») (retiré, D-345) | D-154 (4) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-8 | Ressources prises en compte : utilisateur `est_ressource` actif sans charge présent ; `est_ressource` inactif avec planifié 2027-03-10 présent (`actif` faux, charge en mars) ; `est_ressource` inactif avec charge seulement hors période (2026-12-31, 2028-02-01) absent ; inactif sans charge absent ; chef de projet non ressource actif sans charge absent ; utilisateur dont `est_ressource` est devenu faux après assignation, avec charge dans la période : présent (retiré, D-345) | D-154 (5) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-9 | Tri des ressources : créées Charles, bruno, Alice, alice → ordre Alice, alice (même nom sans casse : par id), bruno, Charles (retiré, D-345) | D-154 (5) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-10 | Filtres équipe : « Dev » (alice, bob), « Pilotage » (chefa ressource), carl sans équipe ; `equipe=<Dev>` → alice, bob (`equipe_id` renvoyé) ; `equipe=<Pilotage>` → chefa ; `equipe=aucune` → carl seul ; équipe inconnue (9999) → 200, `ressources` [] ; sans `equipe` → tous ; un inactif à charge hors de l'équipe filtrée est absent, dans l'équipe filtrée présent (retiré, D-345) | D-154 (2), (5) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-11 | Projets d'une ressource : seuls ceux à charge non nulle dans la période (charge en 2028-01 ou 2026-12 : projet absent) ; projet clos présent ; tri par code sans casse (créés `b-2`, `c-3`, `A-1` → `A-1`, `b-2`, `c-3`) ; aucun modèle ; un projet sans charge n'apparaît pas (retiré, D-345) | D-154 (6) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-12 | Chef de projet : Alice charge dans P1 (chef = le chef, planifié janvier 2), PL (autre chef, chef en lecture seule car affecté, janvier 1), P2 et P3 (autre chef, illisibles ; P2 planifié janvier 4 et février 1, P3 reel janvier 0,5 ; codes triant avant P1). Le chef reçoit pour Alice `projets` = P1, PL (par code), puis une seule ligne `{ projet_id: null, code: null, nom: null }` en dernier (janvier reel 0,5, planifie 4, charge 4,5 ; février planifie 1, charge 1) ; totaux d'Alice janvier : reel 0,5, planifie 7, charge 7,5. Bob, charge seulement dans P2 : le chef reçoit Bob avec la seule ligne null. Sans projet illisible : aucune ligne null. Administrateur : quatre lignes P1, PL, P2, P3 par code, aucune ligne null, mêmes totaux (retiré, D-345) | D-154 (6) | 6d | packages/api/test/lot6d-plan.test.ts |
+| PDC-13 | La route n'écrit rien : GET administrateur et chef avec `equipe` et sans ; empreinte de la base identique avant et après (retiré, D-345) | D-154 (2) | 6d | packages/api/test/lot6d-plan.test.ts |
 | VND-11 | `charge_vendue` 1.0000000001, 0.001, 12.505, 1e-10 en POST et en PATCH d'une activité : 400, base inchangée ; 0.29, 1.15, 4.35 (deux décimales, écarts de virgule flottante) : acceptées, valeur relue en base | D-154 (12) | 6d | packages/api/test/lot6c-vendu.test.ts |
 | DEMO-6 | Après `remplirDemo` : équipe « Développement » = alice et bob ; équipe « Pilotage » = chefa et chefb ; administrateur sans équipe ; au moins une imputation d'alice à un jour passé ; GET /api/plan-de-charge (administrateur, `debut` = mois de lundi − 14) : alice présente, somme des `reel` sur les 12 mois > 0 | D-154 (10) | 6d | packages/api/test/demo.test.ts |
 
@@ -2401,13 +2401,13 @@ API, volet A (plan de charge) :
 
 | ID | Test | Spec | Lot | Fichier |
 |---|---|---|---|---|
-| CSV-5 | Accès et refus, mêmes que PDC-1 et PDC-2 : sans session 401 ; ressource (`est_ressource` ou non) 403 `{ erreur: 'Interdit' }` ; ordre des refus : ressource avec `debut` invalide → 403, sans session avec `debut` invalide → 401 ; 400 pour `debut` absent, `2027-13`, `1999-12`, `2100-01`, `equipe=abc`, `1.5`, `1e2` ; administrateur et chef 200 ; base inchangée pour chaque refus | D-160 (3) | 6f | packages/api/test/lot6f-csv.test.ts |
-| CSV-6 | Fichier : `Content-Type: text/csv; charset=utf-8` ; `Content-Disposition: attachment; filename="plan-de-charge-2027-01.csv"` (et `plan-de-charge-2026-11.csv` pour `debut=2026-11`) ; corps commençant par le BOM, première ligne `Ressource;Équipe;Projet;Mois;Disponible;Réel;Planifié;Charge;Écart`, lignes finies par CRLF | D-160 (2), (3) | 6f | packages/api/test/lot6f-csv.test.ts |
-| CSV-7 | Contenu : Alice (équipe « Dev », capacité 1, calendrier par défaut), projet P1 « Projet un », planifié 2027-01-05 1,5, imputation 2027-01-12 0,5 ; `debut=2027-01` : 1 + 12 + 12 lignes ; lignes 1 à 12 : `Alice;Dev;Total;01/2027;21;0,5;1,5;2;19`, `Alice;Dev;Total;02/2027;20;0;0;0;20`, … `Total;12/2027` ; lignes 13 à 24 : `Alice;Dev;P1 · Projet un;01/2027;;0,5;1,5;2;` puis `…;02/2027;;0;0;0;` … ; aucune virgule de milliers | D-160 (3) | 6f | packages/api/test/lot6f-csv.test.ts |
-| CSV-8 | Équipe vide, inactif, écart négatif : Carl sans équipe, inactif, planifié 2027-03-10 2 : `Carl (inactif);;Total;03/2027;23;0;2;2;21` ; Bob (équipe « Dev »), planifié 22 le 2027-01-04 : `Bob;Dev;Total;01/2027;21;0;22;22;-1` (nombre négatif sans apostrophe) | D-160 (2), (3) | 6f | packages/api/test/lot6f-csv.test.ts |
-| CSV-9 | Chef de projet, scénario de PDC-12 : pour Alice, colonne Projet après les 12 lignes « Total » : `M-PROJ1 · Nom M-PROJ1`, `N-LECT · Nom N-LECT`, `Autres projets` (12 lignes chacun, dans cet ordre) ; aucune ligne ne contient `A-ILLISIBLE2` ni `B-ILLISIBLE3` ; ligne `Autres projets` : Disponible et Écart vides ; administrateur : A-ILLISIBLE2, B-ILLISIBLE3, M-PROJ1, N-LECT, sans « Autres projets » | D-160 (3) | 6f | packages/api/test/lot6f-csv.test.ts |
-| CSV-10 | Filtres et vide : `equipe=<Dev>` → seules les lignes d'Alice et Bob ; `equipe=aucune` → Carl seul ; équipe inconnue 9999 → en-tête seul (`﻿` + en-tête + CRLF) ; base sans ressource → en-tête seul ; GET administrateur et chef n'écrit rien (empreinte identique) | D-160 (1), (3) | 6f | packages/api/test/lot6f-csv.test.ts |
-| CSV-11 | Injection : ressource « =Eve » → champ `'=Eve` ; équipe « @Eq » → champ `'@Eq` ; projet de code `=C1` et de nom « Nom » → champ `'=C1 · Nom` ; projet de code `Z-1` et de nom « =Nom » → champ `Z-1 · =Nom` non préfixé (le champ commence par le code) ; aucun nombre préfixé | D-160 (2) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-5 | Accès et refus, mêmes que PDC-1 et PDC-2 : sans session 401 ; ressource (`est_ressource` ou non) 403 `{ erreur: 'Interdit' }` ; ordre des refus : ressource avec `debut` invalide → 403, sans session avec `debut` invalide → 401 ; 400 pour `debut` absent, `2027-13`, `1999-12`, `2100-01`, `equipe=abc`, `1.5`, `1e2` ; administrateur et chef 200 ; base inchangée pour chaque refus (retiré, D-345) | D-160 (3) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-6 | Fichier : `Content-Type: text/csv; charset=utf-8` ; `Content-Disposition: attachment; filename="plan-de-charge-2027-01.csv"` (et `plan-de-charge-2026-11.csv` pour `debut=2026-11`) ; corps commençant par le BOM, première ligne `Ressource;Équipe;Projet;Mois;Disponible;Réel;Planifié;Charge;Écart`, lignes finies par CRLF (retiré, D-345) | D-160 (2), (3) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-7 | Contenu : Alice (équipe « Dev », capacité 1, calendrier par défaut), projet P1 « Projet un », planifié 2027-01-05 1,5, imputation 2027-01-12 0,5 ; `debut=2027-01` : 1 + 12 + 12 lignes ; lignes 1 à 12 : `Alice;Dev;Total;01/2027;21;0,5;1,5;2;19`, `Alice;Dev;Total;02/2027;20;0;0;0;20`, … `Total;12/2027` ; lignes 13 à 24 : `Alice;Dev;P1 · Projet un;01/2027;;0,5;1,5;2;` puis `…;02/2027;;0;0;0;` … ; aucune virgule de milliers (retiré, D-345) | D-160 (3) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-8 | Équipe vide, inactif, écart négatif : Carl sans équipe, inactif, planifié 2027-03-10 2 : `Carl (inactif);;Total;03/2027;23;0;2;2;21` ; Bob (équipe « Dev »), planifié 22 le 2027-01-04 : `Bob;Dev;Total;01/2027;21;0;22;22;-1` (nombre négatif sans apostrophe) (retiré, D-345) | D-160 (2), (3) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-9 | Chef de projet, scénario de PDC-12 : pour Alice, colonne Projet après les 12 lignes « Total » : `M-PROJ1 · Nom M-PROJ1`, `N-LECT · Nom N-LECT`, `Autres projets` (12 lignes chacun, dans cet ordre) ; aucune ligne ne contient `A-ILLISIBLE2` ni `B-ILLISIBLE3` ; ligne `Autres projets` : Disponible et Écart vides ; administrateur : A-ILLISIBLE2, B-ILLISIBLE3, M-PROJ1, N-LECT, sans « Autres projets » (retiré, D-345) | D-160 (3) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-10 | Filtres et vide : `equipe=<Dev>` → seules les lignes d'Alice et Bob ; `equipe=aucune` → Carl seul ; équipe inconnue 9999 → en-tête seul (`﻿` + en-tête + CRLF) ; base sans ressource → en-tête seul ; GET administrateur et chef n'écrit rien (empreinte identique) (retiré, D-345) | D-160 (1), (3) | 6f | packages/api/test/lot6f-csv.test.ts |
+| CSV-11 | Injection : ressource « =Eve » → champ `'=Eve` ; équipe « @Eq » → champ `'@Eq` ; projet de code `=C1` et de nom « Nom » → champ `'=C1 · Nom` ; projet de code `Z-1` et de nom « =Nom » → champ `Z-1 · =Nom` non préfixé (le champ commence par le code) ; aucun nombre préfixé (retiré, D-345) | D-160 (2) | 6f | packages/api/test/lot6f-csv.test.ts |
 
 API, volet B (imputations) :
 
@@ -3863,9 +3863,9 @@ Valeurs recopiées de SPEC §7 (Exports CSV, point 3, exemple). Fichier API : `p
 
 | ID | Cas | Source | Lot | Fichier |
 |---|---|---|---|---|
-| PCX-1 | Administrateur, `debut=2027-01` : corps exact de l'exemple de la SPEC (BOM, « ; », CRLF, en-tête de 15 colonnes, 5 lignes) | §7 Exports CSV point 3 | export-plan-de-charge | packages/api/test/export-plan-de-charge.test.ts |
-| PCX-2 | Chef de projet : « Autres projets » (projet illisible regroupé, sans code ni nom dans le fichier) ; ressource inactive « (inactif) » ; ressource sans équipe (Équipe vide) ; valeur nulle « 0 » ; écart négatif sans apostrophe | §7 Exports CSV point 3 | export-plan-de-charge | packages/api/test/export-plan-de-charge.test.ts |
-| PCX-3 | Filtre équipe ; équipe inconnue : en-tête seul (nouvelle forme) ; refus et ordre des refus inchangés (401, 403 rôle ressource avant 400, 400) ; base inchangée (empreinte) | §7 Exports CSV point 3 | export-plan-de-charge | packages/api/test/export-plan-de-charge.test.ts |
+| PCX-1 | Administrateur, `debut=2027-01` : corps exact de l'exemple de la SPEC (BOM, « ; », CRLF, en-tête de 15 colonnes, 5 lignes) (retiré, D-345) | §7 Exports CSV point 3 | export-plan-de-charge | packages/api/test/export-plan-de-charge.test.ts |
+| PCX-2 | Chef de projet : « Autres projets » (projet illisible regroupé, sans code ni nom dans le fichier) ; ressource inactive « (inactif) » ; ressource sans équipe (Équipe vide) ; valeur nulle « 0 » ; écart négatif sans apostrophe (retiré, D-345) | §7 Exports CSV point 3 | export-plan-de-charge | packages/api/test/export-plan-de-charge.test.ts |
+| PCX-3 | Filtre équipe ; équipe inconnue : en-tête seul (nouvelle forme) ; refus et ordre des refus inchangés (401, 403 rôle ressource avant 400, 400) ; base inchangée (empreinte) (retiré, D-345) | §7 Exports CSV point 3 | export-plan-de-charge | packages/api/test/export-plan-de-charge.test.ts |
 | E2E-657 | Écran Plan de charge, « Exporter CSV » : fichier téléchargé, en-tête aux 12 mois de l'écran ; lignes Charge, Disponible, Écart et projet de la ressource, valeurs égales aux cellules de l'écran (ressource dépliée) et à leur `title` ; ni Réel ni Planifié | §7 Exports CSV points 3 et 5 | export-plan-de-charge | e2e/tests/export-plan-de-charge.spec.ts |
 
 Tests sous tag qui ont cassé en phase verte (D-241 (4)) : CSV-5 à CSV-11, E2E-383, E2E-386, E2E-387-r2 (révisés ci-dessous).
@@ -3894,15 +3894,15 @@ Valeurs recopiées de SPEC §12.5 (points 5 et 6 : cas PIL-A à PIL-E et exemple
 | PIL-3 | Calcul pur, PIL-C : Bob sans aucune période → coûts 0, taux manquant non | §12.5 points 2 et 6 | pilotage-1 | packages/api/test/pilotage-calcul.test.ts |
 | PIL-4 | Calcul pur, PIL-D : Carol → mars 500, avril 0 et taux manquant oui, total manquant oui | §12.5 points 2 et 6 | pilotage-1 | packages/api/test/pilotage-calcul.test.ts |
 | PIL-5 | Agrégats purs : somme des ressources de P1 (janvier 750, février 1050, mars 500, total 2300), taux manquant = OU ; total général 1350, 1050, 500, 2900 | §12.5 points 2 et 6 | pilotage-1 | packages/api/test/pilotage-calcul.test.ts |
-| PIL-6 | `GET /api/couts`, administrateur : PIL-A à PIL-E de bout en bout, forme exacte de la réponse | §12.5 points 3, 4 et 6 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
-| PIL-7 | Périmètre : projet clos présent, modèle absent, projet sans charge dans la période absent, charge hors période absente, ressource inactive présente, tri des projets et des ressources | §12.5 point 4 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
-| PIL-8 | Filtre équipe, « aucune », équipe inconnue (`projets` vide, `total` à 0) | §12.5 point 4 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
-| PIL-9 | Chef de projet : seulement ses projets `peut_ecrire`, `total` limité à ceux-ci, aucun code ni nom d'un autre projet dans la réponse | §12.5 point 4 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
-| PIL-10 | Refus et ordre : 401, 403 rôle ressource avant 400, 400 ; base inchangée (empreinte) | §12.5 point 3 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
-| PIL-11 | Export, administrateur : corps exact de l'exemple de la SPEC (BOM, « ; », CRLF), en-têtes HTTP, nom `couts-2027-01.csv` | §12.5 point 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
-| PIL-12 | Export sans projet : en-tête puis ligne « Total » à 0 ; équipe inconnue, même forme | §12.5 point 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
-| PIL-13 | Export, chef de projet : seulement ses projets, aucun code ni nom des autres ; ressource inactive « (inactif) » | §12.5 points 4 et 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
-| PIL-14 | Export, refus et ordre (401, 403, 400) ; base inchangée | §12.5 point 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
+| PIL-6 | `GET /api/couts`, administrateur : PIL-A à PIL-E de bout en bout, forme exacte de la réponse (retiré, D-345) | §12.5 points 3, 4 et 6 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
+| PIL-7 | Périmètre : projet clos présent, modèle absent, projet sans charge dans la période absent, charge hors période absente, ressource inactive présente, tri des projets et des ressources (retiré, D-345) | §12.5 point 4 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
+| PIL-8 | Filtre équipe, « aucune », équipe inconnue (`projets` vide, `total` à 0) (retiré, D-345) | §12.5 point 4 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
+| PIL-9 | Chef de projet : seulement ses projets `peut_ecrire`, `total` limité à ceux-ci, aucun code ni nom d'un autre projet dans la réponse (retiré, D-345) | §12.5 point 4 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
+| PIL-10 | Refus et ordre : 401, 403 rôle ressource avant 400, 400 ; base inchangée (empreinte) (retiré, D-345) | §12.5 point 3 | pilotage-1 | packages/api/test/pilotage-couts.test.ts |
+| PIL-11 | Export, administrateur : corps exact de l'exemple de la SPEC (BOM, « ; », CRLF), en-têtes HTTP, nom `couts-2027-01.csv` (retiré, D-345) | §12.5 point 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
+| PIL-12 | Export sans projet : en-tête puis ligne « Total » à 0 ; équipe inconnue, même forme (retiré, D-345) | §12.5 point 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
+| PIL-13 | Export, chef de projet : seulement ses projets, aucun code ni nom des autres ; ressource inactive « (inactif) » (retiré, D-345) | §12.5 points 4 et 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
+| PIL-14 | Export, refus et ordre (401, 403, 400) ; base inchangée (retiré, D-345) | §12.5 point 5 | pilotage-1 | packages/api/test/pilotage-export.test.ts |
 
 ### Couverture des champs, pilotage-1
 
@@ -4765,8 +4765,8 @@ Fondé sur D-307 (outillage : pas de section de `SPEC.md`, sauf mention). Tags :
 | SECT-6 | après l'installation (`creerAdminInitial`), la table `utilisateur` n'a qu'une ligne | CPI-1 | hygiene-tests | packages/api/test/securite.test.ts |
 | ASU-7 | absences, ordre des refus du point 21 : `duree_excessive` après `non_ressource`, avant `jour_impute` ; base inchangée | §4 point 21 | hygiene-tests | packages/api/test/absences-suite.test.ts |
 | E2E-786 | dialogue « Modifier l'absence », durée excessive : message de `messageRefusAbsence`, absence inchangée | §4 point 21 | hygiene-tests | e2e/tests/hygiene-tests.spec.ts |
-| NCO-9 | NON ÉCRIT : valeur absolue d'`otp_effectif` d'une copie ; la SPEC §12.2 point 8 ne donne aucune valeur absolue (« l'OTP propre est copié »), NCO-1 couvre déjà la copie en relatif (D-307, choix à ratifier) | §12.1 | hygiene-tests | packages/api/test/copie-projet.test.ts |
-| PIL-15 | période de taux qui commence ou finit le jour d'une imputation : coût de ce jour au taux de la période (valeurs de SPEC) | §12.3 COUT-2 ; §12.5 PIL-A | hygiene-tests | packages/api/test/pilotage-couts.test.ts |
+| NCO-9 | NON ÉCRIT : valeur absolue d'`otp_effectif` d'une copie ; la SPEC §12.2 point 8 ne donne aucune valeur absolue (« l'OTP propre est copié »), NCO-1 couvre déjà la copie en relatif (D-307, choix à ratifier) | §12.1 | hygiene-tests | packages/api/test/copie-projet.test.ts | (D-334 : valeurs absolues ajoutées à NCO-1-r1)
+| PIL-15 | période de taux qui commence ou finit le jour d'une imputation : coût de ce jour au taux de la période (valeurs de SPEC) (retiré, D-345) | §12.3 COUT-2 ; §12.5 PIL-A | hygiene-tests | packages/api/test/pilotage-couts.test.ts |
 | E2E-787 | onglet Équipes : « Taux du jour » rafraîchi à la fermeture du dialogue « Taux de l'équipe » | §12.6 | hygiene-tests | e2e/tests/hygiene-tests.spec.ts |
 | E2E-788 | NON ÉCRIT : numéro WBS sur l'Accueil ; la SPEC §6 Accueil ne dit rien d'un numéro WBS (REX-6 point 7 : plus de colonne Code, « le numéro WBS reste dans le Gantt d'un projet »), (D-307, choix à ratifier) | §6 Accueil | hygiene-tests | e2e/tests/hygiene-tests.spec.ts |
 | E2E-789 | `loginAsAdmin` : fichier d'état illisible ou corrompu → repli sur la connexion à l'écran, la spec n'échoue pas | D-194 (4) ; D-307 C1 | hygiene-tests | e2e/tests/session-partagee.spec.ts |
@@ -4893,8 +4893,8 @@ Fondé sur D-314. Tag `tests-mes-taches`, révisions `tests-mes-taches-rN`. Vale
 
 | id | énoncé | section SPEC | lot | fichier |
 |---|---|---|---|---|
-| E2E-518-r1 | E2E-518, le GET retenu est le premier du montage (celui que D-311 périme), et non le second (seul appliqué depuis D-311) ; mêmes gestes et mêmes inverses (12/01 puis 11/01) | Gantt point 17 ; D-208 (4) ; D-311 ; D-314 (0) | mes-taches | e2e/tests/correctif-inverse.spec.ts |
-| E2E-519-r1 | E2E-519, même changement ; mêmes inverses (6 puis 5) | idem | mes-taches | e2e/tests/correctif-inverse.spec.ts |
+| E2E-518-r1 (retiré (D-334)) | E2E-518, le GET retenu est le premier du montage (celui que D-311 périme), et non le second (seul appliqué depuis D-311) ; mêmes gestes et mêmes inverses (12/01 puis 11/01) | Gantt point 17 ; D-208 (4) ; D-311 ; D-314 (0) | mes-taches | e2e/tests/correctif-inverse.spec.ts |
+| E2E-519-r1 (retiré (D-334)) | E2E-519, même changement ; mêmes inverses (6 puis 5) | idem | mes-taches | e2e/tests/correctif-inverse.spec.ts |
 | MTW-1 | `grouperParProjet` : un groupe par projet dans l'ordre de première apparition de la liste de l'API ; lignes de chaque groupe dans l'ordre de l'API ; nom, code et nombre de tâches du groupe ; liste vide → aucun groupe | point « Écran « Mes tâches » » (D-314 (c)) | mes-taches | packages/web/test/mes-taches.test.ts |
 | MTW-2 | `lireReplis` et `ecrireReplis` : clé `planersource.mes-taches.replis.<id>` par compte ; projet absent de la liste ignoré ; deux comptes indépendants ; stockage absent, en panne ou valeur illisible : aucun repli, aucune erreur | point « Écran « Mes tâches » » (D-314 (d)) | mes-taches | packages/web/test/mes-taches.test.ts |
 | E2E-825 | Rôle ressource, deux projets : en-têtes de colonnes Activité, Début, Fin, Assigné, Réel, Reste (sans Projet) ; groupes dans l'ordre de première apparition (projet ZZ avant AA) ; en-tête « <nom du projet> (<n>) » ; lignes de chaque groupe dans l'ordre de l'API ; tout déplié à l'ouverture | D-314 (a) à (c) | mes-taches | e2e/tests/mes-taches.spec.ts |
@@ -5000,14 +5000,14 @@ Fondé sur D-317. Tag rouge `tests-plan-de-charge-detail`, révisions `tests-pla
 | VCR-3 | totaux de ressource et de projet du détail égaux à ceux de la synthèse (deux ressources, trois projets, plusieurs mois) | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
 | VCR-4 | ordre WBS des activités (1, 1.2, 1.10, 2), quel que soit l'ordre d'entrée ; ordre des projets de la synthèse | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
 | VCR-5 | activité d'un sous-projet sous le sous-projet, jamais sous le parent | point 3 | plan-de-charge-detail | packages/api/test/vues-charge-regroupement.test.ts |
-| VCP-1 | `vue` invalide : 400 sur la lecture et l'export, base inchangée ; ordre 401, 403 avant 400 | point 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
-| VCP-2 | `vue` absent et `vue=synthese` : même corps (JSON et CSV), même nom de fichier | point 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
-| VCP-3 | export `vue=detail-activite` : fichier exact de l'exemple du point 7, nom `plan-de-charge-detail-2027-01.csv`, en-têtes HTTP | point 7 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
-| VCP-4 | `GET /api/plan-de-charge?vue=detail-activite` : clés exactes et valeurs de l'exemple | points 3 et 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
-| VCP-5 | leader métier : vue détail lue et exportée (200), sans clé de montant | points 2 et 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
-| VCW-1 | choix de vue gardé par compte (`planersource.pilotage.vue.<id>`) : un compte ne lit pas le choix d'un autre | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
-| VCW-2 | valeur inconnue, illisible, stockage absent ou en panne : « synthese », aucune erreur | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
-| VCW-3 | adresse d'export : rien pour Synthèse, `&vue=detail-activite` pour le détail | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
+| VCP-1 | `vue` invalide : 400 sur la lecture et l'export, base inchangée ; ordre 401, 403 avant 400 (retiré, D-345) | point 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-2 | `vue` absent et `vue=synthese` : même corps (JSON et CSV), même nom de fichier (retiré, D-345) | point 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-3 | export `vue=detail-activite` : fichier exact de l'exemple du point 7, nom `plan-de-charge-detail-2027-01.csv`, en-têtes HTTP (retiré, D-345) | point 7 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-4 | `GET /api/plan-de-charge?vue=detail-activite` : clés exactes et valeurs de l'exemple (retiré, D-345) | points 3 et 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCP-5 | leader métier : vue détail lue et exportée (200), sans clé de montant (retiré, D-345) | points 2 et 4 | plan-de-charge-detail | packages/api/test/vues-charge-preselections.test.ts |
+| VCW-1 | choix de vue gardé par compte (`planersource.pilotage.vue.<id>`) : un compte ne lit pas le choix d'un autre (retiré, D-345) | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
+| VCW-2 | valeur inconnue, illisible, stockage absent ou en panne : « synthese », aucune erreur (retiré, D-345) | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
+| VCW-3 | adresse d'export : rien pour Synthèse, `&vue=detail-activite` pour le détail (retiré, D-345) | point 5 | plan-de-charge-detail | packages/web/test/vues-charge.test.ts |
 | E2E-841 | liste « Vue » : choisir « Détail par activité », déplier la ressource puis le projet, lignes « <wbs> <nom> » avec charge et `title` ; changement de vue : replis remis à zéro | points 5 et 6 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
 | E2E-842 | choix gardé après rechargement et après déconnexion et reconnexion, propre à chaque compte ; valeur inconnue en stockage : Synthèse ; adresse sans `vue` | point 5 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
 | E2E-843 | export : le fichier téléchargé suit la vue (Synthèse puis Détail, lignes d'activité) | points 5 et 7 | plan-de-charge-detail | e2e/tests/plan-de-charge-detail.spec.ts |
@@ -5054,48 +5054,48 @@ Couverture des champs (calcul-global, D-318) : `d0` de `POST /api/calcul` → ch
 
 Révisions du lot calcul-global (D-318, règle de révision du prompt, lettres (a) à (f) ; un commit et un tag `tests-calcul-global-rN` chacune) :
 
-| tag | tests | règle |
-|---|---|---|
-| -r1 | CGL-9-r1 (cycle posé par l'agrégation d'un parent) | D-271 |
-| -r2 | aide `calculer` de e2e/tests/lot3b-helpers.ts | (a) |
-| -r3 | DEMO-2-r2 | (a), (b) |
-| -r4 | DPA-16-r1, DPA-17-r1, DPA-18-r1 | (a), (b) |
-| -r5 | LCH-5-r1 | (a), (b) |
-| -r6 | absences-suite, absences, charge-taux, couts-otp, droits-leader, etale, imputation-future, lot3a-gantt, lot3c-calcul, lot3g-travail, lot6b-mes-taches, lot6c-vendu, ordre-projets, rex2b (API) | (a) |
-| -r7 | CALC-1-r1, CALC-2-r1, CALC-3-r2, CALC-6-r1, CALC-8-r1, CALC-14-r1, CALC-16-r1, CALC-18-r1, CALC-20-r1, CALC-23-r1, MOD-1-r1 | (a), (b) |
-| -r8 | CALC-25-r1 | (a), (b) |
-| -r9 | CALC-28-r1 | (a), (b) |
-| -r10 | CALC-34-r1 | (a), (b) |
-| -r11 | CALC-35-r1, CALC-43-r1, CALC-44-r1 | (a), (b) |
-| -r12 | CALC-49-r1 (valeurs de CALC-48) | (a), (b) |
-| -r13 | CALC-51-r2 | (a), (b) |
-| -r14 | CALR-3-r1 | (a), (b) |
-| -r15 | lot2b-calcul (API) | (a) |
-| -r16 | CLC-1-r1, CLC-2-r1, CLC-3-r1, CLC-6-r1 à CLC-10-r1 | (b) |
-| -r17 | ACC-14-r1 | (b) |
-| -r18 | RECALC-1a-r1 à RECALC-1f-r1, RECALC-2b-r1 à RECALC-2d-r1 | (c) |
-| -r19 | ANL-9-r1 | (c) |
-| -r20 à -r23 | CALC-24-r1, CALC-27-r1, CALC-30-r1, CALC-35-r2 | (f) |
-| -r24 | E2E-91-r4 | (b) |
-| -r25 | E2E-102-r1, E2E-104-r1, E2E-105-r2, E2E-110-r4 | (b) |
-| -r26 | E2E-655-r1 | (c) |
-| -r27 | E2E-766-r1 | (b) |
-| -r28 | captures du Gantt (lot3b-captures) | (b) |
-| -r29 | E2E-43-r11 | (d) |
-| -r30 | E2E-38-r5 | (b), (d) |
-| -r31 | E2E-60-r1, E2E-61-r1, E2E-62-r1, E2E-63-r1, E2E-64-r2, E2E-68-r1 | (b) |
-| -r32 | E2E-158-r2, E2E-159-r1, E2E-160-r1, E2E-161-r2, E2E-162-r1 à E2E-168-r1, E2E-170-r3 | (c) |
-| -r33 | E2E-174-r1, E2E-180-r3 ; E2E-179-r9 | (c) ; (d) |
-| -r34 | E2E-187-r1, E2E-188-r1, E2E-192-r3 ; E2E-191-r9 | (c) ; (d) |
-| -r35 | E2E-209-r3 | (d) |
-| -r36 | E2E-202-r1, E2E-203-r4, E2E-208-r3 | (c) |
-| -r37 | E2E-219-r1 ; E2E-220-r1 | (b) ; (c) |
-| -r38 | E2E-349-r2 | (b) |
-| -r39 | E2E-76 | (a) |
-| -r40 | E2E-80 | (a) |
-| -r41 | E2E-265-r1, E2E-270-r2 | (c) |
-| -r42, -r43 | E2E-848, E2E-766-r1 : garde de base par `exigerBaseTest` (GBT-9) | D-271 |
-| -r44 | CGL-12 (identifiant unique, IDU-1) | D-271 |
+| tag | tests | règle | fichier |
+|---|---|---|---|
+| -r1 | CGL-9-r1 (cycle posé par l'agrégation d'un parent) | D-271 | packages/api/test/calcul-global.test.ts |
+| -r2 | aide `calculer` de e2e/tests/lot3b-helpers.ts | (a) | e2e/tests/lot3b-helpers.ts |
+| -r3 | DEMO-2-r2 | (a), (b) | packages/api/test/demo.test.ts |
+| -r4 | DPA-16-r1, DPA-17-r1, DPA-18-r1 | (a), (b) | packages/api/test/dep-projets.test.ts |
+| -r5 | LCH-5-r1 | (a), (b) | packages/api/test/droits-chef.test.ts |
+| -r6 | absences-suite, absences, charge-taux, couts-otp, droits-leader, etale, imputation-future, lot3a-gantt, lot3c-calcul, lot3g-travail, lot6b-mes-taches, lot6c-vendu, ordre-projets, rex2b (API) | (a) | packages/api/test/absences-suite.test.ts, packages/api/test/absences.test.ts, packages/api/test/charge-taux.test.ts, packages/api/test/couts-otp.test.ts, packages/api/test/droits-leader.test.ts, packages/api/test/etale.test.ts, packages/api/test/imputation-future.test.ts, packages/api/test/lot3a-gantt.test.ts, packages/api/test/lot3c-calcul.test.ts, packages/api/test/lot3g-travail.test.ts, packages/api/test/lot6b-mes-taches.test.ts, packages/api/test/lot6c-vendu.test.ts, packages/api/test/ordre-projets.test.ts, packages/api/test/rex2b.test.ts |
+| -r7 | CALC-1-r1, CALC-2-r1, CALC-3-r2, CALC-6-r1, CALC-8-r1, CALC-14-r1, CALC-16-r1, CALC-18-r1, CALC-20-r1, CALC-23-r1, MOD-1-r1 | (a), (b) | packages/api/test/lot2a-calcul.test.ts |
+| -r8 | CALC-25-r1 | (a), (b) | packages/api/test/lot2b-reprises.test.ts |
+| -r9 | CALC-28-r1 | (a), (b) | packages/api/test/lot2c-calcul.test.ts |
+| -r10 | CALC-34-r1 | (a), (b) | packages/api/test/lot2d-calcul.test.ts |
+| -r11 | CALC-35-r1, CALC-43-r1, CALC-44-r1 | (a), (b) | packages/api/test/lot2e-calcul.test.ts |
+| -r12 | CALC-49-r1 (valeurs de CALC-48) | (a), (b) | packages/api/test/lot2f-calcul.test.ts |
+| -r13 | CALC-51-r2 | (a), (b) | packages/api/test/lot3g-calcul.test.ts |
+| -r14 | CALR-3-r1 | (a), (b) | packages/api/test/lot4a-calcul.test.ts |
+| -r15 | lot2b-calcul (API) | (a) | packages/api/test/lot2b-calcul.test.ts |
+| -r16 | CLC-1-r1, CLC-2-r1, CLC-3-r1, CLC-6-r1 à CLC-10-r1 | (b) | packages/web/test/calcul.test.ts |
+| -r17 | ACC-14-r1 | (b) | packages/web/test/accueil-g4.test.ts |
+| -r18 | RECALC-1a-r1 à RECALC-1f-r1, RECALC-2b-r1 à RECALC-2d-r1 | (c) | packages/web/test/recalcul.test.ts |
+| -r19 | ANL-9-r1 | (c) | packages/web/test/rex3b.test.ts |
+| -r20 à -r23 | CALC-24-r1, CALC-27-r1, CALC-30-r1, CALC-35-r2 | (f) | packages/api/test/lot2b-calcul.test.ts, packages/api/test/lot2c-calcul.test.ts, packages/api/test/lot2d-calcul.test.ts, packages/api/test/lot2e-calcul.test.ts |
+| -r24 | E2E-91-r4 | (b) | e2e/tests/accueil-g2.spec.ts |
+| -r25 | E2E-102-r1, E2E-104-r1, E2E-105-r2, E2E-110-r4 | (b) | e2e/tests/accueil-g4.spec.ts |
+| -r26 | E2E-655-r1 | (c) | e2e/tests/colonne-ressources.spec.ts |
+| -r27 | E2E-766-r1 | (b) | e2e/tests/dep-projets-3.spec.ts |
+| -r28 | captures du Gantt (lot3b-captures) | (b) | e2e/tests/lot3b-captures.spec.ts |
+| -r29 | E2E-43-r11 | (d) | e2e/tests/lot3b-focus.spec.ts |
+| -r30 | E2E-38-r5 | (b), (d) | e2e/tests/lot3b.spec.ts |
+| -r31 | E2E-60-r1, E2E-61-r1, E2E-62-r1, E2E-63-r1, E2E-64-r2, E2E-68-r1 | (b) | e2e/tests/lot3c.spec.ts |
+| -r32 | E2E-158-r2, E2E-159-r1, E2E-160-r1, E2E-161-r2, E2E-162-r1 à E2E-168-r1, E2E-170-r3 | (c) | e2e/tests/lot3d4.spec.ts |
+| -r33 | E2E-174-r1, E2E-180-r3 ; E2E-179-r9 | (c) ; (d) | e2e/tests/lot3e.spec.ts |
+| -r34 | E2E-187-r1, E2E-188-r1, E2E-192-r3 ; E2E-191-r9 | (c) ; (d) | e2e/tests/lot3f1.spec.ts |
+| -r35 | E2E-209-r3 | (d) | e2e/tests/lot3f2-captures.spec.ts |
+| -r36 | E2E-202-r1, E2E-203-r4, E2E-208-r3 | (c) | e2e/tests/lot3f2.spec.ts |
+| -r37 | E2E-219-r1 ; E2E-220-r1 | (b) ; (c) | e2e/tests/lot3g.spec.ts |
+| -r38 | E2E-349-r2 | (b) | e2e/tests/lot6b.spec.ts |
+| -r39 | E2E-76 | (a) | e2e/tests/rex2b.spec.ts |
+| -r40 | E2E-80 | (a) | e2e/tests/rex2c.spec.ts |
+| -r41 | E2E-265-r1, E2E-270-r2 | (c) | e2e/tests/rex3b.spec.ts |
+| -r42, -r43 | E2E-848, E2E-766-r1 : garde de base par `exigerBaseTest` (GBT-9) | D-271 | e2e/tests/calcul-global.spec.ts, e2e/tests/dep-projets-3.spec.ts |
+| -r44 | CGL-12 (identifiant unique, IDU-1) | D-271 | packages/api/test/calcul-global.test.ts |
 
 ## Lot mdp-libre (D-322) : plus aucune longueur minimale de mot de passe
 
@@ -5355,3 +5355,428 @@ Fondé sur D-327. Tag rouge `tests-correctif-suppression`, révisions `tests-cor
 | E2E-884 | par l'écran : une équipe dont le seul membre est supprimé se supprime (onglet Équipes), puis disparaît | équipes ; D-327 (2a) | correctif-suppression | e2e/tests/correctif-suppression.spec.ts |
 
 Couverture des champs : `chef_id` de `PATCH /api/projets/:id` sur un modèle → champ « Chef de projet » du dialogue « Modifier <modèle> » (E2E-883) ; écran consommateur : onglet Modèles et écran Utilisateurs. `DELETE /api/equipes/:id` et `DELETE /api/calendriers/:id` (sans champ) → boutons « Supprimer <nom> » existants (E2E-884).
+
+## Lot intermittents-2 (D-330)
+
+Fondé sur D-330. Tag rouge `tests-intermittents-2`, révisions `tests-intermittents-2-rN`. Valeurs : D-330 (outillage, pas `SPEC.md`). Préfixe neuf DGB (diagnostic des ordres de base de test) : `scripts/test/diagnostic-base.test.ts`, module `scripts/lib/diagnostic-base.mjs`, en série dans le projet scripts. Base propre aux tests : `<préfixe>_essaidgb_test`, jamais celle de vitest ni des piles e2e.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| DGB-1 | `executerAvecDiagnostic` : ordre réussi → résultat de `query` rendu tel quel | D-330 (4) | intermittents-2 | scripts/test/diagnostic-base.test.ts |
+| DGB-2 | ordre en échec (`CREATE DATABASE` d'une base existante, 42P04) → erreur levée : `code` 42P04, message qui contient l'ordre, « SQLSTATE 42P04 » et le message d'origine ; `cause` = erreur d'origine | D-330 (4) | intermittents-2 | scripts/test/diagnostic-base.test.ts |
+| DGB-3 | `DROP DATABASE` sans FORCE pendant qu'une session nommée « dgb-temoin » est connectée à la base → 55006 ; le message liste cette session (nom d'application, pid) ; la base existe toujours | D-330 (4) | intermittents-2 | scripts/test/diagnostic-base.test.ts |
+| DGB-4 | client simulé : ordre en échec puis lecture des sessions en échec → erreur levée avec le code et le message d'origine, et « sessions illisibles » suivi du message de la seconde erreur | D-330 (4) | intermittents-2 | scripts/test/diagnostic-base.test.ts |
+
+Révision du lot (D-330 (4)) : `scripts/test/savegarde.test.ts` r1 (tag `tests-intermittents-2-r1`, commit seul) : CREATE et DROP DATABASE des crochets (`beforeAll`, `beforeEach` par `recreateTarget`, `afterAll`) passent par `executerAvecDiagnostic` ; titres SAV-1 à SAV-5 et assertions inchangés (choix à ratifier D-330 (7) (iii)). Révision D-271 (D-330 (4)) : crochets de `scripts/test/diagnostic-base.test.ts` r2 (tag `tests-intermittents-2-r2`, commit seul) : `DROP DATABASE` sans FORCE repris sur 55006, CREATE et DROP instrumentés ; DGB-1 à DGB-4 inchangés. Aucun autre test sous tag modifié : lignes 1 à 5 et 7 sans correction (cause hors des tests, ou non reproduit).
+
+Couverture des champs : sans objet (aucune route ni aucun écran modifié).
+
+## Lot abandon-chargement (D-331) : abandon du chargement de `useListe` au nettoyage de l'effet
+
+Fondé sur D-331 (porteur : option (a) de D-330 (7) (i)). Tag `tests-abandon-chargement`, révisions `tests-abandon-chargement-rN`. Préfixe vitest neuf : ABL (web). Valeurs : D-209 (7), D-311, D-314, D-331 ; SPEC §6 Gantt (aucune valeur numérique nouvelle).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| ABL-1 | `creerChargeur().abandonner()` : le signal du chargement en cours est abandonné ; sans appel, il reste intact | D-331 (1a) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-2 | Chargement abandonné : aucune application (ni données, ni état « erreur ») | D-331 (1b) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-3 | Rejet AbortError venu de la lecture sans abandon de notre part : non appliqué | D-331 (1b) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-4 | Vraie erreur de lecture : « erreur » appliqué ; réponse : « ok » appliqué | D-331 (1b) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-5 | Double montage (lancer, abandonner, lancer) : le premier abandonné, seul le second appliqué | D-331 (1a) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-6 | D-311 gardé : deux chargements, réponses inversées : seule la réponse du dernier lancé s'applique | D-311 ; D-331 (1c) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-7 | D-209 gardé : réponse d'un chargement lancé avant `modifier` ignorée, chargement relancé appliqué, `modifier` sans chargement en cours : faux | D-209 ; D-331 (1c) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| ABL-8 | `api(chemin, { signal })` transmet le signal à `fetch` ; sans signal, appel inchangé (GET, aucun signal) | D-331 (1d) | abandon-chargement | packages/web/test/abandon-chargement.test.ts |
+| E2E-885 (remplacé par E2E-885-r2, D-333) | Ouverture du Gantt d'un projet en développement (`StrictMode`) : un seul GET `…/gantt` terminé (`requestfinished`), tout autre échoué en ERR_ABORTED (`requestfailed`) ; « Chargement du Gantt… » disparu, Gantt affiché | D-331 (2) ; D-311 | abandon-chargement | e2e/tests/abandon-chargement.spec.ts |
+| E2E-886 | Poignée de fin d'une FDUR, GET de rechargement (après un lien créé par glisser, comme E2E-520) retenu puis libéré après le geste 1 : inverses 6 puis 5, base relue (valeurs de E2E-519) | D-209 ; D-331 | abandon-chargement | e2e/tests/correctif-inverse.spec.ts |
+
+Couverture des champs : sans objet (aucune route ni aucun écran modifié).
+
+Révisions du lot (D-271, D-331) : E2E-885-r1 (tag `tests-abandon-chargement-r1`, commit seul) : seuls comptent les GET lancés depuis la page du projet (celui de l'Accueil, annulé par la navigation, était compté) ; rouge reprouvé sur l'ancien code (2 GET terminés). `correctif-inverse.spec.ts` r2 (tag `tests-abandon-chargement-r2`, commit seul) : E2E-886 ajouté, E2E-518-r1 et E2E-519-r1 inchangés (voir D-331).
+
+## Lot e2e-build (D-333) : les e2e tournent sur le build du front
+
+Fondé sur D-333 (porteur). Tag `tests-e2e-build`, révisions `tests-e2e-build-rN`. Préfixe de tests de scripts neuf : ENB. Valeurs : D-333 (outillage, pas de `SPEC.md`). Fichiers : `scripts/test/e2e-build.test.ts` (ENB), `e2e/tests/e2e-build.spec.ts` (domaine `authentification`).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| ENB-1 | Configuration du web en build de production : `__CONTROLES__` vaut `false` (contrôle STRICT absent du build livré) | D-333 (2b) | e2e-build | scripts/test/e2e-build.test.ts |
+| ENB-2 | Configuration du web en développement (`serve`) : `__CONTROLES__` vaut `true` | D-333 (2b) | e2e-build | scripts/test/e2e-build.test.ts |
+| ENB-3 | Configuration `e2e/vite-pile.config.ts` en build : `__CONTROLES__` vaut `true`, sortie dans `e2e/.piles/dist` | D-333 (2a, 2b) | e2e-build | scripts/test/e2e-build.test.ts |
+| E2E-887 | Le front servi aux tests est un build : aucune requête vers `/@vite/client` ni `/src/`, des scripts sous `/assets/` chargés ; l'écran de connexion s'affiche et `/api` répond par le proxy | D-333 (2a, 3) | e2e-build | e2e/tests/e2e-build.spec.ts |
+| E2E-888 | Contrôle STRICT actif dans les e2e : un champ sans `id` ajouté dans un dialogue ouvert, puis fermeture demandée : erreur « champ actif sans id » signalée (`pageerror`) | D-333 (2b, 3) | e2e-build | e2e/tests/e2e-build.spec.ts |
+
+Couverture des champs : sans objet (aucune route ni aucun écran modifié).
+
+Révisions du lot (D-271, D-333 (5)) : E2E-888-r1 (tag `tests-e2e-build-r1`, commit seul) : expression sans effet remplacée par `(a ?? b).appendChild`, même assertion (lint) ; E2E-885-r2 (tag `tests-e2e-build-r2`, commit seul) : E2E-885 et E2E-885-r1 supposaient le double montage de développement (E2E-885-r1 restait vert sur le build sans plus garder l'abandon) ; E2E-885-r2 : quitter l'écran du projet pendant « Chargement du Gantt… », GET …/gantt retenu : requête abandonnée (`requestfailed`, ERR_ABORTED), aucune répondue ; mutation `c.abort()` retiré de `chargements.ts` : rouge. `e2e/domaines.json` : `e2e-build.spec.ts` dans le domaine `authentification` (TC-5).
+
+## Lot dette-1 (D-334) : dette de tests et de code applicatifs
+
+Fondé sur D-334 (porteur, 2026-12-03). Tag rouge `tests-dette-1`, révisions `tests-dette-1-rN` (N de 1 à 20). Valeurs : SPEC pour les règles existantes (aucune règle nouvelle) ; D-334 pour le comportement de « Comparer à » ; données d'entrée des tests pour NCO-1-r1 ; docs/ui.md pour les captures.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-889-r1 | « Comparer à » : le projet A est choisi, sa requête des références est retenue, le projet B est choisi (versions de B affichées), puis la réponse de A arrive (ou sa requête est abandonnée) : les versions de A ne s'appliquent pas (liste « Comparer à » et tableau de B inchangés, aucun message d'erreur) ; rouge prouvé (liste « Va » au lieu de « Vb ») | §7 « Planning de référence et écarts » 6 ; D-325 (2) ; D-334 | dette-1 | e2e/tests/reference.spec.ts |
+| ENB-4 | `arreterPiles` en mode propriétaire supprime les dossiers de l'option `dossiers` (build du front des e2e) ; rouge prouvé | D-333 (9) ; D-334 | dette-1 | scripts/test/e2e-build.test.ts |
+| ENB-5 | Registre d'un autre lanceur : arrêt refusé (`{ arretes: [], bases: [] }`), dossier et registre gardés ; vert d'emblée, mutation : garde retirée → rouge | D-333 (9) ; D-334 | dette-1 | scripts/test/e2e-build.test.ts |
+| E2E-890 | Hauteur du dialogue « Modifier l'activité » identique dans les trois onglets, à 1440 et 1024 px ; vert d'emblée, mutation : panneaux inactifs en `hidden` → rouge (657, 492, 615) | §6 « Dialogue d'activité à onglets » 8 | dette-1 | e2e/tests/dialogue-activite.spec.ts |
+| E2E-891 | Déconnexion puis connexion d'un autre compte dans la même page, sans rechargement : colonnes du Gantt du second compte (défauts), puis celles du premier retrouvées ; vert d'emblée (l'Accueil est remonté à chaque connexion), mutation : lecture sans identifiant de compte → rouge | §6 « Colonnes et défilement » 6 ; D-308 | dette-1 | e2e/tests/couverture-ecrans.spec.ts |
+| E2E-892 | Numéro WBS : ni colonne ni préfixe du nom sur l'Accueil ; colonne « WBS » du Gantt du projet égale au `wbs` de l'API ; vert d'emblée, mutations : WBS devant le nom de l'Accueil → rouge, WBS tronqué dans le Gantt → rouge | §6 « Lisibilité » 1 (D-285) | dette-1 | e2e/tests/lisibilite.spec.ts |
+| E2E-893 | Captures du Détail par activité du Plan de charge à 1440 et 1024 px (`e2e/captures/plan-de-charge-detail-{1440,1024}.png`), trois niveaux de lignes visibles ; aucune assertion de hauteur (docs/ui.md n'en fixe pas pour l'activité) | docs/ui.md « Plan de charge, vue Détail par activité » | dette-1 | e2e/tests/plan-de-charge-detail-captures.spec.ts (domaine `captures`) |
+
+Révisions du lot (D-271, D-334 (4)) : un commit et un tag par fichier ; les tests renforcés gardent leurs assertions et leurs valeurs, les ajouts viennent de la SPEC ou de la donnée d'entrée.
+
+| tag | tests | fichier | raison |
+|---|---|---|---|
+| -r1 | E2E-889-r1 | e2e/tests/reference.spec.ts | test du lot faux : la requête de A est abandonnée au changement de projet (correctif), l'événement de fin est suivi avant le choix de B |
+| -r2 | FTE-12-r1, FTE-13-r1, FTE-17-r2 (FTE-15 sans la ligne de reste) ; FTE-11 retiré | packages/web/test/imputations.test.ts | code mort de la saisie du reste retiré (`Saisie.reste`, `analyserReste`, `RESTE_INVALIDE`) ; FTE-13-r1 : charge invalide « -1 » à la place du reste invalide, mutation `saisieValide` toujours vraie → rouge |
+| -r3 | RSW-4-r1 | packages/web/test/reste-activite.test.ts | la saisie ne porte plus de reste ; l'assertion « aucune clé `reste` envoyée » est gardée |
+| -r4 | E2E-754-r2 | e2e/tests/imputation-future-2.spec.ts | titre : l'administrateur (et non le chef) met le reste à 0 ; assertions inchangées |
+| -r5 | E2E-868-r1 | e2e/tests/reste-activite.spec.ts | aide visible du motif du reste calculé, reliée au champ (`aria-describedby`), en plus de `title` ; mutation : `aide` retirée → rouge |
+| -r6 | CALC-23-r2 | packages/api/test/lot2a-calcul.test.ts | empreinte de la base sans `dernier_calcul` inchangée (SPEC « Calcul global » point 4) ; mutation (écriture hors `dernier_calcul`) → rouge |
+| -r7 | CALC-51-r3 | packages/api/test/lot3g-calcul.test.ts | idem, sur le calcul de B ; mutation → rouge |
+| -r8 | LCH-5-r2 | packages/api/test/droits-chef.test.ts | P figure dans les `projets` recalculés ; mutation (ensemble vide) → rouge |
+| -r9 | CALR-1 à CALR-6 | packages/api/test/lot4a-calcul.test.ts | paramètre ignoré `_projets` de l'aide `calcul()` retiré ; assertions inchangées |
+| -r10 | E2E-862-r1 (E2E-890 ajouté) | e2e/tests/dialogue-activite.spec.ts | priorité relue en base, inchangée ; mutation (écriture parallèle) → rouge |
+| -r11 | (E2E-891 ajouté) | e2e/tests/couverture-ecrans.spec.ts | import de `MOT_DE_PASSE` ; aucune assertion existante changée |
+| -r12 | E2E-738-r1 | e2e/tests/lisibilite.spec.ts | choix de colonnes posé sous la clé du compte (D-308) et non sous l'ancienne clé commune ; mêmes valeurs ; mutation (lecture sans compte) → rouge |
+| -r13 | NCO-1-r1 | packages/api/test/nettoyage-couts.test.ts | valeurs absolues de l'OTP copié (SPEC §12.2 point 8, tirées de la donnée d'entrée) : « FIN-PRO », null, « FIN-MOD » ; remplace NCO-9 (non écrit) ; mutation → rouge |
+| -r14 | helper `codesAffiches` renommé `nomsAffiches` | e2e/tests/accueil-g2.spec.ts | renommage ; aucune assertion changée |
+| -r15 | helper `ligneDe` renommé `ligneContenant` | e2e/tests/export-plan-de-charge.spec.ts | renommage ; aucune assertion changée |
+| -r16 | E2E-866-r1 | e2e/tests/reste-activite.spec.ts | lignes de Mes tâches par `lignesTaches` (sans les en-têtes de groupe) ; `lignesMesTaches` retiré ; mutation d'une valeur attendue → rouge |
+| -r17 | E2E-518-r1, E2E-519-r1 retirés | e2e/tests/correctif-inverse.spec.ts | retrait décidé par le porteur (D-334 (0) c) ; en-tête corrigé ; E2E-886 et E2E-520 couvrent leurs gestes |
+| -r18 | E2E-785-r2 | e2e/tests/taille-affichage.spec.ts | les lignes de l'Accueil sont mesurées après le chargement du contenu (cause de « élément sans boîte » prouvée en retenant le GET : 3 échecs sur 5 sans l'attente, 0 sur 8 avec) ; mêmes valeurs |
+| -r19 | E2E-845-r1 | e2e/tests/plan-de-charge-detail.spec.ts | mois du Plan de charge réglé à l'écran (plus de `goto` après le clic) ; mêmes valeurs ; mutation (mois 2027-03) → rouge |
+| -r20 | E2E-376-r5 | e2e/tests/lot6d.spec.ts | parcours complet étendu à la liste « Vue » (Détail par activité : ligne « 1 Tâche 6D », 4) ; mutation (activités non rendues) → rouge |
+
+Couverture des champs : sans objet (aucune route, aucun champ d'API ni d'écran ajouté ou modifié).
+
+## Voie rapide « Tout déplier » de Pilotage (D-335)
+
+Fondé sur D-335 (porteur, voie rapide D-332). Fichier : `e2e/tests/pilotage-tout-deplier.spec.ts`. Données posées par l'API ; rouge prouvé avant le code.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| E2E-894 | Plan de charge, Synthèse : « Tout déplier » (aria-expanded) déplie toutes les ressources et devient « Tout replier », qui les replie ; bouton juste avant « Exporter CSV » | §7 « Plan de charge » point 7 ; D-335 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-895 | Plan de charge, Détail par activité : « Tout déplier » montre les lignes de projet et d'activité de chaque ressource ; « Tout replier » les cache | §7 « Vues de charge » point 6 ; D-335 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-896 | Coûts : « Tout déplier » déplie tous les projets (lignes de ressource visibles), « Tout replier » les replie | §12.5 point 8 ; D-335 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-897 | Libellé remis à « Tout déplier » au changement de vue | §7 « Vues de charge » point 6 ; D-335 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-898 | Tableau vide (« Aucune ressource. », « Aucun coût sur la période. ») : bouton absent | §7 « Plan de charge » point 7 ; §12.5 point 8 ; D-335 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-899 | Plan de charge, Synthèse : ressource repliée, ligne « Disponible » (th scope="row") visible, valeur 21 en 01/2027 (SPEC §7 PCA-1/PCA-8 : 21 jours ouvrés sans absence, capacité 1) | §7 « Plan de charge » point 7 ; D-336 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-900 | Plan de charge, Détail par activité : même ligne « Disponible », ressource repliée | §7 « Vues de charge » point 6 ; D-336 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+| E2E-901 | La ligne « Disponible » reste visible après « Tout déplier » puis « Tout replier » (Synthèse) | §7 « Plan de charge » point 7 ; D-336 | voie-rapide | e2e/tests/pilotage-tout-deplier.spec.ts |
+
+Révisions (D-271, D-336) : E2E-370-r2, E2E-372-r1, E2E-376-r6 (`e2e/tests/lot6d.spec.ts`, tag `tests-lot6d-r3`), E2E-470-r2, E2E-472-r1 (`e2e/tests/recette-auto-admin.spec.ts`, tag `tests-recette-auto-r1`), commit seul : les lignes comptées excluent la ligne « Disponible » (une par ressource, toujours visible) ; valeurs attendues inchangées.
+
+Révision (D-271, D-335) : E2E-383-r2 (`e2e/tests/lot6f.spec.ts`, tag `tests-lot6f-r3`, commit seul) : « Tout déplier » reçoit le focus entre « Mois suivant » et « Exporter CSV » ; assertions sur l'export inchangées.
+
+Couverture des champs : sans objet (aucune route ni champ d'API modifié ; bouton d'affichage seulement).
+
+## Lot arretes-1 (D-338) : données fines étendues, coûts fins, mesures et valorisation
+
+Fondé sur D-338 et SPEC §12.7 points 1 à 5 et 16. Tag rouge `tests-arretes-1`, révisions `tests-arretes-1-rN`. Valeurs recopiées de la SPEC §12.7 point 16 (cas ARC-1 à ARC-5), jamais recalculées. Date du jour du serveur : horloge injectée à la construction de l'application (`useTestApp(() => J)`, `AppDeps.aujourdhui`), J = 15/02/2027 (valeurs de ARC-1) ou 20/02/2027 (ARC-4). Domaine de la passe ciblée : `plan-de-charge` (consommateur de `GET /api/charge`).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| ARC-1 | fonctions pures, paire A1 × Alice, lecture 15/02/2027 : mois 01, 02, 03/2027 en jours et en euros (réalisé, dont non validé, reste) ; mesures : réalisé 2 (1000 €), non validé 1 (400 €), reste 2,5 (1300 €), terminaison 4,5 (2300 €), taux manquant non | point 16 ARC-1 | arretes-1 | packages/api/test/mesures-pures.test.ts |
+| ARC-2 | paire A2 × Dave, lecture 15/02/2027 : 01/2027 réalisé 2 (800 €), 03/2027 reste 1 (400 €), 07/2027 reste 1 (0 €, taux manquant oui) ; mesures : réalisé 2 (800 €), non validé 0, reste 2 (400 €), terminaison 4 (1200 €), taux manquant oui | point 16 ARC-2 | arretes-1 | packages/api/test/mesures-pures.test.ts |
+| ARC-3 | agrégat du projet PT : réalisé 4 (1800 €), non validé 1 (400 €), reste 4,5 (1700 €), terminaison 8,5 (3500 €), taux manquant oui ; vendu 9, écart à terminaison 0,5 (A1 : 1,5 ; A2 : −1) | point 16 ARC-3 ; points 2 et 3 | arretes-1 | packages/api/test/mesures-pures.test.ts |
+| ARC-4 | lecture 20/02/2027, paire A1 × Alice : réalisé à date 3 (1400 €), non validé 2 (800 €), reste 1,5 (900 €), terminaison 4,5 (2300 €) ; charge par mois 1 ; 2,5 ; 1 (identique à ARC-1) | point 16 ARC-4 | arretes-1 | packages/api/test/mesures-pures.test.ts |
+| ARC-5 | projet Q, paire B1 × Erin : 02/2027 réalisé 1 (0 €), taux manquant non ; vendu null, écart à terminaison null (activité et projet) | point 16 ARC-5 ; point 3 | arretes-1 | packages/api/test/mesures-pures.test.ts |
+| ARC-9 | borne de la date de lecture : une imputation datée exactement de la date de lecture compte dans le réalisé (« au plus J ») ; lecture 17/02/2027 : valeurs de ARC-4 ; lecture 16/02/2027 : valeurs de ARC-1 ; le travail planifié daté avant la lecture reste « reste » (lecture 01/03/2027 : valeurs de ARC-4) (preuve par mutation de ARC-1 et ARC-4) | point 1 ; point 16 ARC-1 et ARC-4 | arretes-1 | packages/api/test/mesures-bornes.test.ts |
+| ARM-1 | `GET /api/charge` sans `mesures` : corps identique, octet pour octet, à la réponse `mesures=oui` privée des clés ajoutées ; `mesures=oui` ajoute exactement les clés du point 4 (réponse, projets, activités, mesures) | point 4 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-2 | `mesures=oui`, administrateur, J = 20/02/2027 : `date_lecture` ; projets (`parent_id`, `otp_effectif`, `chef`, dates planifiées, `clos`) ; activités (`otp_effectif`, dates, `charge_vendue` 6 et 3) ; mesures de A1 × Alice (3, 2, 1,5, 4,5), A2 × Dave (2, 0, 2, 4), B1 × Erin (1, 0, 0, 1) | point 4 ; ARC-2, ARC-4, ARC-5 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-3 | les mesures portent sur toute la vie et dépendent de la date du jour : J = 15/02/2027 donne celles de ARC-1 ; `debut=2027-03` : paires présentes dans `lignes` seules (A1 × Alice, A2 × Dave), valeurs inchangées | point 1 ; point 4 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-4 | `charge_vendue` : administrateur et chef C (PT) la lisent ; chef H lecteur de PT : clé absente (pas null) ; leader métier : clé absente partout ; aucune clé de coût ni de taux dans la réponse | point 4 ; D-265 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-5 | `mesures` invalide : 400 { erreur: 'Données invalides' } ; ordre 401, 403 (rôle ressource, même avec `mesures` invalide), 400 ; base inchangée | point 4 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-6 | `mesures=oui` avec filtre d'équipe (`equipe=<id>`, `aucune`) : mesures des seules paires listées | point 4 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-7 | sous-projet : `parent_id` du parent, `otp_effectif` hérité ; projet clos : `clos` vrai | point 4 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-8 | `mesures=oui` et `GET /api/charge/couts` n'écrivent rien : base inchangée (200) | points 4 et 5 | arretes-1 | packages/api/test/mesures-api.test.ts |
+| ARM-10 | `GET /api/charge/couts`, administrateur, J = 15/02/2027 : clés exactes ; lignes, mesures (ARC-1, ARC-2, ARC-5) en euros ; `taux_du_jour` : Alice 400 équipe, Dave 400 équipe, Erin null | point 5 ; ARC-1, ARC-2, ARC-5, ARC-7 | arretes-1 | packages/api/test/mesures-couts.test.ts |
+| ARM-11 | portée : chef C voit PT seul (lignes, mesures, taux d'Alice et de Dave) ; chef H voit Q seul (Erin) ; chef K sans projet : 200, listes vides ; chef lecteur de PT : rien de PT | point 5 ; D-265 | arretes-1 | packages/api/test/mesures-couts.test.ts |
+| ARM-12 | refus : 401 ; 403 { erreur: 'Interdit' } pour le leader métier et le rôle ressource, avant 400 ; 400 (`debut` absent, mal formé, hors 2000 à 2099 ; `equipe` invalide) ; base inchangée | point 5 | arretes-1 | packages/api/test/mesures-couts.test.ts |
+| ARM-13 | filtre d'équipe : `equipe=<Dev>`, `aucune`, équipe inconnue (listes vides, `mois` rempli) | point 5 | arretes-1 | packages/api/test/mesures-couts.test.ts |
+
+Couverture des champs (arretes-1, D-338) : aucune écriture, aucun champ modifiable ; deux lectures (`mesures` est un réglage de lecture). Hors écran : l'écran lira ces routes au lot arretes-2.
+
+Révisions du lot arretes-1 (D-338) : aucune.
+
+## Lot arretes-2 (D-339) : tableau unique de Pilotage, regroupements, colonnes, export du tableau, adresse
+
+Fondé sur D-339 et SPEC §12.7 points 6 à 10 et 16 (cas ARC-6, ARC-7, ARX-2). Tag rouge `tests-arretes-2`, révisions `tests-arretes-2-rN`. Valeurs recopiées de la SPEC §12.7 point 16, jamais recalculées. Module partagé, pur et sans dépendance : `packages/api/src/charge/tableau.ts` (importé aussi par le front, D-339 « Choix à ratifier » (i)). ARX-1 va à arretes-3 (arrêté). Domaine de la passe ciblée : `plan-de-charge`. E2E : e2e/tests/pilotage-tableau.spec.ts.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| ARG-1 | « Par ressource », Charge, données de ARC-1 : ressources triées (Alice, Dave, Erin), charge par mois (Alice 1 ; 2,5 ; 1 puis 0 ; Dave 2 ; 0 ; 1 ; 0 ; 0 ; 0 ; 1 puis 0 ; Erin 0 ; 1 puis 0), colonnes `ressource.disponible` 261 et `ressource.ecart` 256,5 (ARC-6), ligne « Disponible » sous chaque ressource (valeurs 21 ; 20 ; 23 ; 22 ; 21 ; 22 ; 22 ; 22 ; 22 ; 21 ; 22 ; 23), surcharge d'un mois quand l'écart est négatif, `title` de §7 point 7 | points 6, 7, 8 ; ARC-6 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-2 | « Par ressource », Coût, mêmes données (ARC-7) : taux « 400,00 € (équipe) » (Alice, Dave), « — » (Erin) ; Alice 600 ; 1000 ; 700, total 2300 non incomplet ; Dave 800 ; 0 ; 400 puis 0 incomplet en 07/2027, total 1200 incomplet ; Erin 0 en 02/2027 ; `title` « Réalisé 400,00 €, reste 600,00 € » ; pas de ligne « Disponible » | points 6, 7, 8 ; ARC-7 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-3 | « Par projet », Charge : projets triés par code (casse ignorée) puis id, activités par ordre WBS, ressources par nom ; sous-projet en ligne propre sans cumul dans le parent ; libellé D-285 (nom, « nom (code) » si homonymes), OTP en texte secondaire ; mois et mesures de ARX-1 (PT : 3 ; 2,5 ; 2 ; 0 ; 0 ; 0 ; 1, réalisé 4, dont non validé 1, reste 4,5, terminaison 8,5) ; ligne « Total » = somme des lignes de projet | points 6, 7 ; ARX-1 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-4 | vendu et écart à terminaison (ARC-3, ARC-5) : PT vendu 9, écart 0,5 ; A1 6 et 1,5 ; A2 3 et −1 ; Q sans vendu : null ; lignes de ressource et « Par ressource » : sans objet ; sans finances : aucune valeur | point 3 ; point 8 ; ARC-3, ARC-5 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-5 | replis : tout replié, seules les lignes racines (plus « Disponible ») ; dépliage d'une ligne montre ses enfants directs ; « Tout déplier » (toutes les clés dépliables) montre tous les niveaux, dans les deux regroupements ; la ligne « Disponible » reste visible | point 7 ; D-335 ; D-336 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-6 | catalogue : identifiants et libellés exacts du point 8 ; colonnes en euros (`ressource.taux`) absentes en Charge ; `mesure.vendu` et `mesure.ecart_terminaison` absentes sans finances ; défauts (« Par ressource » aucune, « Par projet » `mesure.total`) | point 8 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-7 | choix de colonnes : identifiant inconnu et doublon ignorés ; ajout en fin, retrait ; « Monter » et « Descendre » (en tête et en fin : sans effet, `peutDeplacer` faux) | point 8 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-8 | valeurs de colonnes (texte et alerte) : « Réalisé à date » « 3 (dont non validé : 2) » en direct J = 20/02/2027 (ARC-4), en Coût « 1 400,00 € (dont non validé : 800,00 €) » ; sans non validé : valeur seule ; niveau sans objet : « — » ; `projet.clos` « Oui » ou vide ; dates JJ/MM/AAAA ; écart négatif : alerte | point 8 ; ARC-4 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-9 | arrondi (D-339 (0)) : montants agrégés = somme des montants de lignes arrondies au centime (0,10 + 0,20 = 0,30 ; 33,33 × 3 = 99,99) ; le total affiché égale la somme des lignes visibles | D-339 (0) ; point 2 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-10 | lignes d'export : tableau tout déplié, en-têtes et lignes de ARX-2 (Coût, « Par projet », vendu et écart), de ARX-1 sans arrêté (Charge, « Par projet », J = 15/02/2027), « Par ressource » Charge avec ligne « Disponible » (deuxième champ) ; « Réalisé à date » suivi de « Dont non validé » | point 9 ; ARX-1, ARX-2 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-11 | une paire sans charge non nulle dans les 12 mois n'est pas une ligne (aucun projet ni activité de plus) ; la ressource reste listée en « Par ressource » (preuve par mutation de la suppression des paires à zéro) | point 6 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-12 | surcharge : un mois dont la charge dépasse le disponible porte l'alerte (suite d'ARG-1, ex-« ARG-1 (suite) », renommé -r12 pour IDU-1) | point 6 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-13 | homonymes : « nom (code) » ; Coût : seules les paires de la portée financière (suite d'ARG-3, ex-« ARG-3 (suite) », renommé -r12) | point 6 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARG-14 | colonnes de ressource et de projet dans l'ordre demandé ; Coût : taux du jour (suite d'ARG-10, ex-« ARG-10 (suite) », renommé -r12) | point 6 | arretes-2 | packages/api/test/pilotage-tableau.test.ts |
+| ARX-2 | `GET /api/pilotage/export`, J = 15/02/2027, administrateur : Charge avec `mesure.vendu` : 400, aucun fichier ; Coût avec `mesure.vendu,mesure.ecart_terminaison` : 200, `pilotage-2027-01.csv`, contenu de la SPEC ; leader métier en Coût : 403 ; base inchangée | point 9 ; ARX-2 (D-338) | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-3 | Charge, « Par projet », `colonnes=mesure.realise,mesure.reste,mesure.terminaison` : contenu de ARX-1 (J = 15/02/2027), fichier `pilotage-2027-01.csv` | point 9 ; ARX-1 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-4 | Charge, « Par ressource » : en-tête « Ressource;Projet;Activité », lignes ressource, ligne « Disponible » (deuxième champ) puis projets et activités ; ressource inactive « (inactif) » ; filtre d'équipe | point 9 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-5 | refus : 401 ; 403 (rôle ressource, leader métier en Coût) avant 400 ; 400 : `debut`, `affichage`, `regroupement` absents ou invalides, `equipe` invalide, colonne inconnue, colonne en double, colonne en euros en Charge, `mesure.vendu` ou `mesure.ecart_terminaison` en Charge ; base inchangée à chaque refus | point 9 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-6 | portée en Coût : chef C : PT seul ; chef H : Q seul ; chef lecteur de PT et chef K : fichier d'en-tête seul ; leader métier en Charge : 200 (tout) | point 9 ; D-265 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-7 | colonnes : ordre demandé respecté ; `ressource.taux` en Coût (« Par ressource ») ; `projet.otp`, `activite.wbs`, `ressource.equipe` ; `colonnes` vide ou absent : aucune colonne | point 9 ; point 8 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-8 | `arrete=<id>` : 404 (aucun arrêté n'existe avant arretes-3), 403 avant 404 pour le leader métier, base inchangée | point 9 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-9 | l'export n'écrit rien : base inchangée (200) ; mêmes données que `GET /api/charge` | point 9 | arretes-2 | packages/api/test/pilotage-export-tableau.test.ts |
+| ARX-10 | Charge, « Par ressource » : ligne « Écart » (disponible − charge, par mois) juste après « Disponible », colonnes vides ; absente en Coût « Par ressource » et en Charge « Par projet » | point 9 ; D-340 | arretes-2b | packages/api/test/pilotage-export-tableau.test.ts |
+| ARW-1 | colonnes gardées par compte et par regroupement sous `planersource.pilotage.colonnes.<ressource|projet>.<id>` ; défaut sans valeur ; identifiant inconnu ignoré ; valeur illisible, stockage absent ou en panne : défaut, aucune erreur ; écriture sans stockage : ignorée | point 8 | arretes-2 | packages/web/test/pilotage-tableau.test.ts |
+| ARW-2 | « Rétablir l'affichage par défaut » : la clé du compte et du regroupement est retirée, l'autre regroupement et l'autre compte gardent leur choix | point 8 | arretes-2 | packages/web/test/pilotage-tableau.test.ts |
+| ARW-3 | adresse : `parametresPilotage` : valeurs par défaut (`charge`, `ressource`), valeur inconnue corrigée, `affichage=cout` sans droit : `charge`, `onglet=couts` → `charge` + `cout` (sans droit : `charge`), `vue` retiré (corrigé), `onglet=ecarts` conservé | point 10 | arretes-2 | packages/web/test/pilotage-tableau.test.ts |
+| ARW-4 | `adressePilotage` : forme canonique `/pilotage?onglet=…&debut=…[&equipe=…]&affichage=…&regroupement=…` ; `adresseExportTableau` : bascule, regroupement et colonnes affichées, sans les deux colonnes de vendu en Charge ; avec en Coût | points 9 et 10 | arretes-2 | packages/web/test/pilotage-tableau.test.ts |
+| E2E-902 | bascule « Afficher » : Charge par défaut (adresse `affichage=charge&regroupement=ressource`), flèches du clavier, Coût en euros avec `title` « Réalisé X €, reste Y € », colonne « Taux du jour » proposée en Coût seulement, ligne « Disponible » en Charge seulement | points 6, 7, 8, 10 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+| E2E-903 | « Par projet » : en-têtes, projets triés, OTP en texte secondaire, déplier projet puis activité, « Tout déplier » suit le regroupement, ligne « Total » | points 6, 7 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+| E2E-904 | menu « Colonnes » : cocher l'OTP, « Monter » et « Descendre » (bornes inactives, focus sur le bouton actionné ou l'autre de l'entrée), focus rendu au bouton « Colonnes », « Rétablir l'affichage par défaut » | point 8 ; point 14 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+| E2E-905 | choix gardé par compte et par regroupement après déconnexion et reconnexion ; autre compte : défaut | point 8 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+| E2E-906 | « Exporter CSV » : adresse avec bascule, regroupement, colonnes ; vendu en Coût seulement ; fichier téléchargé (nom, en-tête, lignes) | point 9 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+| E2E-907 | `onglet=couts` → charge + Coût, `vue` retiré, valeurs inconnues corrigées sans rechargement ; leader métier : pas de bascule, `affichage=cout` ramené à `charge` | point 10 ; point 6 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+| E2E-908 | toutes les colonnes choisies : pas de défilement horizontal de la page à 1440 ni à 1024 px ; région focalisable qui défile | point 14 ; §12.5 point 8 | arretes-2 | e2e/tests/pilotage-tableau.spec.ts |
+
+Couverture des champs (arretes-2, D-339) : aucun champ d'API modifiable ; le choix de colonnes est une préférence du navigateur (hors API, par compte et par regroupement). Hors écran : néant (l'export et l'adresse portent les mêmes réglages).
+
+Révisions du lot arretes-2 (D-339) : voir D-339 et les tags `tests-arretes-2-rN` (e2e de la liste « Vue », de l'onglet Coûts, de « Tout déplier » et de « Disponible »).
+
+## Lot arretes-3 (D-341) : arrêtés (migration 030, routes, onglet, exports)
+
+Fondé sur D-341 et SPEC §12.7 points 11 à 13, 9 (paramètre `arrete`) et 16. Tag rouge `tests-arretes-3`, révisions `tests-arretes-3-rN`. Valeurs recopiées de la SPEC §12.7 point 16, jamais recalculées. Date du jour du serveur : horloge injectée (`useTestApp(() => J)`), J = 15/02/2027 sauf ARR-1 (20/02/2027). Monde : `packages/api/test/arretes-helpers.ts` (monde de ARC-1 et dernier calcul posé après l'historique, voir D-341 « Choix à ratifier »). Domaine de la passe ciblée : `plan-de-charge`, `authentification`, `captures`.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| ARR-1 | POST `date_arrete` future (J = 20/02/2027) : 422 `date_future`, aucune ligne écrite ; A = J acceptée | point 12 ; ARR-1 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-2 | POST d'un nom déjà pris par Adm (casse ignorée) : 422 `nom_existant`, base inchangée ; le même nom par C : 201 | point 12 ; ARR-2 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-3 | C lit l'arrêté de ARC-1 : `projets` = [PT], `ressources` = [Alice, Dave], lignes de PT seules, montants compris ; sa liste le contient | point 12 ; ARR-3 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-4 | H lit l'arrêté de ARC-1 : Q et Erin ; K : 404, absent de sa liste | point 12 ; ARR-4 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-5 | arrêté de C : PT seul ; Adm le lit en entier ; H : 404 | point 12 ; ARR-5 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-6 | leader métier et rôle ressource : POST, liste, lecture, export, DELETE : 403 `{ erreur: 'Interdit' }`, base inchangée | point 12 ; ARR-6 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-7 | DELETE par C : 403, base inchangée ; par Adm : 204, arrêté et six tables vidés ; second DELETE : 404 | point 12 ; ARR-7 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-8 | A1 renommée, Q supprimé, Erin supprimée après l'arrêté : lecture de Adm identique, noms copiés ; H : 404 | point 11 ; ARR-8 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-9 | chef sans projet où il écrit : POST 422 `aucun_projet`, base inchangée | point 12 ; ARR-9 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-10 | contenu complet de ARC-1, ARC-2, ARC-3, ARC-5 : clés exactes de la réponse, lignes en jours et en euros, mesures, vendu (6 et 3), taux résolus à A, disponible figé (21, 20, 23 ; 261) | point 12 ; ARC-1, ARC-2, ARC-3, ARC-5 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-11 | POST : forme du 201, nom rogné ; refus dans l'ordre 401, 403, 400 (corps strict, nom, date), 422 ; nom de 100 caractères accepté ; base inchangée | point 12 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-12 | liste : A décroissante, puis `cree_le`, puis id décroissants ; chef : les siens et ceux d'autrui sur ses projets ; K : vide | point 12 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-13 | lecture : 400 (`debut`, `equipe`) puis 404 (identifiant mal formé, hors plage, inconnu) ; 12 mois depuis `debut` ; `mesures` sur toute la vie ; filtre d'équipe sur la copie | point 12 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-14 | migration 030 : six tables, aucune clé étrangère hors `arrete`, suppression d'un projet et d'une équipe non bloquée, unicité (auteur, nom sans casse) en base | point 11 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-15 | photo figée : travail planifié, imputation et renommage d'utilisateur postérieurs : lecture identique | point 11 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARR-16 | périmètre : modèle jamais, projet sans rien exclu, sous-projet et projet clos en projets propres, projet à vendu seul copié ; chef : ses projets seuls | point 11 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARC-6 | arrêté de ARC-1, « Par ressource », Charge, `ressource.disponible` et `ressource.ecart` : Alice 261 et 256,5 ; charges par mois de la SPEC | point 16 ARC-6 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARC-7 | arrêté de ARC-1, « Par ressource », Coût, `ressource.taux` : Alice 400, 600 ; 1000 ; 700 ; Dave 400, 800 ; 0 ; 400 ; Erin sans taux, 0 | point 16 ARC-7 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARC-8 | planning non recalculé : PT vrai après une modification postérieure au calcul, Q faux (lecture) ; sans calcul : vrai partout | point 11 ; ARC-8 | arretes-3 | packages/api/test/arretes-api.test.ts |
+| ARE-5 | même cas dans le fichier de l'export de l'arrêté (colonne « Planning non recalculé » : PT oui, Q non), ex-ARC-8 (suite), renommé -r4 pour IDU-1 | point 11 ; ARC-8 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARE-1 | export de l'arrêté de ARC-1 par Adm : fichier de la SPEC, nom `arrete-2027-02-15-<id>.csv`, BOM, CRLF | point 12 ; ARE-1 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARE-2 | même arrêté par C : en-tête et six lignes de PT | point 12 ; ARE-2 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARE-3 | export : 401 ; 403 ; 404 (inconnu, mal formé, invisible) ; H : lignes de Q seules ; base inchangée | point 12 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARE-4 | tri du fichier ; vendu et écart vides sans charge vendue ; booléens `oui` / `non` ; colonne « Planning non recalculé » | point 12 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARX-1 | export du tableau avec `arrete`, Charge, « Par projet », réalisé, reste, terminaison : fichier de la SPEC, `arrete-<id>-2027-01.csv` | point 9 ; ARX-1 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARX-12 | (ex-ARX-2 du fichier, renommé -r4 pour IDU-1) avec `arrete` : Charge + vendu ou écart : 400 sans fichier ; Coût : fichier de la SPEC ; leader métier : 403 | point 9 ; ARX-2 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARX-11 | `arrete` : ordre des refus 401, 403, 400, 404 ; inconnu, mal formé, invisible : 404 `{ erreur: 'Introuvable' }` ; chef : ses projets seuls ; filtre d'équipe ; base inchangée | point 9 | arretes-3 | packages/api/test/arretes-export.test.ts |
+| ARG-15 | conversion pure de la lecture d'un arrêté en entrées du tableau : réalisé → `reel`, reste → `planifie`, date de lecture = A, coûts en euros, taux résolu à A, vendu, marque « planning non recalculé » |  points 6, 9, 13 ; ARC-1 | arretes-3 | packages/api/test/arretes-entrees.test.ts |
+| ARG-16 | (ex-ARG-15 (suite), renommé -r4 pour IDU-1) tableau construit : valeurs de ARC-1 (1 ; 2,5 ; 1), ARC-6 (disponible, écart) et Coût (600 ; 1000 ; 700) | points 6, 9, 13 ; ARC-1, ARC-6 | arretes-3 | packages/api/test/arretes-entrees.test.ts |
+| ARW-5 | adresse : `onglet=arretes&arrete=<id>` lu (administrateur, chef) ; sans droit : `charge` corrigé ; `arrete` invalide ou hors onglet retiré et corrigé ; sans `arrete` : non corrigé | point 10 ; point 13 | arretes-3 | packages/web/test/pilotage-arretes.test.ts |
+| ARW-6 | `adressePilotage` et `adresseExportTableau` portent `arrete` (en dernier) | point 10 ; point 9 | arretes-3 | packages/web/test/pilotage-arretes.test.ts |
+| E2E-909 | parcours à l'écran, administrateur : « Enregistrer un arrêté » (nom, date passée), refus `nom_existant` dans le dialogue ouvert, succès : liste « Arrêté » (« <nom> (JJ/MM/AAAA) »), en-tête « Arrêté au … », tableau en Charge puis en Coût | point 13 | arretes-3 | e2e/tests/arretes.spec.ts |
+| E2E-910 | chef de projet : onglet « Arrêtés » présent, lit l'arrêté de l'administrateur limité à ses projets, enregistre le sien (« Les projets dont vous êtes chef. »), aucun bouton de suppression ; leader métier et rôle ressource : onglet absent | point 13 | arretes-3 | e2e/tests/arretes.spec.ts |
+| E2E-911 | « Exporter l'arrêté (CSV) » et « Exporter CSV » (avec `arrete`) : fichiers téléchargés (noms, en-tête, vendu en Coût) | point 13 ; point 9 | arretes-3 | e2e/tests/arretes.spec.ts |
+| E2E-912 | suppression par l'administrateur : confirmation, le plus récent restant choisi, « Aucun arrêté. » à la fin ; adresse `arrete=` inconnue corrigée sans rechargement | point 13 | arretes-3 | e2e/tests/arretes.spec.ts |
+| E2E-913 | région « Arrêté » focalisable, pas de défilement horizontal à 1440 et 1024 px, badge « planning non recalculé » avec texte | point 14 | arretes-3 | e2e/tests/arretes.spec.ts |
+| E2E-914 | parcours complet étendu (règle « Parcours IHM ») : base où seul l'administrateur existe, tout à l’écran jusqu’au calcul (ressource, projet, affectation, activité, assignation), puis arrêté enregistré à l'écran et relu | point 13 | arretes-3 | e2e/tests/arretes-parcours.spec.ts |
+
+Couverture des champs (arretes-3, D-341) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| `POST /api/arretes` : `nom` | dialogue « Enregistrer un arrêté », champ « Nom » | E2E-909 |
+| `POST /api/arretes` : `date_arrete` | dialogue, champ « Date d'arrêté » | E2E-909 |
+| `DELETE /api/arretes/:id` | bouton « Supprimer l'arrêté <nom> » | E2E-912 |
+| `GET /api/arretes/:id` : `debut`, `equipe` | barre des filtres de l'onglet | E2E-909 |
+| `GET /api/pilotage/export` : `arrete` | « Exporter CSV » de l'onglet Arrêtés | E2E-911 |
+| `GET /api/arretes/:id/export` | « Exporter l'arrêté (CSV) » | E2E-911 |
+
+Révisions du lot arretes-3 (D-271, D-341) : un commit et un tag par révision, commit seul.
+
+| tag | test | fichier | raison |
+|---|---|---|---|
+| -r1 | ARR-8, ARR-10, ARR-14, ARR-16 | packages/api/test/arretes-api.test.ts | tests du lot faux au regard du schéma et de la SPEC (D-271) : suppression d'un projet posée en base après retrait des lignes qui le retiennent (pas de superutilisateur pour suspendre les clés étrangères) ; `activites` de la lecture porte aussi B1 de Q (null) ; un projet à vendu seul est copié dans l'arrêté mais absent de la lecture (aucune ligne) ; assertions de fond inchangées |
+| -r2 | ARW-3 | packages/web/test/pilotage-tableau.test.ts | la clé `arrete` (null hors onglet Arrêtés) s'ajoute à l'objet des paramètres ; assertions inchangées |
+| -r3 | E2E-913 ; helper `remettreAdminSeul6a` | e2e/tests/arretes.spec.ts, e2e/tests/lot6a-helpers.ts | libellé de projet affiché = nom (le code est en infobulle) ; les arrêtés (copies sans clé étrangère) sont retirés de la base « administrateur seul » |
+| -r4 | ARC-8 (export) → ARE-5, ARX-2 (fichier) → ARX-12, ARG-15 (suite) → ARG-16 | packages/api/test/arretes-export.test.ts, packages/api/test/arretes-entrees.test.ts | identifiants en double (IDU-1) ; assertions inchangées |
+
+## Lot rex-imputations (D-342) : Planifié (semaine), grille d'absences du rôle ressource, chemin des parents
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| PLS-1 | `GET /api/feuilles` : `planifie_semaine` somme du travail planifié des 7 jours : semaine du 04/01/2027 → 2,25 (s1) et 0 (s2) ; 11/01 → 3,25 ; 18/01 → 0 ; 28/12/2026 → 4 | rex-imputations point 1, 3 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| PLS-2 | aucun calcul (table vide) : `planifie_semaine` 0 partout | point 1, 3 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| PLS-3 | écran : en-têtes Projet, Activité, « Planifié (semaine) », Réel cumulé, jours, Reste à faire, plus « Assigné » ; cellules « 2,25 » et « 0 » ; semaine du 11/01 « 3,25 » | point 2, 3 | rex-imputations | packages/web/test/rex-imputations-tableau.test.ts |
+| PLS-4 | dialogue « Voir » de Validation : mêmes en-têtes et valeurs | point 2, 3 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+| PLS-5 | date du navigateur fixée au mercredi 06/01/2027, semaine du 04/01 : même valeur 2,25 | point 3 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+| ABR-1 | rôle ressource : grille de 2027-01 : une seule ligne (la sienne, clés exactes, `peut_ecrire` vrai, jours non ouvrés de son calendrier) | point 5 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| ABR-2 | rôle ressource : `ressource_id` d'une autre ressource, `equipe_id`, `mois` absent → 400, sans cookie → 401 | point 5 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| ABR-3 | rôle ressource non `est_ressource` : 200, tableau vide | point 5 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| ABR-4 | ressource qui crée une absence pour une autre : 403, table `absence` inchangée | point 5 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| ABR-5 | administrateur, chef de projet, leader métier : grille inchangée (toutes les ressources) | point 5 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| CHF-1 | API : `parents` ([Phase 1] ; [Lot 2, Sous-lot 2.1] ; []) et `projet_nom` | point 6 | rex-imputations | packages/api/test/rex-imputations.test.ts |
+| CHF-2 | écran : ordre Alpha, 1 Phase, 1.1 Étude, 1.2 Maquette, 2 Lot, 2.1 Sous-lot, 2.1.1 Test, Beta, 1 Réalisation ; chaque parent une fois ; aucun « Alpha » au-dessus de « Beta » | point 6 | rex-imputations | packages/web/test/rex-imputations-tableau.test.ts |
+| CHF-3 | lignes de chemin : aucun champ, cellule unique sans valeur, indentation croissante | point 6 | rex-imputations | packages/web/test/rex-imputations-tableau.test.ts |
+| CHF-4 | dialogue « Voir » de Validation : lignes grises du chemin | point 6 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+| CHF-5 | total, dépassement, nom accessible des cases et saisie inchangés avec le chemin | point 6 | rex-imputations | packages/web/test/rex-imputations-tableau.test.ts |
+| E2E-915 | ressource, Feuille de temps à l'écran : colonne « Planifié (semaine) » (valeurs de PLS-3), lignes de chemin (CHF-2), date du navigateur au 06/01 (PLS-5) | points 2, 3, 6 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+| E2E-916 | chef de projet, Validation, « Voir la feuille de <ressource> » : colonne et chemin (PLS-4, CHF-4) | points 2, 6 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+| E2E-917 | ressource, onglet Absences : grille réduite à sa ligne (pas de listes Équipe ni Ressource), création par clic sur une case vide, modification, suppression à l'écran ; effet dans la Feuille de temps (case désactivée « Absence (Congé) ») ; la grille d'une autre ressource n'est pas affichée | point 4 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+| E2E-918 | parcours complet étendu (règle « Parcours IHM ») : base où seul l'administrateur existe, tout à l'écran ; la Feuille de temps de la ressource montre « Planifié (semaine) » et le chemin du projet, la ressource crée une absence dans la grille | points 2, 4, 6 | rex-imputations | e2e/tests/rex-imputations.spec.ts |
+
+Couverture des champs (rex-imputations, D-342) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| `GET /api/feuilles` : `lignes[].planifie_semaine` (lecture seule) | colonne « Planifié (semaine) » | PLS-3, E2E-915 |
+| `GET /api/feuilles` : `lignes[].projet_nom`, `lignes[].parents` (lecture seule) | lignes grises du chemin | CHF-2, E2E-915 |
+| `POST /api/absences` : `ressource_id`, `debut`, `fin`, `portion`, `motif` (rôle ressource) | dialogue « Nouvelle absence » ouvert depuis la grille | E2E-917 |
+| `PATCH /api/absences/:id` (rôle ressource) | dialogue « Modifier l'absence » | E2E-917 |
+| `DELETE /api/absences/:id` (rôle ressource) | « Supprimer » du dialogue, confirmation | E2E-917 |
+| `GET /api/absences/grille` (rôle ressource) | grille réduite à sa ligne | ABR-1, E2E-917 |
+
+Révisions du lot rex-imputations (D-271, D-342) : un commit et un tag par révision, commit seul.
+
+| tag | test | fichier | raison |
+|---|---|---|---|
+| tests-absences-grille-r2 | AGT-4 → AGT-4-r1 | packages/api/test/absences-grille.test.ts | le rôle ressource n'est plus refusé par la grille (200, sa seule ligne) ; assertions 401 et 400 inchangées |
+| tests-absences-grille-r3 | E2E-736 → E2E-736-r1 | e2e/tests/absences-grille.spec.ts | le rôle ressource voit la grille réduite à sa ligne, plus la liste « Ressource » ni « Aucune absence. » |
+| tests-lot4a-r3 | IMP-1 → IMP-1-r1 | packages/api/test/lot4a-imputations.test.ts | la ligne de feuille porte `projet_nom`, `parents` et `planifie_semaine` en plus ; valeurs attendues inchangées |
+| tests-lot4b-r4 | E2E-223-r2 → E2E-223-r3 | e2e/tests/lot4b.spec.ts | en-tête « Planifié (semaine) » à la place de « Assigné » ; valeur 0 sans calcul (la charge assignée 5 n'est plus affichée) |
+| tests-feuille-1024-r5 | E2E-804 → E2E-804-r1 | e2e/tests/feuille-1024.spec.ts | la première ligne du tableau est une ligne de chemin ; mesures sur la première ligne d'activité, seuils inchangés |
+| tests-absences-r4 | E2E-717 → E2E-717-r1, E2E-718-r1 → E2E-718-r2 | e2e/tests/absences.spec.ts | grille réduite à la ligne de la ressource à la place de la liste et du tableau « Absences » ; mêmes gestes, mêmes dialogues |
+| tests-absences-suite-r4 | E2E-727-r2 → E2E-727-r3 | e2e/tests/absences-suite.spec.ts | « Aucune absence. » remplacé par l'absence de toute case d'absence dans la grille ; refus et base inchangés |
+| tests-hygiene-tests-r11 | E2E-786 → E2E-786-r1 | e2e/tests/hygiene-tests.spec.ts | la case d'absence de la grille remplace le bouton « Modifier l'absence du … » de la liste |
+
+## Lot rex-chemins (D-343) : chemin des parents dans l'Accueil et dans Pilotage
+
+Tag `tests-rex-chemins`. Valeurs recopiées de SPEC, section « Chemin des parents : Accueil et Pilotage (rex-chemins, D-343) ».
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| CRC-1 | module partagé : activité sans parent, projet seul (`cheminAAfficher`) | point 4 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-2 | module partagé : deux sœurs, le parent une seule fois | point 4 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-3 | module partagé : un sous-projet n'est jamais précédé de son projet parent | point 4 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-4 | `regrouperParChemin` : ordre de première apparition (Étude, Test, Maquette, Réalisation → Alpha, Phase, Étude, Maquette, Lot, Sous-lot, Test, Beta, Réalisation), retraits 0, 1, 1, 2, 0 | point 4, 1 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-5 | `regrouperParChemin` : ligne masquée seule à sa place, sans chemin | point 4, 1 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-6 | `cheminsPilotage` : lignes grises insérées sous la ligne de projet avant la première activité, parent une fois par projet, rien sans activité visible, aucune ligne sans `parents` (arrêté) | point 4, 2 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-7 | `cheminsPilotage` : activité repliée, aucune ligne grise ; sans `parents` (arrêté), aucune ligne grise | point 2, 4 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRC-8 | `cheminsPilotage` : un même parent sous deux lignes de projet (deux ressources) : une fois chacune | point 2, 4 | rex-chemins | packages/api/test/rex-chemins-module.test.ts |
+| CRA-1 | API planning d'une ressource : `activite.parents` (Étude [Phase 1], Test [Lot 2, Sous-lot 2.1], Réalisation []), ordre des lignes inchangé ; ligne masquée sans `parents` ; base inchangée | point 1 | rex-chemins | packages/api/test/rex-chemins.test.ts |
+| CRA-2 | Accueil, planning d'une ressource à l'écran : ordre Alpha, 1 Phase, 1.1 Étude, 1.2 Maquette, 2 Lot, 2.1 Sous-lot, 2.1.1 Test, Beta, 1 Réalisation ; chaque parent une fois ; aucun « Alpha » au-dessus de « Beta » | point 1 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRA-3 | lignes grises sans valeur ni lien ni bouton, `data-retrait` 0, 1, 1, 2, 0 ; calendrier : une ligne par ligne du tableau, aucune barre en regard d'une ligne de chemin | point 1 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRP-1 | API `GET /api/charge?mesures=oui` : `activites[].parents` ; sans `mesures`, aucune clé `parents` (octet pour octet) ; chef de projet, leader métier : mêmes parents des lignes lues | point 2 | rex-chemins | packages/api/test/rex-chemins.test.ts |
+| CRP-2 | Pilotage « Par ressource », Charge, tout déplié : lignes de CRP-2 de la SPEC, aucune ligne grise de projet, cellules vides, total d'Alice 10 | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRP-3 | Pilotage « Par projet », Charge : lignes de CRP-3, « Total » 10, colonnes choisies vides sur les lignes grises | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRP-4 | repli, « Tout déplier » et « Tout replier » : les lignes grises suivent leurs activités | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRP-5 | mode Coût (« Par projet » et « Par ressource ») : mêmes lignes grises, sans montant ; total inchangé | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRP-6 | arrêté enregistré : tableau sans ligne grise, mêmes valeurs | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRP-7 | droits : chef de projet de Beta seul, Coût : aucune ligne grise d'Alpha ; leader métier : lignes grises en Charge, aucun montant | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| CRE-1 | export du tableau (`GET /api/pilotage/export`, Charge et Coût, « Par ressource » et « Par projet ») sur le jeu à parents : octet pour octet le CSV sans chemin (valeurs de la SPEC), sans ligne grise | point 3 | rex-chemins | packages/api/test/rex-chemins.test.ts |
+| CRE-2 | export de l'arrêté (`GET /api/arretes/:id/export`) sur le jeu à parents : octet pour octet le CSV attendu, sans ligne de chemin | point 3 | rex-chemins | packages/api/test/rex-chemins.test.ts |
+| E2E-919 | administrateur, Accueil : choisir « Alice » dans « Planning de » ; CRA-2, CRA-3 | point 1 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| E2E-920 | administrateur, Pilotage : « Par ressource » puis « Par projet », Charge ; CRP-2, CRP-3, CRP-4 | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| E2E-921 | administrateur, Pilotage : mode Coût et onglet Arrêtés (enregistrer un arrêté à l'écran) ; CRP-5, CRP-6 | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| E2E-922 | chef de projet et leader métier : CRP-7 | point 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+| E2E-923 | parcours complet étendu (règle « Parcours IHM ») : base où seul l'administrateur existe, tout à l'écran jusqu'au chemin dans l'Accueil et dans Pilotage | points 1, 2 | rex-chemins | e2e/tests/rex-chemins.spec.ts |
+
+Couverture des champs (rex-chemins, D-343) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| `GET /api/ressources/:id/planning` : `lignes[].activite.parents` (lecture seule) | lignes grises du chemin de l'Accueil | CRA-1, CRA-2, E2E-919 |
+| `GET /api/charge?mesures=oui` : `activites[].parents` (lecture seule) | lignes grises du chemin de Pilotage | CRP-1, CRP-2, E2E-920 |
+
+Révisions du lot rex-chemins (D-271, D-343) : un commit et un tag par révision, commit seul ; une réponse d'API gagne le champ `parents`, une ligne grise de chemin s'ajoute au tableau de l'Accueil.
+
+| tag | test | fichier | raison |
+|---|---|---|---|
+| tests-rex-chemins-r1 | E2E-920 à E2E-923 (sélecteur de la ligne Alice, date d'arrêté passée, un seul clic sur Calculer, badge de l'arrêté) | e2e/tests/rex-chemins.spec.ts | tests du lot faux au regard du mécanisme existant (D-271) : erreurs de script, aucune attente de la SPEC changée |
+| tests-lot6e-r4 | RPL-3-r1 → RPL-3-r2 | packages/api/test/lot6e-planning.test.ts | `activite` porte `parents` (clés exactes, objets) |
+| tests-lot6e-r5 | RPL-9-r1 → RPL-9-r2 | packages/api/test/lot6e-planning.test.ts | idem |
+| tests-dep-robustesse-r6 | DRA-2 → DRA-2-r1 | packages/api/test/dep-robustesse.test.ts | idem |
+| tests-arretes-1-r1 | ARM-1 → ARM-1-r1 | packages/api/test/mesures-api.test.ts | `activites[]` de `mesures=oui` porte `parents` (clés exactes, corps sans `mesures`) |
+| tests-arretes-1-r2 | ARM-2 → ARM-2-r1 | packages/api/test/mesures-api.test.ts | idem (objets) |
+| tests-gantt-colonnes-2-r3 | E2E-542-r3 → E2E-542-r4, E2E-548-r3 → E2E-548-r4 | e2e/tests/gantt-colonnes-2.spec.ts | lignes lues par index : une ligne grise de chemin (cellule `th` unique) n'est pas une ligne de valeurs ; l'assistant `cellulesAlignees` ne lit que `tbody tr:not([data-chemin])` |
+| tests-lot6e-r6 | E2E-378-r1 → E2E-378-r3, E2E-379-r1 → E2E-379-r3, E2E-380 → E2E-380-r1, E2E-382-r3 → E2E-382-r4 | e2e/tests/lot6e.spec.ts | nombre de lignes du tableau : l'assistant `lignes` ne compte que les lignes d'activité (un seul commit : l'assistant est partagé) |
+| tests-recette-auto-r2 | E2E-480-r1 → E2E-480-r3 | e2e/tests/recette-auto-chefa.spec.ts | nombre de lignes du tableau, lignes d'activité seulement |
+| tests-taille-affichage-r11 | E2E-780-r1 → E2E-780-r2 (trois vues, une seule change : ressource) | e2e/tests/taille-affichage.spec.ts | hauteur et alignement des lignes d'activité, première ligne du tableau d'une ressource = ligne grise |
+| tests-couts-2-r2 | E2E-629 → E2E-629-r1, E2E-630 → E2E-630-r1, E2E-631 → E2E-631-r1, E2E-632 → E2E-632-r1, E2E-634 → E2E-634-r1, E2E-635-r1 → E2E-635-r2 | e2e/tests/couts-2.spec.ts | libellé « Coût réel » → « Coût à terminaison » (D-344), assertions inchangées ; l'en-tête CSV de l'export du projet (lignes 185 et 310) garde « Coût réel » (export, hors périmètre) |
+| tests-droits-2-r3 | E2E-702 → E2E-702-r1, E2E-703 → E2E-703-r1 | e2e/tests/droits-2.spec.ts | libellé de la colonne dans COLONNES_FINANCES (D-344) |
+| tests-gantt-colonnes-2-r4 | E2E-540-r6 → -r7, E2E-541-r7 → -r8, E2E-542-r4 → -r5, E2E-552-r3 → -r4, E2E-553-r4 → -r5, E2E-554-r2 → -r3 ; GCO-7-r4 → GCO-7-r5 | e2e/tests/gantt-colonnes-2.spec.ts, packages/web/test/gantt-disposition.test.ts | libellé du menu « Colonnes » (D-344) |
+| tests-lot6c-r15 | E2E-358-r7 → E2E-358-r8, E2E-362-r4 → E2E-362-r5 | e2e/tests/lot6c.spec.ts | texte de la région « Totaux du projet » (D-344) |
+| tests-recette-auto-r3 | E2E-484-r2 → E2E-484-r3 | e2e/tests/recette-auto-chefa.spec.ts | texte de la région « Totaux du projet » (D-344) |
+| tests-retouches-rex6-r16 | E2E-569-r4 → E2E-569-r5 | e2e/tests/retouches-rex6.spec.ts | menu « Colonnes » de l'Accueil (D-344) |
+| tests-retours-deploiement-1-r3 | E2E-623-r3 → E2E-623-r4 | e2e/tests/retours-deploiement-1.spec.ts | menu « Colonnes » des trois vues (D-344) |
+
+## Lot dette-2 (D-345) : outillage et infrastructure de test, anciennes routes retirées
+
+Fondé sur D-345 (porteur, 2026-12-03). Tag rouge `tests-dette-2`, révisions `tests-dette-2-rN`. Préfixes nouveaux : `RTE` (routes retirées). Valeurs : SPEC §12.7 point 5 (réponse 404 des anciennes routes) ; D-196 et D-272 pour l'outillage ; aucune valeur mesurée changée.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| RTE-1 | `GET /api/plan-de-charge` répond 404 à un administrateur connecté, base inchangée ; rouge prouvé (200) | §12.7 point 5 ; D-345 | dette-2 | packages/api/test/routes-retirees.test.ts |
+| RTE-2 | `GET /api/plan-de-charge/export` répond 404, base inchangée ; rouge prouvé | §12.7 point 5 ; D-345 | dette-2 | packages/api/test/routes-retirees.test.ts |
+| RTE-3 | `GET /api/couts` répond 404, base inchangée ; rouge prouvé | §12.7 point 5 ; D-345 | dette-2 | packages/api/test/routes-retirees.test.ts |
+| RTE-4 | `GET /api/couts/export` répond 404, base inchangée ; rouge prouvé | §12.7 point 5 ; D-345 | dette-2 | packages/api/test/routes-retirees.test.ts |
+| BPW-16 | `empreinte(dossier, fichiers)` : le contenu d'un fichier supplémentaire (`migrate.ts`) change l'empreinte, sans fichier elle est inchangée ; rouge prouvé | D-196 (relecture, backlog 2026-11-23) | dette-2 | scripts/test/bases-worker-2.test.ts |
+| BPW-17 | `urlMaintenance(env)` : `TEST_DATABASE_MAINTENANCE_URL` prime sur `TEST_DATABASE_URL`, à défaut celle-ci, nom hors règle refusé par le garde-fou ; rouge prouvé | D-196 (relecture) ; D-193 | dette-2 | scripts/test/bases-worker-2.test.ts |
+| BPW-18 | `prendreVerrouExecution` : la seconde prise sur la même base est refusée (« autre exécution »), reprise possible après libération ; rouge prouvé | D-196 (relecture) ; D-179 | dette-2 | scripts/test/bases-worker-2.test.ts |
+| SBOM-14 | Composant racine du SBOM (fixture) : `supplier` `{ name: 'planersource' }` ; les tiers n'en ont pas ; rouge prouvé | D-272 | dette-2 | scripts/test/sbom.test.ts |
+| SBOM-15 | `sbom.cdx.json` du dépôt : composant racine avec `supplier` `{ name: 'planersource' }` ; rouge prouvé | D-272 | dette-2 | scripts/test/sbom.test.ts |
+
+Tests retirés (D-345, routes retirées ; ni révisés ni remplacés, marqués « retiré, D-345 » plus haut) : PDC-1 à PDC-13 (`lot6d-plan.test.ts`, fichier supprimé) ; PCX-1 à PCX-3 (`export-plan-de-charge.test.ts`, fichier supprimé) ; PIL-6 à PIL-10 et PIL-15 (`pilotage-couts.test.ts`, fichier supprimé) ; PIL-11 à PIL-14 (`pilotage-export.test.ts`, fichier supprimé) ; VCP-1 à VCP-5 (`vues-charge-preselections.test.ts`, fichier supprimé) ; CSV-5-r1 à CSV-11-r1 (bloc « Export du plan de charge » de `lot6f-csv.test.ts`) ; VCW-1 à VCW-3 (`packages/web/test/vues-charge.test.ts`, fichier supprimé). Gardés : CSV-1 à CSV-4 et CSV-12 à CSV-20 (fonctions pures et export des imputations), VCR-1 à VCR-5 (regroupements purs), CEX-1 à CEX-4 (export des coûts d'un projet, route `GET /api/projets/:id/couts/export` conservée), `export/couts.ts`.
+
+Aide de test `packages/api/test/ancien-pilotage.ts` : rejoue sans HTTP les anciennes routes pour les tests qui s'en servaient comme oracle de calcul (modules de lecture conservés, D-345 « Choix à ratifier »). Sa propre vérification est celle des tests qui la lisent (ASU-5, ASU-6, DEMO-6-r1, LCH-6, LCH-7, LDM-11, IFU-8, SUP-12, SUP-13, TRS-9 à TRS-12, PIL-1 à PIL-5 et les tests de calcul qui lisent `lire` de `pilotage-helpers.ts`).
+
+Révisions du lot (D-271, D-345) : un commit et un tag `tests-dette-2-rN` par fichier ; assertions inchangées sauf mention.
+
+| tag | tests | fichier | raison |
+|---|---|---|---|
+| -r1 | ASU-5, ASU-6 | packages/api/test/absences-suite.test.ts | lecture par l'aide `ancienne` (route retirée) ; mêmes valeurs |
+| -r2 | DEMO-6-r1 | packages/api/test/demo.test.ts | idem |
+| -r3 | LCH-6, LCH-7 | packages/api/test/droits-chef.test.ts | idem |
+| -r4 | LDM-9-r1 (LDM-9) ; LDM-11 | packages/api/test/droits-leader.test.ts | LDM-9-r1 : le refus du leader (403 avant 400, base inchangée) est vérifié sur `GET /api/charge/couts` et `GET /api/pilotage/export` en Coût, au lieu des routes retirées ; LDM-11 : lecture par l'aide |
+| -r5 | IFU-8 | packages/api/test/imputation-future.test.ts | lecture par l'aide ; mêmes valeurs |
+| -r6 | NOT-10-r1 (NOT-10) | packages/api/test/notes.test.ts | l'export testé est celui du tableau (`/api/pilotage/export`, Charge, Par ressource) ; mêmes assertions (aucune note, aucune colonne « note ») |
+| -r7 | SUP-12, SUP-13 | packages/api/test/suppression-utilisateur.test.ts | lecture par l'aide ; mêmes valeurs |
+| -r8 | TRS-9 à TRS-12 | packages/api/test/taux-resolution.test.ts | idem |
+| -r9 | CSV-5-r1 à CSV-11-r1 retirés | packages/api/test/lot6f-csv.test.ts | export du plan de charge retiré ; constantes devenues inutiles retirées |
+| -r10 | GEO-55-r1 (GEO-55) | packages/web/test/lot6f.test.ts | assertions de `adresseExportPlan` retirées (fonction retirée) ; adresses des imputations inchangées |
+| -r11 | E2E-741-r2 (E2E-741-r1) | e2e/tests/lisibilite.spec.ts | valeurs de charge (2,5 ; 1,25) lues dans `GET /api/charge` (somme des lignes du mois) au lieu de `GET /api/plan-de-charge` ; assertions d'écran inchangées |
+| -r12 | E2E-660-r3, E2E-661-r2, E2E-665-r2 | e2e/tests/pilotage-2.spec.ts | `lireCouts` recompose les coûts par projet depuis `GET /api/charge` et `GET /api/charge/couts` (somme des lignes arrondies, §12.7 point 2) ; assertions inchangées, 6 e2e du fichier verts |
+| -r13 | E2E-634-r2 (E2E-634-r1) | e2e/tests/couts-2.spec.ts | interception limitée à GET du Gantt du projet du test (D-267, D-315 (g)) |
+| -r14 | E2E-168-r2 (E2E-168-r1) | e2e/tests/lot3d4.spec.ts | interception limitée au PATCH de l'activité déplacée |
+| -r15 | E2E-365-r3 (E2E-365-r2) | e2e/tests/lot6c.spec.ts | interception limitée à GET du Gantt et du planning du projet du test |
+| -r16 | E2E-241-r1 (E2E-241) | e2e/tests/lot4b.spec.ts | interception limitée au PUT de la feuille de la semaine ouverte |
+| -r17 | DRW-4 | packages/web/test/dep-robustesse.test.ts | typecheck (4c) : `parents: []` dans la fixture |
+| -r18 | (aide `ligne`) | packages/web/test/imputations.test.ts | typecheck : `projet_nom`, `parents`, `planifie_semaine` dans la fixture `LigneFeuille` |
+| -r19 | GEO-52-r1 | packages/web/test/lot6e.test.ts | typecheck : `mode`, `bornes`, `parents` dans la fixture d'activité |
+| -r20 | RSW-4-r1 | packages/web/test/reste-activite.test.ts | typecheck : fixture `LigneFeuille` complète |
+| -r21 | ANL-3 | packages/web/test/rex3b.test.ts | typecheck : `null` en 3e argument de `inverseBarre` (contour) ; l'inverse n'est lu que par `requeteInverse` |
+| -r22 | TAF-1, TAF-3 | packages/web/test/taille-affichage.test.ts | typecheck : conversion par `unknown` |
+| -r23 | BPW-18 | scripts/test/bases-worker-2.test.ts | clé d'essai 345999, distincte de la clé 345001 tenue par le global-setup de vitest (@reviewer) ; assertion inchangée |
+
+Mesure du cache des sessions de `connecterAvec` (D-194, point 4) : aucun gain, non gardé (voir D-345).
+
+Couverture des champs : sans objet (aucun champ d'API ni d'écran ajouté ou modifié).
+
+## Voie rapide D-346 : couverture de `GET /api/charge` (D-345 (viii))
+
+Fondé sur D-346 (porteur, 2026-12-03). Préfixe nouveau : `RCH` (recouvrement de la charge). Tests de non-régression, aucun changement de code de production : valeurs recopiées de la SPEC et des tests retirés PDC-2, PDC-4, PDC-5, PDC-8, PDC-9 (`git show 9dbdd1e^:packages/api/test/lot6d-plan.test.ts`) ; pouvoir de détection prouvé par mutation temporaire du code (annulée, rien de commité).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| RCH-1 | `GET /api/charge` : `debut` = `2000-01` et `2099-12` acceptés (200, premier mois = `debut`) ; 400 pour `debut` `2027-00`, `2027`, `abcd-ef`, `2027-01-01` et `equipe` = `abc`, `1.5`, `1e2`, base inchangée (cas de PDC-2) | §7 « Vues de charge » point 2 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
+| RCH-2 | disponible, calendrier par défaut, `debut=2027-01`, capacité 0,5 puis 2 : 10,5, 10, 11,5, 11, 10,5, 11, 11, 11, 11, 10,5, 11, 11,5 puis 42, 40, 46, 44, 42, 44, 44, 44, 44, 42, 44, 46 (cas de PDC-4) | §7 « Vues de charge » point 2 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
+| RCH-3 | calendrier lundi-mardi-mercredi, fériés 2027-01-05, 2027-01-07, 2027-01-02 : janvier 11, février 12 (capacité 1), janvier 5,5, février 6 (capacité 0,5) ; calendrier par défaut avec férié 2027-01-01 : janvier 20, février 20 ; férié d'un autre calendrier sans effet (cas de PDC-5) | §7 « Vues de charge » point 2 ; §4 point 24 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
+| RCH-4 | ressources : inactive avec charge en mars 2027 présente (`actif` faux) ; inactive avec charge seulement hors période (2026-12-31, 2028-02-01) absente ; ancien `est_ressource` avec charge dans la période présent (cas de PDC-8) | §7 « Vues de charge » point 2 ; « Plan de charge » point 4 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |
+| RCH-5 | tri : Charles, bruno, Alice, alice créées dans cet ordre → Alice, alice (même nom sans casse : par id), bruno, Charles (cas de PDC-9) | §7 « Vues de charge » point 2 | voie rapide D-346 | packages/api/test/charge-couverture.test.ts |

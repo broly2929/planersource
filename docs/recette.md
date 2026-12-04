@@ -966,11 +966,11 @@ Couvert par COR-1 à COR-9, E2E-737, E2E-723-r2 et les révisions du lot. Base d
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| COR-R1 | chefa | Imputations, onglet « Absences » ; survoler ou lire (lecteur d'écran) la case d'absence d'une ressource d'un autre chef | Nom « <Nom>, JJ/MM/AAAA, <Motif>, <portion>, non modifiable » ; clic et tabulation sans effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| COR-R2 | chefa | Même onglet, case d'absence d'Alice (sa portée) | Nom sans « non modifiable » ; clic : dialogue « Modifier l'absence » | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| COR-R3 | alice | Onglet « Absences » (liste de ses absences) ; Accueil, « Planning de » Alice | Toutes ses absences s'affichent comme avant ; jours grisés du planning inchangés | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| COR-R4 | alice | Onglet « Absences » : créer une absence de 367 jours (du 01/01/2027 au 02/01/2028) | Message « Une absence dure au plus 366 jours. », rien enregistré | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| COR-R5 | alice | Feuille de temps : saisir 1 j sur un jour d'absence en journée | Case désactivée « Absence (Congé) » ; aucune imputation enregistrée | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
+| COR-R1 | chefa | Imputations, onglet « Absences » ; survoler ou lire (lecteur d'écran) la case d'absence d'une ressource d'un autre chef | Nom « <Nom>, JJ/MM/AAAA, <Motif>, <portion>, non modifiable » ; clic et tabulation sans effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| COR-R2 | chefa | Même onglet, case d'absence d'Alice (sa portée) | Nom sans « non modifiable » ; clic : dialogue « Modifier l'absence » | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| COR-R3 | alice | Onglet « Absences » (liste de ses absences) ; Accueil, « Planning de » Alice | Toutes ses absences s'affichent comme avant ; jours grisés du planning inchangés | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| COR-R4 | alice | Onglet « Absences » : créer une absence de 367 jours (du 01/01/2027 au 02/01/2028) | Message « Une absence dure au plus 366 jours. », rien enregistré | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| COR-R5 | alice | Feuille de temps : saisir 1 j sur un jour d'absence en journée | Case désactivée « Absence (Congé) » ; aucune imputation enregistrée | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
 
 ## Recette lisibilite (D-285, D-286)
 
@@ -978,11 +978,11 @@ Couvert par LIS-1 à LIS-6, E2E-738 à E2E-743 et les révisions du lot. Base de
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| LI-R1 | admin | Accueil : lire les en-têtes du tableau, survoler le nom d'un projet | Pas de colonne « Code » ; ordre Nom, Début, Fin… ; le code du projet apparaît en infobulle | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| LI-R2 | admin | Accueil, « Planning de » une ressource : colonne Projet | Nom du projet seul, code en infobulle ; « Autre projet » inchangé | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| LI-R3 | admin | Pilotage, onglet « Plan de charge » : déplier une ressource | Lignes de projet en nom seul (code en infobulle) ; charges à 1 décimale ; infobulle de cellule à 2 décimales | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| LI-R4 | admin | Pilotage, onglet « Coûts » | Colonne Projet en nom seul, code en infobulle ; « Déplier <code> » inchangé | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| LI-R5 | admin | Utilisateurs, onglet « Équipes » | Colonne « Taux du jour » après « Membres » : taux de l'équipe aujourd'hui, « — » sans taux | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
+| LI-R1 | admin | Accueil : lire les en-têtes du tableau, survoler le nom d'un projet | Pas de colonne « Code » ; ordre Nom, Début, Fin… ; le code du projet apparaît en infobulle | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| LI-R2 | admin | Accueil, « Planning de » une ressource : colonne Projet | Nom du projet seul, code en infobulle ; « Autre projet » inchangé | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| LI-R3 | admin | Pilotage, onglet « Plan de charge » : déplier une ressource | Lignes de projet en nom seul (code en infobulle) ; charges à 1 décimale ; infobulle de cellule à 2 décimales | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| LI-R4 | admin | Pilotage, onglet « Coûts » | Colonne Projet en nom seul, code en infobulle ; « Déplier <code> » inchangé | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| LI-R5 | admin | Utilisateurs, onglet « Équipes » | Colonne « Taux du jour » après « Membres » : taux de l'équipe aujourd'hui, « — » sans taux | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
 
 ## Recette ordre-projets-1 (D-287, D-288)
 
@@ -990,11 +990,11 @@ Couvert par ORD-1 à ORD-6, ORP-1 à ORP-11, TRI-1-r1 et PROJ-3-r1. Pas d'écran
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| OP-R1 | admin | `curl -s -b /tmp/ps.txt localhost:3000/api/projets` | Chaque projet porte `rang` ; les racines sont numérotées 1 à n par priorité croissante puis code ; un sous-projet a son propre rang dans son parent | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OP-R2 | admin | Accueil : « Calculer », noter les dates de deux projets racines qui partagent une ressource (A avant B) | La ressource sert d'abord le projet de plus petit rang | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OP-R3 | admin | `curl -s -b /tmp/ps.txt -X PUT -H 'content-type: application/json' -d '{"parent_id":null,"ids":[<ids des racines, B avant A>]}' localhost:3000/api/projets/ordre`, puis Accueil, « Calculer » | 200 et la liste `{ id, rang }` ; après calcul, B passe avant A ; l'historique de B et de A montre le champ `rang` | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OP-R4 | admin | Même `PUT` en omettant un projet racine ; même `PUT` avec la session d'un chef de projet | 422 puis 403 ; `GET /api/projets` : rangs inchangés | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OP-R5 | admin | Gantt de A : « Modifier » une activité, Priorité 400 ; Accueil, « Calculer » | L'activité de priorité 400 passe devant les activités de B malgré le rang de A ; la priorité du projet (dialogue du projet) n'a plus d'effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
+| OP-R1 | admin | `curl -s -b /tmp/ps.txt localhost:3000/api/projets` | Chaque projet porte `rang` ; les racines sont numérotées 1 à n par priorité croissante puis code ; un sous-projet a son propre rang dans son parent | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OP-R2 | admin | Accueil : « Calculer », noter les dates de deux projets racines qui partagent une ressource (A avant B) | La ressource sert d'abord le projet de plus petit rang | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OP-R3 | admin | `curl -s -b /tmp/ps.txt -X PUT -H 'content-type: application/json' -d '{"parent_id":null,"ids":[<ids des racines, B avant A>]}' localhost:3000/api/projets/ordre`, puis Accueil, « Calculer » | 200 et la liste `{ id, rang }` ; après calcul, B passe avant A ; l'historique de B et de A montre le champ `rang` | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OP-R4 | admin | Même `PUT` en omettant un projet racine ; même `PUT` avec la session d'un chef de projet | 422 puis 403 ; `GET /api/projets` : rangs inchangés | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OP-R5 | admin | Gantt de A : « Modifier » une activité, Priorité 400 ; Accueil, « Calculer » | L'activité de priorité 400 passe devant les activités de B malgré le rang de A ; la priorité du projet (dialogue du projet) n'a plus d'effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
 
 ## Recette ordre-projets-2 (D-289, D-290)
 
@@ -1002,16 +1002,16 @@ Couvert par ORP-12, ORP-13, ORE-1 à ORE-6, E2E-744 à E2E-748, ORD-2-r1. Écran
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
-| OR2-R1 | admin | Écran Projets : repérer deux racines frères ; boutons « Monter <nom> » et « Descendre <nom> » ; vérifier les boutons du premier et du dernier | L'ordre change à chaque clic et reste après rechargement ; « Monter » est désactivé pour le premier, « Descendre » pour le dernier | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OR2-R2 | admin | Accueil : glisser la poignée « Déplacer <nom> » d'un projet sur un frère | Le projet se place avant le frère s'il vient d'en dessous, après s'il vient d'au-dessus ; même ordre dans l'écran Projets | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OR2-R3 | chef de projet | Accueil et Projets | Même ordre que l'administrateur ; ni poignée ni boutons « Monter » et « Descendre » | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OR2-R4 | admin | Dialogues « Nouveau projet » et « Modifier le projet » | Aucun champ « Priorité » ; l'enregistrement reste possible | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
-| OR2-R5 | admin (base du porteur) | Noter les dates de deux projets qui partagent une ressource ; « Monter » le second, Accueil « Calculer » ; puis mettre une activité du premier projet à la priorité 400 et « Calculer » | Après le premier calcul, le projet monté passe avant ; après le second, l'activité à 400 passe devant celles de priorité 500 malgré l'ordre des projets | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) |
+| OR2-R1 | admin | Écran Projets : repérer deux racines frères ; boutons « Monter <nom> » et « Descendre <nom> » ; vérifier les boutons du premier et du dernier | L'ordre change à chaque clic et reste après rechargement ; « Monter » est désactivé pour le premier, « Descendre » pour le dernier | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OR2-R2 | admin | Accueil : glisser la poignée « Déplacer <nom> » d'un projet sur un frère | Le projet se place avant le frère s'il vient d'en dessous, après s'il vient d'au-dessus ; même ordre dans l'écran Projets | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OR2-R3 | chef de projet | Accueil et Projets | Même ordre que l'administrateur ; ni poignée ni boutons « Monter » et « Descendre » | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OR2-R4 | admin | Dialogues « Nouveau projet » et « Modifier le projet » | Aucun champ « Priorité » ; l'enregistrement reste possible | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
+| OR2-R5 | admin (base du porteur) | Noter les dates de deux projets qui partagent une ressource ; « Monter » le second, Accueil « Calculer » ; puis mettre une activité du premier projet à la priorité 400 et « Calculer » | Après le premier calcul, le projet monté passe avant ; après le second, l'activité à 400 passe devant celles de priorité 500 malgré l'ordre des projets | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
 
 
 ## Recette imputation-future-1 (D-292, D-293)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par CT-17 à CT-20, IFU-1 à IFU-8, IFW-1, E2E-242-r1. API seulement : les cases des jours futurs restent désactivées à l'écran (lot imputation-future-2). Gestes d'API par un client HTTP connecté (ou la console du navigateur) sur la base du porteur ; date du jour = date réelle.
 
@@ -1025,7 +1025,7 @@ Couvert par CT-17 à CT-20, IFU-1 à IFU-8, IFW-1, E2E-242-r1. API seulement : l
 
 ## Recette imputation-future-2 (D-294, D-295)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par CT-21, CT-22, IFW-2 à IFW-7, E2E-749 à E2E-755. Écran Feuille de temps (Imputations) ; compte ressource sauf mention ; date du jour = date réelle.
 
@@ -1039,7 +1039,7 @@ Couvert par CT-21, CT-22, IFW-2 à IFW-7, E2E-749 à E2E-755. Écran Feuille de 
 
 ## Recette etale-2 (D-297, D-298)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par ETAL-1 à ETAL-13 (moteur), ETA-1 à ETA-15 (API). Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R) ; L = lundi de la semaine où le jeu a été créé. Jeu : « Accompagnement » (mode ETAL, alice 1 j à 20 %) entre les jalons fixes « Mise en service » (vendredi L+4) et « Revue finale » (vendredi L+25). Écran inchangé au lot etale-2 : la colonne Mode affiche le code brut « ETAL », le dialogue d'activité ne connaît pas ce mode (constats pour etale-3, D-298) ; ne pas enregistrer le dialogue « Modifier l'activité » d'« Accompagnement ».
 
@@ -1052,7 +1052,7 @@ Couvert par ETAL-1 à ETAL-13 (moteur), ETA-1 à ETA-15 (API). Base `npm run dem
 
 ## Recette etale-3 (D-299, D-300)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par ETW-1 à ETW-11, E2E-756 à E2E-763. Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R). Jeu : « Accompagnement » (mode ETAL, alice à 20 %, charge depuis le taux) entre les jalons fixes « Mise en service » et « Revue finale ».
 
@@ -1066,7 +1066,7 @@ Couvert par ETW-1 à ETW-11, E2E-756 à E2E-763. Base `npm run demo` puis `npm r
 
 ## Recette etale-4 (D-301)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par ETA-15-r2, ETW-12 à ETW-14, E2E-764, E2E-765. Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R) ; L = lundi de la semaine où le jeu a été créé. Jeu : « Mise en service » au jeudi L+17, « Revue finale » au vendredi L+25.
 
@@ -1079,7 +1079,7 @@ Couvert par ETA-15-r2, ETW-12 à ETW-14, E2E-764, E2E-765. Base `npm run demo` p
 
 ## Recette dep-projets-2 (D-304)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Non-régression des dépendances internes après le passage aux dépendances entre projets (moteur, API, migration 025) ; aucun écran nouveau (les liens entre projets se testent à l'écran au lot dep-projets-3). Couvert par DEPX-1 à DEPX-9, DEPX-E1 à DEPX-E6, DPA-1 à DPA-24, LIEN-13-r1, GANTT-1-r7. Base `npm run demo` puis `npm run dev:demo` (la migration 025 s'applique sans perte) ; comptes chefa (chef de DEMO-R) et admin.
 
@@ -1092,7 +1092,7 @@ Non-régression des dépendances internes après le passage aux dépendances ent
 
 ## Recette dep-projets-3 (D-305)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Écrans des dépendances entre projets : repères du Gantt, liste « Projet » de « Prédécesseurs », flèche de l'Accueil, notification de copie. Couvert par DEPX-E7, DPW-1, E2E-766 à E2E-778. Le jeu de démonstration ne change pas : créer d'abord deux projets avec une activité chacun (par exemple « Étude amont » dans PDP-A, « Réalisation aval » dans PDP-B), chacun avec une ressource assignée.
 
@@ -1107,7 +1107,7 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette taille-affichage (D-306)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Affichage réduit (équivalent d'un zoom navigateur à 80 %) : texte 11, 12 et 16 px, lignes du Gantt de 26 px, barre de 13 px. Couvert par TAF-1 à TAF-3, E2E-779 à E2E-785 ; captures `e2e/captures/taille-affichage-*`.
 
@@ -1121,7 +1121,7 @@ Affichage réduit (équivalent d'un zoom navigateur à 80 %) : texte 11, 12 et 1
 
 ## Recette hygiene-tests (D-307)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Lot de tests et d'outillage : un seul changement visible, aucun écran modifié. Couvert par E2E-786, E2E-787 (écrans) ; les autres tests ne touchent pas l'application.
 
@@ -1133,7 +1133,7 @@ Lot de tests et d'outillage : un seul changement visible, aucun écran modifié.
 
 ## Recette couverture-ecrans (D-308)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Un seul changement visible : les colonnes affichées du Gantt sont propres à chaque compte du navigateur. Le reste du lot est du test.
 
@@ -1147,7 +1147,7 @@ Un seul changement visible : les colonnes affichées du Gantt sont propres à ch
 
 ## Recette focus-dialogues (D-309)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
@@ -1159,7 +1159,7 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette feuille-1024 (D-310)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
@@ -1171,7 +1171,7 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette dep-robustesse (D-311)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Base de démonstration (`npm run dev:demo`), lundi de la démo L.
 
@@ -1185,7 +1185,7 @@ Base de démonstration (`npm run dev:demo`), lundi de la démo L.
 
 ## Recette surcharge-accueil (D-312)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Base de démonstration (`npm run dev:demo`), lundi de la démo L.
 
@@ -1199,7 +1199,7 @@ Base de démonstration (`npm run dev:demo`), lundi de la démo L.
 
 ## Recette priorites (D-313)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Base de démonstration (`npm run dev:demo`). L'activité « Accompagnement » de DEMO-R est à la priorité 100, posée à la création ; toutes les autres sont à 500.
 
@@ -1213,7 +1213,7 @@ Base de démonstration (`npm run dev:demo`). L'activité « Accompagnement » de
 
 ## Recette mes-taches (D-314)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Base de démonstration (`npm run dev:demo`). Alice a des tâches dans « Projet de démonstration » (DEMO-R) et « Sous-projet de démonstration » (DEMO-S) ; Bob dans DEMO-R et « Second projet » (DEMO-Q).
 
@@ -1231,7 +1231,7 @@ Aucun geste dans l'application : corrections de tests (E2E-577-r2, E2E-361-r2) e
 
 ## Recette rex-accueil (D-316)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
@@ -1244,7 +1244,7 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette plan-de-charge-detail (D-317)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
 |---|---|---|---|---|---|
@@ -1256,7 +1256,7 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette calcul-global (D-318)
 
-Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328) : à jouer après la mise en production, verdicts à reporter ci-dessous.
+Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Jeu de démonstration (`npm run demo`, puis `npm run dev:demo`). Comptes : administrateur, chefa (chef de DEMO-R), chefb (chef de DEMO-S, sous-projet de DEMO-R).
 
@@ -1348,3 +1348,81 @@ Jeu de démonstration (`npm run demo`, puis `npm run dev:demo`). Comptes : admin
 | CS-R2 | administrateur | Même geste avec deux membres dont un seul supprimé | Refus « Cette équipe a des membres : retirez-les d'abord. » ; l'équipe reste | OK (essai global du porteur, 2026-12-02, D-328) | |
 | CS-R3 | administrateur | Créer un calendrier, un utilisateur sur ce calendrier, le supprimer, puis supprimer le calendrier | Calendrier supprimé ; le calendrier par défaut reste | OK (essai global du porteur, 2026-12-02, D-328) | |
 | CS-R4 | administrateur | Créer un second administrateur A, le connecter, créer un modèle ; revenir en administrateur de base : « Supprimer A » ; puis Projets, Modèles, « Modifier <modèle> », champ « Chef de projet » = administrateur de base ; supprimer A | Suppression de A refusée (« Chef des projets : <code> ») ; le champ Chef liste des administrateurs seulement ; après le changement, suppression acceptée | OK (essai global du porteur, 2026-12-02, D-328) | |
+
+## Recette intermittents-2 (D-330)
+
+Sans objet, aucun changement visible : le lot ne modifie que l'outillage de test (`scripts/lib/diagnostic-base.mjs`, `scripts/test/savegarde.test.ts`).
+
+## Recette abandon-chargement (D-331)
+
+Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
+
+1. Ouvrir le Gantt d'un projet, puis changer d'écran tout de suite (clic sur « Projets » ou l'Accueil) : aucun message d'erreur ne s'affiche.
+2. Ouvrir le Gantt d'un projet calculé : il s'affiche (barres et tableau).
+3. Recharger l'Accueil (F5) : il s'affiche avec ses projets.
+
+
+## Recette e2e-build (D-333)
+
+Sans objet, aucun changement visible : le lot ne modifie que l'outillage des e2e (`e2e/global-setup.ts`, `e2e/vite-pile.config.ts`) ; le build livré garde son comportement (`__CONTROLES__` faux).
+
+## Recette dette-1 (D-334)
+
+Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
+
+Seul le changement de « Comparer à » (onglet « Écarts » du Pilotage) est visible ; le reste du lot est du code mort retiré et des tests.
+
+1. Pilotage, onglet « Écarts » : choisir un projet qui a deux références, puis, sans attendre, un autre projet : la liste « Comparer à » ne propose que les références du second projet, le tableau est celui du second projet, aucun message « Impossible de charger les écarts. ».
+2. Choisir un projet, enregistrer une référence (« Enregistrer une référence ») : la nouvelle référence est choisie dans « Comparer à », le tableau s'affiche.
+3. Choisir un projet sans référence, puis un projet avec références : « Aucune référence pour ce projet. » disparaît, la référence la plus récente est choisie.
+4. Plan de charge, vue « Détail par activité » : déplier une ressource et un projet ; relire la capture `e2e/captures/plan-de-charge-detail-1440.png` : la ligne d'activité (24 px) est plus basse que celles de la ressource et du projet (33 px) ; dire si cela convient.
+
+## Recette arretes-1 (D-338)
+
+Sans objet : aucune modification visible (deux lectures d'API, fonctions pures et tests ; l'écran les lira au lot arretes-2).
+
+## Recette arretes-2 (D-339)
+
+Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
+
+1. Pilotage, onglet « Plan de charge » : la bascule « Afficher » (Charge | Coût, Coût réservé aux droits de coût) change les valeurs sans recharger ; l'adresse porte `affichage=cout`. Il n'y a plus d'onglet « Coûts » ni de liste « Vue ».
+2. Liste « Regroupement » : « Par ressource » (ressource, projet, activité) puis « Par projet » (projet, activité, ressource, ligne « Total ») ; « Tout déplier » ouvre les trois niveaux, « Tout replier » les ferme.
+3. Par projet, « Colonnes » : cocher « OTP » (il apparaît après « Total de la période »), puis « Monter OTP » (il passe avant) ; « Rétablir l'affichage par défaut » le retire.
+4. Se déconnecter puis se reconnecter : les colonnes choisies sont conservées ; un autre compte du même navigateur garde l'affichage par défaut.
+5. « Exporter CSV » : le fichier `pilotage-AAAA-MM.csv` contient les lignes, colonnes et mois affichés (Par ressource ou Par projet, Charge ou Coût).
+6. Ouvrir `/pilotage?onglet=couts&debut=AAAA-MM` : l'écran s'affiche en Coût, sans erreur.
+7. (D-340) Charge, « Par ressource », « Exporter CSV » : dans le fichier, une ligne « Écart » suit chaque ligne « Disponible » (disponible − charge du mois, négatif si surcharge) ; l'écran n'a pas cette ligne ; en Coût ou « Par projet », le fichier n'en a pas.
+
+## Recette arretes-3 (D-341)
+
+Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
+
+1. Pilotage, onglet « Arrêtés » (administrateur) : « Enregistrer un arrêté », nom « Fin novembre », date d'arrêté dans le passé : le dialogue se ferme, l'arrêté est choisi dans la liste « Arrêté » (« Fin novembre (JJ/MM/AAAA) »), l'en-tête dit « Arrêté au JJ/MM/AAAA, enregistré le … par … ».
+2. Même onglet : la bascule « Afficher » Charge puis Coût relit le même arrêté (charge en jours, puis montants figés à la date d'arrêté) ; le regroupement « Par projet » et le menu « Colonnes » fonctionnent comme dans « Plan de charge ». Modifier ensuite une imputation ou un planning : l'arrêté ne bouge pas.
+3. Enregistrer de nouveau le même nom (casse ignorée) : le dialogue reste ouvert avec « Vous avez déjà un arrêté de ce nom. » ; une date postérieure à aujourd'hui rend « Enregistrer » inactif.
+4. « Exporter l'arrêté (CSV) » : fichier `arrete-AAAA-MM-JJ-<id>.csv`, une ligne par ressource, activité et mois, avec Vendu (j) et Écart à terminaison (j) ; « Exporter CSV » (barre des filtres) : fichier `arrete-<id>-AAAA-MM.csv` avec les colonnes affichées, « Vendu (j) » proposé en Coût seulement.
+5. Se connecter comme chef de projet : l'onglet « Arrêtés » liste l'arrêté de l'administrateur, mais le tableau ne montre que ses projets ; il enregistre le sien (« Les projets dont vous êtes chef. ») et n'a pas de bouton de suppression. Leader métier : pas d'onglet « Arrêtés ».
+6. Administrateur : « Supprimer l'arrêté <nom> », confirmation « Supprimer l'arrêté ? », « Supprimer » : l'arrêté le plus récent restant est choisi ; après le dernier : « Aucun arrêté. ».
+7. (réserve D-341 (4) (v)) Un arrêté dont le périmètre n'a que des activités à vendu (aucune imputation ni travail planifié) est listé mais l'onglet affiche « Impossible de charger l'arrêté. » ; il reste supprimable.
+
+## Recette rex-imputations (D-342)
+
+Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
+
+1. Se connecter comme ressource, Imputations, Feuille de temps : l'en-tête est « Planifié (semaine) » (plus « Assigné ») ; la valeur est le travail que le dernier calcul a planifié cette semaine pour la ligne, « 0 » s'il n'y en a pas. Changer de semaine : la valeur suit.
+2. Même écran : au-dessus de chaque activité, des lignes grises en lecture seule donnent le projet puis les activités parentes (indentées) ; les activités sœurs partagent leur parent, qui n'apparaît qu'une fois ; un sous-projet apparaît seul, sans son projet parent. Aucune case ni valeur sur ces lignes.
+3. Connecté comme chef de projet, Imputations, Validation, « Voir la feuille de <ressource> » : le dialogue montre la même colonne et les mêmes lignes grises.
+4. Connecté comme ressource, onglet « Absences » : la grille du mois n'a que votre ligne, sans listes « Équipe » ni « Ressource ». Cliquer sur une case vide d'un jour travaillé : « Nouvelle absence » prérempli ; « Créer » : la case se remplit (C, F ou A).
+5. Cliquer sur la case d'absence : « Modifier l'absence », changer le motif, « Enregistrer » ; puis « Supprimer » avec confirmation : la case redevient vide.
+6. Recréer une absence d'une journée, ouvrir la Feuille de temps de la semaine : la case de ce jour est désactivée, infobulle « Absence (<motif>) ».
+
+## Recette rex-chemins (D-343)
+
+Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
+
+1. Accueil, liste « Planning de », choisir une ressource qui a des activités sous des activités parentes : avant chaque activité, des lignes grises (sans valeur, sans lien) donnent le projet puis les activités parentes, indentées ; les activités sœurs sont réunies sous leur parent, qui n'apparaît qu'une fois, même si leurs dates sont éloignées ; un sous-projet a sa propre ligne grise, sans son projet parent.
+2. Même écran : les barres du calendrier restent alignées sur leurs activités (aucune barre en regard d'une ligne grise) ; revenir à « Tous les projets » : l'Accueil est inchangé.
+3. Pilotage, « Par ressource », « Charge » : déplier une ressource puis un projet : les activités parentes apparaissent en lignes grises vides entre la ligne de projet et leurs activités, sans répéter le projet ; « Tout déplier » puis « Tout replier » : les lignes grises suivent leurs activités.
+4. Pilotage, « Par projet » : mêmes lignes grises sous la ligne de projet ; ajouter des colonnes par le menu « Colonnes » : elles restent vides sur les lignes grises ; le « Total » et les valeurs des activités sont inchangés.
+5. Basculer sur « Coût » : mêmes lignes grises, aucun montant dessus ; l'onglet « Arrêtés » affiche un arrêté sans lignes grises (la photo ne garde pas la hiérarchie).
+6. « Exporter CSV » (tableau et arrêté) : les fichiers ne contiennent aucune ligne de chemin. Connecté comme leader métier : lignes grises en « Charge », aucun montant.

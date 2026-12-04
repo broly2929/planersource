@@ -6,7 +6,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from '@
 import pg from 'pg';
 import { exigerBaseTest } from '../../scripts/lib/garde-base-test.mjs';
 import { loginAsAdmin } from './helpers.js';
-import { connecterAvec, preparer } from './lot1-helpers.js';
+import { connecterAvec, MOT_DE_PASSE, preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer, lier } from './lot3b-helpers.js';
 import { allerA, J06, NOM_ADMIN, remettreAdminSeul } from './lot3c-helpers.js';
 
@@ -260,5 +260,42 @@ test('E2E-796 : deux comptes sur le même navigateur : choix de colonnes du Gant
   await page.context().clearCookies();
   await connecterAvec(page, 'un@ce796.test');
   await page.goto('/');
+  await expect(entete('Charge')).toBeVisible();
+});
+
+test('E2E-891 : déconnexion puis connexion d’un autre compte dans la même page, sans rechargement : colonnes du Gantt du second compte (défauts), puis celles du premier retrouvées (D-334)', async ({
+  page,
+  request,
+}) => {
+  const api = await preparer(request);
+  const admin = await adminId(request);
+  await api.utilisateur('Chef Un', 'un@ce891.test', 'chef_de_projet');
+  await api.utilisateur('Chef Deux', 'deux@ce891.test', 'chef_de_projet');
+  const p = await api.projet('PCE-G', 'Projet 891', admin);
+  await activiteAvec(request, p.id, 'Tâche 891');
+  const entete = (nom: string) =>
+    page
+      .getByRole('region', { name: 'Tableau du Gantt global', exact: true })
+      .getByRole('columnheader', { name: nom, exact: true });
+  const reconnecter = async (email: string) => {
+    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(page).toHaveURL('/connexion');
+    await page.getByLabel('Identifiant').fill(email);
+    await page.getByLabel('Mot de passe').fill(MOT_DE_PASSE);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL('/');
+  };
+  await connecterAvec(page, 'un@ce891.test');
+  await page.goto('/');
+  await expect(entete('Nom')).toBeVisible();
+  await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Charge', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(entete('Charge')).toBeVisible();
+  // Page jamais rechargée à partir d'ici
+  await reconnecter('deux@ce891.test');
+  await expect(entete('Nom')).toBeVisible();
+  await expect(entete('Charge')).toHaveCount(0);
+  await reconnecter('un@ce891.test');
   await expect(entete('Charge')).toBeVisible();
 });

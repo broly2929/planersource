@@ -23,7 +23,11 @@ test.afterEach(remettreAdminSeul6b);
 const titrePlan = (page: Page) => page.getByRole('heading', { name: 'Pilotage', level: 1 });
 const regionPlan = (page: Page) => page.getByRole('region', { name: 'Plan de charge' });
 const tableauPlan = (page: Page) => page.getByRole('table', { name: 'Plan de charge' });
-const lignes = (page: Page) => tableauPlan(page).locator('tbody tr');
+// Hors lignes « Disponible » (D-336) : une par ressource, toujours visible.
+const lignes = (page: Page) =>
+  tableauPlan(page)
+    .locator('tbody tr')
+    .filter({ hasNot: page.getByRole('rowheader', { name: 'Disponible', exact: true }) });
 const ligne = (page: Page, nom: string) => lignes(page).filter({ hasText: nom });
 /** Cellules d'une ligne : 0 = Ressource, 1 à 12 = mois. */
 const cellules = (l: Locator) => l.locator('th, td');
@@ -131,7 +135,7 @@ test('E2E-369 : la ressource qui ouvre /plan-de-charge (avec ou sans paramètres
   expect(appels).toEqual([]);
 });
 
-test('E2E-370-r1 : tableau « Plan de charge » : colonnes, ligne repliée par défaut, cellule et title, dépliage des projets, « 0 », lecture seule', async ({
+test('E2E-370-r3 : tableau « Plan de charge » : colonnes, ligne repliée par défaut, cellule et title, dépliage des projets, « 0 », lecture seule', async ({
   page,
   request,
 }) => {
@@ -160,7 +164,8 @@ test('E2E-370-r1 : tableau « Plan de charge » : colonnes, ligne repliée par d
   await expect(lignes(page)).toHaveCount(3);
   const p1 = ligne(page, 'Projet plan un');
   const p2 = ligne(page, 'Projet plan deux');
-  await expect(cellules(p1).first()).toHaveText('Projet plan un');
+  // Révision D-339 (-r3) : la ligne de projet porte son bouton « Déplier <projet> de <ressource> » (§12.7 point 7).
+  await expect(cellules(p1).first()).toContainText('Projet plan un');
   await expect(cellules(p1).nth(1)).toHaveText('4');
   await expect(cellules(p2).nth(1)).toHaveText('2');
   await expect(cellules(p1).nth(2)).toHaveText('0');
@@ -218,7 +223,7 @@ test('E2E-371 : écart négatif : cellule en couleur flag, title, texte « , sur
   expect(await couleurDuTexte(fevrier, '0')).not.toBe(FLAG);
 });
 
-test('E2E-372 : filtres Équipe et mois, boutons, adresse qui suit les filtres, valeur invalide corrigée sans rechargement', async ({
+test('E2E-372-r1 : filtres Équipe et mois, boutons, adresse qui suit les filtres, valeur invalide corrigée sans rechargement', async ({
   page,
   request,
 }) => {
@@ -287,7 +292,7 @@ test('E2E-372 : filtres Équipe et mois, boutons, adresse qui suit les filtres, 
   );
 });
 
-test('E2E-373 : états : « Aucune ressource. » sans tableau pour une équipe vide ; « Impossible de charger le plan de charge. » si l’API échoue', async ({
+test('E2E-373-r1 : états : « Aucune ressource. » sans tableau pour une équipe vide ; « Impossible de charger le plan de charge. » si l’API échoue', async ({
   page,
   request,
 }) => {
@@ -301,7 +306,8 @@ test('E2E-373 : états : « Aucune ressource. » sans tableau pour une équipe v
   await expect(page.getByText('Aucune ressource.')).toBeVisible();
   await expect(tableauPlan(page)).toHaveCount(0);
 
-  await page.route('**/api/plan-de-charge**', (route) =>
+  // Révision D-339 (-r1) : l'écran lit `GET /api/charge` (§12.7 point 6), plus `GET /api/plan-de-charge`.
+  await page.route('**/api/charge**', (route) =>
     route.fulfill({ status: 500, contentType: 'application/json', body: '{"erreur":"x"}' }),
   );
   await page.goto(ADRESSE);
@@ -412,7 +418,7 @@ for (const largeur of [1440, 1024]) {
   });
 }
 
-test('E2E-376-r4 : parcours complet à l’écran (administrateur seul) : équipe, ressource et chef créés à l’écran, assignation ; Plan de charge filtré sur l’équipe, ligne de la ressource et dépliage du projet', async ({
+test('E2E-376-r7 : parcours complet à l’écran (administrateur seul) : équipe, ressource et chef créés à l’écran, assignation ; Plan de charge filtré sur l’équipe, ligne de la ressource, dépliage du projet et vue « Détail par activité »', async ({
   page,
   request,
 }) => {
@@ -498,4 +504,11 @@ test('E2E-376-r4 : parcours complet à l’écran (administrateur seul) : équip
   const ligneProjet = ligne(page, 'Projet 6D');
   await expect(ligneProjet).toHaveCount(1);
   await expect(cellules(ligneProjet).nth(1)).toHaveText('4');
+
+  // Révision D-339 (-r7) : la liste « Vue » n'existe plus ; « Par ressource » se déplie jusqu'à l'activité (§12.7
+  // point 7) : le projet déplié montre l'activité créée plus haut.
+  await page.getByRole('button', { name: `Déplier Projet 6D de ${RESSOURCE}` }).click();
+  const ligneActivite = ligne(page, '1 Tâche 6D');
+  await expect(ligneActivite).toHaveCount(1);
+  await expect(cellules(ligneActivite).nth(1)).toHaveText('4');
 });

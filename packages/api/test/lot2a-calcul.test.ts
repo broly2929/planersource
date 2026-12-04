@@ -380,7 +380,7 @@ describe('Calcul : POST /api/calcul (lot 2a-I, D-044)', () => {
     expect((await travail(ctx, assignation.id)).map((t) => t.jour)).toEqual(jours(5, 7, 8));
   });
 
-  it('CALC-23-r1 : modèle seul à calculer → 200, modèle hors calcul, aucune ligne posée, modèle inchangé (D-318)', async () => {
+  it('CALC-23-r2 : modèle seul à calculer → 200, modèle hors calcul, aucune ligne posée, modèle inchangé, base inchangée hors `dernier_calcul` (D-318, D-334)', async () => {
     const m = await creerMonde(ctx);
     const res0 = await appel(ctx, m.admin).post('/api/modeles', {
       code: 'MODELE-2',
@@ -393,6 +393,7 @@ describe('Calcul : POST /api/calcul (lot 2a-I, D-044)', () => {
     // Révision D-318 (règle (b), SPEC « Calcul global » points 1 à 3 et 11) : projets = ensemble calculé (P et l'autre projet, sans activité), `ignores` vide ; le modèle
     // est inchangé (le dernier calcul est écrit, point 4).
     const avant = await etatDes(ctx, [modele.id]);
+    const { dernier_calcul: dernierAvant, ...empreinteAvant } = await empreinte(ctx);
     const res = await calculer(ctx, m.admin, { ...calcul });
     expect(res.statusCode).toBe(200);
     expect(corps(res)).toMatchObject({
@@ -401,6 +402,11 @@ describe('Calcul : POST /api/calcul (lot 2a-I, D-044)', () => {
       lignes: 0,
     });
     expect(await etatDes(ctx, [modele.id])).toEqual(avant);
+    // D-334 : seul le dernier calcul (SPEC « Calcul global » point 4) est écrit ; tout le reste de la base est inchangé.
+    const { dernier_calcul: dernierApres, ...empreinteApres } = await empreinte(ctx);
+    expect(empreinteApres).toEqual(empreinteAvant);
+    expect(dernierAvant).toEqual([]);
+    expect(dernierApres).toHaveLength(1);
   });
 });
 

@@ -1,9 +1,9 @@
 // Correctif inverse (D-208 (4), SPEC.md Gantt point 17, D-123 (1)) : annulation = requête inverse avec les
 // valeurs d'avant le geste. Une réponse de `GET /api/projets/:id/gantt` partie avant un geste et reçue après sa
 // réponse ne doit pas faire calculer l'inverse du geste suivant sur l'élément d'avant. La réponse périmée est
-// retenue par `page.route` (`route.fetch`, puis `route.fulfill` à la main, aucun délai) (E2E-518 à E2E-520).
-// Révision E2E-518-r1, E2E-519-r1 (D-314 (0)) : le montage lance deux GET …/gantt (double effet de StrictMode) ;
-// depuis D-311, seul le dernier lancé s'applique : le GET retenu est le premier, celui que D-311 périme.
+// retenue par `page.route` (`route.fetch`, puis `route.fulfill` à la main, aucun délai) (E2E-520, E2E-886).
+// E2E-518-r1 et E2E-519-r1 retirés (D-334 (0) c) : ils retenaient le premier GET du montage, abandonné depuis D-331,
+// et restaient verts même avec D-209 coupé ; E2E-886 et E2E-520 couvrent leurs gestes.
 import {
   expect,
   test,
@@ -211,64 +211,6 @@ async function ouvrir(page: Page, m: { emailChef: string; projet: { id: number }
   await page.locator('svg[data-zoom]').waitFor();
 }
 
-test('E2E-518-r1 : premier GET du montage reçu après le geste 1 : inverses du geste 2 puis du geste 1 (12/01, 11/01)', async ({
-  page,
-  request,
-}) => {
-  const m = await monde(request, 'E2E518');
-  const e = suivreEcritures(page);
-  const r = await retenueGantt(page, m.projet.id, 1);
-  await ouvrir(page, m);
-  await r.retenue();
-  await glisserApplique(page, m.a.id, barre(page, m.a.id), PX_JOUR);
-  await enBase(request, m.projet.id, m.a.id, 'debut_valide', e, '2027-01-12');
-  await r.liberer();
-  await glisserApplique(page, m.a.id, barre(page, m.a.id), 2 * PX_JOUR);
-  await enBase(request, m.projet.id, m.a.id, 'debut_valide', e, '2027-01-13');
-
-  await annulerParCtrlZ(
-    page,
-    request,
-    m,
-    m.a.id,
-    e,
-    3,
-    { debut_valide: '2027-01-12' },
-    'debut_valide',
-    '2027-01-12',
-  );
-  await annulerParCtrlZ(
-    page,
-    request,
-    m,
-    m.a.id,
-    e,
-    4,
-    { debut_valide: '2027-01-11' },
-    'debut_valide',
-    '2027-01-11',
-  );
-});
-
-test('E2E-519-r1 : poignée de fin d’une FDUR, premier GET du montage reçu après le geste 1 : inverses 6 puis 5', async ({
-  page,
-  request,
-}) => {
-  const m = await monde(request, 'E2E519');
-  const e = suivreEcritures(page);
-  const r = await retenueGantt(page, m.projet.id, 1);
-  await ouvrir(page, m);
-  await r.retenue();
-  await etirerApplique(page, m.f.id, 72);
-  await enBase(request, m.projet.id, m.f.id, 'duree_validee', e, 6);
-  await r.liberer();
-  await etirerApplique(page, m.f.id, 96);
-  await enBase(request, m.projet.id, m.f.id, 'duree_validee', e, 7);
-
-  await annulerParCtrlZ(page, request, m, m.f.id, e, 3, { duree_validee: 6 }, 'duree_validee', 6);
-  await annulerParCtrlZ(page, request, m, m.f.id, e, 4, { duree_validee: 5 }, 'duree_validee', 5);
-});
-
 test('E2E-520 : GET de rechargement après un lien reçu après le geste 1 : inverses 12/01 puis 11/01', async ({
   page,
   request,
@@ -321,4 +263,42 @@ test('E2E-520 : GET de rechargement après un lien reçu après le geste 1 : inv
     'debut_valide',
     '2027-01-11',
   );
+});
+
+// E2E-886 (D-331) : depuis l'abandon du GET du premier montage, le GET du montage est le seul de l'écran et
+// l'écran attend sa réponse : on ne peut plus le retenir au-delà du geste 1 (E2E-518-r1 et E2E-519-r1, qui
+// retiennent le premier GET, ne retiennent plus qu'un GET abandonné). La réponse périmée est un GET de
+// rechargement (lien créé par glisser, comme E2E-520), avec le geste de E2E-519 (poignée de fin d'une FDUR).
+test('E2E-886 : poignée de fin d’une FDUR, GET de rechargement après un lien reçu après le geste 1 : inverses 6 puis 5', async ({
+  page,
+  request,
+}) => {
+  const m = await monde(request, 'E2E886');
+  const e = suivreEcritures(page);
+  const r = await retenueGantt(page, m.projet.id, null);
+  await ouvrir(page, m);
+  await laisserPasser(page);
+  await expect.poll(() => r.vus()).toBeGreaterThanOrEqual(1);
+  const vusAuMontage = r.vus();
+  await page.waitForTimeout(300);
+  expect(r.vus(), 'GET …/gantt du montage terminés').toBe(vusAuMontage);
+
+  r.armer();
+  const d = await centre(connecteur(page, m.a.id));
+  const v = await centre(barre(page, m.b.id));
+  await page.mouse.move(d.x, d.y);
+  await page.mouse.down();
+  await page.mouse.move(v.x, v.y, { steps: 12 });
+  await page.mouse.up();
+  await r.retenue();
+  await expect(boutonAnnuler(page), journal(e)).toBeEnabled();
+
+  await etirerApplique(page, m.f.id, 72);
+  await enBase(request, m.projet.id, m.f.id, 'duree_validee', e, 6);
+  await r.liberer();
+  await etirerApplique(page, m.f.id, 96);
+  await enBase(request, m.projet.id, m.f.id, 'duree_validee', e, 7);
+
+  await annulerParCtrlZ(page, request, m, m.f.id, e, 3, { duree_validee: 6 }, 'duree_validee', 6);
+  await annulerParCtrlZ(page, request, m, m.f.id, e, 4, { duree_validee: 5 }, 'duree_validee', 5);
 });

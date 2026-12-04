@@ -1,6 +1,8 @@
 import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { comparerDates, comparerProjetWbs, lireLignesRetenues, type Ligne } from './mes-taches.js';
+import type { Parent } from '../charge/chemin.js';
+import { lireParentsActivites } from './arbre-wbs.js';
 import { projetsVisibles, type Acteur } from './projets.js';
 import { estChef } from '../auth/user.js';
 
@@ -14,6 +16,8 @@ export interface LignePlanning {
     wbs: string;
     mode: string;
     bornes: { apres: BorneLue; avant: BorneLue } | null;
+    /** Activités parentes, de la racine vers le parent direct (D-343) ; vide sans parent. */
+    parents: Parent[];
   } | null;
   debut_planifie: string | null;
   fin_planifiee: string | null;
@@ -55,6 +59,10 @@ export async function lirePlanningRessource(
     db,
     rows.filter((r) => !masquee(r)).map((r) => r.activite_id),
   );
+  const parents = await lireParentsActivites(
+    db,
+    rows.filter((r) => !masquee(r)).map((r) => r.activite_id),
+  );
   // Ordre total : date ; lignes lisibles (code, projet, rang WBS) avant les masquées (assignation_id).
   rows.sort((x, y) => {
     const d = comparerDates(x.debut_planifie, y.debut_planifie);
@@ -82,6 +90,7 @@ export async function lirePlanningRessource(
               nom: r.activite_nom,
               wbs: info(r).wbs,
               ...mode!,
+              parents: parents.get(r.activite_id) ?? [],
             },
         debut_planifie: r.debut_planifie,
         fin_planifiee: r.fin_planifiee,

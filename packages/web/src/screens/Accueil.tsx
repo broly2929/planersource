@@ -387,7 +387,7 @@ function GanttGlobal() {
     },
     {
       id: 'cout_reel',
-      titre: 'Coût réel',
+      titre: 'Coût à terminaison',
       cellule: valeurElement((e) =>
         e.type === 'activite' ? (
           <CelluleCout montant={e.cout_reel} manquant={e.taux_manquant} />

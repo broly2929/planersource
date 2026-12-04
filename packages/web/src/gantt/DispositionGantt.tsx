@@ -88,7 +88,8 @@ function hauteurDisponible(vue: HTMLElement): number {
  */
 export function useDispositionGantt(vue: VueGantt, disponibles: Disponibles) {
   const { etat } = useAuth();
-  // Une clé par compte (D-308) ; l'écran n'est monté que connecté, le compte ne change pas pendant sa vie.
+  // Une clé par compte (D-308) ; l'écran n'est monté que connecté et il est remonté à chaque connexion : le compte ne
+  // change pas pendant sa vie (déconnexion puis connexion dans la même page : E2E-891, D-334).
   const utilisateurId = etat.statut === 'connecte' ? etat.user.id : undefined;
   const [disposition, setDisposition] = useState<Disposition>(() =>
     lireDisposition(stockageNavigateur(), vue, utilisateurId),

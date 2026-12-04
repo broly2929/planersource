@@ -141,7 +141,7 @@ const colonnesVendu: ColonneGantt[] = [
   },
 ];
 
-/** Colonnes « Coût planifié » et « Coût réel » (D-229) : activités seulement, marque « incomplet » si un taux manque. */
+/** Colonnes « Coût planifié » et « Coût à terminaison » (D-229) : activités seulement, marque « incomplet » si un taux manque. */
 const colonnesCouts: ColonneGantt[] = [
   {
     id: 'cout_planifie',
@@ -155,7 +155,7 @@ const colonnesCouts: ColonneGantt[] = [
   },
   {
     id: 'cout_reel',
-    titre: 'Coût réel',
+    titre: 'Coût à terminaison',
     cellule: (l) =>
       l.genre === 'element' && l.element.type === 'activite' ? (
         <CelluleCout montant={l.element.cout_reel} manquant={l.element.taux_manquant} />

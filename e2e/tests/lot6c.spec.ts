@@ -66,7 +66,7 @@ async function monde(request: APIRequestContext, suffixe: string, vendue: number
   return { ...m, tache };
 }
 
-test('E2E-358-r7 : parcours complet à l’écran (administrateur seul) : charge vendue et date client saisies à l’écran, vérifiées dans le Gantt (colonnes, Totaux, marqueur client)', async ({
+test('E2E-358-r8 : parcours complet à l’écran (administrateur seul) : charge vendue et date client saisies à l’écran, vérifiées dans le Gantt (colonnes, Totaux, marqueur client)', async ({
   page,
   request,
 }) => {
@@ -152,7 +152,7 @@ test('E2E-358-r7 : parcours complet à l’écran (administrateur seul) : charge
   await expect(await cellule(page, 'Tâche 6C', 'Vendu')).toHaveText('6,5');
   await expect(await cellule(page, 'Tâche 6C', 'Marge')).toHaveText('2,5');
   await expect(regionTotaux(page)).toHaveText(
-    'Vendu 6,5 j · Assigné 4 j · Marge 2,5 j · Réel 0 j · Coût planifié 0,00 € · Coût réel 0,00 €Exporter les coûts',
+    'Vendu 6,5 j · Assigné 4 j · Marge 2,5 j · Réel 0 j · Coût planifié 0,00 € · Coût à terminaison 0,00 €Exporter les coûts',
   );
   const g = await lireElements(page, projetId);
   const jalon = g.elements.find((e) => e.type === 'jalon')!;
@@ -323,7 +323,7 @@ test('E2E-361-r3 : refus : sous-activité sous une activité vendue (écran) et 
   await expect(modif).toBeVisible();
 });
 
-test('E2E-362-r4 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({
+test('E2E-362-r5 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({
   page,
   request,
 }) => {
@@ -364,7 +364,7 @@ test('E2E-362-r4 : Gantt du projet (administrateur) : colonnes « Vendu » et «
 
   const region = regionTotaux(page);
   await expect(region).toHaveText(
-    'Vendu 13 j · Assigné 8 j · Marge 5 j · Réel 0 j · Coût planifié 0,00 € · Coût réel 0,00 €Exporter les coûts',
+    'Vendu 13 j · Assigné 8 j · Marge 5 j · Réel 0 j · Coût planifié 0,00 € · Coût à terminaison 0,00 €Exporter les coûts',
   );
   const boiteRegion = await region.boundingBox();
   const boiteTableau = await page.getByRole('table').first().boundingBox();
@@ -375,7 +375,7 @@ test('E2E-362-r4 : Gantt du projet (administrateur) : colonnes « Vendu » et «
   // Projet sans élément : état vide, sans SVG (SPEC §6, 3b point 9).
   await page.goto(`/projets/${vide.projet.id}?onglet=gantt`);
   await expect(regionTotaux(page)).toHaveText(
-    'Vendu — j · Assigné 0 j · Marge — j · Réel 0 j · Coût planifié 0,00 € · Coût réel 0,00 €Exporter les coûts',
+    'Vendu — j · Assigné 0 j · Marge — j · Réel 0 j · Coût planifié 0,00 € · Coût à terminaison 0,00 €Exporter les coûts',
   );
 });
 
@@ -454,7 +454,7 @@ test('E2E-364 : la plage du Gantt inclut la date client (08/03/2027, au-delà de
   await expect(ecartClient(page, j.id)).toHaveText('−59 j');
 });
 
-test('E2E-365-r2 : témoin, chef de projet en lecture seule : ni colonnes, ni région, ni marqueur, ni badge ; réponses sans les clés', async ({
+test('E2E-365-r3 : témoin, chef de projet en lecture seule : ni colonnes, ni région, ni marqueur, ni badge ; réponses sans les clés', async ({
   page,
   request,
 }) => {
@@ -468,7 +468,9 @@ test('E2E-365-r2 : témoin, chef de projet en lecture seule : ni colonnes, ni r�
   const email = await chefLecteur(request, m.projet.id, 'E365');
   // E2E-365-r2 : chaque corps est lu par page.route (la réponse est récupérée par le test avant d'être servie à la page).
   const corpsLus: string[] = [];
-  await page.route(/\/api\/projets\/\d+\/(gantt|planning)$/, async (route) => {
+  // Révision D-345 (-r3) : interception limitée à GET du Gantt et du planning du projet du test.
+  await page.route(new RegExp(`/api/projets/${m.projet.id}/(gantt|planning)$`), async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
     const rep = await route.fetch();
     corpsLus.push(await rep.text());
     await route.fulfill({ response: rep });

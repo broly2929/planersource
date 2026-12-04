@@ -33,7 +33,6 @@ export const nav = (page: Page) => page.getByRole('navigation', { name: 'Navigat
 export const titreMesTaches = (page: Page) =>
   page.getByRole('heading', { name: 'Mes tâches', level: 1 });
 export const tableauMesTaches = (page: Page) => page.getByRole('table', { name: 'Mes tâches' });
-export const lignesMesTaches = (page: Page) => tableauMesTaches(page).locator('tbody tr');
 
 /** AAAA-MM-JJ → JJ/MM/AAAA. */
 export const jjmmaaaa = (jour: string): string => jour.split('-').reverse().join('/');

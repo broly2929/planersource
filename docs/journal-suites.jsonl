@@ -168,3 +168,43 @@
 {"evenement":"fin","date":"2026-12-02T10:46:28.565Z","commit":"e2ece87","lot":"correctif-suppression","vitest":{"statut":"vert","duree_s":535.5},"e2e":{"statut":"rouge","duree_s":1578.5},"resultat":"échec e2e"}
 {"evenement":"debut","date":"2026-12-02T11:17:26.390Z","commit":"d83a536","arbre_propre":true,"lot":"correctif-suppression","justification":"première suite rouge sur trois intermittents hors lot (E2E-204-r3, E2E-205 : Gantt vide à 3 s ; E2E-785-r1 : svg[data-zoom] absent à 3 s), non reproduits : 3 sur 3 en isolation, 9 sur 9 sous charge CPU, fichiers lot3f1 et lot3f2 deux fois verts ; aucun fichier du Gantt modifié par le lot"}
 {"evenement":"fin","date":"2026-12-02T11:46:18.863Z","commit":"d83a536","lot":"correctif-suppression","vitest":{"statut":"vert","duree_s":518.8},"e2e":{"statut":"vert","duree_s":1213.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-02T14:46:30.179Z","commit":"ba370ff","arbre_propre":true,"lot":"intermittents-2"}
+{"evenement":"fin","date":"2026-12-02T15:17:21.674Z","commit":"ba370ff","lot":"intermittents-2","vitest":{"statut":"vert","duree_s":468.5},"e2e":{"statut":"rouge","duree_s":1383},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-02T15:17:52.441Z","commit":"ba370ff","arbre_propre":false,"lot":"intermittents-2","justification":"3 rouges e2e hors lot (E2E-131-r2, E2E-181-r1, E2E-204-r3), signature de D-330 (2), aucun fichier packages/ ni e2e/ modifié depuis 847f0e9"}
+{"evenement":"fin","date":"2026-12-02T15:47:48.377Z","commit":"ba370ff","lot":"intermittents-2","vitest":{"statut":"vert","duree_s":473.9},"e2e":{"statut":"vert","duree_s":1322.1},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-02T17:42:02.991Z","commit":"418e674","arbre_propre":true,"lot":"abandon-chargement"}
+{"evenement":"fin","date":"2026-12-02T18:12:25.866Z","commit":"418e674","lot":"abandon-chargement","vitest":{"statut":"vert","duree_s":486.2},"e2e":{"statut":"vert","duree_s":1336.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-02T19:34:51.193Z","commit":"523ac0f","arbre_propre":true,"lot":"e2e-build"}
+{"evenement":"fin","date":"2026-12-02T19:58:15.168Z","commit":"523ac0f","lot":"e2e-build","vitest":{"statut":"vert","duree_s":463.5},"e2e":{"statut":"vert","duree_s":940.4},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-03T02:39:13.607Z","commit":"c06a8f5","arbre_propre":true,"lot":"dette-1"}
+{"evenement":"fin","date":"2026-12-03T03:03:12.282Z","commit":"c06a8f5","lot":"dette-1","vitest":{"statut":"vert","duree_s":458.2},"e2e":{"statut":"vert","duree_s":980.5},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-03T11:39:19.925Z","commit":"cb4ffcc","arbre_propre":true,"lot":"arretes-1"}
+{"evenement":"fin","date":"2026-12-03T12:03:45.438Z","commit":"cb4ffcc","lot":"arretes-1","vitest":{"statut":"vert","duree_s":470.6},"e2e":{"statut":"vert","duree_s":994.9},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-03T13:28:05.187Z","commit":"fa2964a","arbre_propre":false,"lot":"arretes-2"}
+{"evenement":"fin","date":"2026-12-03T13:36:09.457Z","commit":"fa2964a","lot":"arretes-2","vitest":{"statut":"rouge","duree_s":484.3},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-12-03T13:36:47.652Z","commit":"87da15a","arbre_propre":false,"lot":"arretes-2","justification":"IDU-1 rouge à la première suite (titres en double), corrigé par la révision r12 ; seule échec"}
+{"evenement":"fin","date":"2026-12-03T14:01:02.817Z","commit":"87da15a","lot":"arretes-2","vitest":{"statut":"vert","duree_s":480},"e2e":{"statut":"rouge","duree_s":975.1},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-03T15:04:41.397Z","commit":"74ee036","arbre_propre":true,"lot":"arretes-2b"}
+{"evenement":"fin","date":"2026-12-03T15:28:53.607Z","commit":"74ee036","lot":"arretes-2b","vitest":{"statut":"vert","duree_s":485.4},"e2e":{"statut":"rouge","duree_s":966.8},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-03T15:29:56.574Z","commit":"65ba151","arbre_propre":true,"lot":"arretes-2b","justification":"1re suite : 3 e2e (E2E-657, E2E-383, E2E-843) attendaient l'export sans ligne Écart ; révisés r16 (D-340), arbre propre"}
+{"evenement":"fin","date":"2026-12-03T15:54:29.542Z","commit":"65ba151","lot":"arretes-2b","vitest":{"statut":"vert","duree_s":480.1},"e2e":{"statut":"vert","duree_s":992.8},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-03T16:28:03.986Z","commit":"a0e74d7","arbre_propre":true,"lot":"arretes-3"}
+{"evenement":"fin","date":"2026-12-03T16:36:45.927Z","commit":"a0e74d7","lot":"arretes-3","vitest":{"statut":"rouge","duree_s":521.9},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-12-03T16:37:57.163Z","commit":"73d1223","arbre_propre":true,"lot":"arretes-3","justification":"1re suite : IDU-1 (3 identifiants en double, r4)"}
+{"evenement":"fin","date":"2026-12-03T17:03:48.604Z","commit":"73d1223","lot":"arretes-3","vitest":{"statut":"vert","duree_s":522.3},"e2e":{"statut":"vert","duree_s":1029.1},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-03T17:40:34.147Z","commit":"3da21d0","arbre_propre":true,"lot":"rex-imputations","justification":"1re suite rouge : spec absente de e2e/domaines.json (TC-5), corrigé"}
+{"evenement":"fin","date":"2026-12-03T18:05:22.339Z","commit":"3da21d0","lot":"rex-imputations","vitest":{"statut":"vert","duree_s":512},"e2e":{"statut":"rouge","duree_s":976.2},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-03T18:08:38.414Z","commit":"98e9135","arbre_propre":true,"lot":"rex-imputations","justification":"E2E-323 rouge : largeurs de colonnes de la feuille corrigées (fix), suite relancée"}
+{"evenement":"fin","date":"2026-12-03T18:34:27.622Z","commit":"98e9135","lot":"rex-imputations","vitest":{"statut":"vert","duree_s":509.5},"e2e":{"statut":"rouge","duree_s":1039.7},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-03T19:39:19.873Z","commit":"e1f1e92","arbre_propre":true,"lot":"rex-chemins"}
+{"evenement":"fin","date":"2026-12-03T19:48:27.369Z","commit":"e1f1e92","lot":"rex-chemins","vitest":{"statut":"rouge","duree_s":547.5},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-12-03T19:49:08.600Z","commit":"e31be99","arbre_propre":true,"lot":"rex-chemins","justification":"1re suite : OTP-9 rouge par délai du crochet de remise à zéro de la base (10 s), vert 3 fois sur 3 isolément ; e2e non lancés"}
+{"evenement":"fin","date":"2026-12-03T20:14:57.182Z","commit":"e31be99","lot":"rex-chemins","vitest":{"statut":"vert","duree_s":512.7},"e2e":{"statut":"vert","duree_s":1035.8},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-03T21:01:03.879Z","commit":"f63f7c0","arbre_propre":true,"lot":"dette-2"}
+{"evenement":"fin","date":"2026-12-03T21:27:28.171Z","commit":"f63f7c0","lot":"dette-2","vitest":{"statut":"vert","duree_s":498.2},"e2e":{"statut":"vert","duree_s":1086.1},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-04T03:04:49.296Z","commit":"49f3a95","arbre_propre":true,"lot":"cloture-2026-12-04"}
+{"evenement":"fin","date":"2026-12-04T03:29:08.919Z","commit":"49f3a95","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":488.8},"e2e":{"statut":"rouge","duree_s":970.8},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-04T03:29:46.806Z","commit":"49f3a95","arbre_propre":false,"lot":"cloture-2026-12-04","justification":"E2E-118-r1 rouge 1 fois en suite, vert 3 fois sur 3 isolé ; intermittent suspect du backlog (audit D-195, D-330)"}
+{"evenement":"fin","date":"2026-12-04T03:54:22.026Z","commit":"49f3a95","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":494.6},"e2e":{"statut":"rouge","duree_s":980.6},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-04T05:51:25.042Z","commit":"3ae1b83","arbre_propre":true,"lot":"cloture-2026-12-04","justification":"E2E-118-r1 puis E2E-261 rouges une fois chacun, intermittents connus du backlog A (D-195, D-308, D-330), verts en isolé ; accord du porteur pour une 3e suite"}
+{"evenement":"fin","date":"2026-12-04T06:16:12.065Z","commit":"3ae1b83","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":494.7},"e2e":{"statut":"vert","duree_s":992.3},"resultat":"vert"}

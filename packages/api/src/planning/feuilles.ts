@@ -1,6 +1,7 @@
 import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { joursAbsence, joursEntiers } from './absences.js';
+import { sqlArbreAvecParents } from './arbre-wbs.js';
 import { enregistrer } from './historique.js';
 import type { Acteur } from './projets.js';
 import { lireRessource } from './taux.js';
@@ -20,6 +21,13 @@ export interface LigneEnvoyee {
   imputations: Imputation[];
 }
 
+/** Activité parente d'une activité (D-342 point 6) : racine vers parent direct. */
+export interface Parent {
+  id: number;
+  wbs: string;
+  nom: string;
+}
+
 export interface Vue {
   feuille: {
     id: number | null;
@@ -36,7 +44,10 @@ export interface Vue {
     activite_id: number;
     activite_nom: string;
     wbs: string;
+    projet_nom: string;
+    parents: Parent[];
     assignee: number;
+    planifie_semaine: number;
     reel_cumule: number;
     reste: number;
     modifiable: boolean;
@@ -126,7 +137,10 @@ interface LigneBase {
   activite_id: number;
   activite_nom: string;
   wbs: string;
+  projet_nom: string;
+  parents: Parent[];
   assignee: number;
+  planifie_semaine: number;
   reel_cumule: number;
   reste: number;
   ouverte: boolean;
@@ -149,18 +163,13 @@ async function lignesBase(db: Db, ressourceId: number, lundi: string): Promise<L
        ferme AS (
          SELECT c.projet_id, bool_or(p.clos OR p.est_modele) AS ferme
            FROM chaine c JOIN projet p ON p.id = c.ancetre_id GROUP BY c.projet_id),
-       classes AS (
-         SELECT id, parent_id, projet_id,
-                row_number() OVER (PARTITION BY projet_id, parent_id ORDER BY rang) AS pos
-           FROM element WHERE projet_id IN (SELECT projet_id FROM mes)),
-       arbre AS (
-         SELECT id, projet_id, pos::text AS wbs, lpad(pos::text, 9, '0') AS chemin
-           FROM classes WHERE parent_id IS NULL
-         UNION ALL
-         SELECT c.id, c.projet_id, a.wbs || '.' || c.pos, a.chemin || '.' || lpad(c.pos::text, 9, '0')
-           FROM classes c JOIN arbre a ON c.parent_id = a.id)
+       ${sqlArbreAvecParents('SELECT projet_id FROM mes')}
      SELECT s.id AS assignation_id, s.projet_id, p.code AS projet_code, s.activite_id,
-            e.nom AS activite_nom, w.wbs, s.charge_assignee AS assignee,
+            e.nom AS activite_nom, w.wbs, p.nom AS projet_nom, w.parents,
+            s.charge_assignee AS assignee,
+            (SELECT COALESCE(sum(t.charge), 0)::float8 FROM travail_planifie t
+              WHERE t.assignation_id = s.id AND t.jour BETWEEN $2::date AND $2::date + 6)
+              AS planifie_semaine,
             s.charge_reelle AS reel_cumule, s.reste_a_faire AS reste,
             (NOT act.close AND NOT f.ferme) AS ouverte,
             EXISTS (SELECT 1 FROM imputation i

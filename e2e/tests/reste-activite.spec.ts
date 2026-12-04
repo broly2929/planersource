@@ -24,7 +24,8 @@ import {
   ligneFeuille,
   sessionDe,
 } from './lot4b-helpers.js';
-import { lignesMesTaches, nav, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { lignesTaches } from './mes-taches-helpers.js';
+import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -145,7 +146,7 @@ test('E2E-865 : onglet « Charge » : reste saisi (3 → 1), charge liée 3 ; li
   expect(await enBase(s.id)).toEqual({ charge: '3.00', reel: '2.00', reste: '1.00' });
 });
 
-test('E2E-866 : reste 1 : Mes tâches de la ressource (reste 1) ; Feuille de temps : reste en lecture seule, sans champ', async ({
+test('E2E-866-r1 : reste 1 : Mes tâches de la ressource (reste 1) ; Feuille de temps : reste en lecture seule, sans champ', async ({
   page,
   request,
   playwright,
@@ -158,7 +159,7 @@ test('E2E-866 : reste 1 : Mes tâches de la ressource (reste 1) ; Feuille de tem
 
   await connecterAvec(page, m.gens.Alice!.email);
   await page.goto('/mes-taches');
-  const tache = lignesMesTaches(page).filter({ hasText: 'Tâche A' });
+  const tache = lignesTaches(page).filter({ hasText: 'Tâche A' });
   await expect(tache.getByRole('cell')).toContainText(['Tâche A']);
   await expect(tache.getByRole('cell').nth(3)).toHaveText('3');
   await expect(tache.getByRole('cell').nth(4)).toHaveText('2');
@@ -214,7 +215,7 @@ test('E2E-867 : « Activité finie » : confirmation, « Annuler » sans effet ;
   await expect(page.getByText('Tâche A', { exact: true })).toHaveCount(0);
 });
 
-test('E2E-868 : « Reste à faire (j) » désactivé avec son motif : activité MAN, assignation « charge depuis le taux »', async ({
+test('E2E-868-r1 : « Reste à faire (j) » désactivé avec son motif (infobulle et aide visible reliée au champ) : activité MAN, assignation « charge depuis le taux »', async ({
   page,
   request,
 }) => {
@@ -238,6 +239,8 @@ test('E2E-868 : « Reste à faire (j) » désactivé avec son motif : activité 
   let modif = dialogueAssignation(page);
   await expect(modif.getByLabel('Reste à faire (j)')).toBeDisabled();
   await expect(modif.getByLabel('Reste à faire (j)')).toHaveAttribute('title', MOTIF_MAN);
+  await expect(modif.getByText(MOTIF_MAN, { exact: true })).toBeVisible();
+  await expect(modif.getByLabel('Reste à faire (j)')).toHaveAccessibleDescription(MOTIF_MAN);
   await modif.getByRole('button', { name: 'Annuler', exact: true }).click();
   await d.getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(d).toHaveCount(0);
@@ -251,6 +254,8 @@ test('E2E-868 : « Reste à faire (j) » désactivé avec son motif : activité 
   modif = dialogueAssignation(page);
   await expect(modif.getByLabel('Reste à faire (j)')).toBeDisabled();
   await expect(modif.getByLabel('Reste à faire (j)')).toHaveAttribute('title', MOTIF_TAUX);
+  await expect(modif.getByText(MOTIF_TAUX, { exact: true })).toBeVisible();
+  await expect(modif.getByLabel('Reste à faire (j)')).toHaveAccessibleDescription(MOTIF_TAUX);
 });
 
 test('E2E-869 : « Activité finie » absent (parente, close) ; charge sous le réel refusée, dialogue ouvert, base inchangée', async ({

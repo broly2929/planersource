@@ -15,6 +15,7 @@ import {
   type ProjetPil,
 } from './pilotage-helpers.js';
 import { compterRequetesTaux, creerMondeTaux, urlDuJour, type MondeTaux } from './taux-helpers.js';
+import { ancienne } from './ancien-pilotage.js';
 
 interface MondeCoutsTaux extends MondeTaux {
   pt: ProjetPil;
@@ -199,7 +200,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
 
   it('TRS-9 : cas TRS-M : GET /api/couts?debut=2027-01, projet PT', async () => {
     const m = await mondePilotage(ctx);
-    const res = await appel(ctx, m.admin).get('/api/couts?debut=2027-01');
+    const res = await ancienne(ctx, m.admin, '/api/couts?debut=2027-01');
     expect(res.statusCode, res.body).toBe(200);
     const moisProjet = mensuel({
       '2027-01': [1000, 0, 1000],
@@ -247,7 +248,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
   it('TRS-10 : cas TRS-N : Dave passé à Ops, ligne de Dave dans GET /api/couts', async () => {
     const m = await mondePilotage(ctx);
     await passerAOps(ctx, m);
-    const res = await appel(ctx, m.admin).get('/api/couts?debut=2027-01');
+    const res = await ancienne(ctx, m.admin, '/api/couts?debut=2027-01');
     expect(res.statusCode, res.body).toBe(200);
     const r = res.json() as { projets: { ressources: Record<string, unknown>[] }[] };
     const dave = r.projets[0]!.ressources.find((x) => x.ressource_id === m.dave.id)!;
@@ -263,7 +264,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
 
   it('TRS-11 : export du pilotage (TRS-M) : fichier exact', async () => {
     const m = await mondePilotage(ctx);
-    const res = await appel(ctx, m.admin).get('/api/couts/export?debut=2027-01');
+    const res = await ancienne(ctx, m.admin, '/api/couts/export?debut=2027-01');
     expect(res.statusCode, res.body).toBe(200);
     const attendu = [
       'Projet;OTP;Ressource;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027;Total;Taux manquant',
@@ -282,9 +283,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
         appel(ctx, m.admin).get(`/api/projets/${m.pt.id}/gantt`),
       );
       expect(g.resultat.statusCode, g.resultat.body).toBe(200);
-      const c = await compterRequetesTaux(() =>
-        appel(ctx, m.admin).get('/api/couts?debut=2027-01'),
-      );
+      const c = await compterRequetesTaux(() => ancienne(ctx, m.admin, '/api/couts?debut=2027-01'));
       expect(c.resultat.statusCode, c.resultat.body).toBe(200);
       return { gantt: g.requetes, couts: c.requetes };
     };

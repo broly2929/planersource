@@ -16,7 +16,12 @@ export interface LigneFeuille {
   activite_id: number;
   activite_nom: string;
   wbs: string;
+  /** Nom du projet et activités parentes (racine vers parent direct), pour les lignes de chemin (D-342). */
+  projet_nom: string;
+  parents: { id: number; wbs: string; nom: string }[];
   assignee: number;
+  /** Travail planifié par le dernier calcul sur les 7 jours affichés (D-342). */
+  planifie_semaine: number;
   reel_cumule: number;
   reste: number;
   modifiable: boolean;
@@ -30,17 +35,15 @@ export interface JourFeuille {
   depassement: boolean;
 }
 
-/** Texte saisi des charges d'une ligne, par jour, et de son reste à faire. */
+/** Texte saisi des charges d'une ligne, par jour (le reste à faire ne se saisit plus ici, D-324). */
 export interface SaisieLigne {
   charges: Record<string, string>;
-  reste: string;
 }
 export type Saisie = Record<number, SaisieLigne>;
 
 export type Analyse = { ok: true; valeur: number } | { ok: false; message: string };
 
 export const CHARGE_INVALIDE = 'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.';
-export const RESTE_INVALIDE = 'Saisir un nombre de jours positif ou nul, avec 2 décimales au plus.';
 
 const GENERIQUE = 'Action impossible pour le moment. Réessayez.';
 const JOURS_ABREGES = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -230,8 +233,6 @@ function analyser(texte: string, max: number | null, message: string): Analyse {
 
 /** Charge d'un jour : vide = 0, virgule ou point, de 0 à 10, 2 décimales au plus. */
 export const analyserCharge = (texte: string): Analyse => analyser(texte, 10, CHARGE_INVALIDE);
-/** Reste à faire : ≥ 0, 2 décimales au plus, sans borne haute (l'API borne, D-121). */
-export const analyserReste = (texte: string): Analyse => analyser(texte, null, RESTE_INVALIDE);
 
 export function saisieInitiale(lignes: LigneFeuille[], jours: string[]): Saisie {
   const saisie: Saisie = {};
@@ -241,15 +242,14 @@ export function saisieInitiale(lignes: LigneFeuille[], jours: string[]): Saisie 
       charges: Object.fromEntries(
         jours.map((j) => [j, parJour.has(j) ? formaterJours(parJour.get(j)!) : '']),
       ),
-      reste: formaterJours(l.reste),
     };
   }
   return saisie;
 }
 
 export function saisieValide(saisie: Saisie): boolean {
-  return Object.values(saisie).every(
-    (l) => analyserReste(l.reste).ok && Object.values(l.charges).every((c) => analyserCharge(c).ok),
+  return Object.values(saisie).every((l) =>
+    Object.values(l.charges).every((c) => analyserCharge(c).ok),
   );
 }
 

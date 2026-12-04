@@ -46,9 +46,9 @@ export async function lireGrille(db: Db, user: Acteur, mois: string): Promise<Li
                          AND f.jour >= $1::date
                          AND f.jour < $1::date + interval '1 month'), '{}') AS feries
        FROM utilisateur u JOIN calendrier c ON c.id = u.calendrier_id
-      WHERE u.est_ressource AND u.actif
+      WHERE u.est_ressource AND u.actif AND ($2::int IS NULL OR u.id = $2)
       ORDER BY u.nom, u.id`,
-    [`${mois}-01`],
+    [`${mois}-01`, user.role === 'ressource' ? user.id : null],
   );
   const tout = user.role === 'administrateur' || user.role === 'leader_metier';
   const portee =

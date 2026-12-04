@@ -240,7 +240,7 @@ describe('Lot notes : notes des activités (SPEC §3, D-270)', () => {
     await ctx.pool.query(`UPDATE activite SET notes = repeat('x', 500) WHERE id = $1`, [m.fp.id]);
   });
 
-  it('NOT-10 : exports sans colonne de notes (NO-10)', async () => {
+  it('NOT-10-r1 : exports sans colonne de notes (NO-10)', async () => {
     const m = await creerMondeDroits(ctx, { sansLeader: true });
     const ecrit = await appel(ctx, m.admin).patch(url.activite(m.fp.id), {
       notes: 'NOTE-SECRETE',
@@ -249,7 +249,7 @@ describe('Lot notes : notes des activités (SPEC §3, D-270)', () => {
     const adresses = [
       `/api/projets/${m.p.id}/couts/export`,
       '/api/imputations/export?du=2027-01-01&au=2027-01-31',
-      '/api/plan-de-charge/export?debut=2027-01',
+      '/api/pilotage/export?debut=2027-01&affichage=charge&regroupement=ressource',
     ];
     for (const adresse of adresses) {
       const res = await appel(ctx, m.admin).get(adresse);

@@ -2,16 +2,10 @@
 import { expect } from 'vitest';
 import type { LightMyRequestResponse } from 'fastify';
 import type { TestCtx } from './helpers.js';
-import {
-  affecter,
-  appel,
-  creerActeur,
-  creerProjet,
-  type Acteur,
-  type Corps,
-} from './lot1-helpers.js';
+import { affecter, creerActeur, creerProjet, type Acteur, type Corps } from './lot1-helpers.js';
 import { empreinte, tache } from './lot2a-helpers.js';
 import { poserTaux } from './couts-helpers.js';
+import { ancienne } from './ancien-pilotage.js';
 
 export const MOIS = [
   '2027-01',
@@ -276,5 +270,6 @@ export async function sansEffet(
   return res;
 }
 
+/** Lecture des coûts du pilotage : oracle de calcul, route retirée (D-345, `ancien-pilotage.ts`). */
 export const lire = (ctx: TestCtx, qui: Acteur, requete: string) =>
-  appel(ctx, qui).get(`/api/couts${requete}`);
+  ancienne(ctx, qui, `/api/couts${requete}`);

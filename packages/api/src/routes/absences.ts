@@ -92,9 +92,8 @@ export function absencesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   });
 
   // Grille mensuelle (point 29) : ressources actives, leurs jours non ouvrés du mois et le droit d'écriture.
-  // Ordre : 401, 403 (rôle ressource), 400.
+  // Ordre : 401, 400. Rôle ressource (D-342 point 5) : sa seule ligne.
   app.get('/api/absences/grille', { preHandler: requireUser }, async (request, reply) => {
-    if (request.user!.role === 'ressource') return reply.code(403).send(interdit);
     const q = grilleFiltre.safeParse(request.query);
     if (!q.success) return reply.code(400).send(invalide);
     return lireGrille(pool, request.user!, q.data.mois);

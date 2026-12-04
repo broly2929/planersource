@@ -264,7 +264,7 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
     ).toEqual(['projet', 'activite', 'debut', 'fin', 'reel', 'reste', 'drapeaux']);
   });
 
-  it('GCO-7-r4 : colonnes du menu, ordre fixe, sans les colonnes toujours affichées', () => {
+  it('GCO-7-r5 : colonnes du menu, ordre fixe, sans les colonnes toujours affichées', () => {
     const titres = (v: Parameters<typeof colonnesDuMenu>[0], vendu: boolean) =>
       colonnesDuMenu(v, { vendu }).map((c) => c.titre);
     expect(titres('projet', true)).toEqual([
@@ -278,7 +278,7 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
       'Avancement',
       'OTP',
       'Coût planifié',
-      'Coût réel',
+      'Coût à terminaison',
       'Notes',
       'Drapeaux',
     ]);
@@ -304,7 +304,7 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
       'Marge',
       'OTP',
       'Coût planifié',
-      'Coût réel',
+      'Coût à terminaison',
       'Notes',
       'Drapeaux',
     ]);

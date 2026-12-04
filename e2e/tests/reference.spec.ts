@@ -481,3 +481,49 @@ test('E2E-878 : parcours complet, base « administrateur seul », tout à l’é
   }
   expect(await versionsEnBase(projetId)).toEqual([{ nom: 'Initiale', charges: '4.00' }]);
 });
+
+test('E2E-889-r1 : changement de projet pendant le chargement des références : les versions du premier projet, arrivées après, ne s’appliquent pas (D-334)', async ({
+  page,
+  request,
+}) => {
+  const a = await monde(request, '889a');
+  const b = await monde(request, '889b');
+  await versionApi(request, a.p.id, 'Va', '2027-01-05T09:00:00Z');
+  await versionApi(request, b.p.id, 'Vb', '2027-01-05T09:00:00Z');
+  await loginAsAdmin(page);
+  const adresseA = `/api/projets/${a.p.id}/references`;
+  let liberer!: () => void;
+  const retenue = new Promise<void>((resoudre) => (liberer = resoudre));
+  let demandee = false;
+  await page.route(`**${adresseA}`, async (route) => {
+    demandee = true;
+    await retenue;
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto(ADRESSE);
+  await choisirProjet(page, 'Projet 889a');
+  await expect.poll(() => demandee).toBe(true);
+  const finie = Promise.race([
+    page.waitForEvent('requestfinished', (r) => r.url().endsWith(adresseA)),
+    page.waitForEvent('requestfailed', (r) => r.url().endsWith(adresseA)),
+  ]);
+  await choisirProjet(page, 'Projet 889b');
+  await expect(listeVersion(page).locator('option')).toHaveText(['Vb (05/01/2027)']);
+  await expect(ligne(page, '1 Étude 889b')).toHaveCount(1);
+
+  // La réponse du projet A arrive maintenant, après celle de B (ou sa requête a été abandonnée).
+  liberer();
+  await finie;
+  await page.evaluate(
+    () =>
+      new Promise<void>((resoudre) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resoudre())),
+      ),
+  );
+
+  await expect(listeVersion(page).locator('option')).toHaveText(['Vb (05/01/2027)']);
+  await expect(listeProjet(page).locator('option:checked')).toHaveText('Projet 889b');
+  await expect(ligne(page, '1 Étude 889b')).toHaveCount(1);
+  await expect(page.getByText('Impossible de charger les écarts.')).toHaveCount(0);
+  await expect(page.getByText('Impossible de charger les références.')).toHaveCount(0);
+});

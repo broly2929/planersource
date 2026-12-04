@@ -26,7 +26,7 @@ const LEADER = 'leader_metier' as unknown as Role;
 const LECTURE_SEULE = 'Lecture seule';
 const MESSAGE_SANS_PROJET =
   "Vous n'êtes chef d'aucun projet. L'administrateur désigne le chef dans Modifier le projet.";
-const COLONNES_FINANCES = ['Vendu', 'Marge', 'Coût planifié', 'Coût réel'];
+const COLONNES_FINANCES = ['Vendu', 'Marge', 'Coût planifié', 'Coût à terminaison'];
 const ROLES = ['Administrateur', 'Chef de projet', 'Leader métier', 'Ressource'];
 
 test.beforeEach(async ({ page }) => {
@@ -180,7 +180,7 @@ test('E2E-701 : leader, onglet Affectations : ni « Taux du jour » ni « Modifi
   await expect(page.getByRole('button', { name: /^Modifier les taux de/ })).toHaveCount(0);
 });
 
-test('E2E-702 : leader, Gantt du projet : menu « Colonnes » sans vente, marge ni coûts ; ni « Totaux du projet » ni « Exporter les coûts » ; dialogues d’activité sans « Charge vendue (j) » ni « Marge » (DE-8)', async ({
+test('E2E-702-r1 : leader, Gantt du projet : menu « Colonnes » sans vente, marge ni coûts ; ni « Totaux du projet » ni « Exporter les coûts » ; dialogues d’activité sans « Charge vendue (j) » ni « Marge » (DE-8)', async ({
   page,
   request,
 }) => {
@@ -211,7 +211,7 @@ test('E2E-702 : leader, Gantt du projet : menu « Colonnes » sans vente, marge 
   await expect(creation.getByLabel('Charge vendue (j)')).toHaveCount(0);
 });
 
-test('E2E-703 : leader, Accueil : menu « Colonnes » sans vente, marge ni coûts ; le chef, si (DE-8)', async ({
+test('E2E-703-r1 : leader, Accueil : menu « Colonnes » sans vente, marge ni coûts ; le chef, si (DE-8)', async ({
   page,
   request,
 }) => {

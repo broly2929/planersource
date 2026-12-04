@@ -237,17 +237,11 @@ function Feuille({
     }
   };
 
-  const modifier = (id: number, jour: string | null, texte: string) => {
+  const modifier = (id: number, jour: string, texte: string) => {
     setRetour(null);
     setSaisie((s) => {
       const ligne = s[id]!;
-      return {
-        ...s,
-        [id]:
-          jour === null
-            ? { ...ligne, reste: texte }
-            : { ...ligne, charges: { ...ligne.charges, [jour]: texte } },
-      };
+      return { ...s, [id]: { ...ligne, charges: { ...ligne.charges, [jour]: texte } } };
     });
   };
 

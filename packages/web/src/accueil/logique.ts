@@ -80,6 +80,8 @@ export interface LigneRessource {
     wbs: string;
     mode: string;
     bornes: { apres: { id: number; nom: string }; avant: { id: number; nom: string } } | null;
+    /** Activités parentes, de la racine vers le parent direct (D-343). */
+    parents: { id: number; wbs: string; nom: string }[];
   } | null;
   debut_planifie: string | null;
   fin_planifiee: string | null;

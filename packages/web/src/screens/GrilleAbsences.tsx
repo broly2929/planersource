@@ -55,18 +55,17 @@ type Dialogue =
 export function GrilleAbsences() {
   const { etat } = useAuth();
   const moi = etat.statut === 'connecte' ? Number(etat.user.id) : null;
+  // Rôle ressource (D-342 point 4) : sa seule ligne, sans listes « Équipe » ni « Ressource » ; paramètres d'adresse ignorés.
+  const seule = etat.statut === 'connecte' && etat.user.role === 'ressource';
   const recherche = useSearch();
   const semaine = recherche.get('semaine');
-  const {
-    mois,
-    equipe,
-    ressource: ressourceParam,
-    corrige,
-  } = parametresGrille(recherche, moisDe(aujourdhuiLocal()));
+  const analyse = parametresGrille(recherche, moisDe(aujourdhuiLocal()));
+  const { mois, corrige } = analyse;
+  const equipe: FiltreEquipe = seule ? 'toutes' : analyse.equipe;
+  const ressourceParam = seule ? null : analyse.ressource;
   const { du, au } = bornesMois(mois);
   const [grille, rechargerGrille] = useListe<LigneGrille[]>(`/api/absences/grille?mois=${mois}`);
   const [absences, rechargerAbsences] = useListe<Absence[]>(`/api/absences?du=${du}&au=${au}`);
-  const [equipes] = useListe<Equipe[]>('/api/equipes');
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
   const [suppression, setSuppression] = useState<Absence | null>(null);
 
@@ -103,34 +102,27 @@ export function GrilleAbsences() {
 
   const barre = (
     <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-      <Select
-        label="Équipe"
-        value={valeurEquipe(equipe)}
-        onChange={(e) => {
-          const v = e.target.value;
-          const eq: FiltreEquipe = v === '' ? 'toutes' : v === 'aucune' ? 'aucune' : Number(v);
-          navigate(adresse(mois, eq, choixRessource(lignes, eq, ressource).ressource));
-        }}
-        options={[
-          { value: '', label: 'Toutes' },
-          { value: 'aucune', label: 'Sans équipe' },
-          ...(equipes.statut === 'ok' ? equipes.donnees : []).map((e) => ({
-            value: String(e.id),
-            label: e.nom,
-          })),
-        ]}
-      />
-      <Select
-        label="Ressource"
-        value={ressource === null ? '' : String(ressource)}
-        onChange={(e) =>
-          navigate(adresse(mois, equipe, e.target.value === '' ? null : Number(e.target.value)))
-        }
-        options={[
-          { value: '', label: 'Toutes' },
-          ...deLEquipe.map((l) => ({ value: String(l.id), label: l.nom })),
-        ]}
-      />
+      {!seule && (
+        <>
+          <SelectEquipe
+            equipe={equipe}
+            onChoix={(eq) =>
+              navigate(adresse(mois, eq, choixRessource(lignes, eq, ressource).ressource))
+            }
+          />
+          <Select
+            label="Ressource"
+            value={ressource === null ? '' : String(ressource)}
+            onChange={(e) =>
+              navigate(adresse(mois, equipe, e.target.value === '' ? null : Number(e.target.value)))
+            }
+            options={[
+              { value: '', label: 'Toutes' },
+              ...deLEquipe.map((l) => ({ value: String(l.id), label: l.nom })),
+            ]}
+          />
+        </>
+      )}
       <Button
         variante="secondaire"
         className="px-2!"
@@ -236,6 +228,35 @@ export function GrilleAbsences() {
         )}
       </Onglets>
     </Layout>
+  );
+}
+
+/** Liste « Équipe » : charge `GET /api/equipes` (jamais montée pour le rôle ressource, D-342 point 4). */
+function SelectEquipe({
+  equipe,
+  onChoix,
+}: {
+  equipe: FiltreEquipe;
+  onChoix: (e: FiltreEquipe) => void;
+}) {
+  const [equipes] = useListe<Equipe[]>('/api/equipes');
+  return (
+    <Select
+      label="Équipe"
+      value={valeurEquipe(equipe)}
+      onChange={(e) => {
+        const v = e.target.value;
+        onChoix(v === '' ? 'toutes' : v === 'aucune' ? 'aucune' : Number(v));
+      }}
+      options={[
+        { value: '', label: 'Toutes' },
+        { value: 'aucune', label: 'Sans équipe' },
+        ...(equipes.statut === 'ok' ? equipes.donnees : []).map((e) => ({
+          value: String(e.id),
+          label: e.nom,
+        })),
+      ]}
+    />
   );
 }
 

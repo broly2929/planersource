@@ -17,6 +17,14 @@ export async function transaction<T>(pool: pg.Pool, fn: (db: Db) => Promise<T>):
   }
 }
 
+/** Lecture en un seul instantané (REPEATABLE READ, lecture seule), comme les écarts (D-325). */
+export async function enInstantane<T>(pool: pg.Pool, fn: (db: Db) => Promise<T>): Promise<T> {
+  return transaction(pool, async (db) => {
+    await db.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+    return fn(db);
+  });
+}
+
 /** Le verrou n'a pas été obtenu dans le délai imparti (D-074 2). */
 export class ErreurVerrouOccupe extends Error {
   constructor() {

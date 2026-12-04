@@ -28,7 +28,7 @@ export interface DefinitionColonne {
   defaut?: boolean;
   /** Colonne du nom : minimum de 120 px (D-212 (4)). */
   nom?: boolean;
-  /** Vendu, Marge, Coût planifié et Coût réel : seulement si l'utilisateur écrit le projet (D-149 (8)). */
+  /** Vendu, Marge, Coût planifié et Coût à terminaison : seulement si l'utilisateur écrit le projet (D-149 (8)). */
   vendu?: boolean;
 }
 
@@ -60,7 +60,7 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('avancement', 'Avancement', false),
     choix('otp', 'OTP', false),
     choix('cout_planifie', 'Coût planifié', false, true),
-    choix('cout_reel', 'Coût réel', false, true),
+    choix('cout_reel', 'Coût à terminaison', false, true),
     choix('notes', 'Notes', false),
     choix('drapeaux', 'Drapeaux', false),
   ],
@@ -77,7 +77,7 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('marge', 'Marge', false, true),
     choix('otp', 'OTP', false),
     choix('cout_planifie', 'Coût planifié', false, true),
-    choix('cout_reel', 'Coût réel', false, true),
+    choix('cout_reel', 'Coût à terminaison', false, true),
     choix('notes', 'Notes', false),
     choix('drapeaux', 'Drapeaux', false),
   ],

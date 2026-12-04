@@ -1,6 +1,5 @@
 // Absences d'une ressource (lot absences, D-276 ; SPEC §4 « Absences et charge depuis le taux », point 10).
 import { ApiError } from '../api';
-import type { EntreeAnnuaire } from '../annuaire';
 import { ajouterJours, joursEntre } from '../gantt/echelle';
 
 export type Portion = 'journee' | 'matin' | 'apres_midi';
@@ -96,33 +95,6 @@ export function messageRefusAbsence(err: unknown): string {
     if (err.status === 400) return MESSAGE_INVALIDE;
   }
   return MESSAGE_GENERIQUE;
-}
-
-/** Ressources de la liste : tri par nom (ordre français), sans doublon. */
-export function trierParNom<T extends { nom: string; id: number }>(entrees: T[]): T[] {
-  return [...entrees].sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.id - b.id);
-}
-
-/** Toutes les ressources actives (administrateur, leader métier). */
-export function ressourcesActives(annuaire: EntreeAnnuaire[]): EntreeAnnuaire[] {
-  return trierParNom(annuaire.filter((e) => e.actif && e.est_ressource));
-}
-
-/**
- * Ressource affichée : le paramètre s'il désigne une entrée de la liste, sinon soi si présent dans la liste,
- * sinon aucune. `corrigee` : paramètre présent mais absent de la liste.
- */
-export function ressourceChoisie(
-  param: string | null,
-  liste: { id: number }[],
-  moi: { id: number; est_ressource: boolean },
-): { ressource: number | null; corrigee: boolean } {
-  const defaut = moi.est_ressource && liste.some((e) => e.id === moi.id) ? moi.id : null;
-  if (param === null) return { ressource: defaut, corrigee: false };
-  if (/^\d+$/.test(param) && liste.some((e) => e.id === Number(param))) {
-    return { ressource: Number(param), corrigee: false };
-  }
-  return { ressource: defaut, corrigee: true };
 }
 
 /** Bornes de lecture des absences d'une ressource entière (`du` et `au` obligatoires, SEC-26, D-283) : plage de la grille. */

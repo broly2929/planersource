@@ -31,6 +31,11 @@ export async function remettreAdminSeul6a(): Promise<void> {
   if (existe) await avecBase((c) => c.query('UPDATE utilisateur SET equipe_id = NULL'));
   await remettreAdminSeul();
   if (existe) await avecBase((c) => c.query('DELETE FROM equipe'));
+  // Arrêtés (D-341) : copies sans clé étrangère, que la suppression des projets et des comptes ne retire pas.
+  const arretes = await avecBase(
+    async (c) => (await c.query("SELECT to_regclass('arrete') AS t")).rows[0].t !== null,
+  );
+  if (arretes) await avecBase((c) => c.query('DELETE FROM arrete'));
 }
 
 export interface EquipeBase {

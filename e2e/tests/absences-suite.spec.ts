@@ -65,7 +65,8 @@ async function nouvelleAbsence(page: Page, du: string, au: string): Promise<Loca
 }
 
 // Révision E2E-727-r1 (D-271, @reviewer) : test de refus, aucune absence ajoutée vérifiée à l'écran et par l'API.
-test('E2E-727-r2 : absence de 367 jours refusée à l’écran, message du point 21, dialogue ouvert, aucune absence ajoutée', async ({
+// Révision E2E-727-r3 (D-342 point 4, tag tests-absences-suite-r4) : le rôle ressource voit la grille, plus « Aucune absence. » ; aucune case d'absence.
+test('E2E-727-r3 : absence de 367 jours refusée à l’écran, message du point 21, dialogue ouvert, aucune absence ajoutée', async ({
   page,
   request,
 }) => {
@@ -79,7 +80,8 @@ test('E2E-727-r2 : absence de 367 jours refusée à l’écran, message du point
   // garde D-188 : « Abandonner les modifications ? »
   await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
   await expect(d).toBeHidden();
-  await expect(page.getByText('Aucune absence.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('table', { name: /^Absences de / })).toBeVisible();
+  await expect(page.getByRole('button', { name: /, (Congé|Formation|Autre), / })).toHaveCount(0);
   const lues = await request.get('/api/absences?du=2000-01-01&au=2099-12-31');
   expect(lues.status()).toBe(200);
   expect(await lues.json()).toEqual([]);

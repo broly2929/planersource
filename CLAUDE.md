@@ -36,12 +36,12 @@
 
 1. Passes ciblées, lint et contrôle des licences au vert, sorties affichées.
 2. Relecture par `@reviewer`. Corriger les points bloquants.
-3. Suite complète unique, après la relecture : `npm run suite-complete -- --lot <nom>` (D-193).
+3. Suite complète unique, après la relecture : `npm run suite-complete -- --lot <nom>` (D-193) (modifié par D-332 : exigée seulement pour un lot qui touche l'API, une migration, les droits, l'authentification, le moteur, ou un composant partagé par plusieurs écrans ; pour les autres lots, elle a lieu à la clôture de journée, voir « Voie rapide (D-332) »).
 4. Mettre à jour `docs/state.md`, qui cite les lignes du journal du lot.
 5. Commit docs (journal compris), puis `git push`.
 6. Arrêter les processus lancés pendant le lot ou la session (API, front, piles e2e, commandes en arrière-plan) ; preuve : liste des processus restants affichée (D-220).
 
-Vérifications proportionnées (D-128) : phase rouge = vitest et e2e des seuls fichiers touchés, plus lint et typecheck ; suite complète une seule fois, en fin de phase verte ; 3 exécutions ciblées réservées aux nouveaux e2e en phase verte ; la CI exécute la suite complète à chaque push.
+Vérifications proportionnées (D-128) : phase rouge = vitest et e2e des seuls fichiers touchés, plus lint et typecheck ; suite complète une seule fois, en fin de phase verte ; 3 exécutions ciblées réservées aux nouveaux e2e en phase verte ; la CI exécute la suite complète à chaque push (modifié par D-332 : la suite complète unique par lot n'est exigée que pour un lot qui touche l'API, une migration, les droits, l'authentification, le moteur ou un composant partagé par plusieurs écrans ; sinon elle a lieu à la clôture de journée).
 
 Suite complète et base de test (D-193) : une seule suite complète par lot, après les corrections du reviewer, lancée par `npm run suite-complete -- --lot <nom>` (point d'entrée unique, journal `docs/journal-suites.jsonl`) ; une suite de plus pour le même lot exige `--justification`. Pendant le développement : passes ciblées seulement, par `npm run tests-cibles -- --depuis <commit d'ouverture> [--domaine <nom>…]` (le prompt d'ouverture du lot déclare ses domaines, `e2e/domaines.json` ; `--lister` pour voir la sélection) ou `npx vitest run <fichier>`, `cd e2e && npx playwright test -g <ID>`. Le rapport de clôture cite les lignes du journal du lot (`npm run suite-complete -- --lister <lot>`). Tout lancement ad hoc qui touche une base passe par `npm run avec-base-test -- <commande>` ; une base de test a un nom qui finit par `_test`. Règle complète : docs/tests.md. Commande longue (suite complète, passes multiples, au-delà du délai d'une commande) : lancée en arrière-plan, sortie dans un fichier. Lancement : `nohup <commande> > <fichier>.log 2>&1 & echo $! > <fichier>.pid`. Attente par tranches de 60 s au plus, avec sortie dès la fin : `timeout 60 sh -c 'while kill -0 $(cat <fichier>.pid) 2>/dev/null; do sleep 10; done'; tail -n 15 <fichier>.log` ; répéter jusqu'à la fin, puis enchaîner l'étape suivante dans le même tour. Ne jamais terminer le tour pendant l'attente ; si le porteur écrit, répondre en une ligne (avancement lu dans la fin du fichier), puis reprendre l'attente. Fin constatée : code de sortie et fin du fichier affichés (D-237).
 
@@ -49,10 +49,18 @@ Suite complète et base de test (D-193) : une seule suite complète par lot, apr
 
 - Un prompt de lot s'enchaîne sans arrêt : ouverture (SPEC, décision, identifiants), rouge prouvé, tag, vert, @reviewer, suite complète, clôture.
 - Point douteux : choisir l'option la plus prudente et réversible, la consigner dans la décision sous « Choix à ratifier », continuer.
-- Arrêt seulement si : valeur de la SPEC qui semble fausse ; test sous tag cassé hors de la règle de révision du prompt ; licence douteuse ; migration qui détruit des données ; deux corrections échouées après @debugger.
+- Arrêt seulement si : valeur de la SPEC qui semble fausse ; test sous tag cassé hors de la règle de révision du prompt ; licence douteuse ; migration qui détruit des données ; deux corrections échouées après @debugger (modifié par D-332 : plafond de diagnostic de 30 minutes de mesure par intermittent, agents compris ; au-delà, arrêt du diagnostic, comptes rapportés, ligne laissée ouverte au backlog, et le lot continue ; jamais de mesure répétée sans limite).
 - Test du lot en cours faux (D-271) : un test écrit dans le lot en cours, faux au regard d'une règle existante de la SPEC ou d'un mécanisme existant (et non du nouveau comportement), est révisé sans arrêt : commit seul, tag -rN suivant (un tag n'est jamais déplacé), raison dans la décision de clôture. Arrêt seulement si la correction change une règle voulue par le porteur.
 - Fin de lot : section « Recette <lot> » dans docs/recette.md, 3 à 6 gestes dans l'application avec le résultat attendu.
 - claude.ai relit a posteriori depuis l'archive ; ses corrections passent au lot suivant. Plus de relecture des tests par claude.ai avant le tag.
+
+## Voie rapide (D-332)
+
+- Éligible : libellé, texte, style, documentation, petit correctif d'écran ou de test, sans changement d'API, de migration, de droits, d'authentification ni de moteur. Au moindre doute, ou si la modification dépasse cela en cours de route : méthode de lot normale, et le dire.
+- Le prompt l'annonce par « Voie rapide » ; plusieurs petites modifications peuvent être groupées dans un même prompt.
+- Étapes : test rouge ciblé (sortie affichée), code minimal, vert ; lint et typecheck ; vitest et e2e des seuls fichiers touchés, une exécution. Pas d'agents (sauf @ui-designer si l'apparence change nettement), pas de suite complète, pas de recette. Un test sous tag modifié suit la règle -rN (D-031, D-271).
+- Décision : une ligne D-xxx (quoi, fichiers, tests). Commit, puis push vers archive avec les tags. Rapport en 5 lignes au plus.
+- Clôture de journée : avant `~/bin/cloture-journee`, une suite complète unique couvre tous les lots et voies rapides du jour sans suite propre (`npm run suite-complete -- --lot cloture-<date>`). Elle doit être verte avant la publication ; un échec suit la règle des échecs hors lot et des intermittents. Si aucun commit n'a eu lieu depuis la dernière suite complète verte, rien n'est à relancer.
 
 ## Fin de session (même si le lot n'est pas fini)
 
@@ -67,7 +75,7 @@ Suite complète et base de test (D-193) : une seule suite complète par lot, apr
 ## Agents
 
 - reviewer : une fois par lot, avant le commit final. Il ne lance jamais la suite complète (D-193).
-- debugger : après deux corrections échouées, ou un /goal arrêté sans succès.
+- debugger : après deux corrections échouées, ou un /goal arrêté sans succès (modifié par D-332 : plafond de 30 minutes de mesure par intermittent, @debugger compris ; au-delà, arrêt du diagnostic, comptes rapportés, ligne ouverte au backlog, le lot continue).
 - ui-designer : tout écran ou composant visuel (lots 0, 1, 1b, 2e, 3, 4).
 - Le reviewer ne lance aucun test pendant qu'une suite tourne sur la même base `_test` (D-179).
 - securite : premier audit au lot securite ; ensuite une passe par lot qui touche l'authentification, les droits, l'API exposée, les dépendances ou le déploiement, avant @reviewer ; rapport ajouté à docs/securite.md (D-272).

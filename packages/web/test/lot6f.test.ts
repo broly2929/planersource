@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   adresseExportImputations,
-  adresseExportPlan,
   periodeExportValide,
   periodeSemaine,
 } from '../src/export/logique.js';
@@ -10,7 +9,7 @@ import {
  * Lot 6f (D-160, SPEC « Exports CSV (lot 6f, D-160) ») : logique pure des boutons d'export. Signatures :
  *   periodeSemaine(lundi) → { du, au } (lundi et dimanche de la semaine, AAAA-MM-JJ)
  *   periodeExportValide(du, au) → booléen : les deux dates saisies, au plus 366 jours bornes comprises
- *   adresseExportPlan(debut, equipe), adresseExportImputations(du, au, equipe) : equipe = 'toutes' | 'aucune' | entier
+ *   adresseExportImputations(du, au, equipe) : equipe = 'toutes' | 'aucune' | entier
  */
 
 describe('Exports CSV : logique web (D-160 (5), (6))', () => {
@@ -28,14 +27,7 @@ describe('Exports CSV : logique web (D-160 (5), (6))', () => {
     expect(periodeExportValide('2027-01-01', '')).toBe(false);
   });
 
-  it('GEO-55 : adresses de téléchargement', () => {
-    expect(adresseExportPlan('2027-01', 'toutes')).toBe('/api/plan-de-charge/export?debut=2027-01');
-    expect(adresseExportPlan('2027-01', 'aucune')).toBe(
-      '/api/plan-de-charge/export?debut=2027-01&equipe=aucune',
-    );
-    expect(adresseExportPlan('2027-01', 7)).toBe(
-      '/api/plan-de-charge/export?debut=2027-01&equipe=7',
-    );
+  it('GEO-55-r1 : adresses de téléchargement', () => {
     expect(adresseExportImputations('2027-01-04', '2027-01-10', 'toutes')).toBe(
       '/api/imputations/export?du=2027-01-04&au=2027-01-10',
     );

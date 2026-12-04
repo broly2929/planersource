@@ -29,7 +29,11 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(remettreAdminSeul6b);
 
 const tableauPlan = (page: Page) => page.getByRole('table', { name: 'Plan de charge' });
-const lignesPlan = (page: Page) => tableauPlan(page).locator('tbody tr');
+// Hors lignes « Disponible » (D-336) : une par ressource, toujours visible.
+const lignesPlan = (page: Page) =>
+  tableauPlan(page)
+    .locator('tbody tr')
+    .filter({ hasNot: page.getByRole('rowheader', { name: 'Disponible', exact: true }) });
 const titreDe = (cellule: Locator): Promise<string | null> =>
   cellule.evaluate((el) => {
     for (const e of [el, ...Array.from(el.querySelectorAll('[title]'))]) {
@@ -63,7 +67,7 @@ test('E2E-469 : ligne 23 : onglet Calendriers, « Calendrier par défaut » avec
   await expect(page).toHaveURL(/\/calendriers\/\d+$/);
 });
 
-test('E2E-470-r1 : ligne 30 : « Plan de charge » après « Projets », 12 colonnes MM/AAAA depuis le mois courant, ressources repliées', async ({
+test('E2E-470-r3 : ligne 30 : « Plan de charge » après « Projets », 12 colonnes MM/AAAA depuis le mois courant, ressources repliées', async ({
   page,
   request,
 }) => {
@@ -86,9 +90,12 @@ test('E2E-470-r1 : ligne 30 : « Plan de charge » après « Projets », 12 colo
     ),
   ]);
   await expect(lignesPlan(page)).toHaveCount(3);
+  // Révision D-339 (-r3) : une ressource sans projet n'a rien à déplier (pas de bouton, §12.7 point 7) ; elles
+  // restent « repliées » : aucune ligne de projet, aucun bouton « Replier ».
   for (const nom of ['Alice', 'Bob', 'Chef B']) {
-    await expect(page.getByRole('button', { name: `Déplier ${nom}` })).toBeVisible();
+    await expect(lignesPlan(page).filter({ hasText: nom })).toHaveCount(1);
   }
+  await expect(page.getByRole('button', { name: /^Replier / })).toHaveCount(0);
 });
 
 test('E2E-471 : ligne 31 : title de la cellule du mois, « Charge 10 j, disponible 21 j, écart 11 j »', async ({
@@ -111,7 +118,7 @@ test('E2E-471 : ligne 31 : title de la cellule du mois, « Charge 10 j, disponib
   expect(await titreDe(cellule)).toBe('Charge 10 j, disponible 21 j, écart 11 j');
 });
 
-test('E2E-472 : ligne 34 : liste « Équipe » sur « Sans équipe » sans ressource sans équipe, « Aucune ressource. »', async ({
+test('E2E-472-r1 : ligne 34 : liste « Équipe » sur « Sans équipe » sans ressource sans équipe, « Aucune ressource. »', async ({
   page,
   request,
 }) => {

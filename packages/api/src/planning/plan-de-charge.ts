@@ -19,9 +19,9 @@ export interface MoisProjet {
 }
 
 export interface LigneProjet {
-  projet_id: number | null;
-  code: string | null;
-  nom: string | null;
+  projet_id: number;
+  code: string;
+  nom: string;
   mois: MoisProjet[];
 }
 

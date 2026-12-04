@@ -1,14 +1,14 @@
 // Lot couts, tranche 2 (D-229 ; SPEC §12.3, §12.4) : E2E-629 à E2E-635. Colonnes « OTP », « Coût planifié » et
-// « Coût réel » cochées par le menu « Colonnes », marque « incomplet », « Totaux du projet », export des coûts,
+// « Coût à terminaison » cochées par le menu « Colonnes », marque « incomplet », « Totaux du projet », export des coûts,
 // lecture seule, parcours complet. Valeurs attendues recopiées de SPEC §12.3 (COUT-6) et §12.4 (exemple d'export).
 // Le serveur d'e2e utilise la vraie date du jour : les taux sont posés relativement à elle (Alice 600 € depuis
 // 2000-01-01 ; Carol 500 € sur l'année 2000 seulement), ce qui redonne les valeurs de COUT-6 le jour même ; les
 // dates exactes de COUT-1 à COUT-7 sont prouvées par vitest (date du jour en paramètre).
 // Contrat des écrans (phase verte) :
-//   - menu « Colonnes » du Gantt d'un projet : « OTP » pour tout lecteur, « Coût planifié » et « Coût réel » si
+//   - menu « Colonnes » du Gantt d'un projet : « OTP » pour tout lecteur, « Coût planifié » et « Coût à terminaison » si
 //     peut_ecrire ; de l'Accueil : les trois, cellules de coût vides hors peut_ecrire ;
 //   - cellule de coût : « 3 000,00 € » ; marque « incomplet » avec title « Taux manquant » ;
-//   - région « Totaux du projet » : « · Coût planifié X € · Coût réel Y € » et la marque ;
+//   - région « Totaux du projet » : « · Coût planifié X € · Coût à terminaison Y € » et la marque ;
 //   - lien « Exporter les coûts » (téléchargement) dans le Gantt d'un projet si peut_ecrire.
 import { readFileSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
@@ -105,7 +105,7 @@ async function cellule(zone: Locator, nom: string, colonne: string): Promise<Loc
   return ligne.getByRole('cell').nth(i);
 }
 
-test('E2E-629 : Gantt d’un projet, colonnes « OTP », « Coût planifié » et « Coût réel » cochées par le menu : valeurs de COUT-6', async ({
+test('E2E-629-r1 : Gantt d’un projet, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6', async ({
   page,
   request,
 }) => {
@@ -115,19 +115,19 @@ test('E2E-629 : Gantt d’un projet, colonnes « OTP », « Coût planifié » e
   await ouvrirGantt(page, m.projet.id);
   const z = tableauGantt(page);
   await expect(z.getByRole('columnheader', { name: 'OTP', exact: true })).toHaveCount(0);
-  await cocher(page, ['OTP', 'Coût planifié', 'Coût réel']);
+  await cocher(page, ['OTP', 'Coût planifié', 'Coût à terminaison']);
   for (const nom of ['P', 'F1', 'F2']) {
     await expect(await cellule(z, nom, 'OTP')).toHaveText('OTP-A');
   }
   await expect(await cellule(z, 'F1', 'Coût planifié')).toHaveText(euro(3000));
-  await expect(await cellule(z, 'F1', 'Coût réel')).toHaveText(euro(3000));
+  await expect(await cellule(z, 'F1', 'Coût à terminaison')).toHaveText(euro(3000));
   await expect(await cellule(z, 'F2', 'Coût planifié')).toContainText(`0,00${NBSP}€`);
-  await expect(await cellule(z, 'F2', 'Coût réel')).toContainText(`0,00${NBSP}€`);
+  await expect(await cellule(z, 'F2', 'Coût à terminaison')).toContainText(`0,00${NBSP}€`);
   await expect(await cellule(z, 'P', 'Coût planifié')).toContainText(euro(3000));
-  await expect(await cellule(z, 'P', 'Coût réel')).toContainText(euro(3000));
+  await expect(await cellule(z, 'P', 'Coût à terminaison')).toContainText(euro(3000));
 });
 
-test('E2E-630 : Accueil, colonnes « OTP », « Coût planifié » et « Coût réel » cochées par le menu : valeurs de COUT-6 sur les activités, lignes de projet vides', async ({
+test('E2E-630-r1 : Accueil, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6 sur les activités, lignes de projet vides', async ({
   page,
   request,
 }) => {
@@ -137,29 +137,29 @@ test('E2E-630 : Accueil, colonnes « OTP », « Coût planifié » et « Coût r
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
   await expect(tableauAccueil(page).getByText('F1', { exact: true })).toBeVisible();
-  await cocher(page, ['OTP', 'Coût planifié', 'Coût réel']);
+  await cocher(page, ['OTP', 'Coût planifié', 'Coût à terminaison']);
   const z = tableauAccueil(page);
   await expect(await cellule(z, 'F1', 'OTP')).toHaveText('OTP-A');
   await expect(await cellule(z, 'F1', 'Coût planifié')).toHaveText(euro(3000));
-  await expect(await cellule(z, 'F1', 'Coût réel')).toHaveText(euro(3000));
+  await expect(await cellule(z, 'F1', 'Coût à terminaison')).toHaveText(euro(3000));
   await expect(await cellule(z, 'F2', 'Coût planifié')).toContainText(`0,00${NBSP}€`);
-  await expect(await cellule(z, 'P', 'Coût réel')).toContainText(euro(3000));
+  await expect(await cellule(z, 'P', 'Coût à terminaison')).toContainText(euro(3000));
   // ligne de projet : vide, comme Vendu et Marge (D-212 (4))
   await expect(await cellule(z, `Projet E2E630`, 'OTP')).toHaveText('');
   await expect(await cellule(z, `Projet E2E630`, 'Coût planifié')).toHaveText('');
-  await expect(await cellule(z, `Projet E2E630`, 'Coût réel')).toHaveText('');
+  await expect(await cellule(z, `Projet E2E630`, 'Coût à terminaison')).toHaveText('');
 });
 
-test('E2E-631 : marque « incomplet » (title « Taux manquant ») sur F2, P ; pas sur F1', async ({
+test('E2E-631-r1 : marque « incomplet » (title « Taux manquant ») sur F2, P ; pas sur F1', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E631');
   await connecterAvec(page, m.emailChef);
   await ouvrirGantt(page, m.projet.id);
-  await cocher(page, ['Coût planifié', 'Coût réel']);
+  await cocher(page, ['Coût planifié', 'Coût à terminaison']);
   const z = tableauGantt(page);
-  for (const colonne of ['Coût planifié', 'Coût réel']) {
+  for (const colonne of ['Coût planifié', 'Coût à terminaison']) {
     const f2 = (await cellule(z, 'F2', colonne)).getByText('incomplet', { exact: true });
     await expect(f2).toHaveAttribute('title', 'Taux manquant');
     await expect(
@@ -169,7 +169,7 @@ test('E2E-631 : marque « incomplet » (title « Taux manquant ») sur F2, P ; p
   }
 });
 
-test('E2E-632 : région « Totaux du projet » : coûts planifié et réel de COUT-6 et marque « incomplet »', async ({
+test('E2E-632-r1 : région « Totaux du projet » : coûts planifié et réel de COUT-6 et marque « incomplet »', async ({
   page,
   request,
 }) => {
@@ -177,7 +177,7 @@ test('E2E-632 : région « Totaux du projet » : coûts planifié et réel de CO
   await connecterAvec(page, m.emailChef);
   await ouvrirGantt(page, m.projet.id);
   const r = regionTotaux(page);
-  await expect(r).toContainText(`· Coût planifié ${euro(3000)} · Coût réel ${euro(3000)}`);
+  await expect(r).toContainText(`· Coût planifié ${euro(3000)} · Coût à terminaison ${euro(3000)}`);
   await expect(r.getByText('incomplet', { exact: true })).toHaveAttribute('title', 'Taux manquant');
 });
 
@@ -213,14 +213,16 @@ test('E2E-633 : « Exporter les coûts » télécharge le fichier de l’exemple
   expect(await (await request.get(`/api/projets/${m.projet.id}/gantt`)).text()).toBe(avant);
 });
 
-test('E2E-634 : chef de projet en lecture seule : « OTP » au menu, ni « Coût planifié » ni « Coût réel », ni export, ni coûts dans les totaux', async ({
+test('E2E-634-r2 : chef de projet en lecture seule : « OTP » au menu, ni « Coût planifié » ni « Coût à terminaison », ni export, ni coûts dans les totaux', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E634');
   const email = await chefLecteur(request, m.projet.id, 'E634');
   const corpsLus: string[] = [];
-  await page.route(/\/api\/projets\/\d+\/gantt$/, async (route) => {
+  // Révision D-345 (-r2) : interception limitée à GET du Gantt du projet du test.
+  await page.route(`**/api/projets/${m.projet.id}/gantt`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
     const rep = await route.fetch();
     corpsLus.push(await rep.text());
     await route.fulfill({ response: rep });
@@ -233,9 +235,9 @@ test('E2E-634 : chef de projet en lecture seule : « OTP » au menu, ni « Coût
   await expect(
     menu.getByRole('menuitemcheckbox', { name: 'Coût planifié', exact: true }),
   ).toHaveCount(0);
-  await expect(menu.getByRole('menuitemcheckbox', { name: 'Coût réel', exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    menu.getByRole('menuitemcheckbox', { name: 'Coût à terminaison', exact: true }),
+  ).toHaveCount(0);
   await menu.getByRole('menuitemcheckbox', { name: 'OTP', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(await cellule(tableauGantt(page), 'F1', 'OTP')).toHaveText('OTP-A');
@@ -245,7 +247,7 @@ test('E2E-634 : chef de projet en lecture seule : « OTP » au menu, ni « Coût
   for (const c of corpsLus) expect(c).not.toMatch(/cout_|taux_manquant/);
 });
 
-test('E2E-635-r1 : parcours complet à l’écran, base « administrateur seul » : taux, projet avec OTP, affectation, activité assignée, colonnes de coût, export', async ({
+test('E2E-635-r2 : parcours complet à l’écran, base « administrateur seul » : taux, projet avec OTP, affectation, activité assignée, colonnes de coût, export', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -294,13 +296,13 @@ test('E2E-635-r1 : parcours complet à l’écran, base « administrateur seul �
 
   await page.getByRole('tab', { name: 'Gantt' }).click();
   await page.locator('svg[data-zoom]').waitFor();
-  await cocher(page, ['OTP', 'Coût planifié', 'Coût réel']);
+  await cocher(page, ['OTP', 'Coût planifié', 'Coût à terminaison']);
   const z = tableauGantt(page);
   await expect(await cellule(z, 'Étude 635', 'OTP')).toHaveText('FIN-635');
   await expect(await cellule(z, 'Étude 635', 'Coût planifié')).toHaveText(euro(2400));
-  await expect(await cellule(z, 'Étude 635', 'Coût réel')).toHaveText(euro(2400));
+  await expect(await cellule(z, 'Étude 635', 'Coût à terminaison')).toHaveText(euro(2400));
   await expect(regionTotaux(page)).toContainText(
-    `· Coût planifié ${euro(2400)} · Coût réel ${euro(2400)}`,
+    `· Coût planifié ${euro(2400)} · Coût à terminaison ${euro(2400)}`,
   );
   const { nom, contenu } = await telecharger(page);
   expect(nom).toMatch(/^couts-P635-\d{4}-\d{2}-\d{2}\.csv$/);

@@ -286,3 +286,16 @@ describe('SBOM des paquets internes (D-272)', () => {
     expect(JSON.stringify(sbom)).not.toMatch(/@planersource\/(api|engine|web)@0\.0\.0/);
   });
 });
+
+describe('SBOM, composant racine (D-272, D-345)', () => {
+  it('SBOM-14 : le composant racine porte le fournisseur planersource ; les tiers ne l’ont pas', () => {
+    const { sbom } = ecrit(copieVersionnee());
+    expect(sbom.metadata.component?.supplier).toEqual({ name: 'planersource' });
+    expect(sbom.components.find((c) => c.name === 'ms')?.supplier).toBeUndefined();
+  });
+
+  it('SBOM-15 : sbom.cdx.json du dépôt : composant racine avec le fournisseur planersource', () => {
+    const sbom = JSON.parse(readFileSync(join(REPO, 'sbom.cdx.json'), 'utf8')) as Sbom;
+    expect(sbom.metadata.component?.supplier).toEqual({ name: 'planersource' });
+  });
+});

@@ -21,7 +21,8 @@ const zoneTableau = (page: Page) =>
   page.getByRole('region', { name: 'Tableau du planning de la ressource', exact: true });
 const zoneCalendrier = (page: Page) =>
   page.getByRole('region', { name: 'Calendrier du planning de la ressource', exact: true });
-const lignes = (page: Page) => zoneTableau(page).locator('tbody tr');
+// Révision D-343 (tag `tests-lot6e-r6`) : lignes d'activité seulement, sans les lignes grises du chemin des parents.
+const lignes = (page: Page) => zoneTableau(page).locator('tbody tr:not([data-chemin])');
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 const bandeauNonCalcule = (page: Page) =>
   page.getByRole('status').filter({ hasText: 'Planning non calculé' });
@@ -117,7 +118,7 @@ test('E2E-377-r2 : liste « Planning de » avant le zoom : « Tous les projets �
   await expect(listeRessource(page)).toHaveCount(0);
 });
 
-test('E2E-378-r1 : vue d’une ressource : colonnes, lignes, lien, boutons masqués, barres accent, nom accessible, lecture seule', async ({
+test('E2E-378-r3 : vue d’une ressource : colonnes, lignes, lien, boutons masqués, barres accent, nom accessible, lecture seule', async ({
   page,
   request,
 }) => {
@@ -181,7 +182,7 @@ test('E2E-378-r1 : vue d’une ressource : colonnes, lignes, lien, boutons masqu
   await expect(cal.locator('[data-connecteur-element], [data-poignee]')).toHaveCount(0);
 });
 
-test('E2E-379-r1 : plus de ligne masquée pour le chef (D-265) : projet d’un autre chef nommé, avec lien, comme pour l’administrateur', async ({
+test('E2E-379-r3 : plus de ligne masquée pour le chef (D-265) : projet d’un autre chef nommé, avec lien, comme pour l’administrateur', async ({
   page,
   request,
 }) => {
@@ -208,7 +209,7 @@ test('E2E-379-r1 : plus de ligne masquée pour le chef (D-265) : projet d’un a
   ).toBeVisible();
 });
 
-test('E2E-380 : états : « Aucune tâche pour cette ressource. », bandeau « Planning non calculé », échec du chargement', async ({
+test('E2E-380-r1 : états : « Aucune tâche pour cette ressource. », bandeau « Planning non calculé », échec du chargement', async ({
   page,
   request,
 }) => {
@@ -315,7 +316,7 @@ test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans re
   ]);
 });
 
-test('E2E-382-r3 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran ; Accueil : choix de la ressource, sa barre, retour à « Tous les projets »', async ({
+test('E2E-382-r4 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran ; Accueil : choix de la ressource, sa barre, retour à « Tous les projets »', async ({
   page,
   request,
 }) => {

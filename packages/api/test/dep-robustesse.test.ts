@@ -170,7 +170,8 @@ describe('planning d’une ressource : mode et bornes (D-311 (1))', () => {
     return (res.json() as { lignes: Ligne[] }).lignes;
   };
 
-  it('DRA-2 : ligne d’une feuille ETAL : mode « ETAL » et bornes { apres: { id, nom }, avant: { id, nom } } ; ligne ASAP : mode « ASAP », bornes null ; administrateur et chef', async () => {
+  // Révision DRA-2-r1 (D-343, tag `tests-dep-robustesse-r6`) : `activite` porte aussi `parents` ([] sans parent).
+  it('DRA-2-r1 : ligne d’une feuille ETAL : mode « ETAL » et bornes { apres: { id, nom }, avant: { id, nom } } ; ligne ASAP : mode « ASAP », bornes null ; administrateur et chef', async () => {
     const m = await monde();
     for (const qui of [m.admin, m.chef]) {
       const lignes = await lire(qui, m.alice);
@@ -185,6 +186,7 @@ describe('planning d’une ressource : mode et bornes (D-311 (1))', () => {
           apres: { id: m.j1.id, nom: 'Jalon après' },
           avant: { id: m.j2.id, nom: 'Jalon avant' },
         },
+        parents: [],
       });
       expect(ly.activite).toEqual({
         id: m.y.id,
@@ -192,6 +194,7 @@ describe('planning d’une ressource : mode et bornes (D-311 (1))', () => {
         wbs: ly.activite!.wbs,
         mode: 'ASAP',
         bornes: null,
+        parents: [],
       });
     }
   });

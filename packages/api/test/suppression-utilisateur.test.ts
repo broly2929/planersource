@@ -17,6 +17,7 @@ import {
 import { creerActivite, creerAssignation, type Objet } from './lot1-t2-helpers.js';
 import { LEADER } from './droits-helpers.js';
 import { empreinte } from './lot2a-helpers.js';
+import { ancienne, ancienneJson } from './ancien-pilotage.js';
 
 const supprimer = (ctx: TestCtx, par: Acteur | undefined, id: number | string) =>
   appel(ctx, par).delete(`/api/utilisateurs/${id}`);
@@ -429,7 +430,12 @@ describe("suppression d'un utilisateur (D-326)", () => {
     const m = await monde(ctx);
     expect((await supprimer(ctx, m.admin, m.alice.id)).statusCode).toBe(204);
     const noms = async (url: string) =>
-      (corps(await appel(ctx, m.admin).get(url)).ressources as Corps[]).map((r) => r.nom);
+      (
+        (url.startsWith('/api/plan-de-charge')
+          ? await ancienneJson<Corps>(ctx, m.admin, url)
+          : corps(await appel(ctx, m.admin).get(url))
+        ).ressources as Corps[]
+      ).map((r) => r.nom);
     expect(await noms('/api/plan-de-charge?debut=2027-01')).toContain('Alice (supprimé)');
     expect(await noms('/api/charge?debut=2027-01')).toContain('Alice (supprimé)');
     // Période sans charge : absente.
@@ -440,14 +446,14 @@ describe("suppression d'un utilisateur (D-326)", () => {
   it('SUP-13 : Coûts et leur export CSV : « Alice (supprimé) »', async () => {
     const m = await monde(ctx);
     expect((await supprimer(ctx, m.admin, m.alice.id)).statusCode).toBe(204);
-    const couts = corps(await appel(ctx, m.admin).get('/api/couts?debut=2027-01'));
+    const couts = await ancienneJson<Corps>(ctx, m.admin, '/api/couts?debut=2027-01');
     const ressources = (couts.projets as Corps[]).flatMap((p) => p.ressources as Corps[]);
     expect(ressources.map((r) => r.nom)).toContain('Alice (supprimé)');
-    const csv = await appel(ctx, m.admin).get('/api/couts/export?debut=2027-01');
+    const csv = await ancienne(ctx, m.admin, '/api/couts/export?debut=2027-01');
     expect(csv.statusCode).toBe(200);
     expect(csv.body).toContain('Alice (supprimé)');
     expect(csv.body).not.toContain('(supprimé) (inactif)');
-    const plan = await appel(ctx, m.admin).get('/api/plan-de-charge/export?debut=2027-01');
+    const plan = await ancienne(ctx, m.admin, '/api/plan-de-charge/export?debut=2027-01');
     expect(plan.statusCode).toBe(200);
     expect(plan.body).toContain('Alice (supprimé);');
     expect(plan.body).not.toContain('(inactif)');

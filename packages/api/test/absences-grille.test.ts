@@ -132,7 +132,7 @@ describe('absences-grille, lecture de la grille (SPEC §4 points 29 et 30, AG-1 
     expect((await lire(ctx, m.chef)).map((l) => l.peut_ecrire)).toEqual([true, false]);
   });
 
-  it('AGT-4 : refus 401, 403 (rôle ressource), 400 (mois absent ou invalide), base inchangée (AG-4)', async () => {
+  it('AGT-4-r1 : refus 401, 400 (mois absent ou invalide), base inchangée (AG-4)', async () => {
     const m = await monde();
     await ctx.pool.query(
       `INSERT INTO absence (ressource_id, debut, fin, portion, motif)
@@ -147,8 +147,9 @@ describe('absences-grille, lecture de la grille (SPEC §4 points 29 et 30, AG-1 
       ).rows[0]!;
     const avant = await compte();
     expect((await appel(ctx).get('/api/absences/grille?mois=2027-01')).statusCode).toBe(401);
+    // Révision r2 (D-342 point 5) : le rôle ressource n'est plus refusé (sa seule ligne, ABR-1 à ABR-3).
     expect((await appel(ctx, m.alice).get('/api/absences/grille?mois=2027-01')).statusCode).toBe(
-      403,
+      200,
     );
     for (const mois of ['', '?mois=2027-13', '?mois=2027-1', '?mois=1999-12']) {
       const r = await appel(ctx, m.chef).get(`/api/absences/grille${mois}`);

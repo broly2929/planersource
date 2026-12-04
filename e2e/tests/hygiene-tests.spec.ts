@@ -33,7 +33,8 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettre);
 
-test('E2E-786 : « Modifier l’absence », fin à 367 jours : message du point 21, dialogue ouvert, absence inchangée', async ({
+// Révision E2E-786-r1 (D-342 point 4, tag tests-hygiene-tests-r11) : la case d'absence de la grille remplace le bouton de la liste.
+test('E2E-786-r1 : « Modifier l’absence », fin à 367 jours : message du point 21, dialogue ouvert, absence inchangée', async ({
   page,
   request,
 }) => {
@@ -55,7 +56,9 @@ test('E2E-786 : « Modifier l’absence », fin à 367 jours : message du point 
   await connecterAvec(page, 'alice@hygiene-tests.test');
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
   await page.getByRole('tab', { name: 'Absences', exact: true }).click();
-  await page.getByRole('button', { name: "Modifier l'absence du 12/01/2027", exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Alice HT, 12/01/2027, Congé, journée', exact: true })
+    .click();
   const d = page.getByRole('dialog', { name: "Modifier l'absence", exact: true });
   await d.getByLabel('Du', { exact: true }).fill('2027-01-01');
   await d.getByLabel('Au', { exact: true }).fill('2028-01-02'); // 367 jours

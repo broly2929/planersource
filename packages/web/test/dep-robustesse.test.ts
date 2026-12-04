@@ -66,6 +66,7 @@ describe('planning d’une ressource : nom de la barre d’une activité étalé
           apres: { id: 7, nom: 'Mise en service' },
           avant: { id: 8, nom: 'Revue finale' },
         },
+        parents: [],
       },
       debut_planifie: '2027-01-04',
       fin_planifiee: '2027-01-06',
@@ -79,7 +80,7 @@ describe('planning d’une ressource : nom de la barre d’une activité étalé
     );
     const ordinaire = {
       ...etalee,
-      activite: { id: 2, nom: 'Analyse', wbs: '1.2', mode: 'ASAP', bornes: null },
+      activite: { id: 2, nom: 'Analyse', wbs: '1.2', mode: 'ASAP', bornes: null, parents: [] },
     };
     expect(nomBarreRessource(ordinaire)).toBe(
       'P1 · 1.2 Analyse, du 04/01/2027 au 06/01/2027, retard',

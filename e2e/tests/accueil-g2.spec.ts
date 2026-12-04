@@ -83,7 +83,7 @@ const zoneCalendrier = (page: Page) =>
   page.getByRole('region', { name: 'Calendrier du Gantt global', exact: true });
 
 /** Noms affichés (révision D-285 : plus de colonne Code), dans l'ordre des lignes du corps du tableau (première colonne). */
-async function codesAffiches(page: Page): Promise<string[]> {
+async function nomsAffiches(page: Page): Promise<string[]> {
   return zoneTableau(page).locator('tbody tr td:first-child').allInnerTexts();
 }
 
@@ -119,7 +119,7 @@ test('E2E-86-r5 racines triées par rang (ordre de création) ; sous-projets, pr
   await expect(zoneTableau(page)).toBeVisible();
   await replierTout(page); // D-218 (4), (9)
   // Révision D-289 : ordre par rang (bravo, alpha, charlie dans l'ordre de création), plus par code.
-  expect(await codesAffiches(page)).toEqual([
+  expect(await nomsAffiches(page)).toEqual([
     'Projet bravo86',
     'Projet alpha86',
     'Projet charlie86',
@@ -221,7 +221,7 @@ test('E2E-90-r1 projets non calculés : bandeau, lignes visibles, aucune barre',
   const bandeau = page.getByRole('status').filter({ hasText: 'Planning non calculé' });
   await expect(bandeau).toBeVisible();
   await replierTout(page); // D-218 (4), (9)
-  expect(await codesAffiches(page)).toEqual(['Projet90 un', 'Projet90 deux']);
+  expect(await nomsAffiches(page)).toEqual(['Projet90 un', 'Projet90 deux']);
   const ligne = zoneTableau(page).getByRole('row').filter({ hasText: 'Projet90 un' });
   await expect(ligne.getByRole('cell').nth(1)).toHaveText('—');
   await expect(ligne.getByRole('cell').nth(2)).toHaveText('—');
@@ -243,7 +243,7 @@ test('E2E-91-r4 chef affecté à un sous-projet seulement (lecture seule) : le p
   await connecterAvec(page, await chefLecteur(request, sous.id, 'E91'));
   await replierTout(page); // D-218 (4), (9)
   // Révision D-265 (4) : le chef lit tous les projets ; le parent est la racine affichée.
-  expect(await codesAffiches(page)).toEqual(['Parent91']);
+  expect(await nomsAffiches(page)).toEqual(['Parent91']);
   // Révision G3 (D-031) : « Déplier » arrive en G3 ; « Calculer » reste absent (ressource, et G4).
   await expect(page.getByRole('button', { name: 'Déplier Parent91', exact: true })).toHaveCount(1);
   // Révision D-318 (règle (b), SPEC « Calcul global » point 5) : « Calculer » visible pour le chef de projet.

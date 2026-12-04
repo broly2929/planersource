@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { executerAvecDiagnostic } from '../lib/diagnostic-base.mjs';
 
 const BACKUP = new URL('../backup.sh', import.meta.url).pathname;
 const RESTORE = new URL('../restore.sh', import.meta.url).pathname;
@@ -46,10 +47,15 @@ describe('Sauvegarde et restauration', () => {
   let target: pg.Pool;
   const dir = mkdtempSync(join(tmpdir(), 'ps-backup-'));
 
+  // Révision r1 (D-330 (6)) : CREATE et DROP DATABASE instrumentés (SQLSTATE, sessions connectées) pour relever
+  // le message de l'échec intermittent à la prochaine occurrence ; aucune reprise, aucune assertion changée.
+  const ordreBase = (ordre: string, base: string) =>
+    executerAvecDiagnostic(admin, ordre, [base, 'template1']);
+
   async function recreateTarget() {
     await target?.end().catch(() => undefined);
-    await admin.query(`DROP DATABASE IF EXISTS ${TARGET_DB}`);
-    await admin.query(`CREATE DATABASE ${TARGET_DB}`);
+    await ordreBase(`DROP DATABASE IF EXISTS ${TARGET_DB}`, TARGET_DB);
+    await ordreBase(`CREATE DATABASE ${TARGET_DB}`, TARGET_DB);
     target = new pg.Pool({ connectionString: TARGET_URL });
   }
 
@@ -74,8 +80,8 @@ describe('Sauvegarde et restauration', () => {
   beforeAll(async () => {
     admin = new pg.Client({ connectionString: ADMIN_URL });
     await admin.connect();
-    await admin.query(`DROP DATABASE IF EXISTS ${SOURCE_DB}`);
-    await admin.query(`CREATE DATABASE ${SOURCE_DB}`);
+    await ordreBase(`DROP DATABASE IF EXISTS ${SOURCE_DB}`, SOURCE_DB);
+    await ordreBase(`CREATE DATABASE ${SOURCE_DB}`, SOURCE_DB);
     source = new pg.Pool({ connectionString: SOURCE_URL });
   });
   // DROP et CREATE DATABASE lents sur la suite complète : délai du hook à 30 s (SAV-2, SAV-3, D-127 (1)).
@@ -86,8 +92,8 @@ describe('Sauvegarde et restauration', () => {
   afterAll(async () => {
     await target?.end();
     await source.end();
-    await admin.query(`DROP DATABASE IF EXISTS ${SOURCE_DB}`);
-    await admin.query(`DROP DATABASE IF EXISTS ${TARGET_DB}`);
+    await ordreBase(`DROP DATABASE IF EXISTS ${SOURCE_DB}`, SOURCE_DB);
+    await ordreBase(`DROP DATABASE IF EXISTS ${TARGET_DB}`, TARGET_DB);
     await admin.end();
   });
 

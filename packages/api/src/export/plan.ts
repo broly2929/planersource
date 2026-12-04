@@ -29,7 +29,7 @@ export async function exporterPlanDeCharge(
     lignes.push([ressource, equipe, 'Disponible', ...r.mois.map((m) => m.disponible)]);
     lignes.push([ressource, equipe, 'Écart', ...r.mois.map((m) => m.ecart)]);
     for (const p of r.projets) {
-      const libelle = p.code === null ? 'Autres projets' : `${p.code} · ${p.nom}`;
+      const libelle = `${p.code} · ${p.nom}`;
       lignes.push([ressource, equipe, libelle, ...p.mois.map((m) => m.charge)]);
       const activites: LigneActivite[] = 'activites' in p ? (p as LigneProjetDetail).activites : [];
       for (const a of activites) {

@@ -1,0 +1,987 @@
+/**
+ * Tableau unique de Pilotage (SPEC §12.7 points 6 à 9, D-339) : regroupements, colonnes, cellules et lignes d'export.
+ * Module PUR et SANS DÉPENDANCE : importé par l'API (export du tableau) et par le front (écran), pour que l'écran et
+ * le fichier partagent les mêmes lignes, dans le même ordre (point 9). Aucun accès base, réseau, horloge ni DOM.
+ * Les sommes se font en entiers (centièmes de jour, centimes) : un montant agrégé est la somme des montants de ses
+ * lignes, chacune arrondie au centime (D-339 (0)).
+ */
+
+import type { Parent } from './chemin.js';
+
+export type Affichage = 'charge' | 'cout';
+export type Regroupement = 'ressource' | 'projet';
+export type Champ = string | number | null;
+
+/** Réponse de `GET /api/charge?mesures=oui` (§12.7 point 4), clés utilisées. */
+export interface EntreeCharge {
+  mois: string[];
+  date_lecture: string;
+  ressources: { ressource_id: number; nom: string; actif: boolean; equipe_id: number | null }[];
+  projets: {
+    projet_id: number;
+    code: string;
+    nom: string;
+    parent_id: number | null;
+    otp_effectif: string | null;
+    chef: string | null;
+    debut_planifie: string | null;
+    fin_planifiee: string | null;
+    clos: boolean;
+    /** Arrêté seulement (§12.7 point 11) : planning non recalculé à la date d'arrêté. */
+    non_recalcule?: boolean | undefined;
+  }[];
+  activites: {
+    element_id: number;
+    projet_id: number;
+    wbs: string;
+    nom: string;
+    otp_effectif: string | null;
+    debut_planifie: string | null;
+    fin_planifiee: string | null;
+    charge_vendue?: number | null | undefined;
+    /** Chemin des parents (D-343) : absent d'un arrêté (la photo n'en garde pas la hiérarchie). */
+    parents?: Parent[] | undefined;
+  }[];
+  disponibles: { ressource_id: number; mois: string; disponible: number }[];
+  lignes: {
+    ressource_id: number;
+    projet_id: number;
+    element_id: number;
+    mois: string;
+    planifie: number;
+    reel: number;
+  }[];
+  mesures: {
+    ressource_id: number;
+    projet_id: number;
+    element_id: number;
+    realise: number;
+    realise_non_valide: number;
+    reste: number;
+    terminaison: number;
+  }[];
+}
+
+/** Réponse de `GET /api/charge/couts` (§12.7 point 5), clés utilisées. */
+export interface EntreeCouts {
+  lignes: {
+    ressource_id: number;
+    projet_id: number;
+    element_id: number;
+    mois: string;
+    realise: number;
+    realise_non_valide: number;
+    reste: number;
+    cout: number;
+    taux_manquant: boolean;
+  }[];
+  mesures: {
+    ressource_id: number;
+    projet_id: number;
+    element_id: number;
+    realise: number;
+    realise_non_valide: number;
+    reste: number;
+    terminaison: number;
+    taux_manquant: boolean;
+  }[];
+  taux_du_jour: {
+    ressource_id: number;
+    montant: number | null;
+    source: 'propre' | 'equipe' | null;
+  }[];
+}
+
+export interface EntreeTableau {
+  affichage: Affichage;
+  regroupement: Regroupement;
+  charge: EntreeCharge;
+  /** Requis en mode Coût ; ignoré sinon. */
+  couts: EntreeCouts | null;
+  equipes: { id: number; nom: string }[];
+  /** Vrai si l'utilisateur voit les finances d'au moins un projet (D-265) : charge vendue lisible. */
+  finances: boolean;
+}
+
+export interface CelluleMois {
+  valeur: number;
+  texte: string;
+  incomplet: boolean;
+  titre: string | null;
+  alerte: boolean;
+}
+
+export interface Mesure {
+  total: number;
+  realise: number;
+  realise_non_valide: number;
+  reste: number;
+  terminaison: number;
+  incomplet: boolean;
+  /** Jours ; null sans objet (ressource, activité sans vendu). */
+  vendu: number | null;
+  ecart_terminaison: number | null;
+}
+
+export interface LigneTableau {
+  cle: string;
+  niveau: 'ressource' | 'projet' | 'activite' | 'disponible' | 'total';
+  parent: string | null;
+  enfants: string[];
+  profondeur: number;
+  /** Texte du libellé (D-285 pour un projet, « <wbs> <nom> » pour une activité, « (inactif) » pour une ressource). */
+  libelle: string;
+  /** OTP effectif d'une ligne de projet de « Par projet » ; null sinon. */
+  secondaire: string | null;
+  /** Infobulle du libellé : code du projet. */
+  titre: string | null;
+  ressource_id: number | null;
+  projet_id: number | null;
+  element_id: number | null;
+  mois: CelluleMois[];
+  mesure: Mesure | null;
+  /** Les trois niveaux du fichier d'export (point 9), « Ressource;Projet;Activité » ou « Projet;Activité;Ressource ». */
+  export: [string, string, string];
+  /** Ligne de projet d'un arrêté marquée « planning non recalculé » (§12.7 point 13) ; faux sinon. */
+  nonRecalcule: boolean;
+  ressource: {
+    equipe: string | null;
+    taux: { montant: number; source: 'propre' | 'equipe' } | null;
+    disponible: number;
+    ecart: number;
+  } | null;
+  projet: {
+    code: string;
+    otp: string | null;
+    chef: string | null;
+    debut: string | null;
+    fin: string | null;
+    clos: boolean;
+  } | null;
+  activite: {
+    wbs: string;
+    otp: string | null;
+    debut: string | null;
+    fin: string | null;
+  } | null;
+}
+
+export interface Tableau {
+  mois: string[];
+  affichage: Affichage;
+  regroupement: Regroupement;
+  /** Toutes les lignes, tout déplié, dans l'ordre de l'écran (la ligne « Total » n'en fait pas partie). */
+  lignes: LigneTableau[];
+  /** Ligne « Total » (« Par projet » seulement) : somme des lignes de projet. */
+  total: LigneTableau | null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Formats (mêmes règles que le front : D-285, D-149, formatMontant).
+
+const NBSP = ' ';
+const MOINS = '−';
+const VIDE = '—';
+
+const enNombre = (n: number): string => String(n).replace('.', ',');
+const arrondi2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** Jours à 2 décimales au plus, virgule, moins typographique si négatif. */
+export function formaterJours(n: number): string {
+  const a = arrondi2(Math.abs(n));
+  return n < 0 && a > 0 ? `${MOINS}${enNombre(a)}` : enNombre(a);
+}
+
+/** Charge d'une cellule : 1 décimale, demi vers le haut en valeur absolue, jamais « -0 » (D-285). */
+export function formaterCharge1(n: number): string {
+  const a = Math.round((Math.abs(n) + 1e-9) * 10) / 10;
+  return enNombre(n < 0 && a > 0 ? -a : a);
+}
+
+/** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant « € ». */
+export function formaterMontant(n: number): string {
+  const [entier, decimales] = n.toFixed(2).split('.') as [string, string];
+  return `${entier.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)},${decimales}${NBSP}€`;
+}
+
+/** AAAA-MM-JJ → JJ/MM/AAAA. */
+const jjmmaaaa = (jour: string): string => jour.split('-').reverse().join('/');
+/** AAAA-MM → MM/AAAA. */
+const mmaaaa = (mois: string): string => `${mois.slice(5, 7)}/${mois.slice(0, 4)}`;
+
+/** Somme de montants déjà arrondis au centime, sans dérive flottante (D-339 (0)). */
+export function sommeCentimes(valeurs: number[]): number {
+  return valeurs.reduce((s, v) => s + Math.round(v * 100), 0) / 100;
+}
+
+const centi = (v: number): number => Math.round(v * 100);
+
+/** Comparaison de textes, casse ignorée. */
+const comparer = (x: string, y: string): number => {
+  const a = x.toLowerCase();
+  const b = y.toLowerCase();
+  return a < b ? -1 : a > b ? 1 : 0;
+};
+
+/** Ordre WBS : segments numériques comparés un à un (1 < 1.2 < 1.10 < 2). */
+function comparerWbs(x: string, y: string): number {
+  const a = x.split('.').map(Number);
+  const b = y.split('.').map(Number);
+  for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+    if (a[i] !== b[i]) return a[i]! - b[i]!;
+  }
+  return a.length - b.length;
+}
+
+const libelleRessource = (nom: string, actif: boolean): string =>
+  actif || nom.endsWith(' (supprimé)') ? nom : `${nom} (inactif)`;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Construction.
+
+interface Paire {
+  r: number;
+  p: number;
+  e: number;
+  /** Charge en centièmes de jour, par mois. */
+  jours: number[];
+  /** Valeur de la cellule (jours ou centimes), par mois. */
+  val: number[];
+  realiseM: number[];
+  resteM: number[];
+  incM: boolean[];
+  mesure: { realise: number; nv: number; reste: number; term: number };
+  incomplet: boolean;
+  /** Terminaison en jours (centièmes), pour l'écart à terminaison. */
+  termJours: number;
+}
+
+interface Cumul {
+  jours: number[];
+  val: number[];
+  realiseM: number[];
+  resteM: number[];
+  incM: boolean[];
+  mesure: { realise: number; nv: number; reste: number; term: number };
+  incomplet: boolean;
+}
+
+const cumulVide = (n: number): Cumul => ({
+  jours: Array.from({ length: n }, () => 0),
+  val: Array.from({ length: n }, () => 0),
+  realiseM: Array.from({ length: n }, () => 0),
+  resteM: Array.from({ length: n }, () => 0),
+  incM: Array.from({ length: n }, () => false),
+  mesure: { realise: 0, nv: 0, reste: 0, term: 0 },
+  incomplet: false,
+});
+
+function ajouter(c: Cumul, p: Paire): void {
+  p.jours.forEach((v, i) => (c.jours[i]! += v));
+  p.val.forEach((v, i) => (c.val[i]! += v));
+  p.realiseM.forEach((v, i) => (c.realiseM[i]! += v));
+  p.resteM.forEach((v, i) => (c.resteM[i]! += v));
+  p.incM.forEach((v, i) => (c.incM[i] = c.incM[i]! || v));
+  c.mesure.realise += p.mesure.realise;
+  c.mesure.nv += p.mesure.nv;
+  c.mesure.reste += p.mesure.reste;
+  c.mesure.term += p.mesure.term;
+  c.incomplet = c.incomplet || p.incomplet;
+}
+
+export function construireTableau(e: EntreeTableau): Tableau {
+  const { affichage, regroupement, charge } = e;
+  const cout = affichage === 'cout';
+  const n = charge.mois.length;
+  const indexMois = new Map(charge.mois.map((m, i) => [m, i]));
+  const unite = (v: number): number => v / 100;
+
+  // Paires : charge non nulle dans les mois affichés ; en Coût, seules celles de la portée financière.
+  const cleP = (r: number, el: number): string => `${r}:${el}`;
+  const couts = cout ? e.couts : null;
+  const dansPortee = new Set(couts?.lignes.map((l) => cleP(l.ressource_id, l.element_id)) ?? []);
+  for (const m of couts?.mesures ?? []) dansPortee.add(cleP(m.ressource_id, m.element_id));
+  const paires = new Map<string, Paire>();
+  for (const l of charge.lignes) {
+    const i = indexMois.get(l.mois);
+    const cle = cleP(l.ressource_id, l.element_id);
+    if (i === undefined || (cout && !dansPortee.has(cle))) continue;
+    let p = paires.get(cle);
+    if (!p) {
+      p = {
+        r: l.ressource_id,
+        p: l.projet_id,
+        e: l.element_id,
+        jours: Array.from({ length: n }, () => 0),
+        val: Array.from({ length: n }, () => 0),
+        realiseM: Array.from({ length: n }, () => 0),
+        resteM: Array.from({ length: n }, () => 0),
+        incM: Array.from({ length: n }, () => false),
+        mesure: { realise: 0, nv: 0, reste: 0, term: 0 },
+        incomplet: false,
+        termJours: 0,
+      };
+      paires.set(cle, p);
+    }
+    p.jours[i]! += centi(l.reel) + centi(l.planifie);
+  }
+  for (const [cle, p] of [...paires]) {
+    if (p.jours.every((v) => v === 0)) paires.delete(cle);
+  }
+  for (const m of charge.mesures) {
+    const p = paires.get(cleP(m.ressource_id, m.element_id));
+    if (!p) continue;
+    p.termJours = centi(m.terminaison);
+    if (!cout) {
+      p.mesure = {
+        realise: centi(m.realise),
+        nv: centi(m.realise_non_valide),
+        reste: centi(m.reste),
+        term: centi(m.terminaison),
+      };
+    }
+  }
+  if (cout && couts) {
+    for (const l of couts.lignes) {
+      const p = paires.get(cleP(l.ressource_id, l.element_id));
+      const i = indexMois.get(l.mois);
+      if (!p || i === undefined) continue;
+      p.val[i]! += centi(l.cout);
+      p.realiseM[i]! += centi(l.realise);
+      p.resteM[i]! += centi(l.reste);
+      p.incM[i] = p.incM[i]! || l.taux_manquant;
+    }
+    for (const m of couts.mesures) {
+      const p = paires.get(cleP(m.ressource_id, m.element_id));
+      if (!p) continue;
+      p.mesure = {
+        realise: centi(m.realise),
+        nv: centi(m.realise_non_valide),
+        reste: centi(m.reste),
+        term: centi(m.terminaison),
+      };
+      p.incomplet = m.taux_manquant;
+    }
+  } else {
+    for (const p of paires.values()) p.val = [...p.jours];
+  }
+
+  const projets = new Map(charge.projets.map((p) => [p.projet_id, p]));
+  const activites = new Map(charge.activites.map((a) => [a.element_id, a]));
+  const ressources = new Map(charge.ressources.map((r) => [r.ressource_id, r]));
+  const equipes = new Map(e.equipes.map((q) => [q.id, q.nom]));
+  const tauxDuJour = new Map((couts?.taux_du_jour ?? []).map((t) => [t.ressource_id, t]));
+  const dispo = new Map<number, number[]>();
+  for (const d of charge.disponibles) {
+    const i = indexMois.get(d.mois);
+    if (i === undefined) continue;
+    const l = dispo.get(d.ressource_id) ?? Array.from({ length: n }, () => 0);
+    l[i] = centi(d.disponible);
+    dispo.set(d.ressource_id, l);
+  }
+
+  // Libellés de projet (D-285) : « <nom> (<code>) » si un autre projet du tableau porte le même nom.
+  const projetsAffiches = new Set(
+    [...paires.values()].map((p) => p.p).filter((id) => projets.has(id)),
+  );
+  const nomsProjets = new Map<string, number>();
+  for (const id of projetsAffiches) {
+    const nom = projets.get(id)!.nom;
+    nomsProjets.set(nom, (nomsProjets.get(nom) ?? 0) + 1);
+  }
+  const libelleProjet = (id: number): string => {
+    const p = projets.get(id)!;
+    return (nomsProjets.get(p.nom) ?? 0) > 1 ? `${p.nom} (${p.code})` : p.nom;
+  };
+  const exportProjet = (id: number): string => {
+    const p = projets.get(id)!;
+    return `${p.code} · ${p.nom}`;
+  };
+  const libelleActivite = (id: number): string => {
+    const a = activites.get(id)!;
+    return `${a.wbs} ${a.nom}`;
+  };
+
+  const cellules = (
+    c: Cumul,
+    ctx: { ressource?: { ecart: number[]; dispo: number[] } | undefined },
+  ): CelluleMois[] =>
+    c.val.map((v, i) => {
+      const valeur = unite(v);
+      if (cout) {
+        return {
+          valeur,
+          texte: formaterMontant(valeur),
+          incomplet: c.incM[i]!,
+          titre: `Réalisé ${formaterMontant(unite(c.realiseM[i]!))}, reste ${formaterMontant(unite(c.resteM[i]!))}`,
+          alerte: false,
+        };
+      }
+      const r = ctx.ressource;
+      return {
+        valeur,
+        texte: formaterCharge1(valeur),
+        incomplet: false,
+        titre: r
+          ? `Charge ${formaterJours(valeur)} j, disponible ${formaterJours(unite(r.dispo[i]!))} j, écart ${formaterJours(unite(r.ecart[i]!))} j`
+          : null,
+        alerte: r !== undefined && r.ecart[i]! < 0,
+      };
+    });
+
+  const mesureDe = (c: Cumul, vendu: number | null, ecart: number | null): Mesure => ({
+    total: unite(c.val.reduce((s, v) => s + v, 0)),
+    realise: unite(c.mesure.realise),
+    realise_non_valide: unite(c.mesure.nv),
+    reste: unite(c.mesure.reste),
+    terminaison: unite(c.mesure.term),
+    incomplet: c.incomplet,
+    vendu,
+    ecart_terminaison: ecart,
+  });
+
+  /** Vendu et écart à terminaison (jours) d'une activité, ou somme sur les activités renseignées d'un projet. */
+  const venduActivite = (el: number, ps: Paire[]): { vendu: number; ecart: number } | null => {
+    if (!e.finances) return null;
+    const v = activites.get(el)?.charge_vendue;
+    if (v === undefined || v === null) return null;
+    const term = ps.filter((p) => p.e === el).reduce((s, p) => s + p.termJours, 0);
+    return { vendu: centi(v), ecart: centi(v) - term };
+  };
+  const venduProjet = (ps: Paire[]): { vendu: number; ecart: number } | null => {
+    const parts = [...new Set(ps.map((p) => p.e))].flatMap((el) => {
+      const a = venduActivite(el, ps);
+      return a ? [a] : [];
+    });
+    return parts.length === 0
+      ? null
+      : {
+          vendu: parts.reduce((s, a) => s + a.vendu, 0),
+          ecart: parts.reduce((s, a) => s + a.ecart, 0),
+        };
+  };
+
+  const lignes: LigneTableau[] = [];
+  const base = (
+    cle: string,
+    niveau: LigneTableau['niveau'],
+    parent: string | null,
+    profondeur: number,
+    libelle: string,
+  ): LigneTableau => ({
+    cle,
+    niveau,
+    parent,
+    enfants: [],
+    profondeur,
+    libelle,
+    secondaire: null,
+    titre: null,
+    ressource_id: null,
+    projet_id: null,
+    element_id: null,
+    mois: [],
+    mesure: null,
+    export: ['', '', ''],
+    nonRecalcule: false,
+    ressource: null,
+    projet: null,
+    activite: null,
+  });
+
+  const toutes = [...paires.values()];
+  const parProjet = (ps: Paire[]): Map<number, Paire[]> => {
+    const m = new Map<number, Paire[]>();
+    for (const p of ps) m.set(p.p, [...(m.get(p.p) ?? []), p]);
+    return m;
+  };
+  const parActivite = (ps: Paire[]): Map<number, Paire[]> => {
+    const m = new Map<number, Paire[]>();
+    for (const p of ps) m.set(p.e, [...(m.get(p.e) ?? []), p]);
+    return m;
+  };
+  const projetsTries = (ids: Iterable<number>): number[] =>
+    [...ids].sort((x, y) => comparer(projets.get(x)!.code, projets.get(y)!.code) || x - y);
+  const activitesTriees = (ids: Iterable<number>): number[] =>
+    [...ids].sort((x, y) => {
+      const a = activites.get(x)!;
+      const b = activites.get(y)!;
+      return comparerWbs(a.wbs, b.wbs) || x - y;
+    });
+  const ressourcesTriees = (ids: Iterable<number>): number[] =>
+    [...ids].sort((x, y) => {
+      const a = ressources.get(x)!;
+      const b = ressources.get(y)!;
+      return comparer(a.nom, b.nom) || x - y;
+    });
+
+  const cumulDe = (ps: Paire[]): Cumul => {
+    const c = cumulVide(n);
+    for (const p of ps) ajouter(c, p);
+    return c;
+  };
+
+  const ligneProjet = (
+    cle: string,
+    parent: string | null,
+    profondeur: number,
+    id: number,
+    ps: Paire[],
+    texteSecondaire: boolean,
+    exp: [string, string, string],
+  ): LigneTableau => {
+    const p = projets.get(id)!;
+    const l = base(cle, 'projet', parent, profondeur, libelleProjet(id));
+    const c = cumulDe(ps);
+    const v = venduProjet(ps);
+    l.secondaire = texteSecondaire ? p.otp_effectif : null;
+    l.nonRecalcule = p.non_recalcule === true;
+    l.titre = p.code;
+    l.projet_id = id;
+    l.mois = cellules(c, {});
+    l.mesure = mesureDe(c, v ? unite(v.vendu) : null, v ? unite(v.ecart) : null);
+    l.export = exp;
+    l.projet = {
+      code: p.code,
+      otp: p.otp_effectif,
+      chef: p.chef,
+      debut: p.debut_planifie,
+      fin: p.fin_planifiee,
+      clos: p.clos,
+    };
+    return l;
+  };
+  const ligneActivite = (
+    cle: string,
+    parent: string,
+    profondeur: number,
+    el: number,
+    ps: Paire[],
+    exp: [string, string, string],
+  ): LigneTableau => {
+    const a = activites.get(el)!;
+    const l = base(cle, 'activite', parent, profondeur, libelleActivite(el));
+    const c = cumulDe(ps);
+    const v = venduActivite(el, ps);
+    l.titre = projets.get(a.projet_id)?.code ?? null;
+    l.projet_id = a.projet_id;
+    l.element_id = el;
+    l.mois = cellules(c, {});
+    l.mesure = mesureDe(c, v ? unite(v.vendu) : null, v ? unite(v.ecart) : null);
+    l.export = exp;
+    l.activite = { wbs: a.wbs, otp: a.otp_effectif, debut: a.debut_planifie, fin: a.fin_planifiee };
+    return l;
+  };
+  const ligneRessource = (
+    cle: string,
+    parent: string | null,
+    profondeur: number,
+    id: number,
+    ps: Paire[],
+    exp: [string, string, string],
+    complete: boolean,
+  ): LigneTableau => {
+    const r = ressources.get(id)!;
+    const l = base(cle, 'ressource', parent, profondeur, libelleRessource(r.nom, r.actif));
+    const c = cumulDe(ps);
+    const d = dispo.get(id) ?? Array.from({ length: n }, () => 0);
+    const ecart = c.jours.map((j, i) => d[i]! - j);
+    l.ressource_id = id;
+    l.mois = cellules(c, complete ? { ressource: { ecart, dispo: d } } : {});
+    l.mesure = mesureDe(c, null, null);
+    l.export = exp;
+    const t = tauxDuJour.get(id);
+    l.ressource = {
+      equipe: r.equipe_id === null ? null : (equipes.get(r.equipe_id) ?? null),
+      taux:
+        t && t.montant !== null && t.source !== null
+          ? { montant: t.montant, source: t.source }
+          : null,
+      disponible: unite(d.reduce((s, v) => s + v, 0)),
+      ecart: unite(ecart.reduce((s, v) => s + v, 0)),
+    };
+    return l;
+  };
+
+  const lier = (l: LigneTableau): LigneTableau => {
+    lignes.push(l);
+    const parent = l.parent === null ? undefined : lignes.find((x) => x.cle === l.parent);
+    parent?.enfants.push(l.cle);
+    return l;
+  };
+
+  let total: LigneTableau | null = null;
+  if (regroupement === 'ressource') {
+    for (const rid of ressourcesTriees(ressources.keys())) {
+      const mes = toutes.filter((p) => p.r === rid);
+      const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
+      const cr = `r:${rid}`;
+      lier(ligneRessource(cr, null, 0, rid, mes, [nomR, '', ''], true));
+      if (!cout) {
+        const d = dispo.get(rid) ?? Array.from({ length: n }, () => 0);
+        const l = base(`d:${rid}`, 'disponible', null, 0, 'Disponible');
+        l.ressource_id = rid;
+        l.mois = d.map((v) => ({
+          valeur: unite(v),
+          texte: formaterCharge1(unite(v)),
+          incomplet: false,
+          titre: null,
+          alerte: false,
+        }));
+        l.export = [nomR, 'Disponible', ''];
+        lier(l);
+      }
+      const pp = parProjet(mes);
+      for (const pid of projetsTries(pp.keys())) {
+        const cp = `${cr}/p:${pid}`;
+        const lp = pp.get(pid)!;
+        lier(ligneProjet(cp, cr, 1, pid, lp, false, [nomR, exportProjet(pid), '']));
+        const pa = parActivite(lp);
+        for (const el of activitesTriees(pa.keys())) {
+          lier(
+            ligneActivite(`${cp}/a:${el}`, cp, 2, el, pa.get(el)!, [
+              nomR,
+              exportProjet(pid),
+              libelleActivite(el),
+            ]),
+          );
+        }
+      }
+    }
+  } else {
+    const pp = parProjet(toutes);
+    for (const pid of projetsTries(pp.keys())) {
+      const cp = `p:${pid}`;
+      const lp = pp.get(pid)!;
+      const nomP = exportProjet(pid);
+      lier(ligneProjet(cp, null, 0, pid, lp, true, [nomP, '', '']));
+      const pa = parActivite(lp);
+      for (const el of activitesTriees(pa.keys())) {
+        const ca = `${cp}/a:${el}`;
+        const la = pa.get(el)!;
+        lier(ligneActivite(ca, cp, 1, el, la, [nomP, libelleActivite(el), '']));
+        for (const rid of ressourcesTriees(new Set(la.map((p) => p.r)))) {
+          const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
+          lier(
+            ligneRessource(
+              `${ca}/r:${rid}`,
+              ca,
+              2,
+              rid,
+              la.filter((p) => p.r === rid),
+              [nomP, libelleActivite(el), nomR],
+              false,
+            ),
+          );
+        }
+      }
+    }
+    // « Total » : somme des lignes de projet (chacune déjà sommée en entiers).
+    const c = cumulVide(n);
+    for (const p of toutes) ajouter(c, p);
+    const t = base('total', 'total', null, 0, 'Total');
+    t.mois = cellules(c, {});
+    t.mesure = mesureDe(c, null, null);
+    t.export = ['Total', '', ''];
+    total = t;
+  }
+
+  return { mois: charge.mois, affichage, regroupement, lignes, total };
+}
+
+/** Lignes visibles : une ligne racine, ou dont tous les ancêtres sont dépliés ; « Disponible » toujours visible. */
+export function lignesVisibles(t: Tableau, deplies: ReadonlySet<string>): LigneTableau[] {
+  const parCle = new Map(t.lignes.map((l) => [l.cle, l]));
+  const visible = (l: LigneTableau): boolean => {
+    if (l.parent === null) return true;
+    const p = parCle.get(l.parent);
+    return deplies.has(l.parent) && p !== undefined && visible(p);
+  };
+  return t.lignes.filter(visible);
+}
+
+/** Clés des lignes qui se déplient : « Tout déplier » les ouvre toutes (tous les niveaux). */
+export function clesDepliables(t: Tableau): string[] {
+  return t.lignes.filter((l) => l.enfants.length > 0).map((l) => l.cle);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Colonnes (point 8).
+
+export interface ColonneDef {
+  id: string;
+  libelle: string;
+  /** Libellé du menu et de l'en-tête de l'écran : les libellés répétés portent leur niveau. */
+  libelleMenu: string;
+  niveau: 'ressource' | 'projet' | 'activite' | 'mesure';
+  /** Colonne en euros : mode Coût seulement. */
+  euros: boolean;
+  /** Charge vendue : à qui voit les finances seulement. */
+  financier: boolean;
+}
+
+const def = (
+  id: string,
+  libelle: string,
+  niveau: ColonneDef['niveau'],
+  options: { euros?: boolean; financier?: boolean; menu?: string } = {},
+): ColonneDef => ({
+  id,
+  libelle,
+  libelleMenu: options.menu ?? libelle,
+  niveau,
+  euros: options.euros === true,
+  financier: options.financier === true,
+});
+
+export const CATALOGUE: ColonneDef[] = [
+  def('ressource.equipe', 'Équipe', 'ressource'),
+  def('ressource.taux', 'Taux du jour', 'ressource', { euros: true }),
+  def('ressource.disponible', 'Disponible (12 mois)', 'ressource'),
+  def('ressource.ecart', 'Écart (12 mois)', 'ressource'),
+  def('projet.code', 'Code', 'projet'),
+  def('projet.otp', 'OTP', 'projet'),
+  def('projet.chef', 'Chef de projet', 'projet'),
+  def('projet.debut', 'Début planifié', 'projet', { menu: 'Début planifié (projet)' }),
+  def('projet.fin', 'Fin planifiée', 'projet', { menu: 'Fin planifiée (projet)' }),
+  def('projet.clos', 'Clos', 'projet'),
+  def('activite.wbs', 'WBS', 'activite'),
+  def('activite.otp', 'OTP effectif', 'activite'),
+  def('activite.debut', 'Début planifié', 'activite', { menu: 'Début planifié (activité)' }),
+  def('activite.fin', 'Fin planifiée', 'activite', { menu: 'Fin planifiée (activité)' }),
+  def('mesure.total', 'Total de la période', 'mesure'),
+  def('mesure.realise', 'Réalisé à date', 'mesure'),
+  def('mesure.reste', 'Reste à faire', 'mesure'),
+  def('mesure.terminaison', 'Terminaison', 'mesure'),
+  def('mesure.vendu', 'Vendu (j)', 'mesure', { financier: true }),
+  def('mesure.ecart_terminaison', 'Écart à terminaison (j)', 'mesure', { financier: true }),
+];
+
+const PAR_ID = new Map(CATALOGUE.map((c) => [c.id, c]));
+
+/** Colonnes proposées : en euros en mode Coût seulement, charge vendue à qui voit les finances seulement. */
+export function colonnesProposees(affichage: Affichage, finances: boolean): ColonneDef[] {
+  return CATALOGUE.filter((c) => (affichage === 'cout' || !c.euros) && (finances || !c.financier));
+}
+
+/** Défaut par regroupement (point 8) : affichage d'aujourd'hui. */
+export const COLONNES_DEFAUT: Record<Regroupement, string[]> = {
+  ressource: [],
+  projet: ['mesure.total'],
+};
+
+/** Liste ordonnée d'identifiants : tout ce qui n'est pas un identifiant connu, et les doublons, est ignoré. */
+export function normaliserColonnes(brut: unknown): string[] {
+  if (!Array.isArray(brut)) return [];
+  const vus = new Set<string>();
+  for (const id of brut) if (typeof id === 'string' && PAR_ID.has(id)) vus.add(id);
+  return [...vus];
+}
+
+/** Coche ou décoche une colonne : ajout en fin, ou retrait. */
+export function basculerColonne(choix: string[], id: string): string[] {
+  if (!PAR_ID.has(id)) return choix;
+  return choix.includes(id) ? choix.filter((c) => c !== id) : [...choix, id];
+}
+
+export function peutDeplacer(choix: string[], id: string, sens: -1 | 1): boolean {
+  const i = choix.indexOf(id);
+  return i >= 0 && i + sens >= 0 && i + sens < choix.length;
+}
+
+export function deplacerColonne(choix: string[], id: string, sens: -1 | 1): string[] {
+  if (!peutDeplacer(choix, id, sens)) return choix;
+  const i = choix.indexOf(id);
+  const suite = [...choix];
+  [suite[i], suite[i + sens]] = [suite[i + sens]!, suite[i]!];
+  return suite;
+}
+
+/** Colonnes d'un export (`colonnes` de la requête) : connues, sans doublon, ni euros en Charge, ni vendu en Charge. */
+export function colonnesExportValides(ids: string[], affichage: Affichage): boolean {
+  const vus = new Set<string>();
+  for (const id of ids) {
+    const c = PAR_ID.get(id);
+    if (!c || vus.has(id)) return false;
+    vus.add(id);
+    if (affichage === 'charge' && (c.euros || c.financier)) return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cellules de colonne et lignes d'export.
+
+export interface CelluleColonne {
+  texte: string;
+  alerte: boolean;
+  /** Marque « incomplet » (taux manquant) : colonnes en euros du mode Coût. */
+  incomplet: boolean;
+  /** Valeurs du fichier : une, ou deux pour « Réalisé à date » (réalisé, dont non validé) ; null : champ vide. */
+  csv: Champ[];
+}
+
+const sansObjet = (): CelluleColonne => ({
+  texte: VIDE,
+  alerte: false,
+  incomplet: false,
+  csv: [null],
+});
+const texteSeul = (v: string | null): CelluleColonne =>
+  v === null ? sansObjet() : { texte: v, alerte: false, incomplet: false, csv: [v] };
+
+export function celluleColonne(t: Tableau, l: LigneTableau, id: string): CelluleColonne {
+  const cout = t.affichage === 'cout';
+  const f = (v: number): string => (cout ? formaterMontant(v) : formaterJours(v));
+  const date = (v: string | null): CelluleColonne => texteSeul(v === null ? null : jjmmaaaa(v));
+  const m = l.mesure;
+  switch (id) {
+    case 'ressource.equipe':
+      return l.ressource ? texteSeul(l.ressource.equipe) : sansObjet();
+    case 'ressource.taux': {
+      const taux = l.ressource?.taux;
+      if (!cout || !taux) return sansObjet();
+      return {
+        texte: `${formaterMontant(taux.montant)} (${taux.source === 'propre' ? 'propre' : 'équipe'})`,
+        alerte: false,
+        incomplet: false,
+        csv: [taux.montant],
+      };
+    }
+    case 'ressource.disponible':
+      return l.ressource && t.regroupement === 'ressource'
+        ? {
+            texte: formaterJours(l.ressource.disponible),
+            alerte: false,
+            incomplet: false,
+            csv: [l.ressource.disponible],
+          }
+        : sansObjet();
+    case 'ressource.ecart':
+      return l.ressource && t.regroupement === 'ressource'
+        ? {
+            texte: formaterJours(l.ressource.ecart),
+            alerte: l.ressource.ecart < 0,
+            incomplet: false,
+            csv: [l.ressource.ecart],
+          }
+        : sansObjet();
+    case 'projet.code':
+      return texteSeul(l.projet?.code ?? null);
+    case 'projet.otp':
+      return texteSeul(l.projet?.otp ?? null);
+    case 'projet.chef':
+      return texteSeul(l.projet?.chef ?? null);
+    case 'projet.debut':
+      return date(l.projet?.debut ?? null);
+    case 'projet.fin':
+      return date(l.projet?.fin ?? null);
+    case 'projet.clos':
+      return l.projet
+        ? {
+            texte: l.projet.clos ? 'Oui' : '',
+            alerte: false,
+            incomplet: false,
+            csv: [l.projet.clos ? 'oui' : ''],
+          }
+        : sansObjet();
+    case 'activite.wbs':
+      return texteSeul(l.activite?.wbs ?? null);
+    case 'activite.otp':
+      return texteSeul(l.activite?.otp ?? null);
+    case 'activite.debut':
+      return date(l.activite?.debut ?? null);
+    case 'activite.fin':
+      return date(l.activite?.fin ?? null);
+    case 'mesure.total':
+      return m
+        ? { texte: f(m.total), alerte: false, incomplet: cout && m.incomplet, csv: [m.total] }
+        : sansObjet();
+    case 'mesure.realise':
+      return m
+        ? {
+            texte:
+              m.realise_non_valide > 0
+                ? `${f(m.realise)} (dont non validé : ${f(m.realise_non_valide)})`
+                : f(m.realise),
+            alerte: false,
+            incomplet: cout && m.incomplet,
+            csv: [m.realise, m.realise_non_valide],
+          }
+        : { ...sansObjet(), csv: [null, null] };
+    case 'mesure.reste':
+      return m
+        ? { texte: f(m.reste), alerte: false, incomplet: cout && m.incomplet, csv: [m.reste] }
+        : sansObjet();
+    case 'mesure.terminaison':
+      return m
+        ? {
+            texte: f(m.terminaison),
+            alerte: false,
+            incomplet: cout && m.incomplet,
+            csv: [m.terminaison],
+          }
+        : sansObjet();
+    case 'mesure.vendu': {
+      const v =
+        t.regroupement === 'projet' && (l.niveau === 'projet' || l.niveau === 'activite')
+          ? m?.vendu
+          : null;
+      return v === null || v === undefined
+        ? sansObjet()
+        : { texte: formaterJours(v), alerte: false, incomplet: false, csv: [v] };
+    }
+    case 'mesure.ecart_terminaison': {
+      const v =
+        t.regroupement === 'projet' && (l.niveau === 'projet' || l.niveau === 'activite')
+          ? m?.ecart_terminaison
+          : null;
+      return v === null || v === undefined
+        ? sansObjet()
+        : { texte: formaterJours(v), alerte: v < 0, incomplet: false, csv: [v] };
+    }
+    default:
+      return sansObjet();
+  }
+}
+
+/** En-têtes du fichier pour une colonne : « Réalisé à date » est suivi de « Dont non validé ». */
+export const entetesColonne = (id: string): string[] =>
+  id === 'mesure.realise' ? ['Réalisé à date', 'Dont non validé'] : [PAR_ID.get(id)?.libelle ?? id];
+
+/** En-têtes et lignes du fichier : une ligne par ligne du tableau tout déplié, dans l'ordre de l'écran. */
+export function lignesExport(
+  t: Tableau,
+  colonnes: string[],
+): { entetes: string[]; lignes: Champ[][] } {
+  const niveaux =
+    t.regroupement === 'ressource'
+      ? ['Ressource', 'Projet', 'Activité']
+      : ['Projet', 'Activité', 'Ressource'];
+  const entetes = [...niveaux, ...colonnes.flatMap(entetesColonne), ...t.mois.map(mmaaaa)];
+  const ligneDe = (l: LigneTableau, valeurs: Champ[]): Champ[] => [
+    ...l.export,
+    ...colonnes.flatMap((id) => celluleColonne(t, l, id).csv),
+    ...valeurs,
+  ];
+  const lignes: Champ[][] = [];
+  t.lignes.forEach((l, i) => {
+    lignes.push(
+      ligneDe(
+        l,
+        l.mois.map((m) => m.valeur),
+      ),
+    );
+    if (l.niveau !== 'disponible') return;
+    // D-340 : export seulement (l'écran n'affiche pas cette ligne) : « Écart » = disponible − charge de la ressource.
+    const charge = t.lignes[i - 1]!.mois;
+    const ecart: LigneTableau = { ...l, export: [l.export[0], 'Écart', ''] };
+    lignes.push(
+      ligneDe(
+        ecart,
+        l.mois.map((m, k) => Math.round((m.valeur - charge[k]!.valeur) * 100) / 100),
+      ),
+    );
+  });
+  return { entetes, lignes };
+}

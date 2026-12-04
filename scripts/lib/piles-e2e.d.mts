@@ -39,6 +39,8 @@ export function arreterPiles(opts: {
   urlMaintenance: string;
   famille?: string;
   proprietaire?: boolean;
+  /** Dossiers supprimés après l'arrêt (build du front des e2e, D-334). */
+  dossiers?: string[];
 }): Promise<{ arretes: number[]; bases: string[] }>;
 export function nettoyerPiles(opts: {
   registre: string;

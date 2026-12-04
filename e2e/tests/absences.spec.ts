@@ -72,8 +72,6 @@ async function absenceApi(request: APIRequestContext, corps: Record<string, unkn
 }
 
 const listeRessource = (page: Page) => page.getByLabel('Ressource', { exact: true });
-const tableau = (page: Page) => page.getByRole('table', { name: 'Absences', exact: true });
-const lignes = (page: Page) => tableau(page).locator('tbody tr');
 const ongletAbsences = (page: Page) => page.getByRole('tab', { name: 'Absences', exact: true });
 
 async function ouvrirAbsences(page: Page) {
@@ -97,14 +95,16 @@ async function remplir(
   return d;
 }
 
-const textesLignes = (page: Page) =>
-  lignes(page).evaluateAll((trs) =>
-    trs.map((tr) =>
-      [...tr.querySelectorAll('th, td')].slice(0, 4).map((c) => c.textContent?.trim() ?? ''),
-    ),
-  );
+// Révisions E2E-717-r1 et E2E-718-r2 (D-342 point 4, tags tests-absences-r4) : le rôle ressource voit la grille du point 25
+// réduite à sa ligne, plus la liste « Ressource » ni le tableau « Absences » ; mêmes gestes, mêmes dialogues.
+const grilleAbsences = (page: Page) =>
+  page.getByRole('table', { name: 'Absences de janvier 2027', exact: true });
+const caseAbsence = (page: Page, nom: string) =>
+  grilleAbsences(page).getByRole('button', { name: nom, exact: true });
+const absencesDeLaGrille = (page: Page) =>
+  grilleAbsences(page).getByRole('button', { name: /, (Congé|Formation|Autre), / });
 
-test('E2E-717 : ressource, onglet Absences, congé créé à l’écran ; case de la feuille désactivée « Absence (Congé) » (parcours 1)', async ({
+test('E2E-717-r1 : ressource, onglet Absences, congé créé à l’écran ; case de la feuille désactivée « Absence (Congé) » (parcours 1)', async ({
   page,
   request,
 }) => {
@@ -115,9 +115,10 @@ test('E2E-717 : ressource, onglet Absences, congé créé à l’écran ; case d
   await expect(page.getByRole('tab')).toHaveText(['Feuille de temps', 'Absences']);
   await ongletAbsences(page).click();
   await expect(page).toHaveURL(/onglet=absences/);
-  await expect(listeRessource(page)).toHaveValue(/\d+/);
-  await expect(listeRessource(page).locator('option')).toHaveText(['Alice Abs']);
-  await expect(page.getByText('Aucune absence.', { exact: true })).toBeVisible();
+  await expect(listeRessource(page)).toHaveCount(0);
+  await expect(grilleAbsences(page).locator('tbody tr')).toHaveCount(1);
+  await expect(grilleAbsences(page).getByRole('rowheader')).toHaveText(['Alice Abs']);
+  await expect(absencesDeLaGrille(page)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Nouvelle absence', exact: true }).click();
   const d = await remplir(page, 'Nouvelle absence', {
@@ -128,7 +129,7 @@ test('E2E-717 : ressource, onglet Absences, congé créé à l’écran ; case d
   });
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
-  expect(await textesLignes(page)).toEqual([['12/01/2027', '12/01/2027', 'Journée', 'Congé']]);
+  await expect(caseAbsence(page, 'Alice Abs, 12/01/2027, Congé, journée')).toHaveText('C');
   expect(await absencesEnBase()).toEqual(['2027-01-12|2027-01-12|journee|conge']);
 
   await page.getByRole('tab', { name: 'Feuille de temps', exact: true }).click();
@@ -143,7 +144,7 @@ test('E2E-717 : ressource, onglet Absences, congé créé à l’écran ; case d
   );
 });
 
-test('E2E-718-r1 : modifier, supprimer avec confirmation, refus de chevauchement dans le dialogue', async ({
+test('E2E-718-r2 : modifier, supprimer avec confirmation, refus de chevauchement dans le dialogue', async ({
   page,
   request,
 }) => {
@@ -158,12 +159,12 @@ test('E2E-718-r1 : modifier, supprimer avec confirmation, refus de chevauchement
   await page.clock.setFixedTime(J15);
   await connecterAvec(page, 'alice@absences.test');
   await ouvrirAbsences(page);
-  await page.getByRole('button', { name: "Modifier l'absence du 12/01/2027", exact: true }).click();
+  await caseAbsence(page, 'Alice Abs, 12/01/2027, Congé, journée').click();
   const d = page.getByRole('dialog', { name: "Modifier l'absence", exact: true });
   await d.getByLabel('Motif', { exact: true }).selectOption({ label: 'Formation' });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toBeHidden();
-  expect(await textesLignes(page)).toEqual([['12/01/2027', '12/01/2027', 'Journée', 'Formation']]);
+  await expect(caseAbsence(page, 'Alice Abs, 12/01/2027, Formation, journée')).toHaveText('F');
 
   await page.getByRole('button', { name: 'Nouvelle absence', exact: true }).click();
   const n = await remplir(page, 'Nouvelle absence', {
@@ -181,12 +182,14 @@ test('E2E-718-r1 : modifier, supprimer avec confirmation, refus de chevauchement
   await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
   await expect(n).toBeHidden();
 
+  await caseAbsence(page, 'Alice Abs, 12/01/2027, Formation, journée').click();
   await page
-    .getByRole('button', { name: "Supprimer l'absence du 12/01/2027", exact: true })
+    .getByRole('dialog', { name: "Modifier l'absence", exact: true })
+    .getByRole('button', { name: 'Supprimer', exact: true })
     .click();
   const conf = page.getByRole('alertdialog', { name: "Supprimer l'absence du 12/01/2027 ?" });
   await conf.getByRole('button', { name: 'Supprimer', exact: true }).click();
-  await expect(page.getByText('Aucune absence.', { exact: true })).toBeVisible();
+  await expect(absencesDeLaGrille(page)).toHaveCount(0);
   expect(await absencesEnBase()).toEqual([]);
 });
 

@@ -9,10 +9,13 @@ const racine = JSON.parse(
   readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8'),
 ) as { version: string };
 
-export default defineConfig({
+// `__CONTROLES__` : contrôles de développement (STRICT des dialogues, D-188), vrais en développement (`serve`) et dans
+// le build des e2e (e2e/vite-pile.config.ts), faux dans le build livré (D-333).
+export default defineConfig(({ command }) => ({
   define: {
     __VERSION__: JSON.stringify(racine.version),
     __COMMIT__: JSON.stringify(process.env.COMMIT || 'inconnu'),
+    __CONTROLES__: JSON.stringify(command === 'serve'),
   },
   plugins: [react(), tailwindcss()],
   server: {
@@ -20,4 +23,4 @@ export default defineConfig({
     strictPort: true,
     proxy: { '/api': process.env.VITE_API_URL ?? 'http://localhost:3000' },
   },
-});
+}));

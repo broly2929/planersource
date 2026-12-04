@@ -1,6 +1,6 @@
 // Lot pilotage, tranche 2 (D-245 ; SPEC §12.5 points 1, 7 et 8) : E2E-658 à E2E-665. Écran « Pilotage »
 // (onglets « Plan de charge » et « Coûts »), onglet « Coûts », « Exporter les coûts » dans « Totaux du projet ».
-// Base « administrateur seul » avant et après chaque test. Valeurs de l'écran égales à `GET /api/couts`
+// Base « administrateur seul » avant et après chaque test. Valeurs de l'écran égales à `GET /api/charge/couts` (D-345)
 // (tranche 1), formatées par `formatMontant`, plus un montant fixe : Alice (600 €/j depuis 2000-01-01) planifiée
 // 4 j à partir du 04/01/2027 → janvier 2027 : 4 × 600 = 2 400,00 €. Carol n'a de taux que sur l'année 2000 :
 // coût 0, taux manquant. Bob n'a aucun taux : 0, sans marque (§12.5 point 2).
@@ -20,7 +20,8 @@ import { allerA, creerRessourceParEcran, NOM_ADMIN } from './lot3c-helpers.js';
 import { chefLecteur, nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 
 const NBSP = '\u00a0';
-const ADRESSE = '/pilotage?onglet=couts&debut=2027-01';
+// Révision D-339 : onglet « Coûts » fusionné ; Coût, « Par projet » (SPEC §12.7 points 6 et 10).
+const ADRESSE = '/pilotage?onglet=charge&debut=2027-01&affichage=cout&regroupement=projet';
 /** « 1 234,50 € » (formatMontant). */
 const fmt = (n: number): string => {
   const [e, d] = n.toFixed(2).split('.') as [string, string];
@@ -43,7 +44,8 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettre);
 
-const regionCouts = (page: Page) => page.getByRole('region', { name: 'Coûts', exact: true });
+const regionCouts = (page: Page) =>
+  page.getByRole('region', { name: 'Plan de charge', exact: true });
 const lignes = (page: Page) => regionCouts(page).locator('tbody tr');
 const ligne = (page: Page, texte: string) => lignes(page).filter({ hasText: texte });
 const cellules = (l: Locator) => l.locator('th, td');
@@ -71,19 +73,63 @@ interface Cellule {
 interface ProjetCouts {
   code: string;
   nom: string;
-  otp_effectif: string | null;
   mois: Cellule[];
   total: Cellule;
-  ressources: { nom: string; actif: boolean; mois: Cellule[]; total: Cellule }[];
 }
 interface Couts {
   projets: ProjetCouts[];
   total: { mois: Cellule[]; total: Cellule };
 }
+interface LigneFine {
+  projet_id: number;
+  mois: string;
+  realise: number;
+  realise_non_valide: number;
+  reste: number;
+  cout: number;
+  taux_manquant: boolean;
+}
+const centimes = (x: number) => Math.round(x * 100) / 100;
+const cellule = (lignes: LigneFine[], mois?: string): Cellule => ({
+  ...(mois === undefined ? {} : { mois }),
+  reel: centimes(lignes.reduce((s, l) => s + l.realise + l.realise_non_valide, 0)),
+  planifie: centimes(lignes.reduce((s, l) => s + l.reste, 0)),
+  cout: centimes(lignes.reduce((s, l) => s + l.cout, 0)),
+  taux_manquant: lignes.some((l) => l.taux_manquant),
+});
+/**
+ * Coûts mensuels par projet, relus de `GET /api/charge` (projets, mois) et `GET /api/charge/couts` (lignes) :
+ * somme des lignes, chacune arrondie (§12.7 point 2). Révision D-345 : l'ancienne route `GET /api/couts` est retirée.
+ */
 const lireCouts = async (request: APIRequestContext, requete = 'debut=2027-01'): Promise<Couts> => {
-  const r = await request.get(`/api/couts?${requete}`);
-  expect(r.status(), await r.text()).toBe(200);
-  return (await r.json()) as Couts;
+  const f = await request.get(`/api/charge?${requete}`);
+  expect(f.status(), await f.text()).toBe(200);
+  const fines = (await f.json()) as {
+    mois: string[];
+    projets: { projet_id: number; code: string; nom: string }[];
+  };
+  const c = await request.get(`/api/charge/couts?${requete}`);
+  expect(c.status(), await c.text()).toBe(200);
+  const { lignes } = (await c.json()) as { lignes: LigneFine[] };
+  const par = (l: LigneFine[]) => ({
+    mois: fines.mois.map((m) =>
+      cellule(
+        l.filter((x) => x.mois === m),
+        m,
+      ),
+    ),
+    total: cellule(l),
+  });
+  return {
+    projets: fines.projets
+      .filter((p) => lignes.some((l) => l.projet_id === p.projet_id))
+      .map((p) => ({
+        code: p.code,
+        nom: p.nom,
+        ...par(lignes.filter((l) => l.projet_id === p.projet_id)),
+      })),
+    total: par(lignes),
+  };
 };
 
 async function poserTaux(request: APIRequestContext, id: number, corps: Record<string, unknown>) {
@@ -129,7 +175,7 @@ async function monde(request: APIRequestContext) {
   return { api, chef, projet, sous, alice };
 }
 
-test('E2E-658 : menu « Pilotage » (administrateur, chef de projet), ressource redirigée ; onglets, adresse, filtres conservés', async ({
+test('E2E-658-r1 : menu « Pilotage » (administrateur, chef de projet), ressource redirigée ; onglets, adresse, filtres conservés', async ({
   page,
   request,
 }) => {
@@ -149,7 +195,8 @@ test('E2E-658 : menu « Pilotage » (administrateur, chef de projet), ressource 
     await nav(page).getByRole('link', { name: 'Pilotage', exact: true }).click();
     await expect(page).toHaveURL(/\/pilotage/);
     await expect(onglet(page, 'Plan de charge')).toHaveAttribute('aria-selected', 'true');
-    await expect(onglet(page, 'Coûts')).toHaveAttribute('aria-selected', 'false');
+    await expect(onglet(page, 'Écarts')).toHaveAttribute('aria-selected', 'false');
+    await expect(onglet(page, 'Coûts')).toHaveCount(0);
     if (role === 'administrateur') {
       await page.context().clearCookies();
       await connecterAvec(page, 'chef-658@pilotage2.test');
@@ -168,21 +215,27 @@ test('E2E-658 : menu « Pilotage » (administrateur, chef de projet), ressource 
   await page.goto('/pilotage?onglet=charge&debut=2027-03');
   await expect(page.getByRole('table', { name: 'Plan de charge' })).toBeVisible();
   await listeEquipe(page).selectOption({ label: 'Sans équipe' });
-  await onglet(page, 'Coûts').click();
-  await expect(page).toHaveURL(/onglet=couts/);
-  await expect(onglet(page, 'Coûts')).toHaveAttribute('aria-selected', 'true');
+  // Révision D-339 (-r1) : plus d'onglet « Coûts » ; la bascule « Afficher » passe en Coût, filtres conservés.
+  await page.getByRole('radio', { name: 'Coût', exact: true }).check();
+  await expect(page).toHaveURL(/affichage=cout/);
+  await expect(page).toHaveURL(/onglet=charge/);
+  await expect(onglet(page, 'Plan de charge')).toHaveAttribute('aria-selected', 'true');
   await expect(regionCouts(page)).toBeVisible();
   await expect(champMois(page)).toHaveValue('2027-03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
   await expect(page).toHaveURL(/debut=2027-03/);
   await expect(page).toHaveURL(/equipe=aucune/);
   await page.reload();
-  await expect(onglet(page, 'Coûts')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('radio', { name: 'Coût', exact: true })).toBeChecked();
   await expect(champMois(page)).toHaveValue('2027-03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
+  await onglet(page, 'Écarts').click();
+  await expect(page).toHaveURL(/onglet=ecarts/);
+  await expect(page).toHaveURL(/debut=2027-03/);
   await onglet(page, 'Plan de charge').click();
   await expect(page.getByRole('table', { name: 'Plan de charge' })).toBeVisible();
-  await expect(page).not.toHaveURL(/onglet=couts/);
+  await page.getByRole('radio', { name: 'Charge', exact: true }).check();
+  await expect(page).not.toHaveURL(/affichage=cout/);
   await expect(champMois(page)).toHaveValue('2027-03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
   for (const adresse of ['/pilotage?onglet=inconnu', '/pilotage']) {
@@ -210,7 +263,7 @@ test('E2E-659-r1 : /plan-de-charge?debut=…&equipe=… redirige vers /pilotage?
   await expect(page.getByRole('table', { name: 'Plan de charge' })).toBeVisible();
 });
 
-test('E2E-660-r1 : onglet Coûts : colonnes, lignes de projet et de ressource, total, cellules, title et marque « incomplet »', async ({
+test('E2E-660-r3 : Coût, Par projet : colonnes, lignes de projet et de ressource, total, cellules, title et marque « incomplet »', async ({
   page,
   request,
 }) => {
@@ -223,9 +276,10 @@ test('E2E-660-r1 : onglet Coûts : colonnes, lignes de projet et de ressource, t
   const entetes = (await regionCouts(page).getByRole('columnheader').allTextContents()).map((t) =>
     t.trim(),
   );
+  // Révision D-339 (-r2) : « Total de la période » est la première colonne choisie de « Par projet » (§12.7 point 8).
   expect(entetes.slice(1)).toEqual([
+    'Total de la période',
     ...Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`),
-    'Total',
   ]);
 
   // Tout replié : une ligne par projet (sous-projet sur sa propre ligne) puis « Total ».
@@ -235,12 +289,14 @@ test('E2E-660-r1 : onglet Coûts : colonnes, lignes de projet et de ressource, t
   await expect(p1).toContainText('OTP-P2');
   await expect(p11).toContainText('OTP-P2');
   await expect(lignes(page).last()).toContainText('Total');
-  await expect(page.getByRole('button', { name: 'Replier PIL2', exact: true })).toHaveCount(0);
-  const deplier = page.getByRole('button', { name: 'Déplier PIL2', exact: true });
+  await expect(
+    page.getByRole('button', { name: 'Replier Projet pilotage deux', exact: true }),
+  ).toHaveCount(0);
+  const deplier = page.getByRole('button', { name: 'Déplier Projet pilotage deux', exact: true });
   await expect(deplier).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText('Alice P2', { exact: true })).toHaveCount(0);
 
-  // Valeurs égales à GET /api/couts, plus un montant fixe.
+  // Valeurs égales à GET /api/charge/couts (somme des lignes), plus un montant fixe.
   const projet = api.projets.find((p) => p.code === 'PIL2')!;
   const sous = api.projets.find((p) => p.code === 'PIL2.1')!;
   expect(projet.mois[0]!.cout).toBe(2500);
@@ -251,49 +307,52 @@ test('E2E-660-r1 : onglet Coûts : colonnes, lignes de projet et de ressource, t
   ] as const) {
     const c = cellules(l);
     for (let i = 0; i < 12; i += 1) {
-      await expect(c.nth(i + 1), `${p.code} mois ${i + 1}`).toContainText(fmt(p.mois[i]!.cout));
+      await expect(c.nth(i + 2), `${p.code} mois ${i + 1}`).toContainText(fmt(p.mois[i]!.cout));
     }
-    await expect(c.nth(13)).toContainText(fmt(p.total.cout));
+    await expect(c.nth(1)).toContainText(fmt(p.total.cout));
   }
-  await expect(cellules(p11).nth(1)).toContainText(fmt(600));
-  await expect(cellules(p1).nth(1)).toContainText(`2${NBSP}500,00${NBSP}€`);
-  expect(await titreDe(cellules(p1).nth(1))).toBe(
-    `Réel ${fmt(projet.mois[0]!.reel)}, planifié ${fmt(projet.mois[0]!.planifie)}`,
+  await expect(cellules(p11).nth(2)).toContainText(fmt(600));
+  await expect(cellules(p1).nth(2)).toContainText(`2${NBSP}500,00${NBSP}€`);
+  // Révision D-339 (-r2) : title « Réalisé X €, reste Y € » (§12.7 point 6), mêmes montants.
+  expect(await titreDe(cellules(p1).nth(2))).toBe(
+    `Réalisé ${fmt(projet.mois[0]!.reel)}, reste ${fmt(projet.mois[0]!.planifie)}`,
   );
-  expect(await titreDe(cellules(p1).nth(1))).toBe(`Réel ${fmt(0)}, planifié ${fmt(2500)}`);
+  expect(await titreDe(cellules(p1).nth(2))).toBe(`Réalisé ${fmt(0)}, reste ${fmt(2500)}`);
   const total = cellules(lignes(page).last());
   for (let i = 0; i < 12; i += 1) {
-    await expect(total.nth(i + 1)).toContainText(fmt(api.total.mois[i]!.cout));
+    await expect(total.nth(i + 2)).toContainText(fmt(api.total.mois[i]!.cout));
   }
-  await expect(total.nth(13)).toContainText(fmt(api.total.total.cout));
+  await expect(total.nth(1)).toContainText(fmt(api.total.total.cout));
 
-  // Dépliage : lignes de ressource (inactive suffixée), cellule à taux manquant marquée.
+  // Dépliage (révision D-339, -r2 : projet › activité › ressource ; « Tout déplier » ouvre les trois niveaux) :
+  // lignes de ressource (inactive suffixée), cellule à taux manquant marquée.
   await deplier.click();
-  await expect(page.getByRole('button', { name: 'Replier PIL2', exact: true })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
+  await expect(
+    page.getByRole('button', { name: 'Replier Projet pilotage deux', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Tout déplier', exact: true }).click();
   const noms = ['Alice P2', 'Bob P2', 'Carol P2', 'Dora P2 (inactif)'];
   for (const n of noms) await expect(ligne(page, n).first()).toBeVisible();
-  await expect(lignes(page)).toHaveCount(7);
+  // Deux projets, cinq activités, cinq lignes de ressource, plus « Total ».
+  await expect(lignes(page)).toHaveCount(13);
   const carol = cellules(ligne(page, 'Carol P2'));
-  await expect(carol.nth(1)).toContainText(fmt(0));
-  await expect(carol.nth(1)).toContainText('incomplet');
-  await expect(carol.nth(1).locator('[title="Taux manquant"]')).toHaveCount(1);
+  await expect(carol.nth(2)).toContainText(fmt(0));
+  await expect(carol.nth(2)).toContainText('incomplet');
+  await expect(carol.nth(2).locator('[title="Taux manquant"]')).toHaveCount(1);
   const bob = cellules(ligne(page, 'Bob P2'));
-  await expect(bob.nth(1)).toContainText(fmt(0));
-  await expect(bob.nth(1)).not.toContainText('incomplet');
+  await expect(bob.nth(2)).toContainText(fmt(0));
+  await expect(bob.nth(2)).not.toContainText('incomplet');
   const alice = cellules(ligne(page, 'Alice P2').first());
-  await expect(alice.nth(1)).toContainText(fmt(2400));
-  await expect(alice.nth(1)).not.toContainText('incomplet');
+  await expect(alice.nth(2)).toContainText(fmt(2400));
+  await expect(alice.nth(2)).not.toContainText('incomplet');
+  await expect(cellules(p1).nth(2)).toContainText('incomplet');
   await expect(cellules(p1).nth(1)).toContainText('incomplet');
-  await expect(cellules(p1).nth(13)).toContainText('incomplet');
-  await expect(cellules(lignes(page).last()).nth(1)).toContainText('incomplet');
-  await page.getByRole('button', { name: 'Replier PIL2', exact: true }).click();
+  await expect(cellules(lignes(page).last()).nth(2)).toContainText('incomplet');
+  await page.getByRole('button', { name: 'Tout replier', exact: true }).click();
   await expect(lignes(page)).toHaveCount(3);
 });
 
-test('E2E-661 : chef de projet : ses projets seulement, aucun code ni nom d’un projet qu’il lit sans pouvoir y écrire', async ({
+test('E2E-661-r2 : chef de projet : ses projets seulement, aucun code ni nom d’un projet qu’il lit sans pouvoir y écrire', async ({
   page,
   request,
 }) => {
@@ -332,10 +391,10 @@ test('E2E-661 : chef de projet : ses projets seulement, aucun code ni nom d’un
   await expect(ligne(page, 'Projet du lecteur')).toBeVisible();
   await expect(lignes(page)).toHaveCount(2); // MIEN2 et « Total »
   const mienApi = admin.projets.find((p) => p.code === 'MIEN2')!;
-  await expect(cellules(ligne(page, 'Projet du lecteur')).nth(1)).toContainText(
+  await expect(cellules(ligne(page, 'Projet du lecteur')).nth(2)).toContainText(
     fmt(mienApi.mois[0]!.cout),
   );
-  await expect(cellules(lignes(page).last()).nth(1)).toContainText(fmt(mienApi.mois[0]!.cout));
+  await expect(cellules(lignes(page).last()).nth(2)).toContainText(fmt(mienApi.mois[0]!.cout));
   for (const interdit of [
     'PIL2',
     'Projet pilotage deux',
@@ -348,7 +407,7 @@ test('E2E-661 : chef de projet : ses projets seulement, aucun code ni nom d’un
   }
 });
 
-test('E2E-662-r1 : « Exporter CSV » de l’onglet Coûts : fichier couts-AAAA-MM.csv égal à GET /api/couts/export, cohérent avec l’écran', async ({
+test('E2E-662-r2 : « Exporter CSV » en Coût, Par projet : fichier pilotage-AAAA-MM.csv égal à GET /api/pilotage/export, cohérent avec l’écran', async ({
   page,
   request,
 }) => {
@@ -360,43 +419,48 @@ test('E2E-662-r1 : « Exporter CSV » de l’onglet Coûts : fichier couts-AAAA-
     .getByRole('link', { name: 'Exporter CSV', exact: true })
     .or(page.getByRole('button', { name: 'Exporter CSV', exact: true }));
   const [d] = await Promise.all([page.waitForEvent('download'), exporter.click()]);
-  expect(d.suggestedFilename()).toBe('couts-2027-01.csv');
+  // Révision D-339 (-r2) : fichier du tableau de Pilotage (§12.7 point 9), mêmes montants.
+  expect(d.suggestedFilename()).toBe('pilotage-2027-01.csv');
   const contenu = readFileSync((await d.path())!, 'utf8');
-  const attendu = await (await request.get('/api/couts/export?debut=2027-01')).text();
+  const requete = 'debut=2027-01&affichage=cout&regroupement=projet&colonnes=mesure.total';
+  const attendu = await (await request.get(`/api/pilotage/export?${requete}`)).text();
   expect(contenu).toBe(attendu);
   expect(contenu.startsWith('﻿')).toBe(true);
   const l = contenu.slice(1, -2).split('\r\n');
   expect(l[0]).toBe(
-    'Projet;OTP;Ressource;' +
-      Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`).join(';') +
-      ';Total;Taux manquant',
+    'Projet;Activité;Ressource;Total de la période;' +
+      Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`).join(';'),
+  );
+  expect(l).toContain('PIL2 · Projet pilotage deux;;;2500;2500;0;0;0;0;0;0;0;0;0;0;0');
+  expect(l).toContain(
+    'PIL2 · Projet pilotage deux;1 Tâche Alice;Alice P2;2400;2400;0;0;0;0;0;0;0;0;0;0;0',
   );
   expect(l).toContain(
-    'PIL2 · Projet pilotage deux;OTP-P2;Total;2500;0;0;0;0;0;0;0;0;0;0;0;2500;oui',
-  );
-  expect(l).toContain(
-    'PIL2 · Projet pilotage deux;OTP-P2;Alice P2;2400;0;0;0;0;0;0;0;0;0;0;0;2400;non',
-  );
-  expect(l).toContain(
-    'PIL2 · Projet pilotage deux;OTP-P2;Dora P2 (inactif);100;0;0;0;0;0;0;0;0;0;0;0;100;non',
+    'PIL2 · Projet pilotage deux;4 Tâche Dora;Dora P2 (inactif);100;100;0;0;0;0;0;0;0;0;0;0;0',
   );
   // Filtres courants : équipe « aucune » et autre mois.
-  await page.goto('/pilotage?onglet=couts&debut=2027-03&equipe=aucune');
-  await expect(regionCouts(page)).toBeVisible();
+  await page.goto(`${ADRESSE.replace('debut=2027-01', 'debut=2027-03')}&equipe=aucune`);
+  // Équipe « aucune » : aucune ressource, donc pas de tableau (D-339) ; le lien d'export reste là.
+  await expect(exporter).toBeVisible();
+  await expect(champMois(page)).toHaveValue('2027-03');
   const [d2] = await Promise.all([page.waitForEvent('download'), exporter.click()]);
-  expect(d2.suggestedFilename()).toBe('couts-2027-03.csv');
+  expect(d2.suggestedFilename()).toBe('pilotage-2027-03.csv');
   expect(readFileSync((await d2.path())!, 'utf8')).toBe(
-    await (await request.get('/api/couts/export?debut=2027-03&equipe=aucune')).text(),
+    await (
+      await request.get(
+        '/api/pilotage/export?debut=2027-03&equipe=aucune&affichage=cout&regroupement=projet&colonnes=mesure.total',
+      )
+    ).text(),
   );
 });
 
-test('E2E-663 : mois sans charge : « Aucun coût sur la période. » ; région « Coûts » focalisable ; pas de défilement horizontal de la page', async ({
+test('E2E-663-r1 : mois sans charge : « Aucun coût sur la période. » ; région « Plan de charge » focalisable ; pas de défilement horizontal de la page', async ({
   page,
   request,
 }) => {
   await monde(request);
   await loginAsAdmin(page);
-  await page.goto('/pilotage?onglet=couts&debut=2035-01');
+  await page.goto(ADRESSE.replace('debut=2027-01', 'debut=2035-01'));
   await expect(page.getByText('Aucun coût sur la période.')).toBeVisible();
   for (const largeur of [1440, 1024]) {
     await page.setViewportSize({ width: largeur, height: 800 });
@@ -448,7 +512,7 @@ test('E2E-664 : Gantt d’un projet : « Exporter les coûts » au bout de « To
   await expect(page.getByRole('link', { name: 'Exporter les coûts' })).toHaveCount(0);
 });
 
-test('E2E-665 : parcours complet à l’écran (administrateur seul) : taux, projet avec OTP, assignation, puis Pilotage → Coûts', async ({
+test('E2E-665-r2 : parcours complet à l’écran (administrateur seul) : taux, projet avec OTP, assignation, puis Pilotage → Afficher Coût, Par projet', async ({
   page,
   request,
 }) => {
@@ -504,14 +568,16 @@ test('E2E-665 : parcours complet à l’écran (administrateur seul) : taux, pro
   }[];
   await calculer(request, [projets.find((p) => p.code === 'P665')!.id]);
   await nav(page).getByRole('link', { name: 'Pilotage', exact: true }).click();
-  await onglet(page, 'Coûts').click();
+  // Révision D-339 (-r1) : plus d'onglet « Coûts » : bascule « Afficher : Coût » et « Regroupement : Par projet ».
+  await page.getByRole('radio', { name: 'Coût', exact: true }).check();
+  await page.getByLabel('Regroupement', { exact: true }).selectOption({ label: 'Par projet' });
   await champMois(page).fill('2027-01');
   await expect(regionCouts(page)).toBeVisible();
   const l = ligne(page, 'Projet 665');
   await expect(l).toContainText('FIN-665');
-  await expect(cellules(l).nth(1)).toContainText(fmt(2400));
-  await page.getByRole('button', { name: 'Déplier P665', exact: true }).click();
-  await expect(cellules(ligne(page, 'Zoé 665')).nth(1)).toContainText(fmt(2400));
+  await expect(cellules(l).nth(2)).toContainText(fmt(2400));
+  await page.getByRole('button', { name: 'Tout déplier', exact: true }).click();
+  await expect(cellules(ligne(page, 'Zoé 665')).nth(2)).toContainText(fmt(2400));
   const api = await lireCouts(request);
   expect(api.projets.find((p) => p.code === 'P665')!.mois[0]!.cout).toBe(2400);
 });

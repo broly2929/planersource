@@ -17,6 +17,7 @@ import {
   S1,
   TOTAUX_COMPLETS,
 } from './droits-helpers.js';
+import { ancienne, ancienneJson } from './ancien-pilotage.js';
 
 interface Projet {
   id: number;
@@ -117,7 +118,7 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     }
   });
 
-  it('LCH-5-r1 : chef hors portée : historique et export des coûts de P → 403, base inchangée (DR-7, DR-8) ; calcul global (DR-6 modifié par D-318) : avec `projets` → 400, base inchangée ; { d0 } → 200', async () => {
+  it('LCH-5-r2 : chef hors portée : historique et export des coûts de P → 403, base inchangée (DR-7, DR-8) ; calcul global (DR-6 modifié par D-318) : avec `projets` → 400, base inchangée ; { d0 } → 200', async () => {
     const m = await creerMondeDroits(ctx, { sansLeader: true });
     const h = m.horsPortee;
     // Révision D-318 (règles (a) et (b)) : le calcul est global ; un corps avec `projets` est invalide.
@@ -144,6 +145,8 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     );
     const calcul = await requete(ctx, h, 'POST', '/api/calcul', { d0: JOUR });
     expect(calcul.statusCode, calcul.body).toBe(200);
+    // D-334 : le calcul global recalcule P, bien que ce chef n'en ait pas la portée (SPEC « Calcul global » points 1 et 2).
+    expect((JSON.parse(calcul.body) as { projets: number[] }).projets).toContain(m.p.id);
   });
 
   it('LCH-6 : chef hors portée, planning d’Alice sans ligne masquée ; plan de charge et export sans « Autres projets » (DR-9, DR-10)', async () => {
@@ -160,7 +163,7 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     }
     expect(planning.lignes.map((l) => l.projet?.id)).toContain(m.p.id);
 
-    const plan = await lire<{
+    const plan = await ancienneJson<{
       ressources: { ressource_id: number; projets: { projet_id: number | null }[] }[];
     }>(ctx, h, '/api/plan-de-charge?debut=2027-01');
     const alice = plan.ressources.find((r) => r.ressource_id === m.alice.id);
@@ -169,7 +172,7 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
     expect(ids).not.toContain(null);
     expect(ids).toContain(m.p.id);
 
-    const csv = await appel(ctx, h).get('/api/plan-de-charge/export?debut=2027-01');
+    const csv = await ancienne(ctx, h, '/api/plan-de-charge/export?debut=2027-01');
     expect(csv.statusCode).toBe(200);
     expect(csv.body).not.toContain('Autres projets');
     expect(csv.body).toContain('PDR · Projet P');
@@ -203,7 +206,11 @@ describe('Lot droits-1 : lecture élargie du chef de projet (SPEC §2, D-265)', 
       'taux de Zoé',
     );
 
-    const couts = await lire<{ projets: { code: string }[] }>(ctx, h, '/api/couts?debut=2027-01');
+    const couts = await ancienneJson<{ projets: { code: string }[] }>(
+      ctx,
+      h,
+      '/api/couts?debut=2027-01',
+    );
     const codes = couts.projets.map((p) => p.code);
     expect(codes).toContain('QDR');
     expect(codes).not.toContain('PDR');

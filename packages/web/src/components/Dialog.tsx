@@ -61,7 +61,10 @@ export function useEnvoiEnCours(enCours: boolean): void {
   }, [declarer, enCours]);
 }
 
-const STRICT = !import.meta.env.PROD;
+// Contrôles de développement (D-333) : constante de build (Vite `define`), vraie en développement et dans le build des
+// e2e, fausse dans le build livré ; absente hors Vite (vitest du web) : contrôles actifs.
+declare const __CONTROLES__: boolean;
+const STRICT = typeof __CONTROLES__ === 'undefined' ? true : __CONTROLES__;
 
 export function Dialog({
   ouvert,

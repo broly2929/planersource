@@ -18,12 +18,12 @@ import { creerEquipeParEcran, equipeApi, nav, options, utilisateurApi } from './
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 
 const BOM = '﻿';
-/** En-tête du fichier du plan de charge (D-241) : trois colonnes puis les 12 mois à partir de `annee`-`mois`. */
+/** En-tête du fichier du tableau de Pilotage (§12.7 point 9, D-339) : « Par ressource », puis les 12 mois à partir de `annee`-`mois`. */
 const entetePlan = (annee: number, mois: number): string =>
   [
     'Ressource',
-    'Équipe',
-    'Ligne',
+    'Projet',
+    'Activité',
     ...Array.from({ length: 12 }, (_, i) => {
       const t = annee * 12 + (mois - 1) + i;
       return `${String((t % 12) + 1).padStart(2, '0')}/${Math.floor(t / 12)}`;
@@ -78,7 +78,7 @@ function espionner(page: Page) {
   return vus;
 }
 
-test('E2E-383-r1 : Plan de charge, « Exporter CSV » : fichier selon les filtres courants, aucun état modifié', async ({
+test('E2E-383-r4 : Plan de charge, « Exporter CSV » : fichier selon les filtres courants, aucun état modifié', async ({
   page,
   request,
 }) => {
@@ -101,19 +101,29 @@ test('E2E-383-r1 : Plan de charge, « Exporter CSV » : fichier selon les filtre
   await expect(tableauPlan(page)).toBeVisible();
   const vus = espionner(page);
 
-  // Ordre de focus : « Exporter CSV » suit « Mois suivant ».
+  // Ordre de focus (révision D-339, -r3) : « Exporter CSV » suit « Mois suivant », la bascule « Afficher »,
+  // « Regroupement » et « Colonnes » (et « Tout déplier » quand une ligne se déplie).
   await page.getByRole('button', { name: 'Mois suivant', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('radio', { name: 'Charge', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Regroupement', { exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Colonnes', exact: true })).toBeFocused();
+  // Aucune ligne dépliable ici (ressources sans projet) : pas de « Tout déplier » (son ordre : E2E-894).
+  await expect(page.getByRole('button', { name: 'Tout déplier', exact: true })).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(exportPlan(page)).toBeFocused();
 
   const complet = await telecharger(page, exportPlan(page));
-  expect(complet.nom).toBe('plan-de-charge-2027-01.csv');
+  expect(complet.nom).toBe('pilotage-2027-01.csv');
   expect(complet.lignes[0]).toBe(entetePlan(2027, 1));
-  expect(complet.lignes).toContain(`Alice 6F;Alpha 6F;Charge;${ZEROS}`);
-  expect(complet.lignes).toContain(
-    'Alice 6F;Alpha 6F;Disponible;21;20;23;22;21;22;22;22;22;21;22;23',
-  );
-  expect(complet.lignes).toContain('Bob 6F;Zeta 6F;Écart;21;20;23;22;21;22;22;22;22;21;22;23');
+  expect(complet.lignes).toContain(`Alice 6F;;;${ZEROS}`);
+  expect(complet.lignes).toContain('Alice 6F;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23');
+  expect(complet.lignes).toContain('Bob 6F;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23');
+  // Révision D-340 (-r4) : une ligne « Écart » de plus par ressource (charge nulle : écart = disponible).
+  expect(complet.lignes).toContain('Alice 6F;Écart;;21;20;23;22;21;22;22;22;22;21;22;23');
+  expect(complet.lignes).toContain('Bob 6F;Écart;;21;20;23;22;21;22;22;22;22;21;22;23');
   expect(complet.lignes).toHaveLength(1 + 2 * 3);
 
   await listeEquipe(page).selectOption({ label: 'Alpha 6F' });
@@ -122,11 +132,9 @@ test('E2E-383-r1 : Plan de charge, « Exporter CSV » : fichier selon les filtre
   await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('05/2027');
   const url = page.url();
   const filtre = await telecharger(page, exportPlan(page));
-  expect(filtre.nom).toBe('plan-de-charge-2027-05.csv');
+  expect(filtre.nom).toBe('pilotage-2027-05.csv');
   expect(filtre.lignes[0]).toBe(entetePlan(2027, 5));
-  expect(filtre.lignes).toContain(
-    'Alice 6F;Alpha 6F;Disponible;21;22;22;22;22;21;22;23;21;21;23;20',
-  );
+  expect(filtre.lignes).toContain('Alice 6F;Disponible;;21;22;22;22;22;21;22;23;21;21;23;20');
   expect(filtre.lignes.some((l) => l.startsWith('Bob 6F;'))).toBe(false);
   expect(page.url()).toBe(url);
   expect(vus.ecritures, 'requêtes d’écriture').toEqual([]);
@@ -210,7 +218,7 @@ test('E2E-385 : dialogue d’export : période invalide, 366 jours acceptés, 36
   expect(vus.exportsImputations, 'aucun appel à /api/imputations/export').toEqual([]);
 });
 
-test('E2E-386-r2 : chef de projet : projets nommés sans « Autres projets » (D-265) et imputations de son projet seulement ; la ressource n’a aucun export', async ({
+test('E2E-386-r3 : chef de projet : projets nommés sans « Autres projets » (D-265) et imputations de son projet seulement ; la ressource n’a aucun export', async ({
   page,
   request,
   playwright,
@@ -222,11 +230,12 @@ test('E2E-386-r2 : chef de projet : projets nommés sans « Autres projets » (D
   await page.goto('/plan-de-charge?debut=2026-01');
   await expect(tableauPlan(page)).toBeVisible();
   const plan = await telecharger(page, exportPlan(page));
-  expect(plan.nom).toBe('plan-de-charge-2026-01.csv');
-  expect(plan.lignes).toContain('Alice 4B;;P4B · Projet P4B;1,5;0;0;0;0;0;0;0;0;0;0;0');
+  // Révision D-339 (-r3) : fichier du tableau de Pilotage (§12.7 point 9), valeurs inchangées.
+  expect(plan.nom).toBe('pilotage-2026-01.csv');
+  expect(plan.lignes).toContain('Alice 4B;P4B · Projet P4B;;1,5;0;0;0;0;0;0;0;0;0;0;0');
   // Révision D-265 (4) : le projet de l'autre chef est nommé, plus de ligne « Autres projets ».
-  expect(plan.lignes).toContain('Alice 4B;;Q4B · Projet Q4B;1;0;0;0;0;0;0;0;0;0;0;0');
-  expect(plan.lignes).toContain('Alice 4B;;Charge;2,5;0;0;0;0;0;0;0;0;0;0;0');
+  expect(plan.lignes).toContain('Alice 4B;Q4B · Projet Q4B;;1;0;0;0;0;0;0;0;0;0;0;0');
+  expect(plan.lignes).toContain('Alice 4B;;;2,5;0;0;0;0;0;0;0;0;0;0;0');
   expect(plan.lignes.join('\n')).not.toContain('Autres projets');
 
   await ouvrirValidation(page);
@@ -249,7 +258,7 @@ test('E2E-386-r2 : chef de projet : projets nommés sans « Autres projets » (D
   }
 });
 
-test('E2E-387-r6 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran, imputation saisie, exports du plan de charge et des imputations', async ({
+test('E2E-387-r7 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran, imputation saisie, exports du plan de charge et des imputations', async ({
   page,
 }) => {
   const RESSOURCE = 'Ressource 6F';
@@ -337,11 +346,9 @@ test('E2E-387-r6 : parcours complet à l’écran (administrateur seul) : entit�
   await allerA(page, 'Pilotage');
   await expect(tableauPlan(page)).toBeVisible();
   const plan = await telecharger(page, exportPlan(page));
-  expect(plan.nom).toBe('plan-de-charge-2026-01.csv');
+  expect(plan.nom).toBe('pilotage-2026-01.csv');
   expect(plan.lignes[0]).toBe(entetePlan(2026, 1));
-  expect(plan.lignes, plan.lignes.join('\n')).toContain(
-    'Ressource 6F;Équipe 6F;Charge;1;0;0;0;0;0;0;0;0;0;0;0',
-  );
+  expect(plan.lignes, plan.lignes.join('\n')).toContain('Ressource 6F;;;1;0;0;0;0;0;0;0;0;0;0;0');
 
   await ouvrirValidationParMenu(page);
   await ouvrirExport(page).click();

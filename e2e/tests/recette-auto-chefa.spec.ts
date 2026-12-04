@@ -123,7 +123,7 @@ async function mondeVueRessource(request: Parameters<typeof preparer>[0]) {
 const listeRessource = (page: Page) => page.getByLabel('Planning de', { exact: true });
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 
-test('E2E-480-r1 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes, lignes des deux projets, boutons et case masqués', async ({
+test('E2E-480-r3 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes, lignes des deux projets, boutons et case masqués', async ({
   page,
   request,
 }) => {
@@ -147,7 +147,8 @@ test('E2E-480-r1 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes,
     'Reste',
     'Drapeaux',
   ]);
-  await expect(tableau.locator('tbody tr')).toHaveCount(2);
+  // Révision D-343 (tag `tests-recette-auto-r2`) : lignes d'activité seulement, sans les lignes grises du chemin.
+  await expect(tableau.locator('tbody tr:not([data-chemin])')).toHaveCount(2);
   await expect(tableau.getByRole('link', { name: 'Projet R', exact: true })).toBeVisible();
   await expect(tableau.getByRole('link', { name: 'Projet S', exact: true })).toBeVisible();
   for (const nom of ['Calculer', 'Tout déplier']) await expect(bouton(page, nom)).toHaveCount(0);
@@ -244,7 +245,7 @@ test('E2E-483-r1 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Ca
   await expect(await cellule(page, 'Fin de phase 1', 'Marge')).toHaveText('');
 });
 
-test('E2E-484-r2 : ligne 74 : chef, région « Totaux du projet » : « Vendu 6 j · Assigné 7 j · Marge −1 j · Réel 0 j », marge négative en couleur flag', async ({
+test('E2E-484-r3 : ligne 74 : chef, région « Totaux du projet » : « Vendu 6 j · Assigné 7 j · Marge −1 j · Réel 0 j », marge négative en couleur flag', async ({
   page,
   request,
 }) => {
@@ -258,7 +259,7 @@ test('E2E-484-r2 : ligne 74 : chef, région « Totaux du projet » : « Vendu 6 
   await ouvrirGantt(page, m.projet.id);
   const region = page.getByRole('region', { name: 'Totaux du projet' });
   await expect(region).toHaveText(
-    'Vendu 6 j · Assigné 7 j · Marge −1 j · Réel 0 j · Coût planifié 0,00 € · Coût réel 0,00 €Exporter les coûts',
+    'Vendu 6 j · Assigné 7 j · Marge −1 j · Réel 0 j · Coût planifié 0,00 € · Coût à terminaison 0,00 €Exporter les coûts',
   );
   await expect(region.getByText('Marge −1 j', { exact: false })).toHaveCSS('color', FLAG);
 });

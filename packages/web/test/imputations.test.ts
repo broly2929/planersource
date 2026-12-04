@@ -9,9 +9,7 @@ import {
   soumissionPossibleA,
   texteSoumissionPossible,
   CHARGE_INVALIDE,
-  RESTE_INVALIDE,
   analyserCharge,
-  analyserReste,
   aujourdhuiLocal,
   decalerSemaine,
   formaterJours,
@@ -38,8 +36,8 @@ import {
  *     à 2099, AAAA-MM-JJ) gardé ; sinon lundi de la semaine d'aujourd'hui et corrigee = true
  *   decalerSemaine(lundi, delta) ; joursSemaine(lundi) → 7 jours ; libelleSemaine(lundi) ; libelleJour(jour)
  *   formaterJours(n) → virgule décimale
- *   analyserCharge(texte), analyserReste(texte) → { ok: true, valeur } | { ok: false, message }
- *   saisieInitiale(lignes, jours) → Saisie = { [assignation_id]: { charges: { [jour]: texte }, reste: texte } }
+ *   analyserCharge(texte) → { ok: true, valeur } | { ok: false, message }
+ *   saisieInitiale(lignes, jours) → Saisie = { [assignation_id]: { charges: { [jour]: texte } } }
  *   totauxJours(saisie, jours) → [{ jour, total, depassement }] (valeurs invalides comptées 0)
  *   lignesModifiees(lignes, saisie) → lignes du PUT (seules les modifiées, jamais `modifiable: false`)
  *   saisieValide(saisie) ; messageRefusFeuille(statut, code) ; libelleStatut(statut) ; aujourdhuiLocal(date)
@@ -64,6 +62,9 @@ function ligne(id: number, partiel: Partial<LigneFeuille> = {}): LigneFeuille {
     activite_id: 10 + id,
     activite_nom: `Tâche ${id}`,
     wbs: String(id),
+    projet_nom: 'Projet',
+    parents: [],
+    planifie_semaine: 0,
     assignee: 5,
     reel_cumule: 1,
     reste: 4,
@@ -191,19 +192,7 @@ describe('Analyse de la saisie (D-120 (7))', () => {
     }
   });
 
-  it('FTE-11 : analyserReste : ≥ 0, 2 décimales, sans borne haute ; invalide avec message', () => {
-    expect(analyserReste('')).toEqual({ ok: true, valeur: 0 });
-    expect(analyserReste('12,5')).toEqual({ ok: true, valeur: 12.5 });
-    expect(analyserReste('15')).toEqual({ ok: true, valeur: 15 });
-    expect(RESTE_INVALIDE).toBe(
-      'Saisir un nombre de jours positif ou nul, avec 2 décimales au plus.',
-    );
-    for (const texte of ['x', '-1', '1,234']) {
-      expect(analyserReste(texte), texte).toEqual({ ok: false, message: RESTE_INVALIDE });
-    }
-  });
-
-  it('FTE-12 : saisieInitiale : charges formatées (vide sans imputation), reste formaté', () => {
+  it('FTE-12-r1 : saisieInitiale : charges formatées (vide sans imputation), sans reste (D-334)', () => {
     const lignes = [
       ligne(1, {
         reste: 4.5,
@@ -225,20 +214,19 @@ describe('Analyse de la saisie (D-120 (7))', () => {
           '2027-01-16': '',
           '2027-01-17': '',
         },
-        reste: '4,5',
       },
-      2: { charges: Object.fromEntries(JOURS.map((j) => [j, ''])), reste: '0' },
+      2: { charges: Object.fromEntries(JOURS.map((j) => [j, ''])) },
     });
   });
 
-  it('FTE-13 : saisieValide : faux dès qu’une charge ou un reste est invalide', () => {
+  it('FTE-13-r1 : saisieValide : faux dès qu’une charge est invalide (D-334)', () => {
     const lignes = [ligne(1), ligne(2)];
     const s = saisieInitiale(lignes, JOURS);
     expect(saisieValide(s)).toBe(true);
     s[1]!.charges['2027-01-12'] = '11';
     expect(saisieValide(s)).toBe(false);
     s[1]!.charges['2027-01-12'] = '1';
-    s[2]!.reste = '-1';
+    s[2]!.charges['2027-01-13'] = '-1';
     expect(saisieValide(s)).toBe(false);
   });
 });
@@ -284,7 +272,6 @@ describe('Lignes modifiées (D-120 (7), (9))', () => {
     expect(lignesModifiees(lignes, s)).toEqual([]);
     s[1]!.charges['2027-01-11'] = '0,50';
     s[1]!.charges['2027-01-12'] = '1.0';
-    s[2]!.reste = '3,00';
     expect(lignesModifiees(lignes, s)).toEqual([]);
   });
 
@@ -303,9 +290,8 @@ describe('Lignes modifiées (D-120 (7), (9))', () => {
     ]);
   });
 
-  it('FTE-17-r1 : reste modifié → jamais envoyé (D-324) ; tout effacé → imputations [] ; ligne non modifiable jamais envoyée', () => {
+  it('FTE-17-r2 : jamais de reste envoyé (D-324) ; tout effacé → imputations [] ; ligne non modifiable jamais envoyée', () => {
     const s = saisieInitiale(lignes, JOURS);
-    s[2]!.reste = '2,5';
     s[1]!.charges['2027-01-11'] = '0';
     s[1]!.charges['2027-01-12'] = '';
     s[3]!.charges['2027-01-11'] = '2';

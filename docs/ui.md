@@ -194,7 +194,7 @@ Définis une seule fois dans `packages/web/src/index.css` (`@theme` Tailwind 4) 
 
 ## Coûts, lot couts-2 (D-229)
 
-- Colonnes « OTP », « Coût planifié » et « Coût réel » (Gantt du projet, Accueil) : alignées comme « Charge », « Vendu » et « Marge » (à gauche, sans `text-right` : aucune colonne numérique du Gantt n'est à droite) ; jalons et lignes de projet vides. `CelluleCout` : montant puis `MarqueIncomplet`.
+- Colonnes « OTP », « Coût planifié » et « Coût à terminaison » (Gantt du projet, Accueil) : alignées comme « Charge », « Vendu » et « Marge » (à gauche, sans `text-right` : aucune colonne numérique du Gantt n'est à droite) ; jalons et lignes de projet vides. `CelluleCout` : montant puis `MarqueIncomplet`.
 - Marque « incomplet » (`gantt/CelluleCout.tsx`) : `ml-1 text-petit font-semibold whitespace-nowrap text-flag`, `title` « Taux manquant » ; le mot porte l'information, pas la couleur seule. Dans « Totaux du projet », la région est en `items-baseline` pour aligner la marque sur le texte.
 - « Exporter les coûts » : `LienTelechargement` (même composant que « Exporter CSV »), au bout de la région « Totaux du projet » depuis pilotage-2 (D-245), plus dans la barre d'outils. Captures : `e2e/captures/couts-2-{gantt,accueil}-{1440,1024}.png`.
 
@@ -363,3 +363,19 @@ Trois niveaux indentés de 16 px (`PAS_INDENTATION`). Ressource : chevron à 12 
 - Dialogue « Modifier l'assignation » : « Réel » (lecture) et « Reste à faire (j) » côte à côte (`grid-cols-2`, `items-start`) sous « Charge assignée (j) ». Reste désactivé : le motif est dans le `title` et aussi affiché en aide visible (`text-petit text-gray-600`, reliée par `aria-describedby`), car un `title` seul n'apparaît ni au clavier ni au tactile.
 - Feuille de temps : « Reste à faire » est un texte en lecture seule, `text-right align-top leading-8 px-2`, dernière cellule de la ligne.
 - Onglet « Charge » : « Activité finie » (bouton secondaire, icône `CircleCheck`) à droite de « Assigner une ressource » (`justify-between`).
+
+- Onglet « Arrêtés » (arretes-3, D-341) : la barre (`BarreArretes` : liste « Arrêté », « Enregistrer un arrêté », « Supprimer l'arrêté <nom> », « Exporter l'arrêté (CSV) », en-tête `text-gray-800`) est une carte `rounded-ui border-gray-200 bg-white p-3 shadow-ui`, au-dessus de la barre des filtres du Pilotage (qui reste hors carte). Aucun composant ni jeton créé.
+
+## Chemin des parents et Planifié (semaine) (rex-imputations, D-342)
+
+- Lignes de chemin de la feuille de temps (`TableauFeuille`) : `tr[data-chemin="projet"|"parent"]`, une seule cellule `th scope="row"` sur 12 colonnes, fond du jeton `--fond-sans-ressource` (`#eef0f3`, voir « Ligne sans ressource »), texte `text-gray-700` `font-normal` (pas de gras : seules les lignes d'activité portent les saisies), `py-2`, `border-b border-gray-200`, texte tronqué (`truncate`) sans retour à la ligne. Contraste `gray-700` sur `#eef0f3` : 9,0:1 (AA, 4,5:1 minimum).
+- Retrait : `padding-left = 0,5 rem + data-retrait` rem (0,5 rem de base comme `px-2`, `data-retrait` en rem selon la profondeur) : projet à 8 px, « 1 Phase » à 24 px, « 2.1 Sous-lot » à 40 px (pas de 16 px, comme `PAS_INDENTATION` du Plan de charge). Aucun chevron, aucune case.
+- Colonne « Planifié (semaine) » : `w-[4.5rem]` (72 px) à toute largeur, en-tête `text-right`, sur deux lignes (« Planifié » / « (semaine) ») attendu et lisible ; la colonne « Projet » passe de 88 px (`5,5rem`) à 112 px dès 1280 px, « Activité » prend le reste (tableau `table-fixed`). À 1024 px les sept jours restent visibles sans défilement horizontal ; chiffres `tabular` alignés à droite, `leading-8` comme les autres colonnes.
+- Onglet Absences du rôle ressource : barre réduite à « Mois précédent », « Ce mois », « Mois suivant », « Nouvelle absence » (mêmes boutons que pour les autres rôles, `items-end gap-x-3`), sans listes « Équipe » ni « Ressource » ; grille d'une ligne, légende dessous. Aucun jeton créé.
+- Captures de relecture : `e2e/captures/rex-imputations-{feuille,absences}-{1440,1024}.png`.
+
+## Chemin des parents (rex-chemins, D-343)
+
+- Lignes de chemin de l'Accueil (planning d'une ressource, prop `cheminDe` de `Table`) : `tr[data-chemin="projet"|"parent"]`, une cellule `th scope="row"` sur toute la largeur, fond du jeton `--fond-sans-ressource`, texte `text-gray-700 font-normal` tronqué (`truncate`, `title` = libellé), hauteur `h-ligne-gantt` (26 px, comme les lignes du Gantt) ; le calendrier SVG reçoit une ligne vide de même hauteur en regard. Retrait : `0,5 rem + data-retrait x 0,75 rem`.
+- Lignes de chemin du Pilotage (`ligneChemin` de `TableauPilotage`) : libellé dans la colonne figée (`sticky left-0`, même fond), cellules de données vides au même fond, `py-1`, retrait d'un cran (1 rem) par niveau à partir du retrait des lignes d'activité, qui gardent le leur.
+- Contraste `gray-700` sur `#eef0f3` : 9,0:1 (AA). Aucun jeton créé ; `data-chemin` et `data-retrait` sont lus par les e2e (E2E-919 à E2E-923).

@@ -41,7 +41,7 @@ export function texteTotaux(t: TotauxProjet): string {
       ? []
       : [
           `Coût planifié ${formatMontant(t.cout_planifie)}`,
-          `Coût réel ${formatMontant(t.cout_reel)}`,
+          `Coût à terminaison ${formatMontant(t.cout_reel)}`,
         ];
   return [
     `Vendu ${formaterJours(t.charge_vendue)} j`,

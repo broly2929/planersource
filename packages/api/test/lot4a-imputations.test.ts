@@ -63,7 +63,7 @@ async function refuse(
 describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
   const ctx = useTestApp(() => AUJOURDHUI);
 
-  it('IMP-1 : feuille absente : 200, brouillon vide (id null), une ligne par assignation ouverte, 7 jours ; rien n’est écrit', async () => {
+  it('IMP-1-r1 : feuille absente : 200, brouillon vide (id null), une ligne par assignation ouverte, 7 jours ; rien n’est écrit', async () => {
     const { m, a, b } = await base(ctx);
     const avant = await empreinte(ctx);
     const f = await lireFeuille(ctx, m.alice, S2);
@@ -85,7 +85,11 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
       activite_id: a.activite.id,
       activite_nom: 'A',
       wbs: '1',
+      // Révision r3 (D-342 points 1 et 6) : champs ajoutés à la ligne, valeurs attendues inchangées pour le reste.
+      projet_nom: m.projet.nom,
+      parents: [],
       assignee: 5,
+      planifie_semaine: 0,
       reel_cumule: 0,
       reste: 5,
       modifiable: true,
