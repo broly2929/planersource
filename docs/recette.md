@@ -1500,3 +1500,28 @@ Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, Pilotage
 ## Recette dette-3b (D-361)
 
 Sans objet : aucun effet visible dans l'application (retrait de modules de lecture et d'export des anciennes routes, déjà en 404 depuis D-345 ; tests seulement).
+
+## Recette accueil-client (D-370)
+
+1. Jeu de démonstration (`npm run demo`, `npm run dev:demo`), connecté en administrateur : Accueil, projet DEMO-R déplié. Le jalon à date client antérieure à sa date planifiée a un losange en contour de couleur d'alerte à gauche du jalon, un écart « +N j » à droite et le badge « Client » dans la colonne Drapeaux (colonne cochée dans « Colonnes »).
+2. Survoler le badge : infobulle « Engagement client dépassé ». Le nom accessible du jalon (lecteur d'écran ou inspecteur) donne la date client et l'écart.
+3. Ouvrir le jalon (clic sur son nom), choisir une date client postérieure à la date du jalon, enregistrer : sur l'Accueil, le losange passe à droite du jalon, devient neutre, l'écart est « −N j », le badge « Client » disparaît.
+4. Cliquer le bouton de zoom « Jour », puis saisir une date client très lointaine : le calendrier s'étend jusqu'à elle, le losange reste visible.
+5. Se connecter en `chefb` (affecté à DEMO-R en lecture seule) : sur l'Accueil, pour DEMO-R, aucun losange, aucun écart, aucun badge « Client ».
+6. À 1440 et 1024 px : pas de défilement horizontal de la page, ligne à badge de même hauteur que les autres.
+
+## Recette securite-3 (D-371)
+
+1. Installation Docker de test (`.env` du modèle, `NODE_ENV=production` par l'image) : `docker compose up -d --build`, puis `docker compose logs app` : l'avertissement « COOKIE_SECURE=0 en production : mots de passe et cookie de session circulent en clair… » figure avant le démarrage. Avec `COOKIE_SECURE=1` et `docker compose up -d` : plus d'avertissement.
+2. Se connecter avec un mauvais mot de passe, puis avec le bon : `docker compose logs app | grep '"evenement":"connexion"'` montre deux lignes (identifiant saisi, adresse IP, `"resultat":"echec"` puis `"succes"`), sans le mot de passe ; aucun cookie de session en clair dans le journal (en-têtes absents depuis D-372). Six échecs de suite : une ligne `"resultat":"bloque"`.
+3. Erreur 500 générique : sur une base de test, `docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE FUNCTION f() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'essai'; END \$\$ LANGUAGE plpgsql; CREATE TRIGGER t BEFORE INSERT ON session FOR EACH ROW EXECUTE FUNCTION f()"`, puis se connecter : le navigateur reçoit `500 {"erreur":"Erreur interne"}` (outils de développement, onglet Réseau), sans « essai » ; le journal contient la ligne `"msg":"erreur interne"` avec « essai » et la pile. Retirer ensuite : `DROP TRIGGER t ON session; DROP FUNCTION f()`.
+4. Rôle de l'application sur l'installation existante (docs/installation.md section 11) : sauvegarde, variables `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`, `docker compose up -d db`, script lancé deux fois : même fin de sortie, la 2e avec « 0 objet(s) transféré(s) » et « mot de passe inchangé ». `docker compose up -d` : l'application fonctionne, données présentes ; le contrôle de l'étape 6 affiche le rôle.
+5. Sans les deux variables (retour arrière) : `docker compose up -d`, l'application se reconnecte avec `POSTGRES_USER`, rien d'autre ne change.
+
+## Recette securite-3b (D-372)
+
+1. Installation neuve, mot de passe de gestionnaire : dans un dossier neuf, `.env` du modèle avec `POSTGRES_PASSWORD` généré par le gestionnaire de mots de passe (avec `@`, `:`, `/`, `#`, `$`, espace et une apostrophe), écrit entre apostrophes simples, apostrophe interne précédée de `\` (docs/installation.md section 2). `docker compose config | grep -A1 PGPASSWORD` montre la valeur exacte ; `docker compose up -d --build` : `db` `healthy`, `app` `Up`, connexion `admin` / `admin` dans le navigateur.
+2. Même installation, `docker compose config | grep DATABASE_URL` : `postgres://planersource@db:5432/planersource`, sans mot de passe ; `docker compose logs app | grep -c '<un morceau du mot de passe>'` : 0.
+3. Journal : une page chargée, `docker compose logs app | grep '"incoming request"' | tail -1` : méthode, URL, adresse IP, aucune clé `headers` ni cookie.
+4. Mise à jour d'une installation existante sans toucher `.env` (mot de passe alphanumérique, données présentes) : `git pull`, `docker compose up -d --build` ; `app` `Up`, connexion avec un compte existant, projets et imputations présents.
+5. Avec le rôle d'application, mot de passe aussi difficile (installation neuve, section 11) : le contrôle de l'étape 6 de la section 11 affiche `POSTGRES_APP_USER`.

@@ -24,6 +24,7 @@ const parcourir = (suite) => {
       if (t.status !== 'flaky') continue;
       const premier = (t.results ?? []).find((r) => r.status !== 'passed');
       const msg = (premier?.error?.message ?? 'message absent')
+        .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 300);
@@ -34,7 +35,9 @@ const parcourir = (suite) => {
 };
 for (const s of JSON.parse(readFileSync(json, 'utf8')).suites ?? []) parcourir(s);
 
-for (const l of flakys) console.log(`::warning title=E2E flaky::${l}`);
+// Commandes de workflow GitHub : `%` d'abord, puis `\r` et `\n`.
+const echapper = (t) => t.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+for (const l of flakys) console.log(`::warning title=E2E flaky::${echapper(l)}`);
 mkdirSync(sortie, { recursive: true });
 if (flakys.length > 0) writeFileSync(join(sortie, 'flaky.txt'), flakys.join('\n') + '\n');
 console.log(`tests-flaky : ${flakys.length} flaky.`);

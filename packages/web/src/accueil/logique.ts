@@ -1,5 +1,5 @@
 // Règles pures de l'Accueil (G2, D-080, D-081). Sans accès réseau.
-import { joursConnus } from '../gantt/plage';
+import { joursClient, joursConnus } from '../gantt/plage';
 import type { EntreeAnnuaire } from '../annuaire';
 import { VIDE, nomBarre } from '../gantt/libelles';
 import type { ElementGantt } from '../gantt/GanttSvg';
@@ -57,7 +57,9 @@ export function joursAccueil(
     if (p.fin_planifiee) jours.push(p.fin_planifiee);
   }
   for (const elements of charges?.values() ?? []) {
-    jours.push(...joursConnus(elements.map((element) => ({ genre: 'element' as const, element }))));
+    const lignes = elements.map((element) => ({ genre: 'element' as const, element }));
+    // Date client des jalons (D-369) : clés absentes sans `peut_ecrire`, rien n'est ajouté alors.
+    jours.push(...joursConnus(lignes), ...joursClient(lignes));
   }
   return { debutProjet: debuts[0] ?? null, jours };
 }

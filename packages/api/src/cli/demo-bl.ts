@@ -2,6 +2,7 @@ import { creerAdminDeDeveloppement } from '../auth/dev-admin.js';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { exigerBaseDemoBl, NOM_BASE_DEMO_BL, urlBaseDemoBl } from '../demo/base.js';
+import { messageDemoBl } from '../demo/message-bl.js';
 import { remplirDemoBl } from '../demo/remplir-bl.js';
 import { migrate } from '../db/migrate.js';
 import { createPool } from '../db/pool.js';
@@ -59,18 +60,5 @@ try {
 }
 
 if (!process.exitCode && resume) {
-  console.log(`Base ${NOM_BASE_DEMO_BL} prête (jour J : ${jour}).
-
-Comptes (mot de passe : admin pour admin, sinon <identifiant>-demonstration) :
-  admin   administrateur
-  chef1   chef de projet (BL1, BL3)
-  chef2   chef de projet (BL2)
-  leader  leader métier
-  sys1 à sys3, log1 à log4, val1 à val3  ressources (équipes Système, Logiciel, Validation)
-
-Projets : BL1, BL2, BL3
-Arrêtés : ${resume.arretes.join(', ')}
-
-Lancer : npm run dev:demo:bl
-Adresse : http://localhost:5173`);
+  console.log(messageDemoBl(jour, resume));
 }

@@ -66,7 +66,7 @@ export function joursConnus(lignes: LigneGantt[]): string[] {
   return jours;
 }
 
-/** Dates client des jalons (D-149 (8c)) : ajoutées aux jours du Gantt du projet, jamais à ceux de l'Accueil. */
+/** Dates client des jalons (D-149 (8c), D-369) : ajoutées aux jours du Gantt du projet et de l'Accueil. */
 export function joursClient(lignes: LigneGantt[]): string[] {
   const jours: string[] = [];
   for (const l of lignes) {

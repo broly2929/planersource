@@ -103,6 +103,35 @@ describe('Relance des e2e sur la CI (D-366)', () => {
       expect(txt).not.toContain('cas échoué');
     });
 
+    it('CI-7 : ANSI retirés, `%` et sauts de ligne échappés dans le ::warning, flaky.txt sans ANSI et non échappé (D-368)', () => {
+      const msg = '\u001b[31mExpected 100%\u001b[39m\n\u001b[2mReceived\u001b[22m 50%';
+      const json = join(dossier, 'r.json');
+      writeFileSync(
+        json,
+        JSON.stringify({
+          suites: [
+            {
+              title: 'a.spec.ts',
+              specs: [test('cas ansi\r\nsuite', 40, ['failed', 'passed'], 'flaky', msg)],
+              suites: [],
+            },
+          ],
+        }),
+      );
+      const r = lancer(json);
+      expect(r.status).toBe(0);
+      const lignes = r.stdout.split('\n').filter((l) => l.startsWith('::warning'));
+      expect(lignes).toEqual([
+        '::warning title=E2E flaky::tests/a.spec.ts:40 › cas ansi%0D%0Asuite (1er essai : Expected 100%25 Received 50%25)',
+      ]);
+      expect(r.stdout).not.toContain('\u001b');
+      const txt = readFileSync(join(dossier, 'flaky.txt'), 'utf8');
+      expect(txt).not.toContain('\u001b');
+      expect(txt).toContain('(1er essai : Expected 100% Received 50%)');
+      expect(txt).not.toContain('%25');
+      expect(txt).not.toContain('%0D');
+    });
+
     it('CI-5 : JSON absent : une ligne affichée, code 0, pas de ::warning', () => {
       const r = lancer(join(dossier, 'absent.json'));
       expect(r.status).toBe(0);

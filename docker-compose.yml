@@ -7,8 +7,14 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-planersource}
       POSTGRES_USER: ${POSTGRES_USER:-planersource}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      # Rôle de l'application, non superutilisateur (SEC-5, D-371) : facultatif, créé à l'initialisation d'une
+      # base neuve ; installation existante : docs/installation.md, section 11.
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-}
     volumes:
       - donnees:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+      - ./scripts/role-application.sh:/opt/planersource/role-application.sh:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
@@ -23,7 +29,10 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-planersource}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-planersource}
+      # Rôle de l'application s'il est fourni, sinon POSTGRES_USER comme avant (SEC-5, D-371). Mot de passe hors de
+      # l'URL, dans PGPASSWORD, lu par le pilote pg : tout caractère imprimable est admis (D-372).
+      DATABASE_URL: postgres://${POSTGRES_APP_USER:-${POSTGRES_USER:-planersource}}@db:5432/${POSTGRES_DB:-planersource}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:-${POSTGRES_PASSWORD}}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET manquant dans .env}
       PORT: '8080'
     ports:

@@ -295,6 +295,7 @@ Fondés sur une décision (`docs/decisions.md`), pas sur une section de la spec.
 | CI-4 | `scripts/tests-flaky.mjs` sur un JSON (passé, flaky, échoué) : une seule ligne `::warning`, `flaky.txt` du flaky seul, code 0 | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
 | CI-5 | `scripts/tests-flaky.mjs` sans JSON : une ligne, code 0 | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
 | CI-6 | le workflow : étape « Tests flaky » après `test:e2e` en `if: always()`, artefact `playwright-test-results` en `if: always()` | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
+| CI-7 | `scripts/tests-flaky.mjs` : un message d'erreur avec codes ANSI, `%` et saut de ligne donne une ligne `::warning` sans ANSI, avec `%25` et sans `\n` brut, et un `flaky.txt` sans ANSI et non échappé | D-368 | voie rapide | scripts/test/ci-relance.test.ts |
 
 ## Tests du moteur ajoutés hors tableaux de la spec (2a-M)
 
@@ -2173,7 +2174,7 @@ Fichiers : packages/api/test/lot6c-vendu.test.ts, lot6c-client.test.ts, lot6c-vi
 | Champ de l'API | Champ d'écran | Test |
 |---|---|---|
 | POST et PATCH activités `charge_vendue` | champ « Charge vendue (j) » du dialogue d'activité (création, modification, onglet Planning, Gantt, Accueil) ; colonnes « Vendu » et « Marge » et région « Totaux du projet » du Gantt du projet | E2E-358, E2E-359, E2E-362 |
-| POST et PATCH jalons `date_client` | champ « Date client » du dialogue de jalon ; losange, texte d'écart et badge « Client » du Gantt du projet | E2E-358, E2E-360, E2E-363 |
+| POST et PATCH jalons `date_client` | champ « Date client » du dialogue de jalon ; losange, texte d'écart et badge « Client » du Gantt du projet et du Gantt global de l'Accueil (D-369) | E2E-358, E2E-360, E2E-363, E2E-954 à E2E-959 |
 | `marge`, `ecart_client`, `engagement_depasse`, `projet.totaux` (lecture seule) | colonne « Marge », texte d'écart, badge « Client », région « Totaux du projet » | E2E-362, E2E-363 |
 
 ### Preuves de la phase rouge de 6c (D-149)
@@ -5856,6 +5857,7 @@ Tag `tests-demo-bl`. Fichier : packages/api/test/demo-bl.test.ts (préfixe DBL, 
 | DBL-14 | Garde : `urlBaseDemoBl('postgres://u:p@h:5432/planersource')` → `…/planersource_demo_bl` ; `exigerBaseDemoBl` accepte `planersource_demo_bl` et refuse `planersource`, `planersource_demo`, `planersource_test`, `planersource_demo_bl_x` | D-351 (3), D-117 (1) | demo-bl | packages/api/test/demo-bl.test.ts |
 | DBL-15 | Autre jour J (2028-08-31) : début et fin planifiés BL1 2027-11-30 et 2029-02-28, BL2 2028-06-30 et 2029-11-30, BL3 2028-11-30 et 2030-08-30 ; arrêtés 2028-06-30 et 2028-07-31 ; 30 absences (2027, 2028, 2029) ; avancements BL1 inchangés, BL2 Système 31,43 ; BL2 sans écart, aucun drapeau | D-351 (2) | demo-bl | packages/api/test/demo-bl.test.ts |
 | DBL-16 | Deux lancements à la même date J donnent le même contenu : empreinte (projets, activités, dates, charges, imputations, feuilles, absences, taux, arrêtés, références ; sans horodatage ni identifiant de session) égale | D-351 (2) | demo-bl | packages/api/test/demo-bl.test.ts |
+| DBL-17 | Le message de fin du CLI `demo:bl` (`messageDemoBl`) contient la ligne « Bilans : » suivie des arrêtés du résumé et ne contient plus « Arrêtés » | D-368 | voie rapide | packages/api/test/demo-bl-message.test.ts |
 
 Couverture des champs : sans objet (aucun champ d'API ni d'écran ajouté ou modifié ; jeu de données seulement).
 
@@ -6074,3 +6076,71 @@ Fondé sur D-365 (outillage et tests, pas `SPEC.md`). Aucun test nouveau, aucun 
 | `tests-ci-1.8.0-r1` | E2E-261-r1 (E2E-261) | e2e/tests/rex3b.spec.ts | `supprimerLien` n'attend pas la disparition du lien ; le geste suivant pouvait cliquer le lien périmé (DELETE d'un id supprimé, 404, confirmation restée ouverte). Attente `liens` à 0 ajoutée. Mutation (retenue de 1500 ms du rechargement) : 5 rouges sur 10 avant, 0 sur 10 après ; 40 sur 40 sous charge |
 
 Couverture des champs : inchangée (aucun écran ni champ d'API touché).
+
+## Lot accueil-client (D-370) : date client sur le Gantt global de l'Accueil
+
+Fondé sur SPEC §6 « Accueil : Gantt global (D-080) » point 12 (D-369). Tag rouge `tests-accueil-client`. Jeu de données : jalons fixes à la date validée 2027-01-08 ; calcul par l'API ; base « administrateur seul » avant et après chaque test. Domaines e2e : `accueil`, `gantt` (composant partagé : `GanttSvg`, `Drapeaux`, `libelles`, `plage`).
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| ACD-1 | `joursAccueil` : avec des jalons chargés dont l'un a une date client 2027-03-10 (postérieure aux autres dates), les jours contiennent 2027-03-10 ; un jalon sans `date_client` (clé absente) et une activité n'ajoutent rien | §6 Accueil point 12 (plage) | accueil-client | packages/web/test/accueil-client.test.ts |
+| E2E-954 | Accueil (administrateur), jalon à date client 11/01/2027, postérieure à la date 08/01/2027 (engagement tenu) : losange neutre (`data-date-client`, `aria-hidden`, `pointer-events: none`), écart « −3 j », sans badge « Client » dans la colonne Drapeaux ; losange à droite du jalon, même ligne | §6 Accueil point 12 | accueil-client | e2e/tests/accueil-client.spec.ts |
+| E2E-955 | Accueil, jalon à date client 06/01/2027, antérieure à la date 08/01/2027 (engagement dépassé) : losange de couleur flag, écart « +2 j », badge « Client » `title` « Engagement client dépassé » dans Drapeaux ; losange à gauche du jalon | §6 Accueil point 12 | accueil-client | e2e/tests/accueil-client.spec.ts |
+| E2E-956 | Accueil, date client lointaine (08/03/2027) : le losange est dans le SVG (plage étendue) ; la largeur du SVG est plus grande qu'avec la même donnée sans date client | §6 Accueil point 12 (plage) | accueil-client | e2e/tests/accueil-client.spec.ts |
+| E2E-957 | Accueil : nom accessible des jalons (`aria-label` de la barre) : « <nom>, le 08/01/2027, date client 11/01/2027, écart −3 j » et « <nom>, le 08/01/2027, date client 06/01/2027, écart +2 j, engagement client dépassé » ; ligne de projet : aucun marqueur ni badge | §6 Accueil point 12 | accueil-client | e2e/tests/accueil-client.spec.ts |
+| E2E-958 | Leader métier (`peut_ecrire`) : losange, écart et badge visibles sur l'Accueil ; chef de projet sans `peut_ecrire` (lecture élargie D-265) : ni losange, ni écart, ni badge, nom accessible sans date client, réponse du Gantt sans les clés ; état de la base inchangé | §6 Accueil point 12 ; D-265 | accueil-client | e2e/tests/accueil-client.spec.ts |
+| E2E-959 | Parcours IHM : administrateur, jalon créé par l'écran (Planning), date client saisie dans le dialogue du jalon, puis l'Accueil montre le losange, l'écart et le badge | §6 Accueil point 12 ; §6 6c dialogue | accueil-client | e2e/tests/accueil-client.spec.ts |
+
+Révisions (D-271, D-370) : E2E-956-r1 et E2E-958-r1 (tag `tests-accueil-client-r1`, commit 8810d9c) : E2E-956 attend le contenu déplié avant de lire la largeur du SVG et passe en zoom jour (la plage minimale couvrait la date en semaine) ; E2E-958 pose les colonnes complètes (la colonne Drapeaux est masquée par défaut) ; E2E-958 : administrateur A, leader métier créé par `leader_metier`, chef de projet `chefLecteur` affecté sans droit d'écriture. E2E-367-r2 (E2E-367-r1, tag `tests-accueil-client-r2`, commit fbeb2a7) : le témoin « Accueil inchangé » exigeait l'absence du losange et de l'écart client sur l'Accueil pour un jalon à date client ; contraire à §6 Accueil point 12 (D-369) ; les contrôles « Vendu », « Marge » et « Totaux du projet » sont gardés.
+
+Couverture des champs : aucun champ d'API nouveau ni modifiable ; `date_client` du jalon (déjà au tableau, lot 6c) : saisie à l'écran par E2E-959, effet sur l'Accueil.
+
+## Lot securite-3 (D-371) : journal et erreurs 500 (SEC-6), HTTP en clair (SEC-4), rôle PostgreSQL de l'application (SEC-5)
+
+Fondés sur docs/securite.md (SEC-4 à SEC-6, D-272) et le cadrage du porteur (D-371 (0)), pas sur `SPEC.md`. Tag rouge `tests-securite-3`. Tests SEC-5 : conteneurs `postgres:18` éphémères (superutilisateur `admin_test`, base `planersource_role_test`, rôle `appli_test`), supprimés à la fin ; aucune base locale touchée.
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| JRN-1 | 500 provoquée par une erreur PostgreSQL (trigger de test) : corps exact `{"erreur":"Erreur interne"}`, sans le message brut | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-2 | Journal capturé : une ligne de niveau erreur pour la 500 (statut, URL, message et pile de l'erreur PostgreSQL) | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-3 | Connexion échouée puis réussie : lignes « connexion » avec identifiant saisi, IP, résultat `echec` puis `succes` ; mot de passe absent de tout le journal | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-4 | Blocage du limiteur (429) journalisé (identifiant, IP, `bloque`), sans le mot de passe | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-5 | En-têtes `cookie` et `authorization` masqués (`[Redacted]`) dans le journal des requêtes, valeurs absentes ; champs `mot_de_passe`, `password`, `ancien_mot_de_passe` d'un corps journalisé masqués | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-6 | Réponses 4xx inchangées octet pour octet (statut, type, corps) sur un échantillon : route /api inconnue, JSON invalide, type de contenu refusé, corps vide en JSON, connexion invalide, changement de mot de passe requis, données invalides | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-7 | `loadConfig` : `LOG_LEVEL` absent → `info` ; `warn` → `warn` ; valeur inconnue → `info` et un avertissement au démarrage ; application de test sans niveau : journal silencieux | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-8-r3 | Erreur PostgreSQL réelle (trigger, `RAISE … USING DETAIL`, SQLSTATE 23502) : journal sans `detail` ni `where` ni leur contenu ; `message`, `stack`, `code` gardés (SEC-89) | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| JRN-9 | Connexion avec un identifiant de 5000 caractères : identifiant journalisé tronqué à 64 caractères, en échec comme en blocage (SEC-90) | SEC-6 | securite-3 | packages/api/test/journal.test.ts |
+| HTC-1 | `avertissementsConfiguration` : `NODE_ENV=production` et `COOKIE_SECURE=0` → un message sur `COOKIE_SECURE` ; production et `1`, production sans la variable, développement et `0` → aucun | SEC-4 | securite-3 | packages/api/test/http-clair.test.ts |
+| HTC-2 | `.env.production.example` : valeurs inchangées (`COOKIE_SECURE=0`, `PORT=8080`, `TRUST_PROXY=0`, base et secret du modèle) | SEC-4 | securite-3 | packages/api/test/http-clair.test.ts |
+| ROL-1 | `role-application.sh` sur une base existante : rôle créé `LOGIN`, non superutilisateur, sans `CREATEDB` ni `CREATEROLE`, connexion avec son mot de passe | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-2 | Le rôle est propriétaire de la base et de tous les objets du schéma public (tables dont `schema_version`, séquences, fonctions) | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-3 | 2e exécution : code 0, empreinte des rôles et des propriétaires identique | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-4 | Données intactes : empreinte de toutes les tables identique avant, après la 1re et après la 2e exécution | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-5 | Avec le rôle : migrations manquantes appliquées (base migrée jusqu'à 030 par le superutilisateur, 031 par le rôle), lecture et écriture | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-6 | `COPY … TO PROGRAM` refusé au rôle (SQLSTATE 42501) | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-7 | Refus sans effet : variable du rôle ou du mot de passe absente, nom d'un superutilisateur existant → code non nul, rôles et propriétaires inchangés ; mot de passe jamais en argument d'une commande | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-8 | Conteneur `db` neuf (`docker-entrypoint-initdb.d`) : avec les variables du rôle, rôle créé et propriétaire de la base ; sans elles, aucun rôle créé, base au superutilisateur | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+| ROL-9-r1 | `docker compose config` : sans variables du rôle, connexion effective de `app` identique à celle de 0fd73ce (constante recopiée, D-372) ; avec elles, le rôle et son mot de passe ; variables transmises au service `db` | SEC-5 | securite-3 | scripts/test/role-application.test.ts |
+
+Couverture des champs : aucun champ d'API nouveau ni modifiable.
+
+Révisions (D-031, D-271, D-371) : `tests-securite-3-r1` (ff34f0e) : JRN-6, type des requêtes de l'échantillon (`InjectOptions`), aucune assertion changée, identifiant inchangé ; `tests-securite-3-r2` (cdfa622) : JRN-8 et JRN-9 ajoutés après @securite (SEC-89, SEC-90) ; `tests-securite-3-r3` (85643bb) : JRN-8-r3, JRN-8 ajoutait une route après `ready()` (refusé par Fastify), remplacé par une vraie erreur PostgreSQL ; `internalQuery` et `constraint` plus couverts (backlog).
+
+## Lot securite-3b (D-372) : correctifs de securite-3, journal sans en-têtes, mot de passe de base libre
+
+Fondés sur le cadrage du porteur (D-372 (0)) et docs/securite.md, pas sur `SPEC.md`. Tag rouge `tests-securite-3b`. Tests MPB : conteneurs `postgres:18` éphémères et serveur réel de l'API (`tsx src/server.ts`), arrêtés et supprimés à la fin ; aucune base locale touchée.
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| JRN-10 | Ligne « incoming request » capturée sans clé `headers` ; méthode, URL et IP gardées | SEC-6 | securite-3b | packages/api/test/journal.test.ts |
+| MPB-1 | `docker compose config`, mot de passe alphanumérique : `DATABASE_URL` de `app` sans mot de passe, `PGPASSWORD` ; même connexion effective (pilote `pg`) qu'à 0fd73ce ; avec le rôle : son nom dans l'URL, son mot de passe dans `PGPASSWORD` | SEC-5 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+| MPB-2 | `POSTGRES_PASSWORD` = `p@ss:w/rd#?%$'"\ ;é` écrit selon la règle documentée : valeur intacte dans `db` (`docker compose run … printenv`) et dans `PGPASSWORD` ; l'application démarre et se connecte (connexion `admin` 200) | SEC-5 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+| MPB-3 | Rôle d'application au mot de passe aussi difficile, créé à l'initialisation d'un conteneur neuf ; l'application s'y connecte avec ce rôle | SEC-5 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+| MPB-4 | `role-application.sh` avec un mot de passe contenant `'`, `\`, `$`, `;`, `"` : connexion du rôle ; relancé avec un autre mot de passe, l'ancien reste valable, le nouveau est refusé (28P01) ; mot de passe absent de la sortie | SEC-5 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+| MPB-5-r1 | Mot de passe absent du journal de l'application (MPB-2) et de `docker compose config` hors de `POSTGRES_PASSWORD`, `PGPASSWORD`, `POSTGRES_APP_PASSWORD` (formes brute et à `$` doublé, chacune telle quelle, échappée en JSON et encodée en URL) | SEC-5, SEC-6 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+| MPB-6 | Installation existante : volume créé avec l'ancien compose (mot de passe alphanumérique dans l'URL), données ajoutées ; nouveau compose, même `.env` : l'application démarre, connexion `admin` 200, ligne témoin lue | SEC-5 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+| MPB-7 | Sans Docker : `DATABASE_URL` avec mot de passe et `PGPASSWORD` absent, connexion inchangée ; `PGPASSWORD` faux ignoré (l'URL garde la priorité) | SEC-5 | securite-3b | scripts/test/mot-de-passe-base.test.ts |
+
+Révisions (D-031, D-271, D-372) : `tests-securite-3-r5` : ROL-9-r1, ROL-9 lisait `git show 0fd73ce:docker-compose.yml`, absent du dépôt public de la CI (clone peu profond) ; `DATABASE_URL` de 0fd73ce recopiée en constante, comparaison de la connexion effective (utilisateur, hôte, port, base, mot de passe selon le pilote `pg`), valable avec ou sans `PGPASSWORD`. `tests-securite-3-r6` : JRN-5-r1, les en-têtes ne sont plus journalisés (D-371 (7) (ii) refusé) : absence de `headers`, aucun cookie ni jeton dans tout le journal capturé. `tests-securite-3b-r1` (adfdfdb) : typage de l'environnement de MPB-6, aucune assertion changée. `tests-securite-3b-r2` (1c6d5cc) : MPB-5-r1, @reviewer : `replaceAll('$', '$$')` ne doublait pas `$` (motif de remplacement JS) et l'échappement JSON combiné au doublement manquait ; la fuite de l'ancien compose passait inaperçue ; mutation prouvée (compose de a049d00 : MPB-5-r1 rouge). ROL-9-r1 : identifiant consigné ici après son commit de test (8c378f7 avant 2da4079), écart de méthode noté dans D-372.
+
+Couverture des champs : aucun champ d'API nouveau ni modifiable.

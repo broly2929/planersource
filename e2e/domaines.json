@@ -79,6 +79,7 @@
   "gantt": [
     "abandon-chargement.spec.ts",
     "absences-suite.spec.ts",
+    "accueil-client.spec.ts",
     "calcul-global.spec.ts",
     "charge-lisible.spec.ts",
     "charge-taux.spec.ts",
@@ -137,6 +138,7 @@
   "accueil": [
     "absences-suite.spec.ts",
     "absences.spec.ts",
+    "accueil-client.spec.ts",
     "accueil-g2.spec.ts",
     "accueil-g3.spec.ts",
     "accueil-g4.spec.ts",

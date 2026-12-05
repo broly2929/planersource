@@ -19,9 +19,10 @@ docker compose up -d --build
 
 Dans `.env` (troisième commande), changer avant le premier démarrage :
 
-- `POSTGRES_PASSWORD` : mot de passe de la base, lettres et chiffres seulement. Il n'est appliqué qu'à la création de la base : le changer ensuite ne change pas le mot de passe de la base (voir Dépannage).
+- `POSTGRES_PASSWORD` : mot de passe de la base, tout caractère imprimable (par exemple celui d'un gestionnaire de mots de passe, D-372). L'écrire entre apostrophes simples, toujours pour un mot de passe généré (obligatoire s'il contient `$`, `#`, une espace, une apostrophe ou commence par `"`), chaque apostrophe interne précédée de `\` : `POSTGRES_PASSWORD='p@ss$w#rd l\'ami'` (entre apostrophes, le reste est pris tel quel : règle de Docker Compose, vérifiée par `docker compose config`). Limite : pas de `\` final ni de `\'` dans le mot de passe ; en générer un autre. Il n'est appliqué qu'à la création de la base : le changer ensuite ne change pas le mot de passe de la base (voir Dépannage).
 - `SESSION_SECRET` : au moins 32 caractères aléatoires, par exemple le résultat de `openssl rand -hex 32`.
 - `PORT` : port de l'application sur le serveur (8080 par défaut).
+- Facultatif, recommandé sur une installation neuve : `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`, rôle PostgreSQL de l'application, non superutilisateur (section 11).
 
 La première construction prend quelques minutes. Vérifier ensuite :
 
@@ -33,7 +34,7 @@ Les deux services `db` et `app` doivent être `Up`, `db` avec la mention `health
 
 ## 3. Premier accès
 
-1. Ouvrir `http://<serveur>:<PORT>` dans un navigateur.
+1. Ouvrir `http://<serveur>:<PORT>` dans un navigateur. Cet accès en HTTP simple (`COOKIE_SECURE=0`, valeur du modèle) est réservé au premier essai : passer ensuite par HTTPS (section 4).
 2. Se connecter avec l'identifiant `admin` et le mot de passe `admin`. Ce compte est créé au premier démarrage, seulement si la base ne contient aucun utilisateur.
 3. La page « Changez votre mot de passe » s'affiche aussitôt : rien d'autre n'est accessible avant d'avoir choisi un autre mot de passe que `admin` (SEC-1, D-272). Le bouton « Changer mon mot de passe » (pied de la barre latérale) permet à chaque utilisateur de changer le sien ; le changement ferme les autres sessions du compte (D-254).
 
@@ -49,7 +50,9 @@ docker compose exec -e ADMIN_PASSWORD='<mot de passe>' app \
 
 ## 4. HTTPS par reverse proxy (exemple Caddy)
 
-L'application parle HTTP. Pour un accès depuis Internet, la placer derrière un reverse proxy qui gère HTTPS. Exemple avec Caddy installé sur le même serveur, qui obtient et renouvelle seul le certificat (le nom de domaine doit pointer vers le serveur, ports 80 et 443 ouverts) :
+L'application parle HTTP. La configuration normale, en intranet comme depuis Internet, la place derrière un reverse proxy qui gère HTTPS (SEC-4, D-371) : sans lui, sur un réseau local partagé (Wi-Fi, réseau de bureau), mots de passe et cookie de session circulent en clair, et une capture donne une session valable 12 h. En production (`NODE_ENV=production`, le cas de Docker), l'application écrit un avertissement au démarrage tant que `COOKIE_SECURE=0` (`docker compose logs app`).
+
+Sur Internet, exemple avec Caddy installé sur le même serveur, qui obtient et renouvelle seul le certificat (le nom de domaine doit pointer vers le serveur, ports 80 et 443 ouverts) :
 
 ```
 planning.example.com {
@@ -57,11 +60,35 @@ planning.example.com {
 }
 ```
 
-Puis, dans `.env` :
+En intranet, sans nom de domaine public : certificat interne. Avec Caddy, `tls internal` (autorité de certification propre à Caddy, à installer sur les postes, ou certificat de l'autorité interne de l'entreprise par `tls <certificat> <clé>`) :
+
+```
+planning.intranet.local {
+    tls internal
+    reverse_proxy localhost:<PORT>
+}
+```
+
+Puis, dans `.env`, la configuration normale :
 
 - `COOKIE_SECURE=1` : le cookie de session n'est plus envoyé qu'en HTTPS.
 - `TRUST_PROXY=1` : l'application lit l'adresse du client dans `X-Forwarded-For` (Caddy la renseigne) pour limiter les tentatives de connexion (5 échecs par identifiant et par adresse en 15 minutes, 50 par adresse). Sans cette ligne derrière un proxy, tous les clients partagent l'adresse du proxy. Ne pas l'activer sans reverse proxy : l'en-tête serait alors falsifiable.
-- `PORT=127.0.0.1:<PORT>` (par exemple `PORT=127.0.0.1:8080`) : l'application n'est plus joignable directement depuis le réseau, seulement par Caddy.
+- `PORT=127.0.0.1:<PORT>` (par exemple `PORT=127.0.0.1:8080`), si le reverse proxy est sur la même machine : l'application n'est plus joignable directement depuis le réseau, seulement par le proxy.
+- Reverse proxy sur une autre machine (par exemple Docker dans une VM, proxy HTTPS en frontal) : l'application doit rester joignable par le seul proxy (SEC-95, D-372).
+  1. Publier sur l'adresse IPv4 de la VM seulement (pas d'écoute IPv6 `[::]`) : `PORT=<IPv4 de la VM>:8080`.
+  2. Filtrer dans la chaîne `DOCKER-USER` : les règles `ufw` ordinaires ne voient pas les ports publiés par Docker. Règle persistante, à ajouter à la fin de `/etc/ufw/after.rules`, puis `sudo ufw reload` :
+
+     ```
+     *filter
+     :DOCKER-USER - [0:0]
+     -A DOCKER-USER -p tcp -m conntrack --ctorigdstport 8080 --ctdir ORIGINAL ! -s <IP du proxy> -j DROP
+     COMMIT
+     ```
+
+  3. Contrôler, depuis un poste autre que le proxy, et de nouveau après un redémarrage de la VM : `curl -m 5 http://<VM>:8080/` doit échouer ; depuis le proxy, il répond.
+  4. Le lien proxy → VM est en HTTP : il passe par un réseau de confiance (réseau privé de l'hyperviseur ou VLAN dédié).
+
+  Sans ce filtrage, un poste du réseau joint l'application en HTTP sans le proxy et peut falsifier `X-Forwarded-For`.
 
 Appliquer : `docker compose up -d`.
 
@@ -104,6 +131,8 @@ docker compose exec db sh -c 'DATABASE_URL="postgresql://$POSTGRES_USER@/$POSTGR
 docker compose start app
 ```
 
+Avec le rôle de l'application (section 11) : la restauration rend les objets au superutilisateur ; avant `docker compose start app`, relancer le script du rôle (section 11, étape 4).
+
 `restore.sh` refuse un fichier qui ne vient pas de cet outil et une base non vide, puis demande de taper `oui`.
 
 ### Sans Docker
@@ -116,6 +145,13 @@ DATABASE_URL=postgres://<utilisateur>:<mot de passe>@localhost:5432/<base vide> 
 ```
 
 `backup.sh` écrit dans `backups/` (ou dans `BACKUP_DIR`) et affiche le chemin du fichier.
+
+Mot de passe avec des caractères spéciaux (`@`, `:`, `/`, `#`, `?`, `%`, espace…) : le retirer de l'URL et le passer par `PGPASSWORD`, lu par `pg_dump`, `pg_restore` et `psql` (D-372), saisi sans écho ni historique (SEC-97) :
+
+```sh
+read -rs PGPASSWORD && export PGPASSWORD
+DATABASE_URL=postgres://<utilisateur>@localhost:5432/planersource scripts/backup.sh
+```
 
 ## 6. Mise à jour
 
@@ -261,9 +297,24 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Correction de test (D-365) : E2E-261-r1, cause de la CI rouge de v1.8.0.
 - Interne (D-366) : la CI relance les e2e une seule fois ; un test qui réussit à la relance est signalé en annotation « E2E flaky », et l'artefact est toujours envoyé ; aucun changement pour l'exploitation.
 
+### Notes de mise à jour 1.9.0 (D-368 à D-372, D-373)
+
+- Mise à jour d'une installation existante : rien à changer dans `.env`. Aucune migration ; sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Accueil (D-370) : le Gantt global affiche la date client des jalons.
+- Reverse proxy : procédure en section 4.
+- Développement (D-368) : nouveau message du CLI `demo:bl` (« Bilans »).
+- Aucune migration, aucun défaut changé : une installation existante mise à jour sans rien faire, `.env` inchangé, démarre et se connecte exactement comme avant (même utilisateur, même base, même mot de passe) ; le conteneur `db` est recréé une fois (nouveaux montages), données gardées.
+- Journal (section 7) : `docker compose logs app` montre les connexions réussies, échouées et bloquées (sans mot de passe) et les erreurs internes ; un client ne reçoit plus que `500 {"erreur":"Erreur interne"}`. Niveau réglable par `LOG_LEVEL` (`info` par défaut).
+- Avertissement au démarrage tant que `COOKIE_SECURE=0` en production : passer par HTTPS (section 4).
+- Rôle PostgreSQL de l'application, facultatif et recommandé : `scripts/role-application.sh`, procédure en section 11.
+- Mot de passe de base libre (D-372) : `POSTGRES_PASSWORD` et `POSTGRES_APP_PASSWORD` admettent tout caractère imprimable. `docker-compose.yml` ne met plus le mot de passe dans `DATABASE_URL` (`postgres://<utilisateur>@db:5432/<base>`) : il le passe par `PGPASSWORD`, que le pilote PostgreSQL lit quand l'URL n'en a pas. Dans `.env`, le mot de passe s'écrit entre apostrophes simples, apostrophe interne précédée de `\` (section 2). Sans Docker, un `DATABASE_URL` qui contient un mot de passe garde la priorité : rien ne change.
+- Journal : les en-têtes des requêtes ne sont plus journalisés (D-372) ; chaque ligne « incoming request » garde la méthode, l'URL et l'adresse IP.
+
 ## 7. Commandes utiles (Docker)
 
-- Journal de l'application : `docker compose logs -f app`
+- Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant saisi, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).
+- Connexions échouées : `docker compose logs app | grep '"resultat":"echec"'`
+- Volume du journal : au niveau `info`, deux lignes par requête ; Docker garde le journal sans limite de taille (SEC-92). Pour le borner, dans `docker-compose.yml`, service `app` : `logging: { driver: json-file, options: { max-size: '10m', max-file: '5' } }`, ou `LOG_LEVEL=warn` dans `.env`.
 - Arrêt : `docker compose down` (les données sont gardées)
 - Redémarrage : `docker compose up -d`
 - Tout supprimer, données comprises : `docker compose down -v`
@@ -275,7 +326,8 @@ Prérequis : Node.js 22, PostgreSQL 18, Git. Les commandes `sudo` supposent un c
 1. Base de données :
 
    ```sh
-   sudo -u postgres psql -c "CREATE ROLE planersource LOGIN PASSWORD '<mot de passe>'"
+   sudo -u postgres psql -c "CREATE ROLE planersource LOGIN"
+   sudo -u postgres psql -c '\password planersource'
    sudo -u postgres psql -c "CREATE DATABASE planersource OWNER planersource"
    ```
 
@@ -300,6 +352,8 @@ Prérequis : Node.js 22, PostgreSQL 18, Git. Les commandes `sudo` supposent un c
    ```
 
    Puis `sudo chown planersource /opt/planersource/app/.env && sudo chmod 600 /opt/planersource/app/.env`. Mettre `COOKIE_SECURE=1` derrière HTTPS (section 4).
+
+   Mot de passe avec des caractères spéciaux (D-372) : dans `DATABASE_URL`, les encoder (`%40` pour `@`, `%23` pour `#`, `%25` pour `%`…), sans écho ni historique (SEC-97) : `read -rs MDP && MDP="$MDP" node -p 'encodeURIComponent(process.env.MDP)'`. À l'étape 1, `\password` demande le mot de passe sans le passer par le shell.
 
 4. Service : créer `/etc/systemd/system/planersource.service` :
 
@@ -345,3 +399,52 @@ Mise à jour sans Docker : sauvegarde préalable (section 6 pour le principe, `s
 ## 10. Jeux de démonstration (développement seulement)
 
 `npm run demo` (base `planersource_demo`) et `npm run demo:bl` (base `planersource_demo_bl`, jeu nominal de trois projets, D-351) servent au développement et aux démonstrations locales. Leurs comptes ont des mots de passe prévisibles (`<identifiant>-demonstration`, `admin` / `admin`) : ne jamais les lancer ni les proposer en production (SEC-18). Chacune recrée sa base (DROP, CREATE) et refuse tout nom de base qui ne finit pas par `_demo` ou `_demo_bl`.
+
+## 11. Rôle PostgreSQL de l'application (SEC-5, D-371)
+
+Par défaut, l'application se connecte à la base avec `POSTGRES_USER`, superutilisateur du conteneur `db`. Un rôle propre à l'application, non superutilisateur (ni `CREATEDB` ni `CREATEROLE`), propriétaire de la base et de ses objets, limite ce qu'une faille future permettrait (lecture d'autres bases, `COPY … TO PROGRAM`). Le superutilisateur ne sert plus qu'aux sauvegardes et aux restaurations. Sans les deux variables ci-dessous, rien ne change.
+
+Variables de `.env` (tout caractère imprimable pour le mot de passe, même règle d'écriture que `POSTGRES_PASSWORD`, section 2) :
+
+- `POSTGRES_APP_USER` : nom du rôle, différent de `POSTGRES_USER` (par exemple `planersource_app`) ;
+- `POSTGRES_APP_PASSWORD` : son mot de passe.
+
+### Installation neuve
+
+Ajouter les deux variables dans `.env` avant le premier `docker compose up -d --build` : à la création de la base, `docker/initdb/role-application.sh` crée le rôle et lui donne la base ; l'application s'y connecte (`DATABASE_URL` et `PGPASSWORD` construits par `docker-compose.yml`).
+
+### Installation existante
+
+Le script `scripts/role-application.sh` crée le rôle s'il n'existe pas et le rend propriétaire de la base et de tous ses objets (tables, dont `schema_version`, séquences, fonctions). Il ne supprime rien et ne modifie aucune donnée ; relancé, il ne change rien (le mot de passe d'un rôle existant n'est pas touché). Il refuse, sans rien changer, un rôle existant superutilisateur ou avec `CREATEDB` ou `CREATEROLE`.
+
+1. Sauvegarder la base (section 5).
+2. Ajouter `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD` dans `.env`.
+3. Recréer le conteneur `db` seul, qui reçoit les variables (les données du volume sont gardées ; `app` reste connecté avec le superutilisateur) :
+
+   ```sh
+   docker compose up -d db
+   ```
+
+4. Lancer le script dans le conteneur `db` (le mot de passe est lu dans l'environnement du conteneur, jamais en argument) :
+
+   ```sh
+   docker compose exec db sh -c 'PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" bash /opt/planersource/role-application.sh'
+   ```
+
+   La sortie se termine par `Base … : propriétaire <rôle>, … objet(s) transféré(s).`
+
+5. Redémarrer l'application avec le rôle :
+
+   ```sh
+   docker compose up -d
+   ```
+
+6. Vérifier : `docker compose ps` (`app` `Up`), connexion à l'application, puis le rôle des connexions de l'application, qui doit être `POSTGRES_APP_USER` :
+
+   ```sh
+   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = current_database() AND usename <> current_user"'
+   ```
+
+Retour arrière : retirer les deux variables de `.env`, puis `docker compose up -d` ; l'application se reconnecte avec le superutilisateur, qui garde tous ses droits.
+
+Sans Docker (section 8), la base est déjà créée avec un rôle propriétaire non superutilisateur : rien à faire. Le script s'y applique aussi, avec les variables `PGHOST`, `PGUSER`, `PGPASSWORD` (superutilisateur) et `PGDATABASE`.

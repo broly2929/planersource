@@ -638,3 +638,113 @@ Aucun constat bloquant. Numérotation à la suite de SEC-87.
 
 - **SEC-88** (backlog, basse, S) : aucun limiteur dédié sur ces lectures ; avec `fin`, une lecture coûte au plus 3 fois celle de 12 mois (une requête SQL bornée par la période, coût linéaire, `n` plafonné à 36 côté serveur avant toute requête). Un compte légitime peut répéter les lectures lourdes ; à joindre à un limiteur général d'API si on le décide (même thème que SEC-47).
 - Conformes : `fin` validé par la même expression que `debut` (répété, vide, injection : 400), années 2000 à 2099, `n` de 1 à 36 ; ordre des refus inchangé (401, 403, 400, 404) ; nom de fichier composé seulement de chiffres et de tirets (SEC-11 : `debut`, `fin` validés, identifiant numérique) ; droits inchangés, `fin` ne touche aucun filtre de droits ; disponible figé d'un arrêté jamais recalculé (mois sans figé : champs vides).
+
+## Passe securite-3 (D-371), 2026-12-05
+
+Commit audité : d2f5d20. Périmètre : `git diff 0fd73ce..HEAD` (`packages/api/src/journal.ts`, `app.ts`, `config.ts`, `routes/auth.ts`, `e2e/global-setup.ts`, `scripts/role-application.sh`, `docker/initdb/role-application.sh`, `docker-compose.yml`, `.env.production.example`, `docs/installation.md` §3, §4, §5, §7, §11). Méthode : lecture du code et des sources de Fastify 5.12.8 et de Pino 10.4.0 ; `npm audit --omit=dev` : 0 vulnérabilité ; `package-lock.json` inchangé. Aucun test lancé, aucune base touchée. Aucun point bloquant.
+
+### État des constats antérieurs
+
+- **SEC-4** : fait (f366ad3, d2f5d20). Avertissement au démarrage si `NODE_ENV=production` et `COOKIE_SECURE=0` (`packages/api/src/config.ts`, HTC-1 ; le `Dockerfile` pose `NODE_ENV=production`). Documentation : HTTP simple réservé au premier essai (§3), HTTPS configuration normale, intranet compris, `tls internal` (§4), `PORT=127.0.0.1:8080` ; `.env.production.example` : commentaires seuls (HTC-2). Risque résiduel accepté par le cadrage du porteur : défauts inchangés (`COOKIE_SECURE=0`, port publié sur toutes les interfaces). L'avertissement passe par `console.warn`, hors du journal JSON, visible dans `docker compose logs app`.
+- **SEC-5** : en partie (ea3ac2c). Rôle facultatif, non superutilisateur ; `scripts/role-application.sh` : mot de passe lu par `\getenv`, jamais en argument ; identifiants cités (`:"role_app"`, `%I`) ; refus sans changement d'un rôle à droits étendus, sans LOGIN, ou du rôle de connexion ; aucun `DROP` ni `DELETE`. Initialisation du conteneur neuf seulement ; une seule des deux variables : échec fermé. Restauration (`pg_restore --no-owner`) : objets rendus au superutilisateur, procédure documentée (relancer le script) ; un oubli donne des refus, pas de droits en trop. Reste : par défaut l'application est toujours superutilisatrice tant que les deux variables ne sont pas posées (bascule par défaut au backlog, décision du porteur).
+- **SEC-6** : fait (f366ad3, f588b4e). Journal Pino, `info` par défaut (`LOG_LEVEL`, valeur inconnue → `info` et avertissement) ; cookie, autorisation et champs de mot de passe masqués (JRN-5) ; connexions réussies, échouées, bloquées (JRN-3, JRN-4) ; toute erreur 5xx ou sans code journalisée, réponse `500 {erreur:'Erreur interne'}` (JRN-1, JRN-2) ; 4xx relancées au gestionnaire par défaut, identiques à l'octet (JRN-6) ; JSON mal formé : aucun extrait du corps dans l'erreur ; e2e silencieux.
+
+### Tableau des constats
+
+| Id | Titre | Gravité | Effort |
+| --- | --- | --- | --- |
+| SEC-89 | Erreur 500 : le `detail` PostgreSQL entre dans le journal | basse | XS |
+| SEC-90 | Identifiant de connexion journalisé sans borne | basse | XS |
+| SEC-91 | Événements de mot de passe non journalisés | basse | XS |
+| SEC-92 | Docker : journal sans rotation | basse | XS |
+
+### SEC-89 Erreur 500 : le `detail` PostgreSQL entre dans le journal
+
+**Corrigé dans le lot (f588b4e, JRN-8-r3)** : sérialiseur `err` propre, sans `detail`, `where` ni `internalQuery`.
+
+- **Gravité** : basse.
+- **Preuve** : `request.log.error({ err: error, … })` ; le sérialiseur standard copie toutes les propriétés énumérables (`pino-std-serializers/lib/err.js`) ; `DatabaseError` porte `detail` et `where`.
+- **Risque** : une violation de NOT NULL ou de CHECK inattendue produit « Failing row contains (…) » : haché argon2, données personnelles, taux ou coûts dans le journal et ses copies.
+- **Correction proposée** : sérialiseur `err` qui garde `type`, `message`, `stack`, `code`, `constraint`, `table`, `column` et retire `detail`, `where`, `internalQuery`.
+- **Effort** : XS.
+
+### SEC-90 Identifiant de connexion journalisé sans borne
+
+**Corrigé en partie dans le lot (f588b4e, JRN-9)** : identifiant tronqué à 64 caractères dans le journal (échec, succès, blocage). Reste : borne dans le schéma de `POST /api/auth/login` (changerait la validation, non faite).
+
+- **Gravité** : basse.
+- **Preuve** : `packages/api/src/routes/auth.ts` (`identifiant: z.string().optional()`, sans `max`) ; identifiant écrit tel quel, y compris quand le limiteur bloque.
+- **Risque** : lignes de près d'1 Mio par requête non authentifiée, même après blocage (voir SEC-92) ; un mot de passe tapé dans le champ identifiant écrit en clair au niveau `warn`.
+- **Correction proposée** : `max(254)` dans le schéma (401 comme aujourd'hui), troncature à 64 caractères dans `journaliserConnexion` ; option : n'écrire l'identifiant d'un échec que s'il correspond à un compte.
+- **Effort** : XS.
+
+### SEC-91 Événements de mot de passe non journalisés
+
+- **Gravité** : basse.
+- **Preuve** : `packages/api/src/routes/auth.ts` (échec du mot de passe actuel : limiteur seulement ; seul le blocage est journalisé) ; changement réussi, réinitialisation par un administrateur (`packages/api/src/routes/utilisateurs.ts`, champ `mot_de_passe`) et déconnexion non journalisés.
+- **Risque** : prise de compte par session volée ou réinitialisation par un administrateur sans trace.
+- **Correction proposée** : `info` pour le changement réussi, `warn` pour l'échec (utilisateur, IP, résultat) ; `info` pour la réinitialisation (auteur, compte visé) ; jamais de valeur de mot de passe.
+- **Effort** : XS.
+
+### SEC-92 Docker : journal sans rotation
+
+- **Gravité** : basse.
+- **Preuve** : `docker-compose.yml` (aucune clé `logging` : pilote `json-file` sans limite) ; deux lignes par requête au niveau `info`, dont une avec tous les en-têtes.
+- **Risque** : journal sans fin sur l'hôte (`/var/lib/docker/containers`), disque plein, base et application arrêtées.
+- **Correction proposée** : service `app`, `logging: { driver: json-file, options: { max-size: '10m', max-file: '5' } }` (défaut de déploiement : décision du porteur), sinon un paragraphe au §7 de `docs/installation.md` ; option : en-têtes sur les seules erreurs.
+- **Effort** : XS.
+
+### Conformes
+
+- **SEC-93** : réponses journalisées sans `Set-Cookie` ; corps des requêtes jamais journalisé ; JSON échappé (pas d'injection de lignes) ; `gererErreur` posé avant toute route, seul `setErrorHandler` ; code inférieur à 400 ou d'au moins 600 → 500 générique ; applications de test silencieuses sans `logLevel` ; IP journalisée selon `TRUST_PROXY` (falsifiable avec `TRUST_PROXY=1`, déjà noté par SEC-10).
+- **SEC-94** : rôle `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, propriétaire de la base, schéma `public` à `pg_database_owner` ; migrations au démarrage possibles ; `COPY … TO PROGRAM` refusé ; retour arrière documenté, aucune donnée touchée.
+
+## Passe securite-3b (D-372), 2026-12-05
+
+Commit audité : 681e812, plus les modifications non commitées de `.env.production.example` et `docs/installation.md`. Périmètre : `git diff a049d00..HEAD` (`packages/api/src/journal.ts`, `docker-compose.yml`, tests MPB-1 à MPB-7, ROL-9-r1, JRN-5-r1, JRN-10) et la documentation (§2, §4, §5, §8, §11, notes de version). Méthode : lecture du code et des sources de pg 8.23.1, pg-connection-string 2.14.1 et pgpass 1.0.5 (MIT). `npm audit --omit=dev` : 0 vulnérabilité. `package-lock.json` inchangé. Aucun test lancé, aucune base touchée. SEC-93 et SEC-94 étant déjà pris (liste « Conformes » de securite-3), les constats commencent à SEC-95.
+
+**Synthèse** : rien de bloquant. Le mot de passe sort de l'URL sans nouvelle exposition ; une installation existante se connecte comme avant ; le journal ne contient plus les en-têtes. SEC-95 et SEC-97 (documentation) corrigés dans le lot avant le commit docs ; SEC-96, antérieur au lot, au backlog (décision du porteur).
+
+### État des constats antérieurs
+
+- **SEC-6** : renforcé (681e812). `serialiserRequete` ne renvoie plus `headers` ; `req.headers.cookie` et `req.headers.authorization` restent masqués en filet. Plus de User-Agent ni de `X-Forwarded-For` brut dans le journal : perte d'information pour une enquête, acceptée par le porteur (D-371 (7) (ii) refusé).
+- **SEC-13** : en partie. §5 passe le mot de passe par `PGPASSWORD` lu sans écho plutôt que dans l'URL visible par `ps`. `umask 077` dans `backup.sh` reste à faire.
+- **SEC-92** : toujours ouvert (rotation) ; lignes `incoming request` plus courtes sans les en-têtes.
+
+### Tableau des constats
+
+| Id | Titre | Gravité | Effort | Statut |
+| --- | --- | --- | --- | --- |
+| SEC-95 | Pare-feu §4 : règle `DOCKER-USER` non persistante, contournable en IPv6 | moyenne | XS | corrigé (D-372, documentation) |
+| SEC-96 | Conteneur `app` : mot de passe du superutilisateur reçu par `env_file` | moyenne | S | backlog, décision du porteur |
+| SEC-97 | Documentation sans Docker : mots de passe dans le shell | basse | XS | corrigé (D-372, documentation) |
+
+### SEC-95 Pare-feu §4 : règle `DOCKER-USER` non persistante, contournable en IPv6
+
+- **Gravité** : moyenne (cas du porteur : Docker dans une VM, proxy HTTPS sur une autre machine).
+- **Constat** : le premier texte présentait `ufw` en premier (sans effet sur les ports publiés par Docker en IPv4), une règle `iptables -I DOCKER-USER` volatile (perdue au redémarrage), limitée à IPv4 (publication possible sur `[::]:8080` par `docker-proxy`, qui passe par INPUT), sans contrôle depuis un autre poste.
+- **Risque** : après un redémarrage, port 8080 ouvert au réseau sans que personne ne le voie : connexion en HTTP simple, `X-Forwarded-For` falsifiable avec `TRUST_PROXY=1` (SEC-10).
+- **Correction faite** (docs/installation.md §4) : publication sur l'IPv4 de la VM seulement (`PORT=<IPv4 de la VM>:8080`) ; règle `DOCKER-USER` par `conntrack --ctorigdstport`, persistante dans `/etc/ufw/after.rules` ; contrôle `curl` depuis un autre poste, aussi après redémarrage ; lien proxy → VM sur un réseau de confiance. Reste au backlog (avec SEC-10) : `TRUST_PROXY` limité à l'adresse du proxy (Fastify accepte une adresse ou une plage CIDR).
+
+### SEC-96 Conteneur `app` : mot de passe du superutilisateur reçu par `env_file`
+
+- **Gravité** : moyenne ; antérieur au lot (`env_file: .env`).
+- **Constat** : `docker-compose.yml`, service `app`, `env_file: .env` : tout `.env` entre dans l'environnement de `app`, y compris `POSTGRES_PASSWORD` du superutilisateur, même avec `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`. `config.ts` ne lit `POSTGRES_PASSWORD` que pour un avertissement.
+- **Risque** : une faille future donnant l'exécution de code ou la lecture de `/proc/self/environ` livre le mot de passe du superutilisateur ; `COPY … TO PROGRAM` dans `db` ensuite. Le rôle non superutilisateur (SEC-5) ne protège alors plus. Visible aussi par `docker inspect`.
+- **Correction proposée** : retirer `env_file` de `app` et lister dans `environment` les seules variables utiles (`COOKIE_SECURE`, `TRUST_PROXY`, `INITIAL_ADMIN`, `LOG_LEVEL`…), chacune avec son défaut actuel ; avertissement « mot de passe du modèle » par une autre voie. Choix de déploiement : décision du porteur.
+- **Effort** : S.
+
+### SEC-97 Documentation sans Docker : mots de passe dans le shell
+
+- **Gravité** : basse.
+- **Constat** : `psql -c "CREATE ROLE … PASSWORD '<mot de passe>'"` (§8), `PGPASSWORD='…'` en ligne de commande (§5), `node -p … '<mot de passe>'` en argument (§8) : `$`, `` ` ``, `"`, `\`, `!` interprétés par le shell, mot de passe dans l'historique et la liste des processus.
+- **Correction faite** : §8 étape 1, `CREATE ROLE planersource LOGIN` puis `\password planersource` (saisie masquée, hachage côté client) ; §5, `read -rs PGPASSWORD && export PGPASSWORD` ; encodage par `read -rs MDP` et variable d'environnement.
+
+### Conformes (sans identifiant)
+
+- **pg** : URL sans mot de passe → chaîne vide (pg-connection-string `index.js:45`) → `val('password')` (`pg/lib/connection-parameters.js:9-23`) prend `PGPASSWORD` ; un mot de passe dans l'URL reste prioritaire (MPB-7) ; propriété `password` non énumérable ; erreurs `28P01` sans mot de passe.
+- **Exposition** : `PGPASSWORD` visible par `docker inspect` et `docker compose config`, comme `DATABASE_URL` avant le lot ; aucune nouvelle surface ; absent du journal et de la sortie de `role-application.sh` (MPB-3, MPB-4, MPB-5).
+- **Installation existante** : même valeur par `PGPASSWORD` qu'une fois décodée de l'URL ; démarrage sans changer `.env` (MPB-6) ; `DATABASE_URL` de `.env` remplacée par `environment`, comme avant.
+- **Règle d'écriture `.env`** : apostrophes simples et `\'`, deux limites documentées (`\` final, `\'`) ; mot de passe difficile intact jusqu'à `db` et `app` (MPB-2, MPB-3).
+- **Scripts** : `role-application.sh` (deux exemplaires) par `\getenv` et `:'mdp_app'`, inchangés, mot de passe d'un rôle existant jamais modifié (MPB-4) ; sauvegarde et restauration Docker par le socket de `db`, sans mot de passe ; `backup.sh` et `restore.sh` sans Docker lisent `PGPASSWORD` ; healthcheck `pg_isready` sans mot de passe ; `create-admin` par `docker compose exec app` hérite de `PGPASSWORD`.
+- **Journal** : méthode, URL, hôte, adresse IP et port seulement (JRN-10) ; `redact` gardé.

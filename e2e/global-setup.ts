@@ -26,6 +26,8 @@ const REGISTRE = racine('e2e/.piles/registre.json');
 const DIST = racine('e2e/.piles/dist');
 const DELAI_PORT = 60_000;
 const ENV_API = {
+  // Journal silencieux pendant les e2e (SEC-6, D-371).
+  LOG_LEVEL: 'silent',
   SESSION_SECRET: 'secret-e2e-au-moins-32-caracteres-aleatoires',
   NODE_ENV: 'development',
   DEV_ADMIN: '0',

@@ -6,6 +6,7 @@ import { creerLimiteur, type Limiteur } from './auth/limiteur.js';
 import { verifyPassword } from './auth/password.js';
 import { loadUser, type SessionsOrigine } from './auth/session.js';
 import type { Config } from './config.js';
+import { gererErreur, optionsJournal, type FluxJournal } from './journal.js';
 import './db/types.js';
 import { absencesRoutes } from './routes/absences.js';
 import { affectationsRoutes } from './routes/affectations.js';
@@ -68,6 +69,8 @@ export interface AppDeps {
    * d'injection des tests du masquage seulement ; absent en production (défaut : règle de lecture existante).
    */
   lectureProjets?: LectureProjets;
+  /** Destination du journal (SEC-6, D-371) : fournie par les tests qui le capturent ; défaut : sortie standard. */
+  fluxJournal?: FluxJournal;
 }
 
 /** Sert le web compilé par sirv ; index.html pour toute route hors /api ; /api inconnue → 404 JSON. */
@@ -103,7 +106,12 @@ function servirWeb(app: FastifyInstance, dossier: string): void {
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const app = Fastify({ trustProxy: deps.config.trustProxy === true });
+  const app = Fastify({
+    trustProxy: deps.config.trustProxy === true,
+    logger: optionsJournal(deps.config.logLevel, deps.fluxJournal),
+  });
+  // Avant toute route ou extension : toutes en héritent (SEC-6, D-371).
+  app.setErrorHandler(gererErreur);
   const sessionsOrigine: SessionsOrigine = deps.sessionsOrigine ?? new Set();
   // Version lue une fois au démarrage (D-231) ; en-tête sur toute réponse /api, erreurs comprises.
   const info = lireVersion();

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Limiteur } from '../auth/limiteur.js';
 import { hashDeSubstitution } from '../auth/password.js';
@@ -29,6 +29,28 @@ const loginBody = z
   }))
   .refine((b) => b.identifiant !== '');
 
+const LONGUEUR_IDENTIFIANT_JOURNAL = 64;
+
+/**
+ * Journal des connexions (SEC-6, D-371) : identifiant saisi, IP, résultat ; jamais le mot de passe.
+ * Échec et blocage au niveau warn, succès au niveau info.
+ */
+function journaliserConnexion(
+  request: FastifyRequest,
+  identifiant: string | undefined,
+  resultat: 'succes' | 'echec' | 'bloque',
+): void {
+  // Identifiant tronqué (SEC-90) : volume borné, et un mot de passe saisi par erreur n'y entre pas en entier.
+  const entree = {
+    evenement: 'connexion',
+    identifiant: identifiant?.slice(0, LONGUEUR_IDENTIFIANT_JOURNAL),
+    ip: request.ip,
+    resultat,
+  };
+  if (resultat === 'succes') request.log.info(entree, 'connexion');
+  else request.log.warn(entree, 'connexion');
+}
+
 const changementBody = z.object({ actuel: z.string(), nouveau: z.string().min(1) });
 
 export function authRoutes(
@@ -40,11 +62,15 @@ export function authRoutes(
 ): void {
   app.post('/api/auth/login', async (request, reply) => {
     const body = loginBody.safeParse(request.body);
-    if (!body.success) return reply.code(401).send({ erreur: 'Identifiants invalides' });
+    if (!body.success) {
+      journaliserConnexion(request, undefined, 'echec');
+      return reply.code(401).send({ erreur: 'Identifiants invalides' });
+    }
     const { identifiant, mot_de_passe } = body.data;
     const ip = request.ip;
     const verdict = limiteur.verifier(ip, identifiant);
     if (verdict.bloque) {
+      journaliserConnexion(request, identifiant, 'bloque');
       return reply
         .code(429)
         .header('Retry-After', String(verdict.retryAfter))
@@ -62,9 +88,11 @@ export function authRoutes(
     );
     if (!row || !valide) {
       limiteur.echec(ip, identifiant);
+      journaliserConnexion(request, identifiant, 'echec');
       return reply.code(401).send({ erreur: 'Identifiants invalides' });
     }
     limiteur.succes(ip, identifiant);
+    journaliserConnexion(request, identifiant, 'succes');
     await purgeExpiredSessions(pool, sessionsOrigine);
     const token = await createSession(pool, row.id);
     setSessionCookie(reply, config, token);
@@ -92,6 +120,10 @@ export function authRoutes(
     const cle = `mot-de-passe:${moi.id}`;
     const verdict = limiteur.verifier(ip, cle);
     if (verdict.bloque) {
+      request.log.warn(
+        { evenement: 'changement_mot_de_passe', utilisateur: moi.id, ip, resultat: 'bloque' },
+        'changement de mot de passe',
+      );
       return reply
         .code(429)
         .header('Retry-After', String(verdict.retryAfter))

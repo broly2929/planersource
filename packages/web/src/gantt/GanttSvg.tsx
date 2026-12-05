@@ -477,7 +477,7 @@ export function GanttSvg({
   joursRouges?: Map<number, string[]> | undefined;
   /** Jours d'absence en journée entière (planning d'une ressource, D-276) : jour -> motif, grisés sur toute la hauteur. */
   absences?: Map<string, Motif> | undefined;
-  /** Date client des jalons : losange, texte d'écart, nom accessible (lot 6c, D-149 (8c)) ; réservé au Gantt du projet. */
+  /** Date client des jalons : losange, texte d'écart, nom accessible (lot 6c, D-149 (8c)) ; Gantt du projet et Accueil (D-369), clés absentes sans écriture. */
   client?: boolean;
   /** Noms des éléments des projets affichés (id → nom) : bornes nommées même non affichées (D-301). */
   noms?: ReadonlyMap<number, string> | undefined;

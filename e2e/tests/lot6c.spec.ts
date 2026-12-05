@@ -568,7 +568,8 @@ for (const largeur of LARGEURS) {
   });
 }
 
-test('E2E-367-r1 : témoin, Accueil inchangé : ni « Vendu » ni « Marge », ni « Totaux du projet », ni marqueur client', async ({
+// Révision D-370 (-r2) : la date client figure sur l'Accueil (SPEC §6 « Accueil : Gantt global » point 12, D-369) ; ni « Vendu » ni « Marge » par défaut, ni « Totaux du projet » restent.
+test('E2E-367-r2 : témoin, Accueil : ni « Vendu » ni « Marge », ni « Totaux du projet »', async ({
   page,
   request,
 }) => {
@@ -589,6 +590,4 @@ test('E2E-367-r1 : témoin, Accueil inchangé : ni « Vendu » ni « Marge », n
   expect(entetes).not.toContain('Vendu');
   expect(entetes).not.toContain('Marge');
   await expect(page.getByRole('region', { name: 'Totaux du projet' })).toHaveCount(0);
-  await expect(page.locator('svg [data-date-client]')).toHaveCount(0);
-  await expect(page.locator('svg [data-ecart-client]')).toHaveCount(0);
 });

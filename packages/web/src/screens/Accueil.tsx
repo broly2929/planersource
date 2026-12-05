@@ -531,8 +531,12 @@ function GanttGlobal() {
       classeEntete: CLASSE_ENTETE_DRAPEAUX,
       classeCellule: CLASSE_CELLULE_DRAPEAUX,
       cellule: (l) =>
-        l.type === 'element' && l.element.drapeaux.length > 0 ? (
-          <Drapeaux drapeaux={l.element.drapeaux} />
+        l.type === 'element' &&
+        (l.element.drapeaux.length > 0 || l.element.engagement_depasse === true) ? (
+          <Drapeaux
+            drapeaux={l.element.drapeaux}
+            engagementClient={l.element.engagement_depasse === true}
+          />
         ) : null,
     },
   ]);
@@ -680,6 +684,7 @@ function GanttGlobal() {
             initiales={initiales}
             noms={nomsElementsCharges(elementsCharges)}
             joursRouges={joursRouges}
+            client
           />
         }
       />
