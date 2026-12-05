@@ -1,5 +1,7 @@
 /** Géométrie pure du Gantt (lot 3b, D-066) : dates AAAA-MM-JJ, jours calendaires UTC (jamais d'heure locale). */
 
+import { dateDuJour as dateDuJourLocale } from '../dateDuJour';
+
 export type Zoom = 'jour' | 'semaine' | 'mois';
 
 /** Pixels par jour, définis une seule fois (D-066 3). */
@@ -104,10 +106,7 @@ export function partAvancement(largeur: number, avancement: number | null): numb
 }
 
 /** Date locale AAAA-MM-JJ d'un instant (jour du navigateur, pas UTC). */
-export function dateLocale(instant: Date): string {
-  const deux = (n: number) => String(n).padStart(2, '0');
-  return `${instant.getFullYear()}-${deux(instant.getMonth() + 1)}-${deux(instant.getDate())}`;
-}
+export const dateLocale = (instant: Date): string => dateDuJourLocale(instant);
 
 /** Distance (px) depuis l'appui à partir de laquelle un geste est un glisser, en dessous un clic (D-094 (7)). */
 export const SEUIL_GLISSER = 4;

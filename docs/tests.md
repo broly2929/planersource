@@ -6144,3 +6144,202 @@ Fondés sur le cadrage du porteur (D-372 (0)) et docs/securite.md, pas sur `SPEC
 Révisions (D-031, D-271, D-372) : `tests-securite-3-r5` : ROL-9-r1, ROL-9 lisait `git show 0fd73ce:docker-compose.yml`, absent du dépôt public de la CI (clone peu profond) ; `DATABASE_URL` de 0fd73ce recopiée en constante, comparaison de la connexion effective (utilisateur, hôte, port, base, mot de passe selon le pilote `pg`), valable avec ou sans `PGPASSWORD`. `tests-securite-3-r6` : JRN-5-r1, les en-têtes ne sont plus journalisés (D-371 (7) (ii) refusé) : absence de `headers`, aucun cookie ni jeton dans tout le journal capturé. `tests-securite-3b-r1` (adfdfdb) : typage de l'environnement de MPB-6, aucune assertion changée. `tests-securite-3b-r2` (1c6d5cc) : MPB-5-r1, @reviewer : `replaceAll('$', '$$')` ne doublait pas `$` (motif de remplacement JS) et l'échappement JSON combiné au doublement manquait ; la fuite de l'ancien compose passait inaperçue ; mutation prouvée (compose de a049d00 : MPB-5-r1 rouge). ROL-9-r1 : identifiant consigné ici après son commit de test (8c378f7 avant 2da4079), écart de méthode noté dans D-372.
 
 Couverture des champs : aucun champ d'API nouveau ni modifiable.
+
+## Lots param-1 et param-2 (D-374) : page « Paramètres » (préfixes déclarés, aucun test écrit)
+
+Fondés sur SPEC §8 « Paramètres (param, D-374) ». Préfixes neufs, vérifiés absents de docs/tests.md et des fichiers de test au 2026-12-05 :
+
+| Préfixe | Portée | Lot | Fichier prévu |
+|---|---|---|---|
+| PRM-n | API des paramètres : `GET /api/parametres/public` (clés exactes, sans session, n'écrit rien, ETag), `GET` et `PATCH /api/parametres` (ordre des refus, base inchangée), historique entité `parametres`, cache en mémoire (aucune lecture en base par requête, invalidation à l'écriture) | param-1 | packages/api/test/parametres.test.ts |
+| LGO-n | Logo : `PUT`, `DELETE`, `GET /api/parametres/logo…`, signatures PNG, JPEG, WebP, SVG refusé, 500 Ko, en-têtes (`Content-Type`, `nosniff`, cache long), version | param-1 | packages/api/test/parametres-logo.test.ts |
+| MON-n | Monnaie : fonction pure de format (EUR identique à l'octet, symboles), exports CSV, `arrete.monnaie` | param-1 | packages/api/test/parametres-monnaie.test.ts, packages/web/test/monnaie.test.ts |
+| BAN-n | Bandeau : longueur, saut de ligne, date de fin incluse, expiration (date du jour du serveur) | param-1 | packages/api/test/parametres-bandeau.test.ts |
+| CTR-n | Fonction pure de contraste WCAG (valeurs de D-374 (4)) | param-2 | packages/engine/test/contraste.test.ts |
+| CLR-n | Couleurs : `PATCH` `couleurs`, format, codes 422 `contraste_texte`, `contraste_accent`, `contraste_barres` | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| E2E-962 et suivants | Parcours IHM de chaque rubrique et parcours complet étendu | param-1, param-2 | e2e/tests/parametres.spec.ts |
+
+Révisions prévues (D-374 (8)) : E2E-567-r1 → E2E-567-r2 et ARR-10 → ARR-10-r1 au lot param-1.
+
+Couverture des champs : à compléter aux lots (`nom_organisation`, `monnaie`, `bandeau_texte`, `bandeau_fin`, logo clair et sombre, `couleurs` : rubriques de l'écran « Paramètres »).
+
+## Lot param-1 (D-376) : identifiants écrits
+
+Valeurs attendues recopiées de SPEC §8 « Paramètres (param, D-374) » points 0 à 5 et de D-374 (3) (symboles fr-FR relevés). Fichiers : packages/api/test/parametres.test.ts (PRM), parametres-logo.test.ts (LGO), parametres-monnaie-tableau.test.ts (MON-6), parametres-monnaie.test.ts (MON-7 à MON-9), parametres-bandeau.test.ts (BAN) ; packages/engine/test/monnaie.test.ts (MON-1 à MON-4) ; packages/web/test/monnaie.test.ts (MON-5) ; e2e/tests/parametres.spec.ts (E2E-962 à E2E-970). Révisions : E2E-567-r2, ARR-10-r1.
+
+| ID | Description | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| PRM-1 | `GET /api/parametres/public` sans session : clés exactes (valeurs par défaut), `Cache-Control: no-cache`, `ETag`, n'écrit rien | §8 point 2 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-2 | Route publique : `If-None-Match` identique → 304 ; l'ETag change après un PATCH | §8 point 2 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-3 | `GET /api/parametres` : 401, 403, clés exactes de l'administrateur | §8 point 2 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-4 | `PATCH` d'un sous-ensemble : réponse de la forme du GET, public à jour | §8 point 2 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-5 | `PATCH` refusé (401, 403, 400 : clé inconnue, corps vide, type faux, monnaie hors liste) : base, historique et cache inchangés | §8 point 2 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-6 | Nom : espaces retirés, 80 points de code, 81 refusé, vide après retrait refusé, null efface | §8 point 3 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-7 | Historique : entité `parametres`, sans projet, une entrée par champ modifié, inchangé non historisé, administrateur seul | §8 point 2 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-8 | Cache : après la première lecture, ni la route publique ni les autres routes ne lisent `parametres` | §8 point 0 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-9 | Cache : invalidé par une écriture réussie seulement ; un refus ne l'invalide pas | §8 point 0 | param-1 | packages/api/test/parametres.test.ts |
+| PRM-10 | Migration : ligne unique `id` = 1 par défaut, `id` = 2 refusé ; `arrete.monnaie` `EUR` par défaut, non nulle | §8 points 2 et 4 | param-1 | packages/api/test/parametres.test.ts |
+| LGO-1 | `PUT` du logo clair (PNG) : adresse versionnée (16 hexadécimaux du SHA-256) ; lecture sans session, octets, en-têtes | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-2 | JPEG et WebP reconnus par la signature, `Content-Type` fixé par le serveur | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-3 | SVG, GIF, texte, signature tronquée, RIFF sans WEBP : 422 `logo_format`, état inchangé | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-4 | 512 000 octets acceptés ; 512 001 : 413 `logo_trop_lourd`, état inchangé ; limite des seuls PUT du logo | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-5 | Corps vide : 400, état inchangé | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-6 | Variante sombre sans claire : 422 `logo_clair_requis`, état inchangé | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-7 | Lecture : variante absente, `v` absent ou périmé : 404 ; remplacement : ancienne adresse 404 | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-8 | `DELETE` de la sombre, `DELETE` des deux | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-9 | `PUT` et `DELETE` : 401 puis 403 avant tout examen du corps, état inchangé | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-10 | Historique du logo : version seulement, jamais le fichier ; renvoi identique non historisé | §8 points 2 et 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-11 | Lecture du logo servie du cache : aucune requête sur `parametres` après la première lecture | §8 point 0 | param-1 | packages/api/test/parametres-logo.test.ts |
+| LGO-12 | Public et `GET /api/parametres` : adresses des variantes après envoi | §8 point 3 | param-1 | packages/api/test/parametres-logo.test.ts |
+| MON-1 | `formaterMonnaie` EUR : « 0,00 € », « 1 234,50 € » (U+00A0), négatif, jamais « -0,00 » | §8 point 4, D-374 (3) | param-1 | packages/engine/test/monnaie.test.ts |
+| MON-2 | Symboles des dix monnaies (€, $US, £GB, CHF, $CA, $AU, SEK, NOK, DKK, PLN), après le montant | §8 point 4, D-374 (2) | param-1 | packages/engine/test/monnaie.test.ts |
+| MON-3 | Un seul `Intl.NumberFormat` créé par monnaie | §8 points 0 et 4 | param-1 | packages/engine/test/monnaie.test.ts |
+| MON-4 | Liste fermée : dix codes, EUR défaut ; `estMonnaie` | §8 point 4 | param-1 | packages/engine/test/monnaie.test.ts |
+| MON-5 | Web : `formatMontant(n)` identique à l'octet (EUR) ; avec monnaie : symbole | §8 point 4 | param-1 | packages/web/test/monnaie.test.ts |
+| MON-6 | Tableau de Pilotage, mode Coût : textes, `title` et « Taux du jour » avec le symbole de l'instance ; EUR inchangé | §8 point 4 | param-1 | packages/api/test/parametres-monnaie-tableau.test.ts |
+| MON-7 | Bilan : monnaie écrite à l'enregistrement, gardée après changement de l'instance ; `GET /api/arretes/:id` clé `monnaie` | §8 point 4 | param-1 | packages/api/test/parametres-monnaie.test.ts |
+| MON-8 | Export du bilan : en-têtes avec le symbole du bilan ; EUR identique à l'octet | §8 point 4 | param-1 | packages/api/test/parametres-monnaie.test.ts |
+| MON-9 | Bilan existant sans monnaie : `EUR` | §8 point 4 | param-1 | packages/api/test/parametres-monnaie.test.ts |
+| BAN-1 | Texte : espaces retirés, 150 points de code, 151 refusé, CR ou LF refusé, vide après retrait refusé, null efface ; refus : base inchangée | §8 point 5 | param-1 | packages/api/test/parametres-bandeau.test.ts |
+| BAN-2 | Fin : date AAAA-MM-JJ valide seulement (2027-02-30 refusé), null accepté | §8 point 5 | param-1 | packages/api/test/parametres-bandeau.test.ts |
+| BAN-3 | Public : fin incluse (le jour de fin affiché, la veille non), sans fin toujours, sans texte null | §8 point 5 | param-1 | packages/api/test/parametres-bandeau.test.ts |
+| BAN-4 | Date passée acceptée ; `GET` administrateur rend le bandeau expiré, public null | §8 point 5 | param-1 | packages/api/test/parametres-bandeau.test.ts |
+| BAN-5 | Expiration évaluée à chaque requête sur la mémoire : aucune requête sur `parametres` | §8 points 0 et 5 | param-1 | packages/api/test/parametres-bandeau.test.ts |
+| E2E-962 | Menu : « Paramètres » après « Utilisateurs » pour l'administrateur ; absent des autres rôles, `/parametres` redirigé sans entrée d'historique | §8 point 1 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-963 | Organisation, par l'écran : nom saisi (compteur) → titre de l'onglet et écran de connexion | §8 points 1 et 3 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-964 | Logo, par l'écran : envoi, aperçu, barre latérale et connexion, retrait de la sombre, rétablissement | §8 point 3 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-965 | Logo : refus affichés (format, taille), saisie gardée, rien d'écrit | §8 point 3 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-966 | Monnaie, par l'écran : avertissement, USD, montants et libellé dans les écrans consommateurs | §8 point 4 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-967 | Bandeau, par l'écran : vu par un autre rôle ; absent de la connexion | §8 point 5 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-968 | Bandeau : critère D-069 à 1440 et 1024 px | §8 point 5 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-969 | Garde de sortie d'une rubrique modifiée ; refus serveur affiché en `role="alert"`, saisie gardée | §8 point 1 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-970 | Parcours complet étendu (base : administrateur seul) : Paramètres à l'écran puis effets | §8 point 8 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-468-r3 | Menu de l'administrateur : liste complète avec « Paramètres » après « Utilisateurs » (révision D-271) | D-374, D-376 | param-1 | e2e/tests/recette-auto-admin.spec.ts |
+| PER-1-r1 | Réponses sans `fin` identiques à la référence d'avant le lot, hors la clé `monnaie` de l'arrêté (révision D-271) | D-376 | param-1 | packages/api/test/periode-reference.test.ts |
+| MDV-1-r1 | Migration 031 appliquée seule sur une base à 030, sans les migrations ultérieures (révision D-271 : la 032 la cassait) | D-376 | param-1 | packages/api/test/modeles-vue-migration.test.ts |
+| E2E-963-r1, E2E-968-r1 | Révisions D-271 : compteur « N / 80 » compté après retrait des espaces de bord ; attente du titre avant mesure | D-376 | param-1 | e2e/tests/parametres.spec.ts |
+| E2E-567-r2 | Lien du logo : nom accessible « PlanerSource » par l'`alt` (l'image remplace le texte) | D-374 (8) | param-1 | e2e/tests/retouches-rex6.spec.ts |
+| ARR-10-r1 | Clés de premier niveau de `GET /api/arretes/:id` : `monnaie` ajoutée | D-374 (8) | param-1 | packages/api/test/arretes-api.test.ts |
+
+Couverture des champs (SPEC §8) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| nom_organisation | « Nom de l'organisation » (rubrique Organisation) | E2E-963, E2E-970 |
+| logo clair (PUT /logo/clair) | « Logo (fond clair) » | E2E-964, E2E-965 |
+| logo sombre (PUT /logo/sombre, DELETE /logo/sombre) | « Logo (fond foncé, facultatif) », « Retirer la variante sombre » | E2E-964 |
+| DELETE /logo | « Rétablir le logo PlanerSource » | E2E-964 |
+| monnaie | « Monnaie » (rubrique Monnaie) | E2E-966, E2E-970 |
+| bandeau_texte | « Texte » (rubrique Bandeau d'information) | E2E-967, E2E-970 |
+| bandeau_fin | « Afficher jusqu'au » | E2E-967 |
+| couleurs | rubrique « Couleurs » du lot param-2 (tableau ci-dessous) | E2E-971 à E2E-976 |
+
+## Lot fuseau (D-375)
+
+| ID | Description | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| FUS-1 | `jourDuServeur`, `TZ=Europe/Paris`, 23:30 UTC en hiver : le lendemain | D-374 (9) (i), D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-2 | `jourDuServeur`, `TZ=Europe/Paris`, 22:30 UTC en été : le lendemain ; 21:59 UTC : le jour | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-3 | `jourDuServeur` sans `TZ` (UTC) : la date UTC ; sans argument : l'instant courant | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-4 | Imputations : borne de la semaine en cours à la date de Paris ; refus inchangé en base | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-5 | Bilan : date d'arrêté du jour de Paris acceptée, lendemain refusé, base inchangée | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-6 | Pilotage (coûts fins) : J = date de Paris | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-7 | Calcul : d0 par défaut = date de Paris | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-8 | Export des coûts : nom du fichier à la date de Paris | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUS-9 | Gantt du projet : date du jour de Paris | D-375 | fuseau | packages/api/test/fuseau.test.ts |
+| FUSW-1 à FUSW-3 | Web : fonction « date du jour locale » (zéros, Paris hiver et été, UTC) | D-375 | fuseau | packages/web/test/date-du-jour.test.ts |
+| E2E-960 | Navigateur Paris à 0 h 30 : trait « aujourd'hui » du Gantt du projet | D-375 | fuseau | e2e/tests/fuseau.spec.ts |
+| E2E-961 | Navigateur Paris à 0 h 30 : « Date de début du calcul » préremplie | D-375 | fuseau | e2e/tests/fuseau.spec.ts |
+
+Couverture des champs : aucun champ d'API nouveau ni modifiable.
+
+## Lot param-2 (D-378) : corrections D-376 (4) (i) et (vi), couleurs
+
+Valeurs attendues recopiées de SPEC §8 « Paramètres (param, D-374) » points 2, 3 et 6 et de D-374 (4) (rapports de contraste des trois thèmes). Aucun identifiant n'est recalculé dans un test ; les cas d'échec hors thèmes s'appuient sur les références WCAG publiées (#767676 sur blanc : 4,54:1 ; #777777 sur blanc : 4,48:1). Fichiers : packages/api/test/parametres.test.ts (PRM-11), parametres-logo.test.ts (LGO-13), parametres-couleurs.test.ts (CLR-1 à CLR-10) ; packages/engine/test/contraste.test.ts (CTR) ; packages/web/test/couleurs.test.ts (CLR-11 à CLR-14) ; e2e/tests/parametres-couleurs.spec.ts (E2E-971 à E2E-976, ajouté à e2e/domaines.json).
+
+| ID | Description | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| PRM-11 | Nom d'organisation avec CR ou LF : 400, base, historique et cache inchangés | §8 point 3, D-377 (0) | param-2 | packages/api/test/parametres.test.ts |
+| LGO-13 | `PUT` du logo : anonyme avec 600 000 octets (ou type refusé) 401, non administrateur 403, avant toute lecture du corps ; base, historique et cache inchangés ; l'administrateur garde 413 puis 415 | §8 point 2, D-377 (0) | param-2 | packages/api/test/parametres-logo.test.ts |
+| CTR-1 | Rapport de contraste WCAG 2.x : paires de D-374 (4) (deux décimales) | §8 point 6, D-374 (4) | param-2 | packages/engine/test/contraste.test.ts |
+| CTR-2 | Texte calculé : blanc ou quasi noir selon le contraste le plus haut, sur a, b, c et d des trois thèmes | §8 point 6, D-374 (4) | param-2 | packages/engine/test/contraste.test.ts |
+| CTR-3 | Les trois thèmes passent les trois règles | §8 point 6 | param-2 | packages/engine/test/contraste.test.ts |
+| CTR-4 | Règles et zones : `contraste_texte`, `contraste_accent`, `contraste_barres` ; seuil inclusif (4,54 passe, 4,48 échoue) ; ordre des règles | §8 point 6 | param-2 | packages/engine/test/contraste.test.ts |
+| CTR-5 | Thèmes prêts : valeurs exactes de D-374 (4) ; « PlanerSource » reconnu comme défaut, casse libre | §8 point 6 | param-2 | packages/engine/test/contraste.test.ts |
+| CLR-1 | `PATCH` `couleurs` : format `#RRGGBB` seulement, six clés requises, clé inconnue, type faux : 400, base inchangée | §8 points 2 et 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-2 | Thème valide enregistré, rangé en majuscules, rendu par `GET` et par la route publique ; historique entité `parametres` | §8 points 2 et 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-3 | « PlanerSource » (six valeurs du défaut, casse libre) enregistré comme null | §8 point 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-4 | 422 `contraste_texte` avec la zone en faute, base, historique et cache inchangés | §8 point 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-5 | 422 `contraste_accent`, zone `accent`, rien d'écrit | §8 point 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-6 | 422 `contraste_barres`, zone `barres_gantt`, rien d'écrit | §8 point 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-7 | Plusieurs règles violées : la première dans l'ordre texte, accent, barres | §8 point 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-8 | `couleurs: null` rétablit le défaut ; public et `GET` à null | §8 point 6 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-9 | 401 puis 403 avant tout examen de `couleurs` : base inchangée | §8 point 2 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-10 | Migration non destructive : colonne `couleurs` nulle par défaut, ligne et logo existants gardés | §8 point 2 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-11 | Web : couleurs null → aucune variable posée ; défaut inchangé | §8 point 6 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-12 | Web : variables des zones posées (barre latérale, active, bandeau, accent et survol, barres, lignes de groupe, textes calculés) | §8 point 6 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-13 | Web : variante de logo : texte calculé blanc sur la zone a → variante sombre (la claire sans variante sombre) ; sinon claire | §8 point 3 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-14 | Web : messages de contraste en clair par règle, « Le texte de la barre latérale manque de contraste (3,2:1, 4,5:1 requis). » | §8 point 6 | param-2 | packages/web/test/couleurs.test.ts |
+| E2E-971 | Couleurs, par l'écran : thème « Bleu nuit » choisi puis enregistré → barre latérale, bandeau de titre, bouton principal, barres du Gantt, logo sombre ; autre rôle idem ; défaut : rendu inchangé | §8 point 6 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+| E2E-972 | Couleurs : aperçu en direct sans enregistrement, thèmes prêts remplissent les champs sans enregistrer, champs couleur et texte liés | §8 point 6 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+| E2E-973 | Couleurs : refus de contraste en clair, « Enregistrer » désactivé, rien d'écrit ; refus serveur en `role="alert"` | §8 points 1 et 6 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+| E2E-974 | Couleurs : « Rétablir les couleurs par défaut » avec confirmation ; annulation sans effet | §8 point 6 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+| E2E-975 | Couleurs choisies à l'écran (saisie texte et sélecteur) : accent sur lien, case cochée et anneau de focus ; lignes de groupe du Gantt | §8 point 6 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+| E2E-976 | Parcours complet étendu aux couleurs (base : administrateur seul), tout à l'écran | §8 point 9 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+
+Révisions du lot (D-271, tags `tests-param-2-r1` à `-r4`, tests faux ou périmés, aucune règle voulue changée) :
+
+| ID | Description | Lot | Fichier |
+|---|---|---|---|
+| PRM-5-r1 | PRM-5 (param-1) refusait `couleurs: null` en 400 « param-2 » ; la clé est désormais acceptée : le cas devient `couleurs: 5` (type faux) | param-2 | packages/api/test/parametres.test.ts |
+| CLR-2, CLR-3, CLR-8 (r1) | `GET /api/historique` rend les entrées de la plus récente à la plus ancienne : lecture en ordre chronologique | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-14-r1, CLR-14-r2 | Un accent gris moyen viole deux règles ; un fond de ligne de groupe foncé met l'accent et les barres en faute | param-2 | packages/web/test/couleurs.test.ts |
+| E2E-975-r1 | Focus donné par un clic sur le titre avant la touche Tab (le bouton « Enregistrer » désactivé n'est pas focalisable) | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+
+Compléments du lot param-2 (D-379, retour du porteur, tag `tests-param-2b`) :
+
+| ID | Description | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| CTR-6 | Seuil comparé à la valeur complète : un rapport de 4,499 (#6F7975 sur blanc) est refusé en `contraste_texte` alors que son arrondi à une décimale vaut 4,5 | §8 point 6, D-378 (4) (iii) | param-2 | packages/engine/test/contraste.test.ts |
+| CLR-15 | Survol de l'accent : mélange à 85 % vers le noir (texte blanc) ou le blanc (texte sombre) ; le texte calculé garde au moins 4,5:1 sur la couleur de survol, pour les trois thèmes et des accents limites | §8 point 6 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-16 | Refus 422 de contraste du serveur : message de l'écran nommant la zone fautive pour chaque code et chaque zone | §8 point 6 | param-2 | packages/web/test/couleurs.test.ts |
+| E2E-973-r1 | Refus du serveur affiché en `role="alert"` avec le nom de la zone (« Contraste insuffisant : le texte de la barre latérale. ») | §8 points 1 et 6 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+
+Retour du porteur D-380 (accent-bg suit la zone d, ordre de l'historique ; tag `tests-param-2c`) :
+
+| ID | Description | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| CTR-7 | `fondAccent` (accent-bg dérivé : 6 % de d sur blanc, sRGB) : valeurs des thèmes ; d sur ce fond ≥ 4,5:1 pour « PlanerSource », « Bleu nuit », « Vert » ; texte principal (#111827) sur ce fond ≥ 4,5:1 pour toute couleur de d (grille de 216 couleurs) | §8 point 6, D-380 | param-2 | packages/engine/test/contraste.test.ts |
+| CTR-4-r1 | #767676 (4,54 sur blanc) passe l'accent sur le blanc mais échoue sur le fond de survol (4,24) : `contraste_accent`, zone accent, sur `fond_accent` (révision D-380 : règle voulue par le porteur) | §8 point 6, D-380 | param-2 | packages/engine/test/contraste.test.ts |
+| CLR-12-r1 | Variables des zones : `--color-accent-bg` = `color-mix(in srgb, d 6%, white)` quand la zone d est personnalisée (révision D-380) | §8 point 6, D-380 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-17-r1 | Sans couleurs choisies : `--color-accent-bg` garde `#dbeafe` dans `index.css`, aucune variable posée ; inventaire des classes `accent-bg` du web identique à l'origine | §8 point 6, D-380 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-19 | Message de l'écran pour un accent trop proche du fond de survol : « L'accent manque de contraste sur les fonds de survol (4,2:1, 4,5:1 requis). » | §8 point 6, D-380 | param-2 | packages/web/test/couleurs.test.ts |
+| CLR-18 | `PATCH` `couleurs` avec #767676 en accent : 422 `contraste_accent`, zone `accent`, base, historique et cache inchangés | §8 point 6, D-380 | param-2 | packages/api/test/parametres-couleurs.test.ts |
+| PRM-12 | `GET /api/historique` : date décroissante, puis id décroissant à date égale (deux entrées d'un même `PATCH`, même transaction) ; prouvé par inversion du tri | §3 (historique), D-380 | param-2 | packages/api/test/parametres.test.ts |
+| E2E-977-r1 | Zone d personnalisée (« Vert »), par l'écran : survol d'un élément de menu, ligne déplacée (Monter), cible de glisser « dans » prennent le fond dérivé ; sans couleurs, le bleu clair d'origine | §8 point 6, D-380 | param-2 | e2e/tests/parametres-couleurs.spec.ts |
+
+Couverture des champs (SPEC §8 point 6) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| couleurs.barre_laterale | « Barre latérale » (rubrique Couleurs) | E2E-971, E2E-972 |
+| couleurs.barre_active | « Élément actif de la barre latérale » | E2E-971, E2E-972 |
+| couleurs.bandeau_titre | « Bandeau de titre » | E2E-971, E2E-972 |
+| couleurs.accent | « Accent (boutons, liens) » | E2E-971, E2E-975 |
+| couleurs.barres_gantt | « Barres du Gantt » | E2E-971, E2E-975 |
+| couleurs.lignes_groupe | « Lignes de groupe du Gantt » | E2E-975 |
+| couleurs = null | « Rétablir les couleurs par défaut » | E2E-974 |
+
+## Lot param-3 (D-377) : mode clair et mode sombre (préfixe déclaré, aucun test écrit)
+
+Fondé sur SPEC §8 « Paramètres (param, D-374) » point 7 et sur la palette de D-377 (3). Préfixe neuf, vérifié absent de docs/tests.md et des fichiers de test au 2026-12-05 :
+
+| Préfixe | Portée | Lot | Fichier prévu |
+|---|---|---|---|
+| SMB-n | Mode sombre : palette (chaque rôle a une valeur claire égale au rendu actuel et une valeur sombre), garde-fou (aucune classe Tailwind de couleur brute ni couleur hexadécimale en dur dans packages/web/src hors du fichier des variables), lecture et application du choix (`localStorage` protégé, valeur invalide = « Système », attribut de `<html>`) | param-3 | packages/web/test/mode-sombre.test.ts |
+| CTR-n (suite) | Contrastes de la palette sombre (valeurs et seuils de D-377 (3)) | param-3 | packages/engine/test/contraste.test.ts |
+| E2E-n (suite de param-2) | Choix à l'écran, persistance après rechargement, « Système » suivi par `emulateMedia`, logo sombre, vue d'un autre rôle | param-3 | e2e/tests/mode-sombre.spec.ts |
+
+Révisions prévues (D-377 (5)) : param-2 aucune (corrections D-376 (4) (i) et (vi) : tests neufs PRM-11, LGO-13 et suivants) ; param-3 : COR-8 → COR-8-r1 si `text-white` ou la forme des jetons de `index.css` change.
+
+Couverture des champs : aucun champ d'API (choix gardé dans le navigateur).

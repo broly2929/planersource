@@ -12,6 +12,8 @@ import { Pilotage, RedirectionPlanDeCharge } from './screens/Pilotage';
 import { PlanningManuel } from './screens/PlanningManuel';
 import { Projets } from './screens/EcranProjets';
 import { ProjetDetail } from './screens/Projets';
+import { ParametresProvider } from './parametres';
+import { Parametres } from './screens/Parametres';
 import { Utilisateurs } from './screens/Utilisateurs';
 
 /** Ancienne adresse /validation[?semaine=…] (D-247) : onglet Validation de l'écran Imputations. */
@@ -56,6 +58,11 @@ function Routes() {
   }
   if (path === '/') return <Accueil />;
   if (path === '/utilisateurs') return <Utilisateurs />;
+  // Paramètres (SPEC §8 point 1) : administrateur seul ; autre rôle : « / » sans entrée d'historique (règle de
+  // /calendriers/:id ; le rôle ressource arrive sur /mes-taches par la redirection existante).
+  if (path === '/parametres') {
+    return etat.user.role === 'administrateur' ? <Parametres /> : <Redirect to="/" />;
+  }
   // REX-5 (D-165 (3), (3 bis)) : anciens écrans Équipes et Calendriers, remplacés par des onglets.
   const admin = etat.user.role === 'administrateur';
   const ancien = /^\/(equipes|calendriers)$/.exec(path);
@@ -85,8 +92,10 @@ function Routes() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <Routes />
-    </AuthProvider>
+    <ParametresProvider>
+      <AuthProvider>
+        <Routes />
+      </AuthProvider>
+    </ParametresProvider>
   );
 }

@@ -4,13 +4,14 @@ import { lireGantt } from '../planning/gantt.js';
 import { lectureParDefaut, lireLiensExternes } from '../planning/liens-externes.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
 
 /** Lecture du Gantt d'un projet (lot 3a, D-065) : lecture seule, droits de lecture du projet. */
 export function ganttRoutes(
   app: FastifyInstance,
   { pool, aujourdhui, lectureProjets = lectureParDefaut }: AppDeps,
 ): void {
-  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   app.get<{ Params: { id: string } }>(
     '/api/projets/:id/gantt',
     { preHandler: requireUser },

@@ -8,4 +8,4 @@ Outil web de gestion de projet : utilisateurs, planning (projets, activités, ja
 - Règles de travail avec Claude Code : `CLAUDE.md`
 - Installation en production (Docker ou systemd), sauvegarde, mise à jour : [`docs/installation.md`](docs/installation.md)
 
-Licence : MIT.
+Licence : MIT. Le logo et le nom « PlanerSource » ne sont pas couverts par cette licence : voir [LOGO-NOTICE.md](LOGO-NOTICE.md).

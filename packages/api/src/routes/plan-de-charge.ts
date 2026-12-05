@@ -11,6 +11,7 @@ import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { AppDeps } from '../app.js';
 import { roleVoitFinances } from '../auth/user.js';
 import { requireUser } from './acces.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
 
 const DEBUT = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -69,7 +70,7 @@ type Requete = { Querystring: { debut?: unknown; equipe?: unknown; fin?: unknown
  * seule. Les anciennes routes `/api/plan-de-charge*` et `/api/couts*` sont retirées (D-345, §12.7 point 5).
  */
 export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
-  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
 
   app.get<Requete & { Querystring: { mesures?: unknown } }>(
     '/api/charge',

@@ -1,3 +1,5 @@
+import { formaterMonnaie, MONNAIE_DEFAUT, symboleMonnaie } from '@planersource/engine';
+import { dateDuJour } from './dateDuJour';
 /** Taux journalier et OTP côté web (D-225, SPEC §12.1, §12.2). */
 
 export interface PeriodeTaux {
@@ -18,13 +20,19 @@ export function tauxEnVigueur(periodes: PeriodeTaux[], date: string): number | n
   );
 }
 
-const NBSP = ' ';
+// Monnaie d'affichage de l'instance (SPEC §8 « Paramètres (param, D-374) » point 4, D-376) : posée une fois au
+// chargement des paramètres (et après un enregistrement de la rubrique « Monnaie »), lue par `formatMontant`.
+let monnaieAffichage: string = MONNAIE_DEFAUT;
+export function definirMonnaieAffichage(monnaie: string): void {
+  monnaieAffichage = monnaie;
+}
+export const monnaieCourante = (): string => monnaieAffichage;
+/** Symbole de la monnaie de l'instance (« € », « $US », …), pour les libellés d'écran (« Montant (€) »). */
+export const symboleCourant = (): string => symboleMonnaie(monnaieAffichage);
 
-/** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant « € ». */
-export function formatMontant(n: number): string {
-  const [entier, decimales] = n.toFixed(2).split('.') as [string, string];
-  const groupes = entier.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
-  return `${groupes},${decimales}${NBSP}€`;
+/** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant le symbole (monnaie : D-376). */
+export function formatMontant(n: number, monnaie: string = monnaieAffichage): string {
+  return formaterMonnaie(n, monnaie);
 }
 
 const MAX_MONTANT = 999999.99;
@@ -52,11 +60,7 @@ export function aideOtp(o: OtpLecture): string | null {
 }
 
 /** Date du jour du navigateur, AAAA-MM-JJ (heure locale). */
-export function aujourdhui(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
+export const aujourdhui = (): string => dateDuJour();
 
 /** Héritage d'un enfant sans valeur propre, sous `parent` (projet : libellé = code ; activité : « <WBS> <nom> »). */
 export function heriteDe(

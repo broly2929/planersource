@@ -1,5 +1,6 @@
 // Logique pure de l'écran Feuille de temps (lot 4b, D-120, D-121). Aucune dépendance au DOM.
 import type { EntreeAnnuaire } from '../annuaire';
+import { dateDuJour } from '../dateDuJour';
 
 export type Statut = 'brouillon' | 'soumise' | 'validee' | 'rejetee';
 
@@ -213,9 +214,7 @@ export function libelleJour(jour: string): string {
 }
 
 /** Date locale du navigateur, AAAA-MM-JJ. */
-export function aujourdhuiLocal(date: Date = new Date()): string {
-  return `${date.getFullYear()}-${deuxChiffres(date.getMonth() + 1)}-${deuxChiffres(date.getDate())}`;
-}
+export const aujourdhuiLocal = (date: Date = new Date()): string => dateDuJour(date);
 
 /** Jours à la virgule décimale. */
 export function formaterJours(n: number): string {

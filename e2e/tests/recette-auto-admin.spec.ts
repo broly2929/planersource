@@ -43,12 +43,20 @@ const titreDe = (cellule: Locator): Promise<string | null> =>
     return null;
   });
 
-test('E2E-468-r2 : ligne 1 : menu de l’administrateur non ressource, liste complète', async ({
+test('E2E-468-r3 : ligne 1 : menu de l’administrateur non ressource, liste complète', async ({
   page,
 }) => {
   await loginAsAdmin(page);
   const noms = (await nav(page).getByRole('link').allTextContents()).map((t) => t.trim());
-  expect(noms).toEqual(['Accueil', 'Projets', 'Pilotage', 'Imputations', 'Utilisateurs']);
+  // r3 (D-376) : « Paramètres » après « Utilisateurs » (SPEC §8 « Paramètres (param, D-374) » point 1).
+  expect(noms).toEqual([
+    'Accueil',
+    'Projets',
+    'Pilotage',
+    'Imputations',
+    'Utilisateurs',
+    'Paramètres',
+  ]);
   for (const absent of ['Équipes', 'Calendriers', 'Mes tâches']) expect(noms).not.toContain(absent);
 });
 

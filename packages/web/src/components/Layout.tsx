@@ -7,6 +7,7 @@ import {
   Home,
   ListTodo,
   ChartNoAxesGantt,
+  Settings,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { aDroitsDeChef } from '../api';
@@ -17,6 +18,8 @@ import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Notification } from './Notification';
 import { COMMIT, VERSION, useNouvelleVersion } from '../version';
+import { useCouleursPerso, useParametres } from '../parametres';
+import { LogoApplication } from './LogoApplication';
 
 function NavLink({
   to,
@@ -28,6 +31,7 @@ function NavLink({
   children: ReactNode;
 }) {
   const chemin = usePath();
+  const perso = useCouleursPerso();
   // Le détail d'un calendrier (/calendriers/:id) relève de l'écran Utilisateurs (D-165 (3 bis)).
   const actif =
     to === '/'
@@ -40,7 +44,13 @@ function NavLink({
       to={to}
       aria-current={actif ? 'page' : undefined}
       className={`flex h-8 items-center gap-2 rounded-ui px-3 ${
-        actif ? 'bg-gray-200 font-semibold text-gray-900' : 'text-gray-700 hover:bg-gray-100'
+        perso
+          ? actif
+            ? 'bg-barre-active font-semibold text-texte-barre-active'
+            : 'text-texte-barre-laterale hover:bg-barre-active hover:text-texte-barre-active'
+          : actif
+            ? 'bg-gray-200 font-semibold text-gray-900'
+            : 'text-gray-700 hover:bg-gray-100'
       }`}
     >
       <Icone aria-hidden className="size-4" />
@@ -67,6 +77,9 @@ export function Layout({
   const [mdpChange, setMdpChange] = useState(false);
   const user = etat.statut === 'connecte' ? etat.user : null;
   const nouvelleVersion = useNouvelleVersion();
+  const bandeau = useParametres().parametres.bandeau;
+  // Couleurs choisies (point 6) : classes des zones ; sans choix, classes d'origine (rendu actuel).
+  const perso = useCouleursPerso();
 
   const deconnecter = () => {
     setErreur(false);
@@ -75,12 +88,13 @@ export function Layout({
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-gray-200 bg-white">
-        <Link
-          to="/"
-          className="px-4 py-3 text-titre font-semibold text-accent hover:text-accent-hover hover:underline focus-visible:rounded-ui"
-        >
-          PlanerSource
+      <aside
+        className={`flex w-56 shrink-0 flex-col border-r border-gray-200 ${
+          perso ? 'bg-barre-laterale text-texte-barre-laterale' : 'bg-white'
+        }`}
+      >
+        <Link to="/" className="block px-4 py-3 focus-visible:rounded-ui">
+          <LogoApplication className="h-10 w-auto max-w-full object-contain object-left" />
         </Link>
         <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-1 px-2">
           {(user?.est_ressource || user?.role === 'ressource') && (
@@ -115,16 +129,24 @@ export function Layout({
               Utilisateurs
             </NavLink>
           )}
+          {user?.role === 'administrateur' && (
+            <NavLink to="/parametres" icone={Settings}>
+              Paramètres
+            </NavLink>
+          )}
         </nav>
         <div className="flex flex-col gap-2 border-t border-gray-200 p-3">
           {user && (
-            <p className="truncate text-petit text-gray-600" title={user.login}>
+            <p
+              className={`truncate text-petit ${perso ? 'text-texte-barre-laterale' : 'text-gray-600'}`}
+              title={user.login}
+            >
               {user.nom}
             </p>
           )}
           {erreur && <Notification type="erreur">Déconnexion impossible.</Notification>}
           <Button
-            variante="discrete"
+            variante={perso ? 'barre' : 'discrete'}
             className="justify-start px-2 text-petit font-normal! whitespace-nowrap"
             onClick={() => setDialogueMdp(true)}
           >
@@ -135,7 +157,9 @@ export function Layout({
             <LogOut aria-hidden className="size-4" />
             Se déconnecter
           </Button>
-          <p className="text-petit text-gray-600">{`v${VERSION} · ${COMMIT}`}</p>
+          <p
+            className={`text-petit ${perso ? 'text-texte-barre-laterale' : 'text-gray-600'}`}
+          >{`v${VERSION} · ${COMMIT}`}</p>
         </div>
       </aside>
       <Dialog
@@ -164,12 +188,30 @@ export function Layout({
             </Button>
           </div>
         )}
-        <header className="flex items-center justify-between gap-4 border-b border-gray-200 bg-white px-6 py-3">
-          <div className="flex items-center gap-3">
-            <h1 className="text-titre font-semibold">{titre}</h1>
+        <header
+          className={`flex items-center justify-between gap-4 border-b border-gray-200 ${
+            perso ? 'bg-bandeau-titre text-texte-bandeau-titre' : 'bg-white'
+          } px-6 py-3`}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <h1 className="shrink-0 text-titre font-semibold whitespace-nowrap">{titre}</h1>
             {mention}
+            {/* Bandeau d'information (SPEC §8 point 5) : une ligne, coupé avec ellipse, texte complet en `title`,
+                sans rôle d'annonce ; il se réduit avant le titre, sans ajouter de hauteur au bandeau de titre. */}
+            {bandeau && (
+              <p
+                title={bandeau.texte}
+                className="min-w-0 truncate rounded-ui border border-info bg-info-bg px-2 text-petit leading-4 text-info"
+              >
+                {bandeau.texte}
+              </p>
+            )}
           </div>
-          <div className="flex items-center gap-2">{actions}</div>
+          <div
+            className={`flex shrink-0 items-center gap-2${perso ? ' [&_label]:text-texte-bandeau-titre' : ''}`}
+          >
+            {actions}
+          </div>
         </header>
         {user?.role === 'administrateur' && user.mot_de_passe_origine && (
           <div className="px-6 pt-4">

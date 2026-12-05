@@ -236,3 +236,19 @@
 {"evenement":"fin","date":"2026-12-05T11:13:55.270Z","commit":"70ba400","lot":"securite-3","vitest":{"statut":"vert","duree_s":517.9},"e2e":{"statut":"vert","duree_s":806},"resultat":"vert"}
 {"evenement":"debut","date":"2026-12-05T12:49:53.723Z","commit":"d23370c","arbre_propre":true,"lot":"securite-3b"}
 {"evenement":"fin","date":"2026-12-05T13:11:41.709Z","commit":"d23370c","lot":"securite-3b","vitest":{"statut":"vert","duree_s":525.6},"e2e":{"statut":"vert","duree_s":782.4},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T16:00:00.121Z","commit":"601885c","arbre_propre":true,"lot":"fuseau"}
+{"evenement":"fin","date":"2026-12-05T16:23:03.059Z","commit":"601885c","lot":"fuseau","vitest":{"statut":"vert","duree_s":553.8},"e2e":{"statut":"vert","duree_s":829.2},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T17:21:43.146Z","commit":"e9bd27a","arbre_propre":true,"lot":"param-1"}
+{"evenement":"fin","date":"2026-12-05T17:31:18.289Z","commit":"e9bd27a","lot":"param-1","vitest":{"statut":"rouge","duree_s":575.1},"e2e":{"statut":"non lancé","duree_s":0},"resultat":"échec vitest"}
+{"evenement":"debut","date":"2026-12-05T17:31:54.770Z","commit":"6a29c2f","arbre_propre":true,"lot":"param-1","justification":"PER-1 rouge à la première suite (clé monnaie), révisé PER-1-r1 (tests-param-1-r8)"}
+{"evenement":"fin","date":"2026-12-05T17:54:33.901Z","commit":"6a29c2f","lot":"param-1","vitest":{"statut":"vert","duree_s":556.6},"e2e":{"statut":"rouge","duree_s":802.5},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-05T17:55:00.338Z","commit":"62f4e1f","arbre_propre":true,"lot":"param-1","justification":"E2E-468-r2 rouge à la 2e suite (menu Paramètres), révisé E2E-468-r3 (tests-param-1-r9)"}
+{"evenement":"fin","date":"2026-12-05T18:18:14.696Z","commit":"62f4e1f","lot":"param-1","vitest":{"statut":"vert","duree_s":555.4},"e2e":{"statut":"vert","duree_s":839},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T18:56:17.047Z","commit":"4488df2","arbre_propre":true,"lot":"param-2"}
+{"evenement":"fin","date":"2026-12-05T19:19:33.475Z","commit":"4488df2","lot":"param-2","vitest":{"statut":"vert","duree_s":562.7},"e2e":{"statut":"vert","duree_s":833.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T19:45:22.560Z","commit":"d077c83","arbre_propre":true,"lot":"param-2","justification":"retour du porteur D-379 : zone du refus, tests CTR-6 CLR-15 CLR-16, SPEC"}
+{"evenement":"fin","date":"2026-12-05T20:08:41.207Z","commit":"d077c83","lot":"param-2","vitest":{"statut":"vert","duree_s":556.7},"e2e":{"statut":"vert","duree_s":841.9},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T20:20:21.240Z","commit":"367c372","arbre_propre":true,"lot":"param-2","justification":"second retour du porteur D-380 : accent-bg dérivé de la zone d, ordre de l'historique"}
+{"evenement":"fin","date":"2026-12-05T20:43:46.056Z","commit":"367c372","lot":"param-2","vitest":{"statut":"vert","duree_s":560.1},"e2e":{"statut":"rouge","duree_s":844.7},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-05T20:44:42.419Z","commit":"26d6d32","arbre_propre":true,"lot":"param-2","justification":"relance : E2E-441-r2 (dialogue Nouvelle équipe) intermittent sous charge, vert 5 fois en ciblé, sans lien avec D-380"}
+{"evenement":"fin","date":"2026-12-05T21:09:09.898Z","commit":"26d6d32","lot":"param-2","vitest":{"statut":"vert","duree_s":556.5},"e2e":{"statut":"vert","duree_s":911},"resultat":"vert"}

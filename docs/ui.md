@@ -36,7 +36,7 @@ Gantt : rendu SVG interne, aucune bibliothèque tierce.
 - Barre latérale de navigation à gauche.
 - Bandeau de titre avec actions en haut du contenu.
 - Contenu en pleine largeur.
-- Thème clair seulement en V1.
+- Thème clair seulement en V1. (modifié par D-377 : mode sombre au lot param-3, rôles sémantiques et palette de D-377 (3), SPEC §8 « Paramètres » point 7)
 
 ## Composants de base (lot 0)
 

@@ -46,6 +46,7 @@ interface Lecture {
   disponibles: (Objet & { ressource_id: number; mois: string; disponible: number })[];
   lignes: (Objet & { ressource_id: number; projet_id: number; element_id: number; mois: string })[];
   mesures: (Objet & { ressource_id: number; element_id: number })[];
+  monnaie: string;
 }
 const cles = (o: object) => Object.keys(o).sort();
 const nombres = (n: number) => Math.round(n * 100) / 100;
@@ -208,7 +209,7 @@ describe('Arrêtés : routes /api/arretes (SPEC §12.7 points 11 et 12)', () => 
     expect(r.json()).toEqual({ erreur: 'Aucun projet', code: 'aucun_projet' });
   });
 
-  it('ARR-10 : contenu de ARC-1, ARC-2, ARC-3, ARC-5 : clés exactes, lignes, mesures, vendu', async () => {
+  it('ARR-10-r1 : contenu de ARC-1, ARC-2, ARC-3, ARC-5 : clés exactes (monnaie au premier niveau, D-376), lignes, mesures, vendu', async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const l = await lire(m.adm, a.id);
@@ -220,10 +221,12 @@ describe('Arrêtés : routes /api/arretes (SPEC §12.7 points 11 et 12)', () => 
         'lignes',
         'mesures',
         'mois',
+        'monnaie',
         'projets',
         'ressources',
       ].sort(),
     );
+    expect(l.monnaie).toBe('EUR');
     expect(cles(l.arrete)).toEqual(['auteur', 'cree_le', 'date_arrete', 'id', 'nom']);
     expect(l.arrete).toMatchObject({
       nom: 'Février',

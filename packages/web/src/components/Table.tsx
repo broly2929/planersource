@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { MARGES_CELLULE, MARGES_CELLULE_SERREE } from '../gantt/largeurs';
 import { attributsSansRessource } from '../gantt/sansRessource';
+import { useCouleursPerso } from '../parametres';
 
 export interface Colonne<T> {
   /** Identifiant stable (colonnes du Gantt, D-212 (4)) : attribut `data-colonne` de l'en-tête. */
@@ -51,6 +52,7 @@ export function Table<T>({
   cle,
   compact = false,
   attributsLigne,
+  groupe,
   sansRessource,
   tableRef,
   poigneeLargeur,
@@ -69,6 +71,8 @@ export function Table<T>({
   attributsLigne?: (ligne: T) => Record<`data-${string}`, string | number | undefined>;
   /** Ligne sans ressource (D-316) : attribut `data-sans-ressource` et fond gris clair (jeton `--fond-sans-ressource`). */
   sansRessource?: (ligne: T) => boolean;
+  /** Ligne de groupe (projet, activité parente) : fond de la zone f quand des couleurs sont choisies (param-2). */
+  groupe?: (ligne: T) => boolean;
   /** Rend le tableau focalisable par programme (`tabIndex=-1`, hors tabulation) et donne accès à son élément. */
   tableRef?: Ref<HTMLTableElement>;
   /** Tableau compact : poignée de largeur rendue au bord droit de chaque en-tête (D-212 (4)). */
@@ -79,6 +83,7 @@ export function Table<T>({
    */
   cheminDe?: (ligne: T) => { libelle: string; type: 'projet' | 'parent'; retrait: number } | null;
 }) {
+  const perso = useCouleursPerso();
   const interieur = (c: Colonne<T>) =>
     c.largeur === undefined
       ? undefined
@@ -140,7 +145,7 @@ export function Table<T>({
                 key={cle(ligne)}
                 {...attributsLigne?.(ligne)}
                 {...attributsSansRessource(sansRessource?.(ligne))}
-                className={`group border-b border-gray-200 hover:bg-gray-50 data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}`}
+                className={`group border-b border-gray-200 hover:bg-gray-50 data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}${perso && groupe?.(ligne) ? ' bg-ligne-groupe' : ''}`}
               >
                 {colonnes.map((c) => (
                   <td

@@ -78,6 +78,7 @@ export async function enregistrerArrete(
   acteur: Acteur,
   nom: string,
   dateArrete: string,
+  monnaie = 'EUR',
 ): Promise<ResultatEnregistrement> {
   return transactionSerialisee(pool, 'arretes', async (db) => {
     const { rows: doublon } = await db.query(
@@ -215,9 +216,9 @@ export async function enregistrerArrete(
       [acteur.id],
     );
     const { rows: creees } = await db.query<{ id: number; cree_le: Date }>(
-      `INSERT INTO arrete (nom, date_arrete, auteur_id, auteur_nom) VALUES ($1, $2::date, $3, $4)
+      `INSERT INTO arrete (nom, date_arrete, auteur_id, auteur_nom, monnaie) VALUES ($1, $2::date, $3, $4, $5)
        RETURNING id, cree_le`,
-      [nom, dateArrete, acteur.id, auteur[0]!.nom],
+      [nom, dateArrete, acteur.id, auteur[0]!.nom, monnaie],
     );
     const id = creees[0]!.id;
 

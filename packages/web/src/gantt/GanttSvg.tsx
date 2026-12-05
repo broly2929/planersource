@@ -38,6 +38,7 @@ import {
 import { verrou } from './verrou';
 import { attributsSansRessource } from './sansRessource';
 import { nomsBornes, titreBarre, traitsBornes } from './bornes';
+import { useCouleursPerso } from '../parametres';
 import { formaterEcartClient, infoClient, libelleInitiales, nomBarre, nomJalon } from './libelles';
 
 /** Assignation d'une feuille, lue par GET /api/projets/:id/gantt (D-238 (a)). */
@@ -134,6 +135,10 @@ const sansRessourceSvg = (l: LigneSvg): boolean =>
     ? l.element.type !== 'jalon' && l.element.sans_ressource === true
     : l.genre === 'sous-projet' && l.sousProjet.sans_ressource === true;
 
+/** Ligne de groupe (projet ou activité parente) : fond de la zone f quand des couleurs sont choisies (point 6). */
+export const ligneDeGroupe = (l: LigneSvg): boolean =>
+  l.genre === 'sous-projet' || (l.genre === 'element' && l.element.est_parent === true);
+
 /** Repère du fond de ligne (tests) : « projet-<id> » ou « element-<id> ». */
 const cleFond = (l: LigneSvg): string =>
   l.genre === 'element'
@@ -197,6 +202,8 @@ function Barre({
   /** Noms des bornes d'une feuille ETAL ouverte, pour son nom accessible (D-299). */
   bornes?: { apres: string; avant: string } | undefined;
 }) {
+  // Barres aux couleurs choisies (zone e, point 6) ; sans choix, classes d'origine.
+  const perso = useCouleursPerso();
   const dates =
     (geste?.dates && ligne.genre === 'element' ? geste.dates : null) ?? datesLigne(ligne);
   if (!dates || ligne.genre === 'vide') return null;
@@ -220,7 +227,7 @@ function Barre({
         y={centre - HAUTEUR_BARRE_FINE / 2}
         width={largeur}
         height={HAUTEUR_BARRE_FINE}
-        className="fill-gray-500"
+        className={perso ? 'fill-barre-gantt' : 'fill-gray-500'}
       />
     );
   }
@@ -261,7 +268,7 @@ function Barre({
         y={centre - HAUTEUR_BARRE_FINE / 2}
         width={largeur}
         height={HAUTEUR_BARRE_FINE}
-        className={retard ? 'fill-flag' : 'fill-gray-700'}
+        className={retard ? 'fill-flag' : perso ? 'fill-barre-gantt' : 'fill-gray-700'}
       />
     );
   }
@@ -277,7 +284,9 @@ function Barre({
         y={centre - HAUTEUR_BARRE / 2}
         width={largeur}
         height={HAUTEUR_BARRE}
-        className={e.plein === 'gris' ? 'fill-gray-500' : 'fill-accent'}
+        className={
+          e.plein === 'gris' ? 'fill-gray-500' : perso ? 'fill-barre-gantt' : 'fill-accent'
+        }
       />
     );
   }
@@ -285,7 +294,9 @@ function Barre({
     ? ['fill-flag-bg stroke-flag', 'fill-flag']
     : e.close
       ? ['fill-gray-200 stroke-gray-500', 'fill-gray-500']
-      : ['fill-accent-bg stroke-accent', 'fill-accent'];
+      : perso
+        ? ['fill-barre-gantt-fond stroke-barre-gantt', 'fill-barre-gantt']
+        : ['fill-accent-bg stroke-accent', 'fill-accent'];
   const y = centre - HAUTEUR_BARRE / 2;
   const mobile = geste?.permis.corps ?? false;
   return (
@@ -486,6 +497,7 @@ export function GanttSvg({
   /** Clic sur un repère modifiable ; absent, aucun repère ne réagit au clic. */
   onOuvrirLienExterne?: ((lien: LienExterne) => void) | undefined;
 }) {
+  const perso = useCouleursPerso();
   const [glisser, setGlisserEtat] = useState<Glisser | null>(null);
   // La référence suit l'état sans attendre le rendu : des événements pointer rapprochés la lisent.
   const glisserRef = useRef<Glisser | null>(null);
@@ -743,6 +755,22 @@ export function GanttSvg({
       className="block max-w-none min-w-60 overflow-visible"
     >
       <g transform={`translate(0 ${hautEntete})`}>
+        {/* Fond des lignes de groupe (zone f) : seulement avec des couleurs choisies ; sous les week-ends. */}
+        {perso &&
+          lignes.map((l, i) =>
+            ligneDeGroupe(l) ? (
+              <rect
+                key={`groupe-${cleLigne(l)}`}
+                data-fond-groupe={cleFond(l)}
+                aria-hidden
+                x={0}
+                y={i * HAUTEUR_LIGNE}
+                width={largeur}
+                height={HAUTEUR_LIGNE}
+                className="pointer-events-none fill-ligne-groupe"
+              />
+            ) : null,
+          )}
         {weekends.map((i) => (
           <rect key={i} x={i * px} width={px} height={hauteurCorps} className="fill-gray-100" />
         ))}

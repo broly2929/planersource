@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { jourDuServeur } from '../jour.js';
 
 /**
  * Jeu de démonstration (D-117) : tout passe par `app.inject`, donc par les validations de l'écran.
@@ -299,7 +300,7 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
   await admin.creer(`/api/projets/${m.id}/activites`, { nom: 'Étape type' });
 
   // Feuilles de temps (D-136) : jours ouvrés passés seulement (jamais postérieurs au jour du serveur).
-  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const aujourdhui = jourDuServeur();
   const alice = await Session.ouvrir(app, 'alice');
   const bob = await Session.ouvrir(app, 'bob');
   type Ligne = { assignation_id: number; projet_code: string; activite_nom: string };

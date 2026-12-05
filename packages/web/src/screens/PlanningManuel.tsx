@@ -11,6 +11,7 @@ import { Link, navigate, useSearch } from '../router';
 import { useListe } from './projet/commun';
 import { caseSuivante, toucheGrille, type CaseGrille } from './planning-manuel-clavier';
 import { caseDesactivee } from './planning-manuel-jours';
+import { dateDuJour } from '../dateDuJour';
 
 interface Projet {
   id: number;
@@ -52,8 +53,7 @@ const deuxChiffres = (n: number) => String(n).padStart(2, '0');
 
 /** Mois courant du navigateur, au format AAAA-MM. */
 function moisCourant(): string {
-  const maintenant = new Date();
-  return `${maintenant.getFullYear()}-${deuxChiffres(maintenant.getMonth() + 1)}`;
+  return dateDuJour().slice(0, 7);
 }
 
 function decalerMois(mois: string, delta: number): string {

@@ -33,6 +33,22 @@
   --color-flag: #be123c;
   --color-flag-bg: #ffe4e6;
 
+  /*
+   * Couleurs par zone (SPEC §8 point 6, param-2, D-378) : valeurs du rendu actuel ; posées en variables sur la
+   * racine par `couleurs.ts` quand l'administrateur en a choisi (null = ces valeurs, classes d'origine gardées).
+   * `--color-accent`, `--color-accent-hover` ci-dessus sont aussi remplacés (zone d). Mode clair seulement.
+   */
+  --color-barre-laterale: #ffffff;
+  --color-texte-barre-laterale: #111827;
+  --color-barre-active: #e5e7eb;
+  --color-texte-barre-active: #111827;
+  --color-bandeau-titre: #ffffff;
+  --color-texte-bandeau-titre: #111827;
+  --color-texte-accent: #ffffff;
+  --color-barre-gantt: #1d4ed8;
+  --color-barre-gantt-fond: #dbeafe;
+  --color-ligne-groupe: #ffffff;
+
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --text-*: initial;

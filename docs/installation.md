@@ -22,6 +22,7 @@ Dans `.env` (troisième commande), changer avant le premier démarrage :
 - `POSTGRES_PASSWORD` : mot de passe de la base, tout caractère imprimable (par exemple celui d'un gestionnaire de mots de passe, D-372). L'écrire entre apostrophes simples, toujours pour un mot de passe généré (obligatoire s'il contient `$`, `#`, une espace, une apostrophe ou commence par `"`), chaque apostrophe interne précédée de `\` : `POSTGRES_PASSWORD='p@ss$w#rd l\'ami'` (entre apostrophes, le reste est pris tel quel : règle de Docker Compose, vérifiée par `docker compose config`). Limite : pas de `\` final ni de `\'` dans le mot de passe ; en générer un autre. Il n'est appliqué qu'à la création de la base : le changer ensuite ne change pas le mot de passe de la base (voir Dépannage).
 - `SESSION_SECRET` : au moins 32 caractères aléatoires, par exemple le résultat de `openssl rand -hex 32`.
 - `PORT` : port de l'application sur le serveur (8080 par défaut).
+- Facultatif, recommandé : `TZ`, fuseau horaire de l'application au nom IANA (par exemple `TZ=Europe/Paris`). La date du jour du serveur (bornes des imputations, bilans, jour J du pilotage, date de calcul par défaut, noms des fichiers exportés) suit ce fuseau ; sans `TZ`, elle est en UTC, donc de minuit à 1 h (2 h en été) heure de Paris c'est encore la veille. Le navigateur utilise toujours le fuseau du poste. Sans Docker : la même ligne dans le `.env` de la section 8.
 - Facultatif, recommandé sur une installation neuve : `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`, rôle PostgreSQL de l'application, non superutilisateur (section 11).
 
 La première construction prend quelques minutes. Vérifier ensuite :
@@ -309,6 +310,13 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Rôle PostgreSQL de l'application, facultatif et recommandé : `scripts/role-application.sh`, procédure en section 11.
 - Mot de passe de base libre (D-372) : `POSTGRES_PASSWORD` et `POSTGRES_APP_PASSWORD` admettent tout caractère imprimable. `docker-compose.yml` ne met plus le mot de passe dans `DATABASE_URL` (`postgres://<utilisateur>@db:5432/<base>`) : il le passe par `PGPASSWORD`, que le pilote PostgreSQL lit quand l'URL n'en a pas. Dans `.env`, le mot de passe s'écrit entre apostrophes simples, apostrophe interne précédée de `\` (section 2). Sans Docker, un `DATABASE_URL` qui contient un mot de passe garde la priorité : rien ne change.
 - Journal : les en-têtes des requêtes ne sont plus journalisés (D-372) ; chaque ligne « incoming request » garde la méthode, l'URL et l'adresse IP.
+
+### Notes de mise à jour 1.10.0 (D-374 à D-380, D-381)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`). Deux migrations, appliquées au démarrage, non destructives : 032 (table `parametres` à une ligne, colonne `monnaie` des arrêtés) et 033 (colonne `couleurs`, nullable). Les données existantes sont gardées ; une instance mise à jour sans rien régler garde l'apparence et la monnaie d'avant.
+- Fuseau horaire (D-375) : nouvelle variable facultative `TZ` dans `.env` (nom IANA, par exemple `TZ=Europe/Paris`, ligne commentée dans `.env.production.example`). Elle fixe la date du jour du serveur ; sans elle, la date du jour est en UTC, comme avant. `docker-compose.yml` inchangé (`TZ` passe par `env_file`).
+- Écran « Paramètres » (administrateur) : organisation (nom, logo), monnaie, bandeau d'information, couleurs par zone (refus si le contraste est insuffisant). Les paramètres sont lus une fois et gardés en mémoire côté serveur.
+- Logo : `LOGO-NOTICE.md` (à la racine du dépôt) décrit l'usage du logo fourni ; le logo se change dans l'écran « Paramètres » (PNG, JPEG ou WebP, 500 Ko au plus).
 
 ## 7. Commandes utiles (Docker)
 

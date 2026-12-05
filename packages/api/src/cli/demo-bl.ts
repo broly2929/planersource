@@ -7,6 +7,7 @@ import { remplirDemoBl } from '../demo/remplir-bl.js';
 import { migrate } from '../db/migrate.js';
 import { createPool } from '../db/pool.js';
 import { chargerEnv } from '../env.js';
+import { jourDuServeur } from '../jour.js';
 
 chargerEnv();
 
@@ -33,12 +34,7 @@ try {
 
 const pool = createPool(urlDemo);
 // Jour J du lancement : l'horloge n'est lue qu'ici, le module de remplissage reçoit la date.
-const maintenant = new Date();
-const jour = new Date(
-  Date.UTC(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()),
-)
-  .toISOString()
-  .slice(0, 10);
+const jour = jourDuServeur();
 let resume: Awaited<ReturnType<typeof remplirDemoBl>> | undefined;
 try {
   await migrate(pool);

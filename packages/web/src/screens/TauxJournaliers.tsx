@@ -7,7 +7,7 @@ import { Confirmation } from '../components/Confirmation';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
-import { analyserMontant, formatMontant, type Taux } from '../couts';
+import { analyserMontant, formatMontant, symboleCourant, type Taux } from '../couts';
 import { formaterDate } from '../gantt/libelles';
 import { FormulaireDialogue, useListe } from './projet/commun';
 
@@ -82,7 +82,7 @@ function ChampsPeriode({
       />
       <Field
         className="w-36"
-        label="Montant (€)"
+        label={`Montant (${symboleCourant()})`}
         inputMode="decimal"
         value={montant}
         onChange={(e) => setMontant(e.target.value)}

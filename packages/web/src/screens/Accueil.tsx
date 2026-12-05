@@ -61,7 +61,7 @@ import { useAnnuaire } from '../annuaire';
 import { Select } from '../components/Select';
 import type { LienExterne } from '../gantt/reperes';
 import { useJoursRouges } from '../gantt/useJoursRouges';
-import { sansRessourceDeLigne } from '../gantt/sansRessource';
+import { ligneArbreDeGroupe, sansRessourceDeLigne } from '../gantt/sansRessource';
 import { Link, navigate, usePath, useSearch } from '../router';
 import { PlanningRessource } from './PlanningRessource';
 import { useListe } from './projet/commun';
@@ -671,6 +671,7 @@ function GanttGlobal() {
             lignes={lignes}
             cle={cleLigne}
             sansRessource={(l) => l.type !== 'message' && sansRessourceDeLigne(l)}
+            groupe={(l) => l.type !== 'message' && ligneArbreDeGroupe(l)}
             poigneeLargeur={poigneeColonne(disposition)}
           />
         }

@@ -64,6 +64,7 @@ import {
 import {
   GanttSvg,
   datesLigne,
+  ligneDeGroupe,
   type DependanceGantt,
   type AssignationGantt,
   type ElementGantt,
@@ -1007,6 +1008,7 @@ export function GanttProjet({
                 ? l.element.type !== 'jalon' && l.element.sans_ressource === true
                 : l.sousProjet.sans_ressource === true
             }
+            groupe={ligneDeGroupe}
             lignes={lignes}
             cle={(l) => (l.genre === 'element' ? `e${l.element.id}` : `p${l.sousProjet.id}`)}
           />

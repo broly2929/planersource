@@ -4,6 +4,7 @@
  * d'autrui les seules lignes des projets où il a `peut_ecrire` à la lecture (projet supprimé : invisible pour lui).
  */
 import type { Db } from '../db/erreurs.js';
+import { symboleMonnaie } from '@planersource/engine';
 import type { LectureArrete, ResumeArrete } from '../charge/arrete-entrees.js';
 import { formaterMois, type Champ } from '../export/csv.js';
 import { MAX_ID } from '../planning/identifiant.js';
@@ -83,12 +84,14 @@ interface Contenu {
   disponibles: LectureArrete['disponibles'];
   /** Lignes visibles, toute la vie. */
   lignes: Ligne[];
+  /** Monnaie du bilan (écrite à l'enregistrement, D-376). */
+  monnaie: string;
 }
 
 /** Contenu visible de l'arrêté ; null si inconnu ou sans aucune ligne visible (404). */
 async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Contenu | null> {
-  const { rows } = await db.query<LigneResume>(
-    `SELECT ${COLONNES_RESUME} FROM arrete WHERE id = $1`,
+  const { rows } = await db.query<LigneResume & { monnaie: string }>(
+    `SELECT ${COLONNES_RESUME}, monnaie::text AS monnaie FROM arrete WHERE id = $1`,
     [id],
   );
   if (rows.length === 0) return null;
@@ -176,6 +179,7 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
     })),
     disponibles: dd.map((d) => ({ ...d, disponible: nombre(d.disponible) })),
     lignes,
+    monnaie: rows[0]!.monnaie,
   };
 }
 
@@ -258,6 +262,7 @@ export async function lireArrete(
     disponibles: c.disponibles.filter((d) => idsR.has(d.ressource_id) && dansMois.has(d.mois)),
     lignes,
     mesures,
+    monnaie: c.monnaie,
   };
 }
 
@@ -293,6 +298,8 @@ export async function exporterArrete(
     );
   });
   const oui = (b: boolean): string => (b ? 'oui' : 'non');
+  // En-têtes : symbole de la monnaie du bilan (EUR : fichier identique à l'octet).
+  const symbole = symboleMonnaie(c.monnaie);
   const lignes: Champ[][] = tri.map((l) => {
     const p = projets.get(l.projet_id)!;
     const a = activites.get(l.element_id)!;
@@ -329,10 +336,10 @@ export async function exporterArrete(
       'Dont non validé (j)',
       'Reste (j)',
       'Terminaison (j)',
-      'Réalisé (€)',
-      'Dont non validé (€)',
-      'Reste (€)',
-      'Terminaison (€)',
+      `Réalisé (${symbole})`,
+      `Dont non validé (${symbole})`,
+      `Reste (${symbole})`,
+      `Terminaison (${symbole})`,
       'Vendu (j)',
       'Écart à terminaison (j)',
       'Taux manquant',

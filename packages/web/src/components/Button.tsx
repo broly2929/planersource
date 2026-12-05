@@ -1,13 +1,16 @@
 import { Loader2 } from 'lucide-react';
 import type { ButtonHTMLAttributes } from 'react';
 
-type Variante = 'primaire' | 'secondaire' | 'danger' | 'discrete';
+type Variante = 'primaire' | 'secondaire' | 'danger' | 'discrete' | 'barre';
 
 const VARIANTES: Record<Variante, string> = {
   primaire: 'bg-accent text-white hover:bg-accent-hover border-transparent',
   secondaire: 'bg-white text-gray-800 hover:bg-gray-100 border-gray-300',
   discrete: 'bg-transparent text-gray-700 hover:bg-gray-100 border-transparent',
   danger: 'bg-danger text-white hover:bg-danger/90 border-transparent',
+  // Barre latérale aux couleurs choisies (param-2) : texte calculé de la zone, survol sur l'élément actif.
+  barre:
+    'bg-transparent text-texte-barre-laterale hover:bg-barre-active hover:text-texte-barre-active border-transparent',
 };
 
 export function Button({

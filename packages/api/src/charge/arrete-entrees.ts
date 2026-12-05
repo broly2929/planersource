@@ -18,6 +18,8 @@ export interface ResumeArrete {
 /** Réponse de `GET /api/arretes/:id` (point 12), clés exactes. */
 export interface LectureArrete {
   arrete: ResumeArrete;
+  /** Monnaie du bilan (D-376), clé de premier niveau ; absente : EUR. */
+  monnaie?: string;
   mois: string[];
   ressources: {
     ressource_id: number;

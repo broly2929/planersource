@@ -123,10 +123,19 @@ describe('Non-régression sans `fin` (SPEC §12.7 points 28 et 31 ; D-357)', () 
     expect(cles.length).toBeGreaterThan(famille === 'json' ? 50 : 50);
     // Révision -r1 (D-360) : l'arrêté lu avec un mois de départ avant son premier mois figé (12/2026) n'a plus de
     // disponible pour ce mois ; ce fichier est vérifié par ASF-2 et ASF-3 (seuls les champs de 12/2026 changent).
-    for (const k of cles) if (k !== CLE_SANS_FIGE) expect(obtenu[k], k).toEqual(avant[k]);
+    // Révision PER-1-r1 (D-376) : `GET /api/arretes/:id` porte désormais la clé `monnaie` (SPEC §8 point 4, ARR-10-r1),
+    // ajoutée en dernier ; seule cette clé est retirée du corps obtenu, le fichier de référence est inchangé.
+    const sansMonnaie = (corps: unknown): unknown =>
+      typeof corps === 'string' ? corps.replace(/,"monnaie":"EUR"\}$/, '}') : corps;
+    for (const k of cles) {
+      if (k === CLE_SANS_FIGE) continue;
+      const o = obtenu[k] as { corps?: unknown } | undefined;
+      const lu = o && typeof o === 'object' ? { ...o, corps: sansMonnaie(o.corps) } : o;
+      expect(lu, k).toEqual(avant[k]);
+    }
   }
 
-  it('PER-1 : sans `fin`, les réponses JSON (charge, mesures, coûts, arrêté) sont celles d’avant le lot', async () => {
+  it('PER-1-r1 : sans `fin`, les réponses JSON (charge, mesures, coûts, arrêté) sont celles d’avant le lot', async () => {
     await comparer('json');
   });
 

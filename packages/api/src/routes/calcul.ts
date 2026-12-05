@@ -5,6 +5,7 @@ import { ErreurVerrouOccupe, transactionSerialisee } from '../db/transaction.js'
 import { lancerCalcul, lireDernierCalcul } from '../planning/calcul.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
 
 // strictObject : toute clé inconnue, dont `projets`, est refusée (D-044 1, D-318 point 3).
 const corpsCalcul = z.strictObject({
@@ -15,7 +16,7 @@ export function calculRoutes(
   app: FastifyInstance,
   { pool, aujourdhui, delaiVerrouCalcul = 10000 }: AppDeps,
 ): void {
-  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
 
   // Calcul global (SPEC §6 « Calcul global », D-318) : administrateur, leader métier, chef de projet.
   app.post('/api/calcul', { preHandler: requireUser }, async (request, reply) => {

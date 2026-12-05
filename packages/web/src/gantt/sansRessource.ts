@@ -17,3 +17,13 @@ export function sansRessourceDeLigne(
   if (ligne.type === 'projet') return ligne.projet.sans_ressource === true;
   return ligne.element.type !== 'jalon' && ligne.element.sans_ressource === true;
 }
+
+/** Ligne d'arbre de groupe (projet, activité parente) : fond de la zone f quand des couleurs sont choisies (param-2). */
+export function ligneArbreDeGroupe(
+  ligne:
+    | { type: 'projet' }
+    | { type: 'element'; element: { type: string; est_parent?: boolean | undefined } },
+): boolean {
+  if (ligne.type === 'projet') return true;
+  return ligne.element.type !== 'jalon' && ligne.element.est_parent === true;
+}

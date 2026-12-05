@@ -30,6 +30,8 @@ import { prioritesRoutes } from './routes/priorites.js';
 import { exportImputationsRoutes } from './routes/export-imputations.js';
 import { exportCoutsRoutes } from './routes/export-couts.js';
 import { arretesRoutes } from './routes/arretes.js';
+import { parametresRoutes } from './routes/parametres.js';
+import { creerCacheParametres, type CacheParametres } from './parametres/cache.js';
 import { modelesVueRoutes } from './routes/modeles-vue.js';
 import { planDeChargeRoutes } from './routes/plan-de-charge.js';
 import { ressourcePlanningRoutes } from './routes/ressource-planning.js';
@@ -47,7 +49,18 @@ const ROUTES_SANS_CHANGEMENT = new Set([
   'POST /api/auth/mot-de-passe',
   'POST /api/auth/login',
   'GET /api/version',
+  // Paramètres publics (SPEC §8 point 2) : lisibles sans session ; la lecture du logo aussi.
+  'GET /api/parametres/public',
+  'GET /api/parametres/logo/clair',
+  'GET /api/parametres/logo/sombre',
 ]);
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Paramètres de l'instance en mémoire (D-376) : une lecture en base, invalidée par les seules écritures. */
+    parametres: CacheParametres;
+  }
+}
 
 export interface AppDeps {
   pool: pg.Pool;
@@ -124,6 +137,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.get('/api/version', async () => info);
   app.register(cookie, { secret: deps.config.sessionSecret });
   app.decorateRequest('user', null);
+  app.decorate('parametres', creerCacheParametres(deps.pool));
   app.addHook('preHandler', async (request, reply) => {
     // Session lue pour /api seulement (D-140 (5) (c)) : ni fichier statique ni index.html.
     const chemin = request.url.split('?')[0] ?? '';
@@ -163,6 +177,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => mesTachesRoutes(instance, deps));
   app.register(async (instance) => prioritesRoutes(instance, deps));
   app.register(async (instance) => planDeChargeRoutes(instance, deps));
+  app.register(async (instance) => parametresRoutes(instance, deps, sessionsOrigine));
   app.register(async (instance) => arretesRoutes(instance, deps));
   app.register(async (instance) => modelesVueRoutes(instance, deps));
   app.register(async (instance) => exportImputationsRoutes(instance, deps));

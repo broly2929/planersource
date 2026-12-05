@@ -33,11 +33,15 @@ describe('Lot vues-1 : migration 031 (D-354, SPEC §12.7 point 20)', () => {
     await pool.end();
   });
 
-  it('MDV-1 : sur une base peuplée jusqu’à 030, seule 031 est appliquée et aucune donnée existante n’est touchée', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ps-migrations-030-'));
-    for (const f of readdirSync(MIGRATIONS_DIR).filter((n) => Number(n.slice(0, 3)) <= 30)) {
-      copyFileSync(join(MIGRATIONS_DIR, f), join(dir, f));
-    }
+  it('MDV-1-r1 : sur une base peuplée jusqu’à 030, seule 031 est appliquée et aucune donnée existante n’est touchée', async () => {
+    const jusqua = (n: number, prefixe: string): string => {
+      const d = mkdtempSync(join(tmpdir(), prefixe));
+      for (const f of readdirSync(MIGRATIONS_DIR).filter((x) => Number(x.slice(0, 3)) <= n)) {
+        copyFileSync(join(MIGRATIONS_DIR, f), join(d, f));
+      }
+      return d;
+    };
+    const dir = jusqua(30, 'ps-migrations-030-');
     const dejaLa = (await migrate(pool, dir)).applied;
     expect(dejaLa.at(-1)).toBe(30);
     await pool.query(
@@ -51,7 +55,8 @@ describe('Lot vues-1 : migration 031 (D-354, SPEC §12.7 point 20)', () => {
     const avant = await releveTables(pool);
     expect(avant.utilisateur).toHaveLength(2);
 
-    expect((await migrate(pool)).applied).toEqual([31]);
+    // r1 (D-376) : les migrations ultérieures (032, param-1) ne comptent pas ; seule 031 s'ajoute à 030.
+    expect((await migrate(pool, jusqua(31, 'ps-migrations-031-'))).applied).toEqual([31]);
 
     const apres = await releveTables(pool);
     const { modele_vue: modeles, ...autres } = apres;

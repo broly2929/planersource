@@ -1,0 +1,124 @@
+import {
+  texteSur,
+  violationsCouleurs,
+  TEXTE_BLANC,
+  type Couleurs,
+  type EchecContraste,
+  type ZoneCouleur,
+} from '@planersource/engine';
+
+/**
+ * Couleurs par zone (SPEC §8 « Paramètres (param, D-374) » points 3 et 6, lot param-2, D-378). Les six zones deviennent
+ * des variables CSS sur la racine (`:root`), lues par Tailwind (`@theme`, index.css) : posées une fois au chargement
+ * et après un enregistrement, jamais calculées par un composant. Couleurs null (défaut) : aucune variable posée,
+ * rendu actuel. Mode clair seulement (D-377 (6) (ix)).
+ */
+
+/** Variables à poser pour un jeu de couleurs ; objet vide pour null. */
+export function variablesCouleurs(c: Couleurs | null): Record<string, string> {
+  if (!c) return {};
+  const texteAccent = texteSur(c.accent);
+  // Survol de l'accent : éloigné du texte calculé, pour garder le contraste du texte (blanc : plus foncé).
+  const versNoir = texteAccent === TEXTE_BLANC;
+  return {
+    '--color-barre-laterale': c.barre_laterale,
+    '--color-texte-barre-laterale': texteSur(c.barre_laterale),
+    '--color-barre-active': c.barre_active,
+    '--color-texte-barre-active': texteSur(c.barre_active),
+    '--color-bandeau-titre': c.bandeau_titre,
+    '--color-texte-bandeau-titre': texteSur(c.bandeau_titre),
+    '--color-accent': c.accent,
+    '--color-texte-accent': texteAccent,
+    // Fond de survol des menus, lignes déplacées et cibles de glisser : teinte très claire de d (D-380).
+    '--color-accent-bg': `color-mix(in srgb, ${c.accent} 6%, white)`,
+    '--color-accent-hover': `color-mix(in srgb, ${c.accent} 85%, ${versNoir ? 'black' : 'white'})`,
+    '--color-barre-gantt': c.barres_gantt,
+    '--color-barre-gantt-fond': `color-mix(in srgb, ${c.barres_gantt} 20%, white)`,
+    '--color-ligne-groupe': c.lignes_groupe,
+  };
+}
+
+const NOMS_VARIABLES = Object.keys(
+  variablesCouleurs({
+    barre_laterale: '#000000',
+    barre_active: '#000000',
+    bandeau_titre: '#000000',
+    accent: '#000000',
+    barres_gantt: '#000000',
+    lignes_groupe: '#000000',
+  }),
+);
+
+interface Racine {
+  style: {
+    setProperty(nom: string, valeur: string): void;
+    removeProperty(nom: string): unknown;
+  };
+}
+
+/** Pose les variables sur la racine (retire d'abord toutes celles des zones : null rétablit le défaut). */
+export function poserCouleurs(c: Couleurs | null, racine: Racine = document.documentElement): void {
+  for (const nom of NOMS_VARIABLES) racine.style.removeProperty(nom);
+  for (const [nom, valeur] of Object.entries(variablesCouleurs(c))) {
+    racine.style.setProperty(nom, valeur);
+  }
+}
+
+/**
+ * Adresse du logo à afficher : variante choisie selon le fond de la barre latérale (zone a) : texte calculé blanc →
+ * sombre, sinon claire ; sans variante sombre, la claire sert partout (SPEC §8 point 3).
+ */
+export function choisirLogo(
+  p: { logo: { clair: string | null; sombre: string | null }; couleurs: Couleurs | null },
+  defauts: { clair: string; sombre: string },
+): string {
+  const sombre = p.couleurs !== null && texteSur(p.couleurs.barre_laterale) === TEXTE_BLANC;
+  if (p.logo.clair) return sombre ? (p.logo.sombre ?? p.logo.clair) : p.logo.clair;
+  return sombre ? defauts.sombre : defauts.clair;
+}
+
+const nombre = (n: number): string => String(n).replace('.', ',');
+/** Rapport tronqué à une décimale : un rapport en dessous du seuil ne s'affiche jamais égal à lui. */
+const rapportAffiche = (r: number): string => nombre(Math.floor(r * 10) / 10);
+
+const TEXTE_ZONE: Partial<Record<ZoneCouleur, string>> = {
+  barre_laterale: 'Le texte de la barre latérale',
+  barre_active: 'Le texte de l’élément actif de la barre latérale',
+  bandeau_titre: 'Le texte du bandeau de titre',
+  accent: 'Le texte des boutons principaux',
+};
+
+function messageDe(e: EchecContraste): string {
+  const chiffres = `(${rapportAffiche(e.rapport)}:1, ${nombre(e.seuil)}:1 requis)`;
+  const sur =
+    e.sur === 'lignes_groupe'
+      ? 'les lignes de groupe'
+      : e.sur === 'fond_accent'
+        ? 'les fonds de survol'
+        : 'le blanc';
+  if (e.code === 'contraste_texte') {
+    return `${TEXTE_ZONE[e.zone] ?? 'Le texte'} manque de contraste ${chiffres}.`;
+  }
+  if (e.code === 'contraste_accent') return `L’accent manque de contraste sur ${sur} ${chiffres}.`;
+  return `Les barres du Gantt manquent de contraste sur ${sur} ${chiffres}.`;
+}
+
+/** Refus 422 de contraste du serveur : message nommant la zone fautive (`code` et `zone` de la réponse). */
+export function messageRefusContraste(code: string, zone: string | undefined): string {
+  const texte = zone ? TEXTE_ZONE[zone as ZoneCouleur] : undefined;
+  const sujet =
+    code === 'contraste_texte' && texte
+      ? texte
+      : code === 'contraste_accent'
+        ? 'L’accent'
+        : code === 'contraste_barres'
+          ? 'Les barres du Gantt'
+          : null;
+  if (!sujet) return 'Contraste insuffisant.';
+  return `Contraste insuffisant : ${sujet.charAt(0).toLowerCase()}${sujet.slice(1)}.`;
+}
+
+/** Messages en clair, un par règle violée, dans l'ordre de la SPEC. */
+export function messagesContraste(c: Couleurs): string[] {
+  return violationsCouleurs(c).map(messageDe);
+}

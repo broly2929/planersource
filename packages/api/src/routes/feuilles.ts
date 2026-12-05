@@ -14,6 +14,7 @@ import {
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { invalide } from './erreurs-planning.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
 
 /** Lot 4a (D-118, D-119) : feuilles de temps, imputations, cycle de validation. */
 
@@ -36,7 +37,7 @@ const introuvable = { erreur: 'Feuille introuvable' };
 
 export function feuillesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
   const opts = { preHandler: requireUser };
-  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   type Q = { Querystring: { semaine?: string; ressource_id?: string } };
 
   app.get<Q>('/api/feuilles', opts, async (request, reply) => {

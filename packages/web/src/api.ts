@@ -42,6 +42,8 @@ export class ApiError extends Error {
     public ids?: number[],
     /** Motifs d'un refus de suppression d'utilisateur (422, D-326), si présents. */
     public motifs?: unknown,
+    /** Zone en faute d'un refus de contraste (422, param-2), si présente. */
+    public zone?: string,
   ) {
     super(`HTTP ${status}`);
   }
@@ -59,15 +61,18 @@ export function surMotDePasseRequis(rappel: () => void): () => void {
 
 export async function api<T>(
   path: string,
-  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  init: { method?: string; body?: unknown; octets?: Blob; signal?: AbortSignal } = {},
 ): Promise<T> {
   const response = await fetch(path, {
     method: init.method ?? 'GET',
     credentials: 'same-origin',
     ...(init.signal === undefined ? {} : { signal: init.signal }),
-    ...(init.body === undefined
-      ? {}
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(init.body) }),
+    ...(init.octets !== undefined
+      ? // Envoi d'un fichier en octets bruts (logo, D-376).
+        { headers: { 'Content-Type': 'application/octet-stream' }, body: init.octets }
+      : init.body === undefined
+        ? {}
+        : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(init.body) }),
   });
   noterVersionServeur(response.headers.get('X-PlanerSource-Version'));
   if (!response.ok) {
@@ -76,6 +81,7 @@ export async function api<T>(
       code?: unknown;
       ids?: unknown;
       motifs?: unknown;
+      zone?: unknown;
     } | null;
     if (response.status === 403 && corps?.erreur === 'Changement de mot de passe requis') {
       surChangementRequis?.();
@@ -86,6 +92,7 @@ export async function api<T>(
       typeof corps?.code === 'string' ? corps.code : undefined,
       Array.isArray(corps?.ids) ? (corps.ids as number[]) : undefined,
       corps?.motifs,
+      typeof corps?.zone === 'string' ? corps.zone : undefined,
     );
   }
   if (response.status === 204) return undefined as T;

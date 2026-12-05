@@ -748,3 +748,44 @@ Commit audité : 681e812, plus les modifications non commitées de `.env.product
 - **Règle d'écriture `.env`** : apostrophes simples et `\'`, deux limites documentées (`\` final, `\'`) ; mot de passe difficile intact jusqu'à `db` et `app` (MPB-2, MPB-3).
 - **Scripts** : `role-application.sh` (deux exemplaires) par `\getenv` et `:'mdp_app'`, inchangés, mot de passe d'un rôle existant jamais modifié (MPB-4) ; sauvegarde et restauration Docker par le socket de `db`, sans mot de passe ; `backup.sh` et `restore.sh` sans Docker lisent `PGPASSWORD` ; healthcheck `pg_isready` sans mot de passe ; `create-admin` par `docker compose exec app` hérite de `PGPASSWORD`.
 - **Journal** : méthode, URL, hôte, adresse IP et port seulement (JRN-10) ; `redact` gardé.
+
+## Passe param-1 (D-376), 2026-12-05
+
+Routes publiques (`GET /api/parametres/public`, `GET /api/parametres/logo/<variante>`), envoi de fichier (`PUT /api/parametres/logo/<variante>`), `PATCH /api/parametres`, historique, affichage web, migration 032. Aucun constat bloquant ; aucune dépendance ajoutée (le moteur devient dépendance de workspace du web).
+
+### SEC-98 — Envoi du logo lu avant l'authentification
+- **Gravité** : basse.
+- **Constat** : Fastify lit le corps (512 000 octets au plus, limite locale au plugin des deux PUT) avant le `preHandler` d'authentification : un anonyme peut faire tamponner 500 Ko par requête. Les autres routes gardent leur limite. Le 401 reste prioritaire sur 400 et 422.
+- **Décision** : acceptée telle quelle (choix à ratifier, D-376) ; correctif optionnel (refus en `onRequest` sans cookie de session, ou limitation de débit au reverse proxy) au backlog.
+
+### SEC-99 — Logo reconnu par l'en-tête seulement
+- **Gravité** : basse.
+- **Constat** : signatures PNG, JPEG, RIFF/WEBP ; SVG impossible ; type fixé par le serveur, `X-Content-Type-Options: nosniff` : pas de XSS. Un fichier tronqué ou polyglotte est servi comme image, sans effet côté navigateur. Pas de contrôle des dimensions (bombe de décompression, administrateur seul).
+- **Décision** : non prioritaire, au backlog.
+
+### SEC-100 — Cache long d'un logo retiré
+- **Gravité** : basse.
+- **Constat** : adresse versionnée (hash) en `public, immutable` ; un logo remplacé ou retiré reste en cache navigateur sous son ancienne adresse jusqu'à un an. Voulu (SPEC §8 point 3) : ne pas envoyer de logo confidentiel.
+
+### Conformes (sans identifiant)
+- **PATCH** : noms de colonnes tirés des clés d'un `strictObject` zod à 4 clés fixes, valeurs paramétrées ; `logo_<variante>` issu de deux constantes : pas d'injection SQL.
+- **Historique** : la version du logo seulement, jamais les octets. **Cache** : au plus 2 × 500 Ko, invalidé après la validation de la transaction (garde de génération).
+- **Routes publiques** : nom, monnaie, bandeau visible, adresses de logo seulement ; lisibles pendant un changement de mot de passe requis, écritures sous `requireAdmin` bloquées. **CSRF** : `SameSite=lax`, PUT et PATCH non déclenchables par requête inter-sites simple.
+- **Web** : nom et bandeau en nœud texte React et attribut `title`, aucun `dangerouslySetInnerHTML` ; `document.title` sans injection HTML.
+- **Migration 032** : non destructive, contraintes cohérentes (`id` = 1, variante sombre sans claire).
+
+## Passe param-2 (D-378), commit audité bc3d19b
+
+Ordre des refus du logo (`onRequest` avant le corps), `PATCH` `couleurs`, injection par les variables CSS, nom d'organisation, migration 033. Aucun constat bloquant ; aucune dépendance ajoutée.
+
+### SEC-101 — Administrateur au mot de passe à changer : corps du logo lu avant son 403
+- **Gravité** : basse.
+- **Constat** : le hook du plugin ne teste pas `doit_changer_mot_de_passe` ; ce contrôle est dans le `preHandler` global, après le parseur : jusqu'à 500 Ko tamponnés, 413 ou 415 au lieu de 403.
+- **Décision** : au backlog (XS, helper partagé avec `app.ts`).
+
+### SEC-102 — `loadUser` exécuté deux fois sur le PUT du logo
+- **Gravité** : négligeable. **Décision** : acceptée.
+
+### SEC-103 — Migration 033 : valeurs des couleurs non contrôlées en base
+- **Gravité** : basse (défense en profondeur) : une écriture SQL directe pourrait atteindre `GET /api/parametres/public` et le style en ligne ; l'API ne peut pas la produire.
+- **Décision** : au backlog (revalider `#RRGGBB` dans `poserCouleurs`, XS).

@@ -6,6 +6,7 @@
  * lignes, chacune arrondie au centime (D-339 (0)).
  */
 
+import { formaterMonnaie } from '@planersource/engine';
 import type { Parent } from './chemin.js';
 
 export type Affichage = 'charge' | 'cout';
@@ -107,6 +108,8 @@ export interface EntreeTableau {
    * direct, le disponible est calculé.
    */
   disponiblesFiges?: boolean | undefined;
+  /** Monnaie de l'instance (SPEC §8 « Paramètres (param, D-374) » point 4, D-376) ; absente : EUR. */
+  monnaie?: string | undefined;
 }
 
 export interface CelluleMois {
@@ -182,12 +185,13 @@ export interface Tableau {
   lignes: LigneTableau[];
   /** Ligne « Total » (« Par projet » seulement) : somme des lignes de projet. */
   total: LigneTableau | null;
+  /** Monnaie des montants du tableau (D-376) ; absente : EUR. */
+  monnaie?: string;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Formats (mêmes règles que le front : D-285, D-149, formatMontant).
 
-const NBSP = ' ';
 const MOINS = '−';
 const VIDE = '—';
 
@@ -206,10 +210,9 @@ export function formaterCharge1(n: number): string {
   return enNombre(n < 0 && a > 0 ? -a : a);
 }
 
-/** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant « € ». */
-export function formaterMontant(n: number): string {
-  const [entier, decimales] = n.toFixed(2).split('.') as [string, string];
-  return `${entier.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)},${decimales}${NBSP}€`;
+/** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant le symbole (D-376 : monnaie). */
+export function formaterMontant(n: number, monnaie?: string): string {
+  return formaterMonnaie(n, monnaie);
 }
 
 /** AAAA-MM-JJ → JJ/MM/AAAA. */
@@ -303,6 +306,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
   const n = charge.mois.length;
   const indexMois = new Map(charge.mois.map((m, i) => [m, i]));
   const unite = (v: number): number => v / 100;
+  const euros = (v: number): string => formaterMontant(v, e.monnaie);
 
   // Paires : charge non nulle dans les mois affichés ; en Coût, seules celles de la portée financière.
   const cleP = (r: number, el: number): string => `${r}:${el}`;
@@ -430,9 +434,9 @@ export function construireTableau(e: EntreeTableau): Tableau {
       if (cout) {
         return {
           valeur,
-          texte: formaterMontant(valeur),
+          texte: euros(valeur),
           incomplet: c.incM[i]!,
-          titre: `Réalisé ${formaterMontant(unite(c.realiseM[i]!))}, reste ${formaterMontant(unite(c.resteM[i]!))}`,
+          titre: `Réalisé ${euros(unite(c.realiseM[i]!))}, reste ${euros(unite(c.resteM[i]!))}`,
           alerte: false,
         };
       }
@@ -711,7 +715,14 @@ export function construireTableau(e: EntreeTableau): Tableau {
     total = t;
   }
 
-  return { mois: charge.mois, affichage, regroupement, lignes, total };
+  return {
+    mois: charge.mois,
+    affichage,
+    regroupement,
+    lignes,
+    total,
+    ...(e.monnaie === undefined ? {} : { monnaie: e.monnaie }),
+  };
 }
 
 /** Lignes visibles : une ligne racine, ou dont tous les ancêtres sont dépliés ; « Disponible » toujours visible. */
@@ -857,7 +868,7 @@ const texteSeul = (v: string | null): CelluleColonne =>
 
 export function celluleColonne(t: Tableau, l: LigneTableau, id: string): CelluleColonne {
   const cout = t.affichage === 'cout';
-  const f = (v: number): string => (cout ? formaterMontant(v) : formaterJours(v));
+  const f = (v: number): string => (cout ? formaterMontant(v, t.monnaie) : formaterJours(v));
   const date = (v: string | null): CelluleColonne => texteSeul(v === null ? null : jjmmaaaa(v));
   const m = l.mesure;
   switch (id) {
@@ -867,7 +878,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
       const taux = l.ressource?.taux;
       if (!cout || !taux) return sansObjet();
       return {
-        texte: `${formaterMontant(taux.montant)} (${taux.source === 'propre' ? 'propre' : 'équipe'})`,
+        texte: `${formaterMontant(taux.montant, t.monnaie)} (${taux.source === 'propre' ? 'propre' : 'équipe'})`,
         alerte: false,
         incomplet: false,
         csv: [taux.montant],

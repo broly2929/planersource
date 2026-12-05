@@ -4,10 +4,13 @@ import { useAuth } from '../auth';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
+import { LogoApplication } from '../components/LogoApplication';
+import { useParametres } from '../parametres';
 import { navigate } from '../router';
 
 export function Connexion() {
   const { login } = useAuth();
+  const { nom_organisation: organisation } = useParametres().parametres;
   const [identifiant, setIdentifiant] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -38,6 +41,11 @@ export function Connexion() {
         onSubmit={soumettre}
         className="flex w-full max-w-sm flex-col gap-4 rounded-ui border border-gray-200 bg-white p-6 shadow-ui"
       >
+        {/* Logo de l'application (variante claire, fond clair fixe), nom de l'organisation dessous (SPEC §8 point 3). */}
+        <div className="flex flex-col items-center gap-2">
+          <LogoApplication fixe="clair" className="h-16 w-auto max-w-full object-contain" />
+          {organisation && <p className="font-semibold text-gray-800">{organisation}</p>}
+        </div>
         <h1 className="text-titre font-semibold">Connexion</h1>
         {erreur && <Notification type="erreur">{erreur}</Notification>}
         <Field

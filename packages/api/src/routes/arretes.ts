@@ -8,6 +8,7 @@ import { produireCsv } from '../export/csv.js';
 import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin, requireFinances } from './acces.js';
 import { lireParametresPlan } from './plan-de-charge.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
 
 const INVALIDE = { erreur: 'Données invalides' };
 const INTROUVABLE = { erreur: 'Introuvable' };
@@ -26,7 +27,7 @@ function dateReelle(brut: string): boolean {
 
 /** `/api/arretes` (SPEC §12.7 points 11 et 12, D-341) : enregistrer, lister, lire, supprimer, exporter. */
 export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
-  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
 
   app.post('/api/arretes', { preHandler: requireFinances }, async (request, reply) => {
     const body = corps.safeParse(request.body);
@@ -35,7 +36,9 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
     if (date > jourDuServeur()) {
       return reply.code(422).send({ erreur: "Date d'arrêté future", code: 'date_future' });
     }
-    const r = await enregistrerArrete(pool, request.user!, nom, date);
+    // Monnaie de l'instance lue en mémoire (D-376), écrite avec le bilan.
+    const { monnaie } = await app.parametres.lire();
+    const r = await enregistrerArrete(pool, request.user!, nom, date, monnaie);
     if ('code' in r) {
       return reply
         .code(422)

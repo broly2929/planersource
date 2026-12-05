@@ -1,0 +1,89 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { MONNAIE_DEFAUT, type Couleurs } from '@planersource/engine';
+import { api } from './api';
+import { poserCouleurs } from './couleurs';
+import { definirMonnaieAffichage } from './couts';
+
+/** Paramètres publics de l'instance (SPEC §8 « Paramètres (param, D-374) » point 2, D-376). */
+export interface ParametresPublics {
+  nom_organisation: string | null;
+  monnaie: string;
+  bandeau: { texte: string; fin: string | null } | null;
+  logo: { clair: string | null; sombre: string | null };
+  /** Couleurs par zone (point 6) ; null = défaut (rendu actuel). */
+  couleurs: Couleurs | null;
+}
+
+const DEFAUT: ParametresPublics = {
+  nom_organisation: null,
+  monnaie: MONNAIE_DEFAUT,
+  bandeau: null,
+  logo: { clair: null, sombre: null },
+  couleurs: null,
+};
+
+interface Valeur {
+  parametres: ParametresPublics;
+  /** Relecture après un enregistrement réussi de l'écran « Paramètres » (administrateur qui l'a fait). */
+  recharger: () => Promise<void>;
+}
+
+const Contexte = createContext<Valeur>({ parametres: DEFAUT, recharger: async () => undefined });
+
+export const useParametres = (): Valeur => useContext(Contexte);
+
+/** Vrai quand l'administrateur a choisi des couleurs : les composants prennent alors les classes des zones. */
+export const useCouleursPerso = (): boolean => useContext(Contexte).parametres.couleurs !== null;
+
+/** Titre de l'onglet : « <nom> · PlanerSource », sinon « PlanerSource ». */
+export const titreOnglet = (nom: string | null): string =>
+  nom ? `${nom} · PlanerSource` : 'PlanerSource';
+
+/**
+ * Lit `GET /api/parametres/public` une fois au chargement de l'application (écran de connexion compris), pose la
+ * monnaie d'affichage et le titre de l'onglet. Rien n'est rendu avant cette lecture : pas de bascule visible.
+ * Un changement de monnaie remonte les écrans (clé) : ils reformatent leurs montants.
+ */
+export function ParametresProvider({ children }: { children: ReactNode }) {
+  const [parametres, setParametres] = useState<ParametresPublics | null>(null);
+
+  const lire = useCallback(async () => {
+    try {
+      const p = await api<ParametresPublics>('/api/parametres/public');
+      definirMonnaieAffichage(p.monnaie);
+      setParametres(p);
+    } catch {
+      // Paramètres illisibles : valeurs par défaut (comportement actuel).
+      setParametres((courant) => courant ?? DEFAUT);
+    }
+  }, []);
+
+  useEffect(() => {
+    void lire();
+  }, [lire]);
+
+  // Variables des zones posées avant la peinture, une fois au chargement et après chaque enregistrement.
+  useLayoutEffect(() => {
+    if (parametres) poserCouleurs(parametres.couleurs);
+  }, [parametres]);
+
+  useEffect(() => {
+    if (parametres) document.title = titreOnglet(parametres.nom_organisation);
+  }, [parametres]);
+
+  const valeur = useMemo<Valeur | null>(
+    () => (parametres ? { parametres, recharger: lire } : null),
+    [parametres, lire],
+  );
+  if (!valeur) return null;
+  return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
+}

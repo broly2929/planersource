@@ -323,7 +323,7 @@ test('E2E-566 : Mes tâches d’une ressource : tableau des tâches, aucune sect
   expect(lectures).toEqual([]);
 });
 
-test('E2E-567-r1 : le logo est un lien « PlanerSource » vers « / » ; clic depuis une fiche projet : Accueil', async ({
+test('E2E-567-r2 : le logo est un lien « PlanerSource » vers « / » ; clic depuis une fiche projet : Accueil', async ({
   page,
   request,
 }) => {
@@ -333,7 +333,8 @@ test('E2E-567-r1 : le logo est un lien « PlanerSource » vers « / » ; clic de
   const logo = page
     .getByRole('complementary')
     .getByRole('link', { name: 'PlanerSource', exact: true });
-  await expect(logo).toContainText('PlanerSource');
+  // r2 (D-376) : le lien contient l'image du logo ; son nom accessible est l'`alt` « PlanerSource ».
+  await expect(logo.getByRole('img')).toHaveAttribute('alt', 'PlanerSource');
   await expect(logo).toHaveAttribute('href', '/');
   await logo.click();
   await expect(page).toHaveURL('/');

@@ -4,10 +4,11 @@ import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { roleVoitFinances } from '../auth/user.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
 
 /** Export CSV des coûts d'un projet (D-229) : lecture seule, réservé à qui écrit sur le projet. */
 export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
-  const jourDuServeur = aujourdhui ?? (() => new Date().toISOString().slice(0, 10));
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   app.get<{ Params: { id: string } }>(
     '/api/projets/:id/couts/export',
     { preHandler: requireUser },

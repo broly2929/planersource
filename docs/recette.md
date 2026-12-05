@@ -1525,3 +1525,35 @@ Sans objet : aucun effet visible dans l'application (retrait de modules de lectu
 3. Journal : une page chargée, `docker compose logs app | grep '"incoming request"' | tail -1` : méthode, URL, adresse IP, aucune clé `headers` ni cookie.
 4. Mise à jour d'une installation existante sans toucher `.env` (mot de passe alphanumérique, données présentes) : `git pull`, `docker compose up -d --build` ; `app` `Up`, connexion avec un compte existant, projets et imputations présents.
 5. Avec le rôle d'application, mot de passe aussi difficile (installation neuve, section 11) : le contrôle de l'étape 6 de la section 11 affiche `POSTGRES_APP_USER`.
+
+## Recette fuseau (D-375)
+
+Prérequis : `TZ=Europe/Paris` dans `.env` (ou `TZ=Europe/Paris npm run dev`), application lancée ; horloge système réglée à 0 h 30 heure de Paris (ou, pour le navigateur, l'outil de développement « Capteurs » : fuseau Europe/Paris).
+1. Gantt d'un projet calculé : le trait « aujourd'hui » est à la date du jour de Paris, pas à la veille.
+2. Feuille de temps : la semaine affichée par défaut est la semaine en cours de Paris (le dimanche à 0 h 30, c'est déjà la semaine suivante).
+3. Pilotage, onglet « Bilan à date » : la date d'arrêté préremplie est celle de Paris, et celle du lendemain est refusée.
+4. Gantt, bouton « Calculer » : « Date de début du calcul » est la date de Paris.
+5. Export des coûts d'un projet : le nom du fichier porte la date de Paris.
+6. Sans `TZ` (ligne retirée, application relancée), à 0 h 30 heure de Paris : le serveur retombe sur la date UTC de la veille (comportement d'avant).
+
+## Recette param-1 (D-376)
+
+Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; un second navigateur (ou fenêtre privée) pour les autres rôles et l'écran de connexion.
+1. Menu : l'entrée « Paramètres » suit « Utilisateurs » ; un chef de projet ou une ressource ne la voit pas, et `/parametres` le renvoie vers « / ». Rubrique « Organisation » : saisir un nom, « Enregistrer » : « Paramètres enregistrés. », l'onglet du navigateur devient « <nom> · PlanerSource », la barre latérale et l'écran de connexion (fenêtre privée) montrent le nom ; le vider rétablit « PlanerSource ».
+2. Logo : envoyer un PNG, JPEG ou WebP (500 Ko au plus) dans « Logo (fond clair) » : l'aperçu, la barre latérale et l'écran de connexion l'affichent ; un SVG ou un fichier trop lourd est refusé avec le message de la rubrique, sans rien changer ; « Retirer la variante sombre », puis « Rétablir le logo PlanerSource » (confirmation) : le logo PlanerSource revient.
+3. Monnaie : choisir « USD », « Enregistrer » : l'avertissement « Changer la monnaie ne convertit pas les montants. » est affiché ; les taux (Utilisateurs, dialogue d'une ressource : « Montant ($US) »), les montants du Gantt et du Pilotage (mode Coût) portent « $US ». Un bilan enregistré avant le changement garde « € » (Pilotage, « Bilan à date », et son export CSV), un bilan enregistré après porte « $US ». Remettre « EUR » : écrans et exports comme avant.
+4. Bandeau : saisir un texte (compteur « N / 150 ») et une date « Afficher jusqu'au » : l'aperçu apparaît ; un autre rôle voit le texte à droite du titre de chaque écran, sur une seule ligne (coupé avec « … » si long, texte complet au survol), sans que la hauteur du bandeau de titre change (essayer à 1440 et 1024 px) ; il est absent de l'écran de connexion. Date de fin passée : le bandeau disparaît chez l'autre rôle après rechargement ; vider le texte le retire.
+5. Garde de sortie : modifier un champ sans enregistrer, cliquer « Utilisateurs » : « Abandonner les modifications ? » ; « Annuler » reste sur l'écran avec la saisie, « Abandonner » part sans rien enregistrer.
+6. Favicon : l'onglet affiche le symbole PlanerSource (jamais le logo envoyé). `LOGO-NOTICE.md` est à la racine du dépôt, et le README y renvoie.
+
+## Recette param-2 (D-378)
+
+Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; un second navigateur (ou fenêtre privée) pour un autre rôle et l'écran de connexion.
+1. Rubrique « Couleurs » (Paramètres) : six champs (texte `#RRGGBB` et sélecteur liés) ; modifier « Barre latérale » : l'aperçu change aussitôt, l'application ne change pas ; cliquer le thème « Vert » : les six champs et l'aperçu passent au vert, rien n'est enregistré ; « Enregistrer » : « Paramètres enregistrés. », la barre latérale, le bandeau de titre, le bouton principal et le logo (variante sombre) passent au vert sans rechargement ; un autre rôle les voit après rechargement.
+2. Gantt d'un projet calculé : barres de projet et d'activité parente pleines à la couleur « Barres du Gantt », activités à contour et part réalisée de cette couleur (fond clair), fond des lignes de projet et de parent à la couleur « Lignes de groupe » ; retards et surcharges restent rouges.
+3. Contraste : saisir `#7B7B7B` dans « Barre latérale » : « Le texte de la barre latérale manque de contraste (4,2:1, 4,5:1 requis). », « Enregistrer » est désactivé ; accent clair (`#9CA3AF`) et barres claires (`#D1D5DB`) : un message par règle ; un format faux (`#ABC`) signale « Format attendu : #RRGGBB. ».
+4. Thème « Bleu nuit », « Enregistrer » : texte blanc dans la barre latérale (liens, nom, version, « Changer mon mot de passe ») ; un élément survolé reprend la couleur de l'élément actif ; le bouton principal garde un texte lisible au survol.
+5. « Rétablir les couleurs par défaut » (absent tant que les couleurs sont celles d'origine) : « Annuler » ne change rien ; « Rétablir » rend à l'application son apparence d'origine (barre latérale et bandeau blancs, logo clair) et remet les champs aux valeurs de « PlanerSource ».
+6. Garde de sortie : choisir un thème sans enregistrer, cliquer « Utilisateurs » : « Abandonner les modifications ? ». Corrections du lot : un nom d'organisation contenant un retour à la ligne est refusé ; l'envoi d'un logo sans session ou en non-administrateur est refusé (401, 403) avant toute lecture du fichier.
+7. (D-379) Survol d'un bouton principal avec le thème « Vert » : fond un peu plus foncé, texte blanc lisible. Forcer un refus de contraste (réponse simulée) affiche « Contraste insuffisant : le texte de la barre latérale. » dans la rubrique.
+8. (D-380) Thème « Vert » enregistré : survoler un élément du menu « Colonnes » du Gantt, cliquer « Monter » sur une ligne du planning (ligne repérée 2 s) et glisser une ligne sur le milieu d'une autre : le fond est une teinte vert très pâle, texte lisible ; « Rétablir les couleurs par défaut » : bleu clair d'origine. Saisir l'accent #767676 : message « L'accent manque de contraste sur les fonds de survol », « Enregistrer » désactivé.

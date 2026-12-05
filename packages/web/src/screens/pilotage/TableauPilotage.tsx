@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Chargement, Vide } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
+import { monnaieCourante } from '../../couts';
 import { MarqueIncomplet } from '../../gantt/CelluleCout';
 import type { FiltreEquipe } from '../../plan-de-charge/logique';
 import {
@@ -36,6 +37,8 @@ type Etat =
       couts: EntreeCouts | null;
       /** Arrêté : équipes copiées dans l'arrêté. */
       equipes?: { id: number; nom: string }[];
+      /** Monnaie du bilan (D-376) ; absente : monnaie de l'instance (tableau en direct). */
+      monnaie?: string;
     };
 
 const NIVEAU_COLONNE: Record<string, 'texte' | 'nombre'> = {
@@ -113,7 +116,13 @@ export function TableauPilotage({
               ? []
               : [{ id: r.equipe_id, nom: r.equipe_nom }],
           );
-          setEtat({ statut: 'ok', charge, couts, equipes: equipesCopiees });
+          setEtat({
+            statut: 'ok',
+            charge,
+            couts,
+            equipes: equipesCopiees,
+            monnaie: l.monnaie ?? 'EUR',
+          });
         })
         .catch(() => courant && setEtat({ statut: 'erreur' }));
       return () => {
@@ -148,6 +157,7 @@ export function TableauPilotage({
             equipes: etat.equipes ?? equipes,
             finances,
             disponiblesFiges: arrete !== undefined,
+            monnaie: etat.monnaie ?? monnaieCourante(),
           })
         : null,
     [etat, affichage, regroupement, equipes, finances, arrete],
