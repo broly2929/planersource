@@ -290,6 +290,11 @@ Fondés sur une décision (`docs/decisions.md`), pas sur une section de la spec.
 | id | énoncé | décision | lot | fichier |
 |---|---|---|---|---|
 | CI-1 | le workflow ci.yml ne se déclenche pas sur un push de tag (push limité aux branches) et garde pull_request | D-020 | correctifs | scripts/test/ci.test.ts |
+| CI-2 | la config Playwright donne `retries` 1 avec CI=1 et 0 sans CI | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
+| CI-3 | le reporter JSON (`test-results/resultats.json`) est présent sur la CI seulement, le reporter `dot` est gardé | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
+| CI-4 | `scripts/tests-flaky.mjs` sur un JSON (passé, flaky, échoué) : une seule ligne `::warning`, `flaky.txt` du flaky seul, code 0 | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
+| CI-5 | `scripts/tests-flaky.mjs` sans JSON : une ligne, code 0 | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
+| CI-6 | le workflow : étape « Tests flaky » après `test:e2e` en `if: always()`, artefact `playwright-test-results` en `if: always()` | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
 
 ## Tests du moteur ajoutés hors tableaux de la spec (2a-M)
 
@@ -1561,7 +1566,7 @@ Base « administrateur seul » remise à zéro, horloge figée au 06/01/2027, zo
 | E2E-258 | Barre FDUR (début validé null, durée validée 5) : poignée droite puis « Annuler » : `duree_validee` 5 en base ; corps glissé puis « Annuler » : PATCH inverse `{ debut_valide: null }`, `debut_valide` null en base | 6 Édition (17), D-127 (5) | REX-3b | e2e/tests/rex3b.spec.ts |
 | E2E-259 | Barre REGUL, corps glissé puis « Annuler » : PATCH inverse avec les deux dates d'avant, `debut_valide` et `fin_valide` revenus en base ; barre ALAP, poignée droite puis « Annuler » : `fin_valide` revenu | 6 Édition (17), D-127 (5) | REX-3b | e2e/tests/rex3b.spec.ts |
 | E2E-260 | Lien créé par glisser du connecteur puis « Annuler » : DELETE de la dépendance créée, aucune dépendance en base, aucun lien dessiné | 6 Édition (17), D-127 (3), (5) | REX-3b | e2e/tests/rex3b.spec.ts |
-| E2E-261 | Lien FD délai 3 supprimé (clic sur le lien, « Supprimer », confirmation) puis « Annuler » : POST `{ predecesseur_id, successeur_id, type: 'FD', delai: 3 }` (type DD couvert par ANL-5 : le point de clic d'E2E-177 suppose un lien FD), une dépendance en base avec ces valeurs et un nouvel id, lien redessiné ; puis, après rechargement : suppression, création par glisser, suppression, deux annulations : la seconde supprime le lien recréé (nouvel id), aucune dépendance en base, aucune alerte | 6 Édition (17), D-127 (5) | REX-3b | e2e/tests/rex3b.spec.ts |
+| E2E-261 (remplacé par E2E-261-r1, D-365) | Lien FD délai 3 supprimé (clic sur le lien, « Supprimer », confirmation) puis « Annuler » : POST `{ predecesseur_id, successeur_id, type: 'FD', delai: 3 }` (type DD couvert par ANL-5 : le point de clic d'E2E-177 suppose un lien FD), une dépendance en base avec ces valeurs et un nouvel id, lien redessiné ; puis, après rechargement : suppression, création par glisser, suppression, deux annulations : la seconde supprime le lien recréé (nouvel id), aucune dépendance en base, aucune alerte | 6 Édition (17), D-127 (5) | REX-3b | e2e/tests/rex3b.spec.ts |
 | E2E-262 | Ligne « Tâche R » glissée dans « Phase P » puis « Annuler » : POST …/deplacer `{ parent_id: null, rang: 3 }`, parents et rangs de tous les éléments revenus en base, ordre affiché initial | 6 Édition (17), D-127 (3), (5) | REX-3b | e2e/tests/rex3b.spec.ts |
 | E2E-263 | Ligne déplacée par le bouton « Déplacer » de l'onglet Planning (clavier compris), puis onglet Gantt, « Annuler » actif, clic : parent et rang d'avant en base, ordre affiché initial | 6 Édition (17), D-127 (3) | REX-3b | e2e/tests/rex3b.spec.ts |
 | E2E-264 | (révisé en E2E-264-r1, D-142) Ctrl+Z (focus sur la zone du calendrier) annule un geste de barre comme le bouton (base revenue, « Geste annulé. ») ; Meta+Z (Cmd+Z) annule un second geste | 6 Édition (17), D-127 (4) | REX-3b | e2e/tests/rex3b.spec.ts |
@@ -6057,5 +6062,15 @@ Fondé sur D-363 (outillage et tests, pas `SPEC.md`). Aucun test nouveau, aucun 
 | -r1 | E2E-902-r1 (E2E-902) | e2e/tests/pilotage-tableau.spec.ts | après Échap du menu « Colonnes », Radix rend le focus au bouton par `setTimeout(0)` ; le test focalisait la bascule avant ce retour : attente du focus sur « Colonnes » (deux fois). Mutation : 10 rouges sur 10 avant, 0 sur 10 après |
 | -r2 | E2E-116-r2 à E2E-120-r2 (E2E-116-r1 à E2E-120-r1) | e2e/tests/cloture-c2.spec.ts | premier geste fait avant la lecture du planning (liste « Activité parente »), ignoré par la garde (D-188 (10) b) : aide locale `attendreParent`. Mutation (planning retardé de 1,5 s) : 18 rouges sur 18 avant, 0 sur 20 après |
 | -r3 | E2E-585-r1 (E2E-585) | e2e/tests/saisie-activites.spec.ts | `allTextContents` lisait la liste « Activité parente » avant sa lecture : liste attendue visible. Mutation : 6 rouges sur 6 avant, 0 sur 6 après |
+
+Couverture des champs : inchangée (aucun écran ni champ d'API touché).
+
+## Voie rapide D-365 : révision de E2E-261 (CI de v1.8.0)
+
+Fondé sur D-365 (outillage et tests, pas `SPEC.md`). Aucun test nouveau, aucun identifiant nouveau. Révision D-031, D-271 : un commit seul (c20e424) et un tag.
+
+| tag | tests | fichier | raison |
+|---|---|---|---|
+| `tests-ci-1.8.0-r1` | E2E-261-r1 (E2E-261) | e2e/tests/rex3b.spec.ts | `supprimerLien` n'attend pas la disparition du lien ; le geste suivant pouvait cliquer le lien périmé (DELETE d'un id supprimé, 404, confirmation restée ouverte). Attente `liens` à 0 ajoutée. Mutation (retenue de 1500 ms du rechargement) : 5 rouges sur 10 avant, 0 sur 10 après ; 40 sur 40 sous charge |
 
 Couverture des champs : inchangée (aucun écran ni champ d'API touché).

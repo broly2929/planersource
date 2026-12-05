@@ -255,6 +255,12 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
   - arrêté sans disponible figé : vide à l'export, « — » à l'écran (D-360).
 - Interne : modules de lecture et d'export des anciennes routes retirés (D-361) ; tests révisés pour des intermittents (D-363) ; aucun changement pour l'exploitation.
 
+### Notes de mise à jour 1.8.1 (D-365 à D-366, D-367)
+
+- Aucune migration, aucun changement fonctionnel ; sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Correction de test (D-365) : E2E-261-r1, cause de la CI rouge de v1.8.0.
+- Interne (D-366) : la CI relance les e2e une seule fois ; un test qui réussit à la relance est signalé en annotation « E2E flaky », et l'artefact est toujours envoyé ; aucun changement pour l'exploitation.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`

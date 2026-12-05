@@ -228,3 +228,5 @@
 {"evenement":"fin","date":"2026-12-04T19:33:11.460Z","commit":"9e66dab","lot":"dette-3b","vitest":{"statut":"vert","duree_s":503},"e2e":{"statut":"vert","duree_s":790.2},"resultat":"vert"}
 {"evenement":"debut","date":"2026-12-04T22:19:27.950Z","commit":"5139128","arbre_propre":true,"lot":"cloture-2026-12-04","justification":"Première suite de la clôture 1.8.0 (HEAD 5139128) ; le nom de lot du jour a déjà servi à la clôture 1.7.0, hors D-362 et D-363"}
 {"evenement":"fin","date":"2026-12-04T22:41:40.776Z","commit":"5139128","lot":"cloture-2026-12-04","vitest":{"statut":"vert","duree_s":502.3},"e2e":{"statut":"vert","duree_s":830.5},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T07:31:39.923Z","commit":"57161d1","arbre_propre":true,"lot":"cloture-2026-12-05"}
+{"evenement":"fin","date":"2026-12-05T07:58:07.461Z","commit":"57161d1","lot":"cloture-2026-12-05","vitest":{"statut":"vert","duree_s":609.1},"e2e":{"statut":"vert","duree_s":978.5},"resultat":"vert"}

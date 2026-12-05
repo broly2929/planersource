@@ -58,8 +58,11 @@ jobs:
           fc-match sans-serif
           fc-match "sans-serif:bold"
       - run: npm run test:e2e
+      - name: Tests flaky
+        if: always()
+        run: node scripts/tests-flaky.mjs
       - name: Résultats Playwright
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: playwright-test-results

@@ -395,7 +395,7 @@ test('E2E-260 : lien créé par glisser puis « Annuler » : DELETE, aucune dép
   await expect(boutonAnnuler(page)).toBeDisabled();
 });
 
-test('E2E-261 : lien FD délai 3 supprimé puis « Annuler » : recréé (même type, même délai, nouvel id) ; créé, supprimé, deux annulations : aucune dépendance', async ({
+test('E2E-261-r1 : lien FD délai 3 supprimé puis « Annuler » : recréé (même type, même délai, nouvel id) ; créé, supprimé, deux annulations : aucune dépendance', async ({
   page,
   request,
 }) => {
@@ -437,6 +437,8 @@ test('E2E-261 : lien FD délai 3 supprimé puis « Annuler » : recréé (même 
   await page.reload();
   await page.locator('svg[data-zoom]').waitFor();
   await supprimerLien(page, m.a.id);
+  // E2E-261-r1 (D-365) : le lien supprimé reste dessiné jusqu'au rechargement ; l'attendre avant le geste suivant.
+  await expect(liens(page)).toHaveCount(0);
   await glisserConnecteur(page, m.a.id, barre(page, m.b.id));
   await expect(liens(page)).toHaveCount(1);
   await supprimerLien(page, m.a.id);

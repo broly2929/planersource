@@ -20,7 +20,8 @@ const maintenance = exigerBaseTest(process.env, 'PLANERSOURCE_E2E_MAINTENANCE');
 const n = numeroWorker();
 if (n !== undefined) process.env.TEST_DATABASE_URL = pileDuWorker(maintenance, n).base.url;
 
-// D-262 (3) : délais plus larges sur la CI (runner plus lent), inchangés en local ; aucune relance.
+// D-262 (3) : délais plus larges sur la CI (runner plus lent), inchangés en local.
+// D-366 : une relance sur la CI seulement (un flaky devient une annotation, un rouge reste rouge).
 const DELAI = process.env.CI ? 5000 : 3000;
 
 export default defineConfig({
@@ -28,6 +29,20 @@ export default defineConfig({
   globalSetup: './global-setup.ts',
   fullyParallel: false,
   workers: 2,
+  retries: process.env.CI ? 1 : 0,
+  ...(process.env.CI
+    ? {
+        reporter: [
+          ['dot'],
+          [
+            'json',
+            {
+              outputFile: fileURLToPath(new URL('./test-results/resultats.json', import.meta.url)),
+            },
+          ],
+        ] as const,
+      }
+    : {}),
   expect: { timeout: DELAI },
   use: { baseURL: URL_WEB, actionTimeout: DELAI },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],

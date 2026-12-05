@@ -2,9 +2,11 @@
 
 ## Index du tri (2026-12-02, D-329)
 
-Règle : chaque ligne est rangée dans une seule famille. Compteurs au 2026-12-04 (recompte de la clôture 1.8.0, D-364 : 92 lignes, A 19, B 21, C 25, D 10, E 2, F 11, G 2, H 2 ; statut de la dernière « → » de chaque ligne : fait 35, clos 7, en partie 4, non reproduit 10, ouvertes 36 dont 1 en veille ; D-363, intermittents-3, famille A recomptée : 19 lignes (18 avant, E2E-932 ajoutée) : faites ou closes 9, non reproduites 10, ouvertes 0 ; lignes OTP-9, E2E-843-r2 et E2E-585 de la famille F mises à jour ; statuts globaux ci-après : valeurs avant le recompte de D-364 ; D-361, dette-3b, famille B : ligne oracle fait, une ligne ajoutée (couts-mensuels) ; D-360, dette-3a, famille B : liste « Vue » et équipes fait, ligne oracle → dette-3b, quatre lignes closes ; famille H : constat de D-356 (5) fait ; compteurs inchangés, aucune ligne ajoutée ni retirée ; D-359, motif « Autre » des absences, famille E, clos ; D-358, periode-2, famille H, fait, et ligne « période de plus de 12 mois » de la famille D, fait (D-356 à D-358) ; D-357, periode-1, famille H, fait ; D-356, période de plus de 12 mois cadrée, famille D, famille H ajoutée, ligne B de D-355 (vi) ; D-355, vues-2, famille G, fait, et ligne « modèles de vue » de la famille D, fait (D-353 à D-355) ; D-354, vues-1, famille G, fait ; D-353, modèles de vue cadrés, famille D, et famille G ajoutée ; D-352, aide « ? » des onglets du Pilotage, famille D, fait ; D-351, jeu de démonstration BL, famille D, fait ; D-350 ; D-346, lignes du 2026-12-03 comprises, moins le renommage des onglets du Pilotage, famille D, fait) : 89 lignes, A 19, B 20, C 25, D 8, E 2, F 11, G 2, H 2 ; ouvertes 39 ; closes (→ fait) 31 ; closes en partie 7 ; cadrées 0 ; en veille 1 ; non reproduites 6. Les lignes closes ou en partie portent un « → » en fin de ligne plus bas.
+Règle : chaque ligne est rangée dans une seule famille. Compteurs au 2026-12-04 (recompte de la clôture 1.8.0, D-364 : 93 lignes, A 19, B 22, C 25, D 10, E 2, F 11, G 2, H 2 ; statut de la dernière « → » de chaque ligne : fait 35, clos 7, en partie 4, non reproduit 10, ouvertes 37 dont 1 en veille (ligne de D-364 ajoutée) ; D-363, intermittents-3, famille A recomptée : 19 lignes (18 avant, E2E-932 ajoutée) : faites ou closes 9, non reproduites 10, ouvertes 0 ; lignes OTP-9, E2E-843-r2 et E2E-585 de la famille F mises à jour ; statuts globaux ci-après : valeurs avant le recompte de D-364 ; D-361, dette-3b, famille B : ligne oracle fait, une ligne ajoutée (couts-mensuels) ; D-360, dette-3a, famille B : liste « Vue » et équipes fait, ligne oracle → dette-3b, quatre lignes closes ; famille H : constat de D-356 (5) fait ; compteurs inchangés, aucune ligne ajoutée ni retirée ; D-359, motif « Autre » des absences, famille E, clos ; D-358, periode-2, famille H, fait, et ligne « période de plus de 12 mois » de la famille D, fait (D-356 à D-358) ; D-357, periode-1, famille H, fait ; D-356, période de plus de 12 mois cadrée, famille D, famille H ajoutée, ligne B de D-355 (vi) ; D-355, vues-2, famille G, fait, et ligne « modèles de vue » de la famille D, fait (D-353 à D-355) ; D-354, vues-1, famille G, fait ; D-353, modèles de vue cadrés, famille D, et famille G ajoutée ; D-352, aide « ? » des onglets du Pilotage, famille D, fait ; D-351, jeu de démonstration BL, famille D, fait ; D-350 ; D-346, lignes du 2026-12-03 comprises, moins le renommage des onglets du Pilotage, famille D, fait) : 89 lignes, A 19, B 20, C 25, D 8, E 2, F 11, G 2, H 2 ; ouvertes 39 ; closes (→ fait) 31 ; closes en partie 7 ; cadrées 0 ; en veille 1 ; non reproduites 6. Les lignes closes ou en partie portent un « → » en fin de ligne plus bas.
 
 ### A. Intermittents e2e et vitest (total 19)
+
+Règle de tri (D-366) : chaque annotation « E2E flaky » d'une CI (test passé à la relance) devient une ligne de cette famille, avec le fichier, la ligne et le message du 1er essai.
 
 Gantt vide ou `svg[data-zoom]` absent à 3 s :
 - 2026-12-02 (porteur, D-328) : E2E-205, E2E-204-r3, E2E-785-r1, Gantt vide ou zoom absent ; lot dédié. M → en partie (D-330) : cause prouvée sous charge (au montage du Gantt, deux GET identiques en développement, `StrictMode` ; D-311 fait attendre le second ; mutation sans `StrictMode` : 45 → 1 sur 120) ; E2E-205 seul non reproduit (0 sur 40) ; reste le correctif, à choisir par le porteur (D-330 (7) (i)) → en veille (D-334) : rouvrir seulement si une suite complète réelle échoue ; piste non essayée : API compilée au lieu de tsx → clos (D-363) : 5 suites complètes vertes depuis D-349 (vues-2 5ef177e, periode-1 63f1136, periode-2 fde72cf, dette-3a 7e5506e, dette-3b 9e66dab), aucun des quatre tests du Gantt rouge dans une suite depuis D-349 (rouges : DBL-16, E2E-902, départ interrompu)
@@ -14,7 +16,8 @@ Gantt vide ou `svg[data-zoom]` absent à 3 s :
 rex3b sous charge :
 - 2026-11-24 (D-199, D-209) : E2E-264, E2E-267, E2E-272, E2E-277 sous charge ; retour à 3 workers non décidé. M → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
 - 2026-11-29 (D-308) : E2E-261, dialogue « Supprimer » encore présent, 0 sur 85. S → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
-- 2026-12-04 (D-347, suite 2 de la clôture 1.7.0, 49f3a95) : E2E-261 rouge une fois (dialogue « Supprimer » encore présent), vert 3 fois sur 3 seul et dans la suite 3 ; aucun test modifié. → non reproduit (D-363 : 0 sur 40 seul, 0 sur 180 sur `rex3b.spec.ts` entier, 4 workers, 4 boucles CPU) ; aucune modification
+- 2026-12-04 (D-347, suite 2 de la clôture 1.7.0, 49f3a95) : E2E-261 rouge une fois (dialogue « Supprimer » encore présent), vert 3 fois sur 3 seul et dans la suite 3 ; aucun test modifié. → non reproduit (D-363 : 0 sur 40 seul, 0 sur 180 sur `rex3b.spec.ts` entier, 4 workers, 4 boucles CPU) ; aucune modification ; CI de v1.8.0 : rouge une 3e fois (D-365) → fait (D-365 : cause prouvée par mutation, `supprimerLien` sans attente de la disparition du lien ; E2E-261-r1, tag `tests-ci-1.8.0-r1`, 40 sur 40 sous charge)
+- 2026-12-05 (D-365) : CI v1.8.0 rouge (E2E-261, rex3b.spec.ts:442, run 47440657516) ; correctif publié à la prochaine clôture. S → fait (D-365)
 - 2026-11-26 (D-246) : E2E-203-r3 rouge une fois sous charge, 0 sur 60. S → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
 - 2026-11-26 (D-263) : restes rex3b et E2E-203-r3, non reproduits. S → non reproduit (D-330, 0 sur 600 : 15 tests, 40 chacun, 4 workers, 2 puis 4 boucles CPU)
 
@@ -35,7 +38,7 @@ Autres :
 - 2026-12-04 (D-354) : E2E-902 (pilotage-tableau.spec.ts:98), rouge une fois sur la 2e suite complète du lot vues-1 (commit 5ec0ebd) : `toBeChecked` du bouton « Coût » reçoit « unchecked » après 3000 ms ; 0 échec sur 3 exécutions isolées ; aucun code d'écran touché par le lot ; diagnostic non commencé (plafond D-332 : 30 minutes de mesure). Ouverte. → fait (D-363) : cause prouvée dans le test (retour du focus de Radix au bouton « Colonnes » par `setTimeout(0)` après Échap ; mutation 10 sur 10 rouges, 0 sur 10 après), E2E-902-r1
 - 2026-12-04 (D-358 (5), passe ciblée de periode-2) : E2E-932 (modeles-vue.spec.ts) rouge une fois, 3 sur 3 isolé, message non gardé ; ligne ajoutée par D-363. S → non reproduit (D-363 : 0 sur 40 seul, 0 sur 120 sur `modeles-vue.spec.ts` entier, 4 workers, 4 boucles CPU)
 
-### B. Dette de tests et de code (total 20)
+### B. Dette de tests et de code (total 22)
 
 - 2026-12-01 (D-324) : code mort de la saisie du reste, E2E-754-r1, `motifResteCalcule`, aide non testée. M → fait (D-334)
 - 2026-12-02 (D-325 (2)) : course entre deux chargements de « Comparer à » (OngletEcarts). S → fait (D-334) : E2E-889-r1, `creerChargeur` dans OngletEcarts
@@ -59,6 +62,7 @@ Autres :
 - 2026-12-04 (D-356 (0), D-355 (vi)) : liste « Vue » désactivée tant que la liste « Équipe » n'est pas lue (un modèle à équipe choisi avant cette lecture s'applique en « Toutes »). XS, voie rapide → fait (D-360) : E2E-952, E2E-953
 
 - 2026-12-04 (D-361) : `coutsMensuels`, `sommeMensuelle` et `totalMensuel` (`planning/couts-mensuels.ts`) sans usage en production depuis le retrait de `couts-pilotage.ts`, lus seulement par PIL-1 à PIL-5 (`pilotage-calcul.test.ts`, sous tag) ; retrait = réécrire ces tests sur les routes en service, à décider par le porteur. M → ouverte
+- 2026-12-04 (D-364) : le message du CLI `demo:bl` dit encore « Arrêtés » ; il doit dire « Bilans » (onglet renommé par D-350, bilans nommés par D-362). XS, voie rapide.
 
 Reste non classé de la ligne D-317 (classée en C) : code mort « Autres projets », parcours lot6d, E2E-845, captures : à joindre à la dette. → fait (D-334) : code mort « Autres projets » retiré, E2E-376-r5, E2E-845-r1, E2E-893 (captures) ; hauteurs mesurées sur la capture : ressource 33 px, projet 33 px, activité 24 px, non fixées par docs/ui.md, au porteur
 
@@ -95,7 +99,7 @@ Gardées par le porteur (D-322) :
 - 2026-11-27 (D-272) : SEC-13, sauvegardes non chiffrées, droits, mot de passe en ligne de commande. gardée, basse, S
 - 2026-11-28 (D-274) : SEC-16, pas de longueur maximale de mot de passe. gardée, basse, XS
 
-### D. Fonctionnel, à décider par le porteur (total 8)
+### D. Fonctionnel, à décider par le porteur (total 10)
 
 - 2026-11-19 (porteur, D-138 (5)) : assistant web de premier démarrage, code à usage unique.
 - 2026-11-26 (porteur) : appartenance d'une personne à plusieurs équipes, à cadrer.
