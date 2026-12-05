@@ -12,6 +12,7 @@ import { Pilotage, RedirectionPlanDeCharge } from './screens/Pilotage';
 import { PlanningManuel } from './screens/PlanningManuel';
 import { Projets } from './screens/EcranProjets';
 import { ProjetDetail } from './screens/Projets';
+import { ModeProvider } from './modeContexte';
 import { ParametresProvider } from './parametres';
 import { Parametres } from './screens/Parametres';
 import { Utilisateurs } from './screens/Utilisateurs';
@@ -92,10 +93,12 @@ function Routes() {
 
 export function App() {
   return (
-    <ParametresProvider>
-      <AuthProvider>
-        <Routes />
-      </AuthProvider>
-    </ParametresProvider>
+    <ModeProvider>
+      <ParametresProvider>
+        <AuthProvider>
+          <Routes />
+        </AuthProvider>
+      </ParametresProvider>
+    </ModeProvider>
   );
 }

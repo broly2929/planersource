@@ -42,7 +42,7 @@ export function SelectTypeDependance({
         aria-describedby={idAide}
         options={TYPES_DEPENDANCE.map((t) => ({ value: t.code, label: t.libelle }))}
       />
-      <p id={idAide} className="text-petit text-gray-600">
+      <p id={idAide} className="text-petit text-texte-aide">
         {TYPES_DEPENDANCE.find((t) => t.code === valeur)?.aide ?? ''}
       </p>
     </div>

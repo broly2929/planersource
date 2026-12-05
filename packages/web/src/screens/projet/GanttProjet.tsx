@@ -179,7 +179,7 @@ function TotauxProjetRegion({
     <div
       role="region"
       aria-label="Totaux du projet"
-      className="flex flex-wrap items-baseline gap-x-1 rounded-ui border border-gray-200 bg-white px-3 py-2 shadow-ui"
+      className="flex flex-wrap items-baseline gap-x-1 rounded-ui border border-bordure bg-surface px-3 py-2 shadow-ui"
     >
       {parties.map((p, i) => (
         <span
@@ -844,7 +844,7 @@ export function GanttProjet({
         <span
           data-poignee-ligne={element.id}
           aria-hidden="true"
-          className="inline-flex shrink-0 cursor-grab touch-none text-gray-500 opacity-40 select-none group-hover:opacity-100 active:cursor-grabbing"
+          className="inline-flex shrink-0 cursor-grab touch-none text-texte-discret opacity-40 select-none group-hover:opacity-100 active:cursor-grabbing"
           {...glisseLigne.evenements(element.id)}
         >
           <GripVertical aria-hidden className="size-4" />
@@ -1088,7 +1088,7 @@ export function GanttProjet({
               if (creationPrevue.current) creationPrevue.current = false;
               else rendreFocusOrigine();
             }}
-            className="z-50 min-w-56 rounded-ui border border-gray-200 bg-white p-1 text-normal text-gray-800 shadow-ui"
+            className="z-50 min-w-56 rounded-ui border border-bordure bg-surface p-1 text-normal text-texte-fort shadow-ui"
           >
             {menu &&
               entreesMenu(menu.type).map((entree) => (
@@ -1104,7 +1104,7 @@ export function GanttProjet({
                       corps,
                     });
                   }}
-                  className="flex h-8 cursor-default items-center rounded-ui px-3 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-gray-900"
+                  className="flex h-8 cursor-default items-center rounded-ui px-3 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte"
                 >
                   {libelleEntree(entree)}
                 </ContextMenu.Item>

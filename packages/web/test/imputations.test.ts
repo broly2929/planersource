@@ -386,7 +386,7 @@ describe('imputation-future-2 (D-294) : jours à venir de la feuille de temps', 
     expect(semaineSuivanteDesactivee('2027-01-04', '2027-01-07')).toBe(false);
   });
 
-  it('IFW-6 : jeton avenir-bg : contraste ≥ 4,5 du texte (gray-900) et du texte secondaire (gray-600)', () => {
+  it('IFW-6-r1 : jeton avenir-bg : contraste ≥ 4,5 du texte (rôle texte, ex-gray-900) et du texte secondaire (rôle texte-aide, ex-gray-600)', () => {
     const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
     const jeton = (nom: string) =>
       new RegExp(`--color-${nom}:\\s*(#[0-9a-fA-F]{6});`).exec(css)?.[1];
@@ -403,7 +403,7 @@ describe('imputation-future-2 (D-294) : jours à venir de la feuille de temps', 
     };
     const fond = jeton('avenir-bg');
     expect(fond, 'jeton avenir-bg').toBeDefined();
-    for (const texte of ['gray-900', 'gray-600']) {
+    for (const texte of ['texte', 'texte-aide']) {
       expect(ratio(jeton(texte)!, fond!), texte).toBeGreaterThanOrEqual(4.5);
     }
   });

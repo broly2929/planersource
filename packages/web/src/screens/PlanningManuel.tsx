@@ -271,16 +271,16 @@ function GrilleChargee({
 
       <GardeSortie modifie={modifie} />
 
-      <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui">
+      <div className="overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
             {`Saisies de ${activite.nom}, ${libelleMois} ${annee}`}
           </caption>
-          <thead className="bg-gray-100 text-gray-700">
+          <thead className="bg-surface-entete text-texte-second">
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-10 min-w-40 border-r border-b border-gray-200 bg-gray-100 px-3 py-2 font-semibold whitespace-nowrap"
+                className="sticky left-0 z-10 min-w-40 border-r border-b border-bordure bg-surface-entete px-3 py-2 font-semibold whitespace-nowrap"
               >
                 Ressource
               </th>
@@ -288,17 +288,17 @@ function GrilleChargee({
                 <th
                   key={j.iso}
                   scope="col"
-                  className={`w-6 min-w-6 border-b border-gray-200 px-1 py-2 text-center font-semibold ${
-                    j.weekend ? 'bg-gray-200' : ''
+                  className={`w-6 min-w-6 border-b border-bordure px-1 py-2 text-center font-semibold ${
+                    j.weekend ? 'bg-surface-forte' : ''
                   }`}
                 >
                   <span className="block">{j.numero}</span>
-                  <span className="block text-petit font-normal text-gray-600">{j.initiale}</span>
+                  <span className="block text-petit font-normal text-texte-aide">{j.initiale}</span>
                 </th>
               ))}
               <th
                 scope="col"
-                className="sticky right-0 z-10 border-b border-l border-gray-200 bg-gray-100 px-3 py-2 text-right font-semibold whitespace-nowrap"
+                className="sticky right-0 z-10 border-b border-l border-bordure bg-surface-entete px-3 py-2 text-right font-semibold whitespace-nowrap"
               >
                 Total du mois (j)
               </th>
@@ -309,17 +309,17 @@ function GrilleChargee({
               const ressource = nom(a.ressource_id);
               const demis = [...courant].filter((k) => k.startsWith(`${a.id}|`)).length;
               return (
-                <tr key={a.id} className="border-b border-gray-200 last:border-b-0">
+                <tr key={a.id} className="border-b border-bordure last:border-b-0">
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 min-w-40 border-r border-gray-200 bg-white px-3 py-2 font-semibold whitespace-nowrap"
+                    className="sticky left-0 z-10 min-w-40 border-r border-bordure bg-surface px-3 py-2 font-semibold whitespace-nowrap"
                   >
                     {ressource}
                   </th>
                   {jours.map((j) => (
                     <td
                       key={j.iso}
-                      className={`px-1 py-1 text-center ${j.weekend ? 'bg-gray-100' : ''}`}
+                      className={`px-1 py-1 text-center ${j.weekend ? 'bg-surface-entete' : ''}`}
                     >
                       <div className="flex flex-col items-center gap-1">
                         {DEMIS.map((d) => {
@@ -364,7 +364,7 @@ function GrilleChargee({
                       </div>
                     </td>
                   ))}
-                  <td className="sticky right-0 z-10 border-l border-gray-200 bg-white px-3 py-2 text-right font-semibold whitespace-nowrap">
+                  <td className="sticky right-0 z-10 border-l border-bordure bg-surface px-3 py-2 text-right font-semibold whitespace-nowrap">
                     {formaterJours(demis)}
                   </td>
                 </tr>
@@ -373,7 +373,7 @@ function GrilleChargee({
           </tbody>
         </table>
       </div>
-      <p className="text-petit text-gray-600">
+      <p className="text-petit text-texte-aide">
         Première case de chaque jour : matin, seconde : après-midi. Chaque case compte 0,5 jour.
       </p>
     </div>
@@ -426,7 +426,7 @@ export function PlanningManuel({ projetId, activiteId }: { projetId: string; act
     } else {
       contenu = (
         <div className="flex flex-col gap-4">
-          {activite.close && <p className="font-semibold text-gray-800">Activité close</p>}
+          {activite.close && <p className="font-semibold text-texte-fort">Activité close</p>}
           <Grille
             key={mois}
             activite={activite}
@@ -435,7 +435,7 @@ export function PlanningManuel({ projetId, activiteId }: { projetId: string; act
             lectureSeule={lectureSeule}
             projetId={projetId}
           />
-          <p className="text-gray-600">Les saisies sont prises en compte au prochain calcul.</p>
+          <p className="text-texte-aide">Les saisies sont prises en compte au prochain calcul.</p>
         </div>
       );
     }

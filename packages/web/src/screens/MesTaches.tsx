@@ -64,16 +64,16 @@ function TableauGroupe({
     if (utilisateurId !== undefined) ecrireReplis(stockageNavigateur(), utilisateurId, suivant);
   };
   return (
-    <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui">
+    <div className="overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui">
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">Mes tâches</caption>
-        <thead className="bg-gray-100 text-gray-700">
+        <thead className="bg-surface-entete text-texte-second">
           <tr>
             {COLONNES.map((c) => (
               <th
                 key={c.titre}
                 scope="col"
-                className="border-b border-gray-200 px-3 py-2 font-semibold whitespace-nowrap"
+                className="border-b border-bordure px-3 py-2 font-semibold whitespace-nowrap"
               >
                 {c.titre}
               </th>
@@ -86,19 +86,19 @@ function TableauGroupe({
           return (
             <Fragment key={g.code}>
               <tbody>
-                <tr className="border-b border-gray-200 bg-gray-50">
+                <tr className="border-b border-bordure bg-surface-alt">
                   <th scope="rowgroup" colSpan={COLONNES.length} className="px-1 py-1 text-left">
                     <button
                       type="button"
                       aria-expanded={ouvert}
                       aria-controls={id}
                       onClick={() => basculer(g.code)}
-                      className="flex min-h-8 w-full cursor-pointer items-center gap-1 rounded-ui px-2 text-left font-semibold text-gray-900 hover:bg-gray-200"
+                      className="flex min-h-8 w-full cursor-pointer items-center gap-1 rounded-ui px-2 text-left font-semibold text-texte hover:bg-surface-forte"
                     >
                       {ouvert ? (
-                        <ChevronDown aria-hidden className="size-4 shrink-0 text-gray-700" />
+                        <ChevronDown aria-hidden className="size-4 shrink-0 text-texte-second" />
                       ) : (
-                        <ChevronRight aria-hidden className="size-4 shrink-0 text-gray-700" />
+                        <ChevronRight aria-hidden className="size-4 shrink-0 text-texte-second" />
                       )}
                       {g.nom} ({g.taches.length})
                     </button>
@@ -107,7 +107,10 @@ function TableauGroupe({
               </tbody>
               <tbody id={id} hidden={!ouvert}>
                 {g.taches.map((t) => (
-                  <tr key={t.assignation_id} className="border-b border-gray-200 hover:bg-gray-50">
+                  <tr
+                    key={t.assignation_id}
+                    className="border-b border-bordure hover:bg-surface-alt"
+                  >
                     {COLONNES.map((c) => (
                       <td key={c.titre} className="px-3 py-2">
                         {c.cellule(t)}

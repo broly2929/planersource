@@ -19,7 +19,7 @@ export function BoutonIcone({
       type={type}
       aria-label={libelle}
       title={libelle}
-      className={`inline-flex ${serre ? 'size-6' : 'size-8'} items-center justify-center rounded-ui border border-gray-300 bg-white text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex ${serre ? 'size-6' : 'size-8'} items-center justify-center rounded-ui border border-bordure-champ bg-surface text-texte-fort hover:bg-surface-entete disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       {...rest}
     >
       <Icone aria-hidden className="size-4" />

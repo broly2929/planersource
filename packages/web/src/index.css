@@ -7,20 +7,29 @@
  */
 @theme {
   --color-*: initial;
-  --color-white: #ffffff;
+  /*
+   * Rôles de couleur sémantiques (SPEC §8 « Paramètres » point 7, D-377 (3), lot param-3, D-382) : valeur claire
+   * ici (= rendu d'avant le mode sombre, à l'octet près), valeur sombre dans le bloc `[data-mode='sombre']` plus bas.
+   * Les composants n'emploient que ces noms : aucune palette brute (garde-fou SMB-2).
+   */
+  --color-fond: #f9fafb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f9fafb;
+  --color-surface-entete: #f3f4f6;
+  --color-surface-forte: #e5e7eb;
+  --color-bordure: #e5e7eb;
+  --color-bordure-champ: #d1d5db;
+  --color-bordure-forte: #9ca3af;
+  --color-texte: #111827;
+  --color-texte-fort: #1f2937;
+  --color-texte-second: #374151;
+  --color-texte-aide: #4b5563;
+  --color-texte-discret: #6b7280;
+  --color-texte-desactive: #9ca3af;
+  --color-texte-inverse: #ffffff;
   --color-accent: #1d4ed8;
   --color-accent-hover: #1e40af;
   --color-accent-bg: #dbeafe;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f3f4f6;
-  --color-gray-200: #e5e7eb;
-  --color-gray-300: #d1d5db;
-  --color-gray-400: #9ca3af;
-  --color-gray-500: #6b7280;
-  --color-gray-600: #4b5563;
-  --color-gray-700: #374151;
-  --color-gray-800: #1f2937;
-  --color-gray-900: #111827;
   --color-success: #15803d;
   --color-success-bg: #f0fdf4;
   --color-warning: #a16207;
@@ -32,11 +41,24 @@
   --color-avenir-bg: #eef2ff;
   --color-flag: #be123c;
   --color-flag-bg: #ffe4e6;
+  --color-gantt-parent: #374151;
+  --color-gantt-sous-projet: #6b7280;
+  --color-gantt-jalon: #1f2937;
+  --color-gantt-lien: #4b5563;
+  --color-gantt-close-fond: #e5e7eb;
+  --color-gantt-close-trait: #6b7280;
+  --color-gantt-absence: #d1d5db;
+  --color-voile: color-mix(in oklab, #111827 40%, transparent);
+  /* Fond fixe de l'aperçu de la variante sombre du logo (Paramètres) : foncé dans les deux modes. */
+  --color-apercu-sombre: #1f2937;
+  /* Fond fixe de l'aperçu de la variante claire du logo (Paramètres) : clair dans les deux modes. */
+  --color-apercu-clair: #ffffff;
 
   /*
    * Couleurs par zone (SPEC §8 point 6, param-2, D-378) : valeurs du rendu actuel ; posées en variables sur la
    * racine par `couleurs.ts` quand l'administrateur en a choisi (null = ces valeurs, classes d'origine gardées).
-   * `--color-accent`, `--color-accent-hover` ci-dessus sont aussi remplacés (zone d). Mode clair seulement.
+   * `--color-accent`, `--color-accent-hover`, `--color-accent-bg` ci-dessus sont aussi remplacés (zone d). Mode clair
+   * seulement : en mode sombre, `couleurs.ts` ne pose rien (palette fixe, D-377 (6) (ix)).
    */
   --color-barre-laterale: #ffffff;
   --color-texte-barre-laterale: #111827;
@@ -74,7 +96,7 @@
   --shadow-ui: 0 1px 3px 0 rgb(17 24 39 / 0.15);
   --shadow-invalide: inset 0 0 0 1px var(--color-flag);
   --shadow-repere: -4px 0 6px -2px rgb(0 0 0 / 0.12);
-  --inset-shadow-trait: inset 0 -1px 0 0 var(--color-gray-200);
+  --inset-shadow-trait: inset 0 -1px 0 0 var(--color-bordure);
 }
 
 :root {
@@ -93,11 +115,72 @@
     font-size: var(--text-normal);
     line-height: var(--text-normal--line-height);
     font-weight: var(--font-weight-normal);
-    color: var(--color-gray-900);
-    background: var(--color-gray-50);
+    color: var(--color-texte);
+    background: var(--color-fond);
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
+
+/*
+ * Mode sombre (SPEC §8 « Paramètres » point 7, D-377 (3), lot param-3, D-382) : palette fixe, posée par l'attribut
+ * `data-mode="sombre"` de `<html>` (script d'index.html, `mode.tsx`). Les zones a à f et `accent-bg` reprennent la
+ * palette sombre : les couleurs choisies ne sont pas posées en mode sombre.
+ */
+[data-mode='sombre'] {
+  color-scheme: dark;
+  --color-fond: #0f1115;
+  --color-surface: #171a21;
+  --color-surface-alt: #1c2028;
+  --color-surface-entete: #222731;
+  --color-surface-forte: #2d333f;
+  --fond-sans-ressource: #292f3a;
+  --color-bordure: #343a46;
+  --color-bordure-champ: #4a5263;
+  --color-bordure-forte: #6b7385;
+  --color-texte: #f3f4f6;
+  --color-texte-fort: #e5e7eb;
+  --color-texte-second: #d1d5db;
+  --color-texte-aide: #b4bac5;
+  --color-texte-discret: #9aa1ae;
+  --color-texte-desactive: #7a8290;
+  --color-texte-inverse: #0b1220;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-accent-bg: #1e3a5f;
+  --color-success: #4ade80;
+  --color-success-bg: #052e16;
+  --color-warning: #facc15;
+  --color-warning-bg: #3a2e05;
+  --color-danger: #f87171;
+  --color-danger-bg: #381012;
+  --color-info: #38bdf8;
+  --color-info-bg: #082f49;
+  --color-avenir-bg: #1e1b4b;
+  --color-flag: #fb7185;
+  --color-flag-bg: #43111d;
+  --color-gantt-parent: #c3cad5;
+  --color-gantt-sous-projet: #8b93a1;
+  --color-gantt-jalon: #e5e7eb;
+  --color-gantt-lien: #9ca3af;
+  --color-gantt-close-fond: #3a404c;
+  --color-gantt-close-trait: #8b93a1;
+  --color-gantt-absence: #3d4452;
+  --color-voile: color-mix(in oklab, #000000 60%, transparent);
+  --shadow-ui: 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-repere: -4px 0 6px -2px rgb(0 0 0 / 0.5);
+
+  /* Zones : palette sombre fixe (les couleurs choisies sont ignorées). */
+  --color-barre-laterale: var(--color-surface);
+  --color-texte-barre-laterale: var(--color-texte);
+  --color-barre-active: var(--color-surface-forte);
+  --color-texte-barre-active: var(--color-texte);
+  --color-bandeau-titre: var(--color-surface);
+  --color-texte-bandeau-titre: var(--color-texte);
+  --color-texte-accent: var(--color-texte-inverse);
+  --color-barre-gantt: var(--color-accent);
+  --color-barre-gantt-fond: var(--color-accent-bg);
+  --color-ligne-groupe: var(--color-surface);
 }

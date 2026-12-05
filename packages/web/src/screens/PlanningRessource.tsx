@@ -151,7 +151,7 @@ export function PlanningRessource({ id }: { id: number }) {
               {libelles.get(l.projet.id)?.texte ?? l.projet.nom}
             </Link>
           ) : (
-            <span className="text-gray-700">{celluleProjet(l)}</span>
+            <span className="text-texte-second">{celluleProjet(l)}</span>
           ),
       },
       {

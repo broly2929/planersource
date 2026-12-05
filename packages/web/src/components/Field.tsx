@@ -16,18 +16,18 @@ export function Field({
     .join(' ');
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="font-semibold text-gray-800">
+      <label htmlFor={id} className="font-semibold text-texte-fort">
         {label}
       </label>
       <input
         id={id}
         aria-invalid={erreur ? true : undefined}
         aria-describedby={decrit || undefined}
-        className="h-8 rounded-ui border border-gray-400 bg-white px-2 text-gray-900 aria-invalid:border-danger"
+        className="h-8 rounded-ui border border-bordure-forte bg-surface px-2 text-texte aria-invalid:border-danger"
         {...rest}
       />
       {aide && (
-        <p id={`${id}-aide`} className="text-petit text-gray-600">
+        <p id={`${id}-aide`} className="text-petit text-texte-aide">
           {aide}
         </p>
       )}

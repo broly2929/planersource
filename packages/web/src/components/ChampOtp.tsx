@@ -23,7 +23,7 @@ export function ChampOtp({
         {...(aide ? { 'aria-describedby': idAide } : {})}
       />
       {aide && (
-        <p id={idAide} className="text-petit text-gray-600">
+        <p id={idAide} className="text-petit text-texte-aide">
           {aide}
         </p>
       )}

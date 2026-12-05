@@ -57,7 +57,7 @@ export function TableauFeuille({
   const vus = new Set<string>();
   const erreurParCase = useMemo(() => new Map(erreurs.map((e) => [e.cle, e.id])), [erreurs]);
   return (
-    <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui">
+    <div className="overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui">
       <table className="w-full table-fixed border-collapse text-left">
         <caption className="sr-only">Imputations de la semaine</caption>
         <colgroup>
@@ -70,20 +70,20 @@ export function TableauFeuille({
           ))}
           <col className="w-[3.75rem]" />
         </colgroup>
-        <thead className="bg-gray-100 text-petit text-gray-700">
+        <thead className="bg-surface-entete text-petit text-texte-second">
           <tr>
             {['Projet', 'Activité', 'Planifié (semaine)', 'Réel cumulé'].map((t, i) => (
               <th
                 key={t}
                 scope="col"
-                className={`border-b border-gray-200 py-2 font-semibold ${i === 2 ? 'px-1' : 'px-2'} ${i >= 2 ? 'text-right' : ''}`}
+                className={`border-b border-bordure py-2 font-semibold ${i === 2 ? 'px-1' : 'px-2'} ${i >= 2 ? 'text-right' : ''}`}
               >
                 {t}
               </th>
             ))}
             {vue.jours.map((j) => {
               const aVenir = etatJour(j.jour, aujourdhui) === 'a_venir';
-              const fond = j.capacite === 0 ? 'bg-gray-200' : aVenir ? 'bg-avenir-bg' : '';
+              const fond = j.capacite === 0 ? 'bg-surface-forte' : aVenir ? 'bg-avenir-bg' : '';
               return (
                 <th
                   key={j.jour}
@@ -91,18 +91,18 @@ export function TableauFeuille({
                   data-jour={j.jour}
                   aria-label={aVenir ? `${libelleJour(j.jour)}, ${MENTION_A_VENIR}` : undefined}
                   data-capacite-nulle={j.capacite === 0 ? '' : undefined}
-                  className={`border-b border-gray-200 px-1 py-2 text-right font-semibold ${aVenir ? 'text-gray-900' : ''} ${fond}`}
+                  className={`border-b border-bordure px-1 py-2 text-right font-semibold ${aVenir ? 'text-texte' : ''} ${fond}`}
                 >
                   {libelleJour(j.jour)}
                   {aVenir && (
-                    <span className="block text-petit font-normal text-gray-600">
+                    <span className="block text-petit font-normal text-texte-aide">
                       {MENTION_A_VENIR}
                     </span>
                   )}
                 </th>
               );
             })}
-            <th scope="col" className="border-b border-gray-200 px-1 py-2 text-right font-semibold">
+            <th scope="col" className="border-b border-bordure px-1 py-2 text-right font-semibold">
               Reste à faire
             </th>
           </tr>
@@ -119,13 +119,13 @@ export function TableauFeuille({
                     key={c.cle}
                     data-chemin={c.type}
                     data-retrait={c.retrait}
-                    className="border-b border-gray-200"
+                    className="border-b border-bordure"
                   >
                     <th
                       scope="row"
                       colSpan={COLONNES}
                       style={{ paddingLeft: `${0.5 + c.retrait}rem` }}
-                      className="truncate bg-(--fond-sans-ressource) py-2 pr-2 text-left font-normal text-gray-700"
+                      className="truncate bg-(--fond-sans-ressource) py-2 pr-2 text-left font-normal text-texte-second"
                     >
                       {c.libelle}
                     </th>
@@ -135,7 +135,7 @@ export function TableauFeuille({
               <tr
                 key={l.assignation_id}
                 data-ligne-assignation={l.assignation_id}
-                className="border-b border-gray-200"
+                className="border-b border-bordure"
               >
                 <th
                   scope="row"
@@ -156,7 +156,7 @@ export function TableauFeuille({
                 {vue.jours.map((j) => (
                   <td
                     key={j.jour}
-                    className={`px-1 py-2 text-right align-top ${j.capacite === 0 ? 'bg-gray-100' : ''}`}
+                    className={`px-1 py-2 text-right align-top ${j.capacite === 0 ? 'bg-surface-entete' : ''}`}
                   >
                     <CaseSaisie
                       nom={`${nomLigne(l)}, ${libelleJour(j.jour)}`}
@@ -183,7 +183,7 @@ export function TableauFeuille({
           })}
         </tbody>
         <tfoot>
-          <tr className="bg-gray-50">
+          <tr className="bg-surface-alt">
             <th scope="row" colSpan={4} className="px-2 py-2 text-left align-top font-semibold">
               Total
             </th>
@@ -249,7 +249,7 @@ function CaseSaisie({
       aria-disabled={bloquee ? true : undefined}
       title={absence === null ? titre : titreAbsence(absence)}
       onChange={(e) => !bloquee && onChange(e.target.value)}
-      className={`h-8 w-full min-w-0 rounded-ui border px-1 text-right disabled:bg-gray-100 disabled:text-gray-600 ${bloquee ? 'cursor-not-allowed bg-gray-100 text-gray-600' : ''} ${erreurId ? 'border-flag shadow-invalide focus-visible:outline-offset-2' : 'border-gray-300'}`}
+      className={`h-8 w-full min-w-0 rounded-ui border px-1 text-right disabled:bg-surface-entete disabled:text-texte-aide ${bloquee ? 'cursor-not-allowed bg-surface-entete text-texte-aide' : ''} ${erreurId ? 'border-flag shadow-invalide focus-visible:outline-offset-2' : 'border-bordure-champ'}`}
     />
   );
 }

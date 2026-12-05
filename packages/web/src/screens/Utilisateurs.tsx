@@ -337,7 +337,7 @@ function FormulaireModification({
         />
         {u.est_ressource && <SectionTaux ctl={taux} />}
         {!estMoi && (
-          <div className="border-t border-gray-200 pt-4">
+          <div className="border-t border-bordure pt-4">
             <Button variante="danger" onClick={() => setSuppression(true)}>
               <Trash2 aria-hidden className="size-4" />
               {`Supprimer ${u.nom}`}
@@ -377,7 +377,7 @@ export function Utilisateurs() {
       <Tabs.Root value={onglet} onValueChange={changerOnglet} className="flex flex-col gap-4">
         <Tabs.List
           aria-label="Sections de l’administration"
-          className="flex gap-2 border-b border-gray-200"
+          className="flex gap-2 border-b border-bordure"
         >
           <Tabs.Trigger value="utilisateurs" className={ONGLET}>
             Utilisateurs

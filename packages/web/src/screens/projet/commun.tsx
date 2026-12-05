@@ -202,4 +202,4 @@ export interface Affectation {
 
 /** Classes d'un onglet Radix (fiche projet, écran Utilisateurs). */
 export const ONGLET =
-  'h-8 border-b-2 border-transparent px-3 text-gray-700 hover:text-gray-900 data-[state=active]:border-b-2 data-[state=active]:border-accent data-[state=active]:font-semibold data-[state=active]:text-gray-900';
+  'h-8 border-b-2 border-transparent px-3 text-texte-second hover:text-texte data-[state=active]:border-b-2 data-[state=active]:border-accent data-[state=active]:font-semibold data-[state=active]:text-texte';

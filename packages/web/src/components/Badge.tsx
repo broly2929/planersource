@@ -8,7 +8,7 @@ const STYLES: Record<Statut, string> = {
   danger: 'bg-danger-bg text-danger border-danger',
   info: 'bg-info-bg text-info border-info',
   flag: 'bg-flag-bg text-flag border-flag',
-  neutre: 'bg-gray-100 text-gray-700 border-gray-400',
+  neutre: 'bg-surface-entete text-texte-second border-bordure-forte',
 };
 
 export function Badge({

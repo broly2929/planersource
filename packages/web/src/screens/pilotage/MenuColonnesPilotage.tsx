@@ -12,7 +12,7 @@ import {
 import { libelleMenuColonne } from '../../plan-de-charge/periode';
 
 const ITEM =
-  'flex h-8 cursor-default items-center gap-2 rounded-ui whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-gray-900 data-[disabled]:text-gray-400';
+  'flex h-8 cursor-default items-center gap-2 rounded-ui whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte data-[disabled]:text-texte-desactive';
 
 /**
  * Menu « Colonnes » du tableau de Pilotage (SPEC §12.7 point 8) : une case par colonne proposée, suivie de « Monter »
@@ -65,7 +65,7 @@ export function MenuColonnesPilotage({
             e.preventDefault();
             bouton.current?.focus();
           }}
-          className="z-50 max-h-[min(32rem,calc(100vh-8rem))] min-w-64 overflow-y-auto rounded-ui border border-gray-200 bg-white p-1 text-normal text-gray-800 shadow-ui"
+          className="z-50 max-h-[min(32rem,calc(100vh-8rem))] min-w-64 overflow-y-auto rounded-ui border border-bordure bg-surface p-1 text-normal text-texte-fort shadow-ui"
         >
           {proposees.map((c) => {
             const coche = choix.includes(c.id);
@@ -111,7 +111,7 @@ export function MenuColonnesPilotage({
               </div>
             );
           })}
-          <Menu.Separator className="my-1 h-px bg-gray-200" />
+          <Menu.Separator className="my-1 h-px bg-surface-forte" />
           <Menu.Item onSelect={onRetablir} className={`${ITEM} pr-3 pl-9`}>
             Rétablir l'affichage par défaut
           </Menu.Item>

@@ -89,7 +89,7 @@ export function useOrdreProjets(
             setGlisse(null);
             setSurvol(null);
           }}
-          className={`inline-flex ${serre ? 'size-6' : 'size-8'} cursor-grab items-center justify-center rounded-ui border border-transparent text-gray-700 hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-60`}
+          className={`inline-flex ${serre ? 'size-6' : 'size-8'} cursor-grab items-center justify-center rounded-ui border border-transparent text-texte-second hover:bg-surface-entete active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-60`}
         >
           <GripVertical aria-hidden className="size-4" />
         </button>

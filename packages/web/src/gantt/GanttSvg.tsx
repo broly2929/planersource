@@ -227,7 +227,7 @@ function Barre({
         y={centre - HAUTEUR_BARRE_FINE / 2}
         width={largeur}
         height={HAUTEUR_BARRE_FINE}
-        className={perso ? 'fill-barre-gantt' : 'fill-gray-500'}
+        className={perso ? 'fill-barre-gantt' : 'fill-gantt-sous-projet'}
       />
     );
   }
@@ -251,7 +251,7 @@ function Barre({
         data-type="jalon"
         aria-label={nomJalon(e.nom, dates.debut, e.drapeaux, client ? infoClient(e) : undefined)}
         points={`${cx},${centre - d} ${cx + d},${centre} ${cx},${centre + d} ${cx - d},${centre}`}
-        className={retard ? 'fill-flag' : 'fill-gray-800'}
+        className={retard ? 'fill-flag' : 'fill-gantt-jalon'}
       />
     );
   }
@@ -268,7 +268,7 @@ function Barre({
         y={centre - HAUTEUR_BARRE_FINE / 2}
         width={largeur}
         height={HAUTEUR_BARRE_FINE}
-        className={retard ? 'fill-flag' : perso ? 'fill-barre-gantt' : 'fill-gray-700'}
+        className={retard ? 'fill-flag' : perso ? 'fill-barre-gantt' : 'fill-gantt-parent'}
       />
     );
   }
@@ -285,7 +285,7 @@ function Barre({
         width={largeur}
         height={HAUTEUR_BARRE}
         className={
-          e.plein === 'gris' ? 'fill-gray-500' : perso ? 'fill-barre-gantt' : 'fill-accent'
+          e.plein === 'gris' ? 'fill-gantt-sous-projet' : perso ? 'fill-barre-gantt' : 'fill-accent'
         }
       />
     );
@@ -293,7 +293,7 @@ function Barre({
   const [fond, trait] = retard
     ? ['fill-flag-bg stroke-flag', 'fill-flag']
     : e.close
-      ? ['fill-gray-200 stroke-gray-500', 'fill-gray-500']
+      ? ['fill-gantt-close-fond stroke-gantt-close-trait', 'fill-gantt-sous-projet']
       : perso
         ? ['fill-barre-gantt-fond stroke-barre-gantt', 'fill-barre-gantt']
         : ['fill-accent-bg stroke-accent', 'fill-accent'];
@@ -405,7 +405,7 @@ function reperesLiens(
         <title>{texte}</title>
         <polygon
           points={`${bord},${haut} ${bord},${haut + t} ${pointe},${haut + t / 2}`}
-          className={`group-hover:stroke-accent group-hover:stroke-2 ${flag ? 'fill-flag stroke-flag' : 'fill-gray-600 stroke-gray-600'}`}
+          className={`group-hover:stroke-accent group-hover:stroke-2 ${flag ? 'fill-flag stroke-flag' : 'fill-gantt-lien stroke-gantt-lien'}`}
         />
         <rect
           x={apres ? bord : bord - PAS_REPERE}
@@ -726,18 +726,12 @@ export function GanttSvg({
         width={c.largeur}
         height={HAUTEUR_ENTETE}
       >
-        <line
-          x1={c.largeur}
-          x2={c.largeur}
-          y1={0}
-          y2={HAUTEUR_ENTETE}
-          className="stroke-gray-200"
-        />
+        <line x1={c.largeur} x2={c.largeur} y1={0} y2={HAUTEUR_ENTETE} className="stroke-bordure" />
         <text
           x={MARGE_TEXTE}
           y={HAUTEUR_ENTETE / 2}
           dominantBaseline="central"
-          className={`fill-gray-700 text-petit ${niveau === 0 ? 'font-semibold' : ''}`}
+          className={`fill-texte-second text-petit ${niveau === 0 ? 'font-semibold' : ''}`}
         >
           {c.libelle}
         </text>
@@ -772,7 +766,13 @@ export function GanttSvg({
             ) : null,
           )}
         {weekends.map((i) => (
-          <rect key={i} x={i * px} width={px} height={hauteurCorps} className="fill-gray-100" />
+          <rect
+            key={i}
+            x={i * px}
+            width={px}
+            height={hauteurCorps}
+            className="fill-surface-entete"
+          />
         ))}
         {/* Fond des lignes sans ressource (D-316) : multiplié sur les week-ends, qui restent visibles. */}
         {lignes.map((l, i) =>
@@ -786,7 +786,7 @@ export function GanttSvg({
               y={i * HAUTEUR_LIGNE}
               width={largeur}
               height={HAUTEUR_LIGNE}
-              className="pointer-events-none fill-(--fond-sans-ressource) mix-blend-multiply"
+              className="pointer-events-none fill-(--fond-sans-ressource) mix-blend-multiply [[data-mode=sombre]_&]:mix-blend-normal"
             />
           ) : null,
         )}
@@ -805,7 +805,7 @@ export function GanttSvg({
                 x={positionJour(plage.debut, jour, zoom)}
                 width={px}
                 height={hauteurCorps}
-                className="fill-gray-300"
+                className="fill-gantt-absence"
               />
             </g>
           ))}
@@ -816,7 +816,7 @@ export function GanttSvg({
             x2={largeur}
             y1={(i + 1) * HAUTEUR_LIGNE}
             y2={(i + 1) * HAUTEUR_LIGNE}
-            className="stroke-gray-200"
+            className="stroke-bordure"
           />
         ))}
         {xAujourdhui !== null && (
@@ -839,7 +839,7 @@ export function GanttSvg({
           if (!pred || !succ) return null;
           const points = pointsLien(d.type, pred, succ);
           const flag = d.drapeaux.includes('dependance_non_respectee');
-          const classe = flag ? 'stroke-flag' : 'stroke-gray-600';
+          const classe = flag ? 'stroke-flag' : 'stroke-gantt-lien';
           return (
             <g
               key={d.id}
@@ -866,7 +866,7 @@ export function GanttSvg({
                 points={pointsFleche(points)
                   .map((p) => `${p.x},${p.y}`)
                   .join(' ')}
-                className={flag ? 'fill-flag stroke-flag' : 'fill-gray-600 stroke-gray-600'}
+                className={flag ? 'fill-flag stroke-flag' : 'fill-gantt-lien stroke-gantt-lien'}
               />
             </g>
           );
@@ -880,7 +880,7 @@ export function GanttSvg({
             aria-hidden
             points={t.points.map((p) => `${p.x},${p.y}`).join(' ')}
             strokeDasharray="4 3"
-            className="pointer-events-none fill-none stroke-gray-500"
+            className="pointer-events-none fill-none stroke-gantt-close-trait"
           />
         ))}
 
@@ -955,7 +955,7 @@ export function GanttSvg({
                 cx={cx}
                 cy={cy}
                 r={RAYON_CONNECTEUR}
-                className={`cursor-crosshair fill-accent stroke-white group-hover:opacity-100 ${visible ? 'opacity-100' : 'opacity-0'}`}
+                className={`cursor-crosshair fill-accent stroke-surface group-hover:opacity-100 ${visible ? 'opacity-100' : 'opacity-0'}`}
                 style={{ touchAction: 'none' }}
                 {...evenementsLien(id)}
               />
@@ -1003,7 +1003,7 @@ export function GanttSvg({
                   data-date-client={e.id}
                   aria-hidden
                   points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`}
-                  className={`pointer-events-none fill-none stroke-[1.5] [stroke-linejoin:round] ${depasse ? 'stroke-flag' : 'stroke-gray-500'}`}
+                  className={`pointer-events-none fill-none stroke-[1.5] [stroke-linejoin:round] ${depasse ? 'stroke-flag' : 'stroke-gantt-close-trait'}`}
                 />
                 {typeof e.ecart_client === 'number' && (
                   <text
@@ -1012,7 +1012,7 @@ export function GanttSvg({
                     x={Math.max(cx, planifie) + d + 6}
                     y={cy}
                     dominantBaseline="central"
-                    className={`pointer-events-none text-petit ${depasse ? 'fill-flag' : 'fill-gray-700'}`}
+                    className={`pointer-events-none text-petit ${depasse ? 'fill-flag' : 'fill-texte-second'}`}
                   >
                     {formaterEcartClient(e.ecart_client)}
                   </text>
@@ -1107,7 +1107,7 @@ export function GanttSvg({
                 x={x}
                 y={i * HAUTEUR_LIGNE + CENTRE_BARRE}
                 dominantBaseline="central"
-                className="fill-gray-500 text-petit"
+                className="fill-texte-discret text-petit"
               >
                 {texte}
               </text>
@@ -1137,10 +1137,10 @@ export function GanttSvg({
       {/* En-têtes dessinés en dernier, au-dessus des barres, et figés en haut de la zone qui défile
           (D-212 (3)) : décalés de la position verticale de la zone, posée par `DispositionGantt`. */}
       <g data-entete-gantt style={{ transform: 'translateY(var(--defilement-gantt, 0px))' }}>
-        <rect width={largeur} height={hautEntete} className="fill-gray-100" />
+        <rect width={largeur} height={hautEntete} className="fill-surface-entete" />
         {cellules(haut, 0)}
         {cellules(bas, 1)}
-        <line x1={0} x2={largeur} y1={hautEntete} y2={hautEntete} className="stroke-gray-200" />
+        <line x1={0} x2={largeur} y1={hautEntete} y2={hautEntete} className="stroke-bordure" />
       </g>
     </svg>
   );

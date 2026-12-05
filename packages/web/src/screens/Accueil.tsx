@@ -404,7 +404,7 @@ function GanttGlobal() {
       cellule: (l) => {
         if (l.type === 'message') {
           return (
-            <span className="text-gray-700" style={indentation(l.profondeur, true, true)}>
+            <span className="text-texte-second" style={indentation(l.profondeur, true, true)}>
               {l.texte}
             </span>
           );

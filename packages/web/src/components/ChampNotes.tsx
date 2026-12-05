@@ -22,7 +22,7 @@ export function ChampNotes({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-semibold text-gray-800">
+      <label htmlFor={id} className="font-semibold text-texte-fort">
         Notes
       </label>
       <textarea
@@ -30,9 +30,9 @@ export function ChampNotes({
         rows={3}
         value={valeur}
         onChange={(e) => onChange(tronquerNotes(e.target.value))}
-        className="rounded-ui border border-gray-400 bg-white px-2 py-1 text-gray-900"
+        className="rounded-ui border border-bordure-forte bg-surface px-2 py-1 text-texte"
       />
-      <p className="text-right text-petit text-gray-600">
+      <p className="text-right text-petit text-texte-aide">
         {[...valeur].length} / {NOTES_MAX}
       </p>
     </div>

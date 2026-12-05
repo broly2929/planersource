@@ -48,7 +48,7 @@ export function Onglets({ children }: { children: ReactNode }) {
   if (!etat) return <>{children}</>;
   return (
     <Tabs.Root value={etat.actif} onValueChange={etat.changer} className="flex flex-col gap-4">
-      <Tabs.List aria-label={etat.libelle} className="flex gap-2 border-b border-gray-200">
+      <Tabs.List aria-label={etat.libelle} className="flex gap-2 border-b border-bordure">
         {etat.onglets.map((o) => (
           <Tabs.Trigger key={o.valeur} value={o.valeur} className={ONGLET}>
             {o.titre}

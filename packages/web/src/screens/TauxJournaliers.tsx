@@ -134,25 +134,25 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
     <section
       aria-labelledby={idTitre}
       aria-describedby={idAide}
-      className="flex flex-col gap-2 border-t border-gray-200 pt-4"
+      className="flex flex-col gap-2 border-t border-bordure pt-4"
     >
-      <h3 id={idTitre} className="font-semibold text-gray-900">
+      <h3 id={idTitre} className="font-semibold text-texte">
         Taux journaliers
       </h3>
-      <p id={idAide} className="text-petit text-gray-600">
+      <p id={idAide} className="text-petit text-texte-aide">
         {aide}
       </p>
       {ctl.liste.statut === 'erreur' && (
         <Notification type="erreur">Impossible de charger les taux.</Notification>
       )}
       {ctl.liste.statut === 'ok' && taux.length === 0 && (
-        <p className="text-petit text-gray-600">Aucun taux.</p>
+        <p className="text-petit text-texte-aide">Aucun taux.</p>
       )}
       {taux.length > 0 && (
         <table className="w-full text-left">
           <caption className="sr-only">Taux journaliers</caption>
           <thead>
-            <tr className="border-b border-gray-200 text-gray-700">
+            <tr className="border-b border-bordure text-texte-second">
               <th scope="col" className="py-1 pr-2 font-semibold">
                 Du
               </th>
@@ -169,7 +169,7 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
           </thead>
           <tbody>
             {taux.map((t) => (
-              <tr key={t.id} className="border-b border-gray-100">
+              <tr key={t.id} className="border-b border-surface-entete">
                 <td className="py-1 pr-2">{formaterDate(t.debut)}</td>
                 <td className="py-1 pr-2">{formaterDate(t.fin)}</td>
                 <td className="py-1 pr-2 text-right tabular-nums">{formatMontant(t.montant)}</td>
@@ -193,7 +193,7 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
         </table>
       )}
       <div
-        className="flex flex-col gap-2 rounded-ui border border-gray-200 bg-gray-50 p-3"
+        className="flex flex-col gap-2 rounded-ui border border-bordure bg-surface-alt p-3"
         onKeyDown={(e) => {
           // Entrée dans un champ d'ajout : ajoute le taux, n'envoie pas le formulaire de l'utilisateur.
           if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {

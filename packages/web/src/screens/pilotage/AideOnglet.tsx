@@ -74,12 +74,12 @@ export function AideOnglet({
           role="group"
           aria-labelledby={`titre-${id}`}
           style={{ left: decalage }}
-          className="absolute top-full z-20 mt-1 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-1 rounded-ui border border-gray-200 bg-white p-3 shadow-ui"
+          className="absolute top-full z-20 mt-1 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-1 rounded-ui border border-bordure bg-surface p-3 shadow-ui"
         >
-          <p id={`titre-${id}`} className="font-semibold text-gray-900">
+          <p id={`titre-${id}`} className="font-semibold text-texte">
             {titre}
           </p>
-          <p className="text-gray-800">{texte}</p>
+          <p className="text-texte-fort">{texte}</p>
         </div>
       )}
     </div>

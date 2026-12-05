@@ -184,7 +184,7 @@ export function Dialog({
       onOpenChange={(o) => (o ? onOuvertChange(true) : demanderFermeture())}
     >
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-gray-900/40" />
+        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-voile" />
         <RadixDialog.Content
           ref={contenu}
           {...(role ? { role } : {})}
@@ -227,7 +227,7 @@ export function Dialog({
               focusOuverture.current = focusPris(cible, () => document.activeElement);
             }
           }}
-          className={`fixed z-50 top-1/2 left-1/2 max-h-screen w-11/12 ${large ? 'max-w-5xl' : ample ? 'max-w-3xl' : moyen ? 'max-w-lg' : 'max-w-md'} overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-ui border border-gray-200 bg-white p-6 shadow-ui`}
+          className={`fixed z-50 top-1/2 left-1/2 max-h-screen w-11/12 ${large ? 'max-w-5xl' : ample ? 'max-w-3xl' : moyen ? 'max-w-lg' : 'max-w-md'} overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-ui border border-bordure bg-surface p-6 shadow-ui`}
         >
           <div className="mb-2 flex items-start justify-between gap-6">
             <div className="min-w-0 flex-1">
@@ -235,12 +235,12 @@ export function Dialog({
             </div>
             <RadixDialog.Close
               aria-label="Fermer"
-              className="rounded-ui p-1 text-gray-600 hover:bg-gray-100"
+              className="rounded-ui p-1 text-texte-aide hover:bg-surface-entete"
             >
               <X aria-hidden className="size-4" />
             </RadixDialog.Close>
           </div>
-          <RadixDialog.Description className="mb-4 text-gray-600">
+          <RadixDialog.Description className="mb-4 text-texte-aide">
             {description}
           </RadixDialog.Description>
           <Controle.Provider value={controle.current}>{children}</Controle.Provider>

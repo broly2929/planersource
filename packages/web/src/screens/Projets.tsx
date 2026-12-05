@@ -316,7 +316,7 @@ export function ListeProjets() {
       cellule: (l) => {
         if (l.type === 'message') {
           return (
-            <span className="text-gray-700" style={indentation(l.profondeur, true)}>
+            <span className="text-texte-second" style={indentation(l.profondeur, true)}>
               {l.texte}
             </span>
           );
@@ -545,7 +545,7 @@ export function ProjetDetail({ id }: { id: string }) {
           <Tabs.Root value={onglet} onValueChange={changerOnglet} className="flex flex-col gap-4">
             <Tabs.List
               aria-label="Sections du projet"
-              className="flex gap-2 border-b border-gray-200"
+              className="flex gap-2 border-b border-bordure"
             >
               <Tabs.Trigger value="planning" className={ONGLET}>
                 Planning

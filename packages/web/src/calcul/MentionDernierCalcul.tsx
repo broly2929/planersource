@@ -27,7 +27,7 @@ export function useDernierCalcul(actif: boolean) {
 export function MentionDernierCalcul({ lu }: { lu: ReponseDernierCalcul | null }) {
   if (!lu) return null;
   return (
-    <p role="status" className="text-petit whitespace-nowrap text-gray-600">
+    <p role="status" className="text-petit whitespace-nowrap text-texte-aide">
       {texteDernierCalcul(lu.dernier)}
     </p>
   );

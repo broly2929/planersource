@@ -38,12 +38,12 @@ import type { Equipe } from './Equipes';
 import { useListe } from './projet/commun';
 
 const COULEUR_MOTIF: Record<Motif, string> = {
-  conge: 'bg-accent text-white',
-  formation: 'bg-success text-white',
-  autre: 'bg-warning text-white',
+  conge: 'bg-accent text-texte-inverse',
+  formation: 'bg-success text-texte-inverse',
+  autre: 'bg-warning text-texte-inverse',
 };
 const NOM_MOTIF: Record<Motif, string> = { conge: 'Congé', formation: 'Formation', autre: 'Autre' };
-const TEINTE_NON_OUVRE = 'bg-gray-200';
+const TEINTE_NON_OUVRE = 'bg-surface-forte';
 const CASE = 'flex h-8 items-center justify-center text-petit font-semibold';
 
 const valeurEquipe = (e: FiltreEquipe): string => (e === 'toutes' ? '' : String(e));
@@ -275,7 +275,7 @@ function Tableau({
 }) {
   const jours = enteteJours(mois);
   return (
-    <div className="overflow-x-auto rounded-ui border border-gray-200 bg-white">
+    <div className="overflow-x-auto rounded-ui border border-bordure bg-surface">
       <table
         aria-label={`Absences de ${nomMois(mois)}`}
         className="w-max border-separate border-spacing-0 text-petit"
@@ -284,7 +284,7 @@ function Tableau({
           <tr>
             <th
               scope="col"
-              className="sticky left-0 z-10 w-40 min-w-40 border-b border-gray-200 bg-gray-50 px-2 py-1 text-left font-semibold"
+              className="sticky left-0 z-10 w-40 min-w-40 border-b border-bordure bg-surface-alt px-2 py-1 text-left font-semibold"
             >
               Ressource
             </th>
@@ -292,10 +292,10 @@ function Tableau({
               <th
                 key={j.jour}
                 scope="col"
-                className="h-10 w-7 min-w-7 border-b border-l border-gray-200 bg-gray-50 p-0 text-center font-semibold"
+                className="h-10 w-7 min-w-7 border-b border-l border-bordure bg-surface-alt p-0 text-center font-semibold"
               >
                 <span className="block">{j.numero}</span>
-                <span className="block text-gray-600">{j.initiale}</span>
+                <span className="block text-texte-aide">{j.initiale}</span>
               </th>
             ))}
           </tr>
@@ -308,7 +308,7 @@ function Tableau({
                 <th
                   scope="row"
                   title={l.nom}
-                  className="sticky left-0 z-10 w-40 min-w-40 max-w-40 truncate border-b border-gray-200 bg-white px-2 py-1 text-left font-semibold"
+                  className="sticky left-0 z-10 w-40 min-w-40 max-w-40 truncate border-b border-bordure bg-surface px-2 py-1 text-left font-semibold"
                 >
                   {l.nom}
                 </th>
@@ -377,7 +377,7 @@ function Cellule({
     <td
       data-jour={c.jour}
       {...(c.nonOuvre ? { 'data-non-ouvre': '' } : {})}
-      className={`h-8 w-7 min-w-7 border-b border-l border-gray-200 p-0 ${c.nonOuvre ? TEINTE_NON_OUVRE : ''}`}
+      className={`h-8 w-7 min-w-7 border-b border-l border-bordure p-0 ${c.nonOuvre ? TEINTE_NON_OUVRE : ''}`}
     >
       <div className="flex h-8 items-center">
         {c.journee && elementAbsence(c.journee, 'journee', 'w-full')}
@@ -400,7 +400,7 @@ function Cellule({
 function Legende() {
   const motifs: Motif[] = ['conge', 'formation', 'autre'];
   return (
-    <ul aria-label="Légende" className="flex flex-wrap gap-x-4 gap-y-1 text-petit text-gray-800">
+    <ul aria-label="Légende" className="flex flex-wrap gap-x-4 gap-y-1 text-petit text-texte-fort">
       {motifs.map((m) => (
         <li key={m} className="flex items-center gap-1">
           <span
@@ -415,7 +415,7 @@ function Legende() {
       <li className="flex items-center gap-1">
         <span
           aria-hidden
-          className={`size-6 rounded-ui border border-gray-300 ${TEINTE_NON_OUVRE}`}
+          className={`size-6 rounded-ui border border-bordure-champ ${TEINTE_NON_OUVRE}`}
         />
         Jour non travaillé
       </li>

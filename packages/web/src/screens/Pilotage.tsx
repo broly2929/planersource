@@ -221,7 +221,7 @@ function Contenu({
       }
       className="flex min-w-0 flex-col gap-4"
     >
-      <Tabs.List aria-label="Sections du pilotage" className="flex gap-2 border-b border-gray-200">
+      <Tabs.List aria-label="Sections du pilotage" className="flex gap-2 border-b border-bordure">
         <Tabs.Trigger value="charge" className={ONGLET}>
           Plan de charge
         </Tabs.Trigger>
@@ -340,18 +340,18 @@ function Contenu({
           </Button>
           {peutCout && (
             <div className="flex flex-col gap-1">
-              <span id="libelle-affichage" className="font-semibold text-gray-800">
+              <span id="libelle-affichage" className="font-semibold text-texte-fort">
                 Afficher
               </span>
               <div
                 role="radiogroup"
                 aria-labelledby="libelle-affichage"
-                className="inline-flex h-8 overflow-hidden rounded-ui border border-gray-400 bg-white focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent"
+                className="inline-flex h-8 overflow-hidden rounded-ui border border-bordure-forte bg-surface focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent"
               >
                 {BASCULE.map((o) => (
                   <label
                     key={o.value}
-                    className={`relative flex cursor-pointer items-center px-3 select-none ${affichage === o.value ? 'bg-accent text-white' : 'text-gray-900 hover:bg-gray-100'}`}
+                    className={`relative flex cursor-pointer items-center px-3 select-none ${affichage === o.value ? 'bg-accent text-texte-inverse' : 'text-texte hover:bg-surface-entete'}`}
                   >
                     <input
                       type="radio"

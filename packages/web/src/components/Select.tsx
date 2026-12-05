@@ -14,13 +14,13 @@ export function Select({
   const id = useId();
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="font-semibold text-gray-800">
+      <label htmlFor={id} className="font-semibold text-texte-fort">
         {label}
       </label>
       <div className="relative">
         <select
           id={id}
-          className="h-8 w-full appearance-none rounded-ui border border-gray-400 bg-white pr-8 pl-2 text-gray-900"
+          className="h-8 w-full appearance-none rounded-ui border border-bordure-forte bg-surface pr-8 pl-2 text-texte"
           {...rest}
         >
           {options.map((o) => (
@@ -31,7 +31,7 @@ export function Select({
         </select>
         <ChevronDown
           aria-hidden
-          className="pointer-events-none absolute top-2 right-2 size-4 text-gray-600"
+          className="pointer-events-none absolute top-2 right-2 size-4 text-texte-aide"
         />
       </div>
     </div>

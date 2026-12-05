@@ -19,6 +19,7 @@ import { Dialog } from './Dialog';
 import { Notification } from './Notification';
 import { COMMIT, VERSION, useNouvelleVersion } from '../version';
 import { useCouleursPerso, useParametres } from '../parametres';
+import { CommandeMode } from './CommandeMode';
 import { LogoApplication } from './LogoApplication';
 
 function NavLink({
@@ -49,8 +50,8 @@ function NavLink({
             ? 'bg-barre-active font-semibold text-texte-barre-active'
             : 'text-texte-barre-laterale hover:bg-barre-active hover:text-texte-barre-active'
           : actif
-            ? 'bg-gray-200 font-semibold text-gray-900'
-            : 'text-gray-700 hover:bg-gray-100'
+            ? 'bg-surface-forte font-semibold text-texte'
+            : 'text-texte-second hover:bg-surface-entete'
       }`}
     >
       <Icone aria-hidden className="size-4" />
@@ -89,8 +90,8 @@ export function Layout({
   return (
     <div className="flex h-full">
       <aside
-        className={`flex w-56 shrink-0 flex-col border-r border-gray-200 ${
-          perso ? 'bg-barre-laterale text-texte-barre-laterale' : 'bg-white'
+        className={`flex w-56 shrink-0 flex-col border-r border-bordure ${
+          perso ? 'bg-barre-laterale text-texte-barre-laterale' : 'bg-surface'
         }`}
       >
         <Link to="/" className="block px-4 py-3 focus-visible:rounded-ui">
@@ -135,10 +136,10 @@ export function Layout({
             </NavLink>
           )}
         </nav>
-        <div className="flex flex-col gap-2 border-t border-gray-200 p-3">
+        <div className="flex flex-col gap-2 border-t border-bordure p-3">
           {user && (
             <p
-              className={`truncate text-petit ${perso ? 'text-texte-barre-laterale' : 'text-gray-600'}`}
+              className={`truncate text-petit ${perso ? 'text-texte-barre-laterale' : 'text-texte-aide'}`}
               title={user.login}
             >
               {user.nom}
@@ -157,8 +158,9 @@ export function Layout({
             <LogOut aria-hidden className="size-4" />
             Se déconnecter
           </Button>
+          <CommandeMode />
           <p
-            className={`text-petit ${perso ? 'text-texte-barre-laterale' : 'text-gray-600'}`}
+            className={`text-petit ${perso ? 'text-texte-barre-laterale' : 'text-texte-aide'}`}
           >{`v${VERSION} · ${COMMIT}`}</p>
         </div>
       </aside>
@@ -189,8 +191,8 @@ export function Layout({
           </div>
         )}
         <header
-          className={`flex items-center justify-between gap-4 border-b border-gray-200 ${
-            perso ? 'bg-bandeau-titre text-texte-bandeau-titre' : 'bg-white'
+          className={`flex items-center justify-between gap-4 border-b border-bordure ${
+            perso ? 'bg-bandeau-titre text-texte-bandeau-titre' : 'bg-surface'
           } px-6 py-3`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">

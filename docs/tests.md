@@ -6343,3 +6343,40 @@ Fondé sur SPEC §8 « Paramètres (param, D-374) » point 7 et sur la palette d
 Révisions prévues (D-377 (5)) : param-2 aucune (corrections D-376 (4) (i) et (vi) : tests neufs PRM-11, LGO-13 et suivants) ; param-3 : COR-8 → COR-8-r1 si `text-white` ou la forme des jetons de `index.css` change.
 
 Couverture des champs : aucun champ d'API (choix gardé dans le navigateur).
+
+## Lot param-3 (D-382) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §8 « Paramètres (param, D-374) » point 7 et sur la palette de D-377 (3). Valeurs recopiées de D-377 (palette, rapports de contraste, jamais recalculés). Fichiers : `packages/web/test/mode-sombre.test.ts` (SMB-1 à SMB-4, SMB-6 à SMB-10), `packages/web/test/palette-sombre.test.ts` (CTR-8 à CTR-10), `e2e/tests/mode-reference.spec.ts` (SMB-5, référence `e2e/tests/mode-reference-clair.json`, relevé AVANT la migration), `e2e/tests/mode-sombre.spec.ts` (E2E-978 à E2E-983). Les rapports des CTR sont lus dans la palette de `index.css` : les CTR sont dans le paquet web (le moteur est une bibliothèque pure sans accès aux fichiers du web), écart avec « Fichier prévu » ci-dessus.
+
+| ID | Cas | SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| SMB-1 | Palette : les 37 rôles de D-377 existent dans `index.css`, valeur claire = rendu actuel, valeur sombre = D-377 ; zones a à f et `accent-bg` repris par la palette sombre | §8 point 7, D-377 (3) | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-2 | Garde-fou : aucune classe Tailwind de couleur brute (palette nommée, `white`, `black`, valeur arbitraire) ni couleur littérale (hexadécimale, `rgb(`, `hsl(`…) dans packages/web/src hors `index.css` | §8 point 7, D-378 (0) | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-3 | Le détecteur du garde-fou refuse chaque forme fautive (palette, `white`, `black`, `/opacité`, valeur arbitraire, hexadécimal, `rgb(`) et accepte `transparent`, `current`, classes sémantiques, `var(--…)` | §8 point 7 | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-4 | (révisé par D-383, SMB-4-r1) Choix du mode : lecture protégée (absent, invalide, ancienne valeur « systeme », stockage qui lève = clair), deux choix seulement, écriture protégée | §8 point 7 | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-5 | Mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis « Vert ») | §8 point 7 | param-3 | e2e/tests/mode-reference.spec.ts |
+| SMB-6 | (révisé par D-383, SMB-6-r1) Script d'`index.html` : dans `<head>`, avant le module ; pose `data-mode` selon le choix (clair, sombre, système, invalide, stockage qui lève) | §8 point 7 | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-7 | Couleurs par zone : posées en mode clair, aucune variable de zone posée ni gardée en mode sombre | §8 point 7, D-377 (6) (ix) | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-8 | Playwright fixé à `colorScheme: 'light'` | §8 point 7, D-377 (6) (vii) | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-9 | Logo : mode sombre = variante sombre, la claire sans variante sombre ; mode clair inchangé | §8 points 3 et 7 | param-3 | packages/web/test/mode-sombre.test.ts |
+| SMB-10 | Ombres et voile : valeur sombre plus dense que la claire ; `fond-sans-ressource` sans `mix-blend-multiply` en sombre | §8 point 7, D-377 (6) (iii) | param-3 | packages/web/test/mode-sombre.test.ts |
+| CTR-8 | Palette sombre : rapports de texte et d'accent (seuil 4,5:1) de D-377 (3), deux décimales | §8 point 7, D-377 (3) | param-3 | packages/web/test/palette-sombre.test.ts |
+| CTR-9 | Palette sombre : rapports des barres et bordures d'état (seuil 3:1) de D-377 (3) | §8 point 7, D-377 (3) | param-3 | packages/web/test/palette-sombre.test.ts |
+| CTR-10 | Palette sombre : rapport du texte sur chaque fond d'état et de zone calculé par défaut en sombre ≥ 4,5:1 | §8 point 7 | param-3 | packages/web/test/palette-sombre.test.ts |
+| E2E-978 | (révisé par D-383, E2E-978-r1) Choix du mode par la commande de la barre latérale (Clair, Sombre), persistance après rechargement | §8 point 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+| E2E-979 | (révisé par D-383, E2E-979-r1) Navigateur émulé en sombre sans choix : clair, réglage du poste non suivi ; aucun flash au chargement | §8 point 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+| E2E-980 | Logo : variante sombre en mode sombre (barre latérale et connexion), la claire sans variante sombre, logo PlanerSource par défaut | §8 points 3 et 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+| E2E-981 | Vue restreinte de la ressource et écran de connexion : commande présente, mode appliqué | §8 point 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+| E2E-982 | Couleurs choisies (« Vert ») ignorées en sombre, reprises en clair | §8 points 6 et 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+| E2E-983 | Parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, connexion, création à l'écran, Gantt, Pilotage, Imputations en sombre puis en clair | §8 point 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+
+Révision prévue : COR-8-r1 (`text-white` devient `text-texte-inverse` dans `GrilleAbsences.tsx`). Couverture des champs : aucun champ d'API (choix gardé dans le navigateur ; commande : E2E-978).
+
+Révisions param-3 (D-271, tag `tests-param-3-r1`) : noms de jetons seulement, valeurs attendues inchangées (la valeur claire est l'ancienne).
+
+| ID | Cas | Lot | Fichier |
+|---|---|---|---|
+| COR-8-r1 | `text-white` devient `text-texte-inverse` (valeur claire #FFFFFF) dans `GrilleAbsences.tsx` ; le test lit `bg-<jeton> text-texte-inverse` (révision prévue par D-377 (5)) | param-3 | packages/web/test/corrections-1.test.ts |
+| IFW-6-r1 | `gray-900` et `gray-600` deviennent les rôles `texte` et `texte-aide` (mêmes valeurs claires) ; non prévue par D-377 (5) : à ratifier (D-382) | param-3 | packages/web/test/imputations.test.ts |
+| SMB-5-r1 | Le relevé écarte la commande « Mode d'affichage » (absente de la référence relevée avant la migration : ses trois icônes décalaient le rang des `svg` sans texte) ; variable `NB_ECARTS` (nombre d'écarts affichés) ; `mode-reference-clair.json` reformaté par prettier, contenu inchangé ; valeurs de la référence jamais modifiées | param-3 | e2e/tests/mode-reference.spec.ts, mode-releve.ts |
+| E2E-971-r1 | Souris écartée avant de lire le fond du bouton « Enregistrer » (le pointeur y restait après le clic : fond de survol, intermittent préexistant, 3 échecs sur 10 sur 63d3aea) ; valeurs inchangées | param-3 | e2e/tests/parametres-couleurs.spec.ts |

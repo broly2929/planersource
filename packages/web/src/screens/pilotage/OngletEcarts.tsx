@@ -341,7 +341,7 @@ function FormulaireReference({
         value={nom}
         onChange={(e) => setNom(e.target.value)}
       />
-      <p className="text-gray-700">Date : {jourLocal(aujourdhuiLocal())}</p>
+      <p className="text-texte-second">Date : {jourLocal(aujourdhuiLocal())}</p>
     </FormulaireDialogue>
   );
 }
@@ -355,18 +355,18 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
       role="region"
       aria-label="Analyse des écarts"
       tabIndex={0}
-      className="max-w-full overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui focus-visible:outline-offset-[-2px]"
+      className="max-w-full overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui focus-visible:outline-offset-[-2px]"
     >
       {ecarts.projets.length === 0 ? (
         <Vide>Aucun élément dans ce projet.</Vide>
       ) : (
         <table className="w-full border-separate border-spacing-0 text-left">
           <caption className="sr-only">Analyse des écarts</caption>
-          <thead className="bg-gray-100 text-gray-700">
+          <thead className="bg-surface-entete text-texte-second">
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-10 min-w-48 border-r border-b border-gray-200 bg-gray-100 px-3 py-2 font-semibold whitespace-nowrap"
+                className="sticky left-0 z-10 min-w-48 border-r border-b border-bordure bg-surface-entete px-3 py-2 font-semibold whitespace-nowrap"
               >
                 Élément
               </th>
@@ -374,7 +374,7 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
                 <th
                   key={c}
                   scope="col"
-                  className="border-b border-gray-200 px-2 py-2 text-right align-bottom font-semibold"
+                  className="border-b border-bordure px-2 py-2 text-right align-bottom font-semibold"
                 >
                   {c}
                 </th>
@@ -384,11 +384,11 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
           <tbody>
             {ecarts.projets.map((p) => (
               <Fragment key={p.projet_id}>
-                <tr className="bg-gray-50 font-semibold [&>*]:border-b [&>*]:border-gray-200">
+                <tr className="bg-surface-alt font-semibold [&>*]:border-b [&>*]:border-bordure">
                   <th
                     scope="row"
                     title={p.code}
-                    className="sticky left-0 z-10 border-r border-gray-200 bg-gray-50 px-3 py-1 whitespace-nowrap"
+                    className="sticky left-0 z-10 border-r border-bordure bg-surface-alt px-3 py-1 whitespace-nowrap"
                   >
                     {libelles.get(p.projet_id)?.texte ?? p.nom}
                     {p.etat === 'nouvelle' && <Marque>nouvelle</Marque>}
@@ -399,13 +399,13 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
                 {p.elements.map((e) => (
                   <tr
                     key={e.element_id}
-                    className={`group hover:bg-gray-50 [&>*]:border-b [&>*]:border-gray-200 ${
-                      e.etat === 'retiree' ? 'text-gray-600' : ''
+                    className={`group hover:bg-surface-alt [&>*]:border-b [&>*]:border-bordure ${
+                      e.etat === 'retiree' ? 'text-texte-aide' : ''
                     }`}
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 border-r border-gray-200 bg-white py-1 pr-3 font-normal whitespace-nowrap group-hover:bg-gray-50"
+                      className="sticky left-0 z-10 border-r border-bordure bg-surface py-1 pr-3 font-normal whitespace-nowrap group-hover:bg-surface-alt"
                       style={{ paddingLeft: `${0.75 + e.wbs.split('.').length * 0.75}rem` }}
                     >
                       {`${e.wbs} ${e.nom}`}

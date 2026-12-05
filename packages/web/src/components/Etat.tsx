@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 /** États non nominaux d'un écran : chargement et vide (l'erreur utilise Notification). */
 export function Chargement({ libelle = 'Chargement…' }: { libelle?: string }) {
   return (
-    <p role="status" className="flex items-center gap-2 text-gray-600">
+    <p role="status" className="flex items-center gap-2 text-texte-aide">
       <Loader2 aria-hidden className="size-4 animate-spin" />
       {libelle}
     </p>
@@ -13,7 +13,7 @@ export function Chargement({ libelle = 'Chargement…' }: { libelle?: string }) 
 
 export function Vide({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-ui border border-dashed border-gray-300 bg-white p-6 text-center text-gray-600">
+    <p className="rounded-ui border border-dashed border-bordure-champ bg-surface p-6 text-center text-texte-aide">
       {children}
     </p>
   );

@@ -45,7 +45,7 @@ const MAX_BANDEAU = 150;
 const MAX_LOGO = 512_000;
 
 const CLASSE_FICHIER =
-  'text-normal text-gray-800 file:mr-3 file:h-8 file:cursor-pointer file:rounded-ui file:border file:border-gray-300 file:bg-white file:px-3 file:font-semibold file:text-gray-800 hover:file:bg-gray-50';
+  'text-normal text-texte-fort file:mr-3 file:h-8 file:cursor-pointer file:rounded-ui file:border file:border-bordure-champ file:bg-surface file:px-3 file:font-semibold file:text-texte-fort hover:file:bg-surface-alt';
 
 const points = (s: string): number => Array.from(s).length;
 
@@ -152,12 +152,12 @@ function Organisation({
               setRetour(null);
             }}
           />
-          <p className="text-petit text-gray-600">{`${points(nomNettoye)} / ${MAX_NOM}`}</p>
+          <p className="text-petit text-texte-aide">{`${points(nomNettoye)} / ${MAX_NOM}`}</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-1">
-              <label htmlFor={idClair} className="font-semibold text-gray-800">
+              <label htmlFor={idClair} className="font-semibold text-texte-fort">
                 Logo (fond clair)
               </label>
               <input
@@ -173,8 +173,8 @@ function Organisation({
               />
             </div>
             <figure className="flex flex-col gap-1">
-              <figcaption className="text-petit text-gray-600">Fond clair</figcaption>
-              <div className="flex h-16 items-center rounded-ui border border-gray-200 bg-white px-3">
+              <figcaption className="text-petit text-texte-aide">Fond clair</figcaption>
+              <div className="flex h-16 items-center rounded-ui border border-bordure bg-apercu-clair px-3">
                 <img
                   src={aperçuClair}
                   alt="Aperçu du logo (fond clair)"
@@ -185,7 +185,7 @@ function Organisation({
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-1">
-              <label htmlFor={idSombre} className="font-semibold text-gray-800">
+              <label htmlFor={idSombre} className="font-semibold text-texte-fort">
                 Logo (fond foncé, facultatif)
               </label>
               <input
@@ -202,8 +202,8 @@ function Organisation({
             </div>
             {aperçuSombre && (
               <figure className="flex flex-col gap-1">
-                <figcaption className="text-petit text-gray-600">Fond foncé</figcaption>
-                <div className="flex h-16 items-center rounded-ui border border-gray-200 bg-gray-800 px-3">
+                <figcaption className="text-petit text-texte-aide">Fond foncé</figcaption>
+                <div className="flex h-16 items-center rounded-ui border border-bordure bg-apercu-sombre px-3">
                   <img
                     src={aperçuSombre}
                     alt="Aperçu du logo (fond foncé)"
@@ -214,7 +214,7 @@ function Organisation({
             )}
           </div>
         </div>
-        <p className="text-petit text-gray-600">
+        <p className="text-petit text-texte-aide">
           PNG, JPEG ou WebP, 500 Ko au plus. Sans variante foncée, le logo clair sert partout.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -370,7 +370,7 @@ function BandeauRubrique({
             setRetour(null);
           }}
         />
-        <p className="text-petit text-gray-600">{`${points(nettoye)} / ${MAX_BANDEAU}`}</p>
+        <p className="text-petit text-texte-aide">{`${points(nettoye)} / ${MAX_BANDEAU}`}</p>
       </div>
       <Field
         label="Afficher jusqu'au"
@@ -384,7 +384,7 @@ function BandeauRubrique({
       />
       {nettoye !== '' && (
         <div className="flex flex-col gap-1">
-          <span className="text-petit text-gray-600">Aperçu</span>
+          <span className="text-petit text-texte-aide">Aperçu</span>
           <p className="truncate rounded-ui border border-info bg-info-bg px-2 text-petit leading-4 text-info">
             {nettoye}
           </p>

@@ -134,7 +134,7 @@ async function monde(request: APIRequestContext, suffixe: string) {
   return { ...m, a, lot, enfant };
 }
 
-test('E2E-971 : couleurs par l’écran : thème « Vert » choisi puis enregistré → barre latérale, bandeau de titre, bouton, Gantt ; autre rôle idem ; défaut : rendu actuel', async ({
+test('E2E-971-r1 : couleurs par l’écran : thème « Vert » choisi puis enregistré → barre latérale, bandeau de titre, bouton, Gantt ; autre rôle idem ; défaut : rendu actuel', async ({
   page,
   browser,
   request,
@@ -168,6 +168,8 @@ test('E2E-971 : couleurs par l’écran : thème « Vert » choisi puis enregist
   expect(await css(actif, 'color')).toBe(BLANC);
   expect(await css(entete(page), 'background-color')).toBe(RGB_VERT.c);
   expect(await css(entete(page).getByRole('heading', { level: 1 }), 'color')).toBe(BLANC);
+  // Souris écartée : le pointeur reste sur « Enregistrer » après le clic et le survol change le fond (D-382).
+  await page.mouse.move(0, 0);
   const bouton = couleurs(page).getByRole('button', { name: 'Enregistrer', exact: true });
   expect(await css(bouton, 'background-color')).toBe(RGB_VERT.d);
   expect(await css(bouton, 'color')).toBe(BLANC);

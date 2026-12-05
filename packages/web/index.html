@@ -9,6 +9,17 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/symbole-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/symbole-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/symbole-180.png" />
+    <!-- Mode clair ou sombre (SPEC §8 point 7) : appliqué avant le premier rendu, sans flash. Même logique que src/mode.ts. -->
+    <script>
+      (function () {
+        var c = null;
+        try {
+          c = localStorage.getItem('planersource-mode');
+        } catch (e) {}
+        var m = c === 'sombre' ? 'sombre' : 'clair';
+        document.documentElement.setAttribute('data-mode', m);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

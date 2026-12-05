@@ -165,7 +165,7 @@ export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
         ]}
       />
       {lignes.length === 0 && (
-        <p className="text-petit text-gray-600">Aucune ressource assignée.</p>
+        <p className="text-petit text-texte-aide">Aucune ressource assignée.</p>
       )}
       <div className="flex items-center justify-between gap-2">
         <BoutonIcone

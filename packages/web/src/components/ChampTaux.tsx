@@ -25,7 +25,7 @@ export function ChampTaux({
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={idAide}
       />
-      <p id={idAide} className="text-petit text-gray-600">
+      <p id={idAide} className="text-petit text-texte-aide">
         {aide}
       </p>
     </div>

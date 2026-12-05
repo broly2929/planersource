@@ -30,6 +30,8 @@
     "lot6a.spec.ts",
     "mot-de-passe.spec.ts",
     "nettoyage-couts.spec.ts",
+    "mode-reference.spec.ts",
+    "mode-sombre.spec.ts",
     "parametres-couleurs.spec.ts",
     "parametres.spec.ts",
     "recette-auto-admin-retour.spec.ts",

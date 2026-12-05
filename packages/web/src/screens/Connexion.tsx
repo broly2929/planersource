@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
+import { CommandeMode } from '../components/CommandeMode';
 import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
 import { LogoApplication } from '../components/LogoApplication';
@@ -39,12 +40,12 @@ export function Connexion() {
     <main className="flex h-full items-center justify-center p-4">
       <form
         onSubmit={soumettre}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-ui border border-gray-200 bg-white p-6 shadow-ui"
+        className="flex w-full max-w-sm flex-col gap-4 rounded-ui border border-bordure bg-surface p-6 shadow-ui"
       >
-        {/* Logo de l'application (variante claire, fond clair fixe), nom de l'organisation dessous (SPEC §8 point 3). */}
+        {/* Logo de l'application (variante claire sur fond clair en mode clair, sombre en mode sombre), nom de l'organisation dessous (SPEC §8 point 3). */}
         <div className="flex flex-col items-center gap-2">
           <LogoApplication fixe="clair" className="h-16 w-auto max-w-full object-contain" />
-          {organisation && <p className="font-semibold text-gray-800">{organisation}</p>}
+          {organisation && <p className="font-semibold text-texte-fort">{organisation}</p>}
         </div>
         <h1 className="text-titre font-semibold">Connexion</h1>
         {erreur && <Notification type="erreur">{erreur}</Notification>}
@@ -66,6 +67,7 @@ export function Connexion() {
         <Button type="submit" enCours={enCours}>
           Se connecter
         </Button>
+        <CommandeMode />
       </form>
     </main>
   );

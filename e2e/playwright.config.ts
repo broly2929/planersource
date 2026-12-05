@@ -44,6 +44,6 @@ export default defineConfig({
       }
     : {}),
   expect: { timeout: DELAI },
-  use: { baseURL: URL_WEB, actionTimeout: DELAI },
+  use: { baseURL: URL_WEB, actionTimeout: DELAI, colorScheme: 'light' },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

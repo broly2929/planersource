@@ -11,6 +11,7 @@ import {
 import { MONNAIE_DEFAUT, type Couleurs } from '@planersource/engine';
 import { api } from './api';
 import { poserCouleurs } from './couleurs';
+import { useMode } from './modeContexte';
 import { definirMonnaieAffichage } from './couts';
 
 /** Paramètres publics de l'instance (SPEC §8 « Paramètres (param, D-374) » point 2, D-376). */
@@ -41,8 +42,13 @@ const Contexte = createContext<Valeur>({ parametres: DEFAUT, recharger: async ()
 
 export const useParametres = (): Valeur => useContext(Contexte);
 
-/** Vrai quand l'administrateur a choisi des couleurs : les composants prennent alors les classes des zones. */
-export const useCouleursPerso = (): boolean => useContext(Contexte).parametres.couleurs !== null;
+/** Vrai quand l'administrateur a choisi des couleurs et que le mode est clair : les composants prennent alors les classes des zones. */
+export const useCouleursPerso = (): boolean => {
+  const couleurs = useContext(Contexte).parametres.couleurs;
+  const { mode } = useMode();
+  // Mode sombre : palette fixe, les couleurs choisies sont ignorées (SPEC §8 point 7, D-377 (6) (ix)).
+  return couleurs !== null && mode === 'clair';
+};
 
 /** Titre de l'onglet : « <nom> · PlanerSource », sinon « PlanerSource ». */
 export const titreOnglet = (nom: string | null): string =>
@@ -72,9 +78,10 @@ export function ParametresProvider({ children }: { children: ReactNode }) {
   }, [lire]);
 
   // Variables des zones posées avant la peinture, une fois au chargement et après chaque enregistrement.
+  const { mode } = useMode();
   useLayoutEffect(() => {
-    if (parametres) poserCouleurs(parametres.couleurs);
-  }, [parametres]);
+    if (parametres) poserCouleurs(parametres.couleurs, document.documentElement, mode);
+  }, [parametres, mode]);
 
   useEffect(() => {
     if (parametres) document.title = titreOnglet(parametres.nom_organisation);

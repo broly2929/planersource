@@ -6,7 +6,7 @@ export function LienTelechargement({ href, children }: { href: string; children:
     <a
       href={href}
       download
-      className="inline-flex h-8 items-center justify-center gap-2 rounded-ui border border-gray-300 bg-white px-3 font-semibold text-gray-800 hover:bg-gray-100"
+      className="inline-flex h-8 items-center justify-center gap-2 rounded-ui border border-bordure-champ bg-surface px-3 font-semibold text-texte-fort hover:bg-surface-entete"
     >
       <Download aria-hidden className="size-4" />
       {children}

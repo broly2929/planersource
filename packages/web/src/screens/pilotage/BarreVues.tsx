@@ -153,7 +153,7 @@ export function BarreVues({
         ]}
       />
       {modifiee && (
-        <span id={idModifiee} className="pb-1.5 text-gray-800">
+        <span id={idModifiee} className="pb-1.5 text-texte-fort">
           (modifiée)
         </span>
       )}

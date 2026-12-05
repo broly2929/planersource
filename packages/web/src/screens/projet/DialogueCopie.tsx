@@ -75,7 +75,7 @@ function FormulaireCopie({
         onChange={(e) => setDebut(e.target.value)}
       />
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-semibold text-gray-800">Options</legend>
+        <legend className="mb-1 font-semibold text-texte-fort">Options</legend>
         <Case
           label="Inclure les sous-projets"
           checked={sousProjets}

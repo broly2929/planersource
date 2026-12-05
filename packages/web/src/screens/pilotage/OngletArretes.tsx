@@ -58,7 +58,7 @@ export function BarreArretes({
     return <Notification type="erreur">Impossible de charger les bilans.</Notification>;
   }
   return (
-    <div className="flex flex-col gap-3 rounded-ui border border-gray-200 bg-white p-3 shadow-ui">
+    <div className="flex flex-col gap-3 rounded-ui border border-bordure bg-surface p-3 shadow-ui">
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         {liste.length > 0 && (
           <Select
@@ -87,7 +87,7 @@ export function BarreArretes({
         {aide}
       </div>
       {courant ? (
-        <p className="text-gray-800">{enteteArrete(courant)}</p>
+        <p className="text-texte-fort">{enteteArrete(courant)}</p>
       ) : (
         <Vide>Aucun bilan.</Vide>
       )}

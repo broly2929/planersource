@@ -117,7 +117,7 @@ function FormulaireCalendrier({
       {erreur && <Notification type="erreur">{erreur}</Notification>}
       <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-semibold text-gray-800">Jours travaillés</legend>
+        <legend className="mb-1 font-semibold text-texte-fort">Jours travaillés</legend>
         {JOURS.map((libelle, i) => (
           <Case
             key={libelle}

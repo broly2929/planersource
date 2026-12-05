@@ -93,7 +93,7 @@ export function OngletsDialogue({
     <div ref={racine} className="flex flex-col gap-4">
       {resume}
       <Tabs.Root value={actif} onValueChange={setActif} className="flex flex-col gap-4">
-        <Tabs.List aria-label={libelle} className="flex gap-2 border-b border-gray-200">
+        <Tabs.List aria-label={libelle} className="flex gap-2 border-b border-bordure">
           {onglets.map((o) => (
             <Tabs.Trigger key={o.valeur} value={o.valeur} className={ONGLET}>
               {o.titre}

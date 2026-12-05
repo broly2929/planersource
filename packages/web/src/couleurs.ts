@@ -2,10 +2,12 @@ import {
   texteSur,
   violationsCouleurs,
   TEXTE_BLANC,
+  ZONES_COULEUR,
   type Couleurs,
   type EchecContraste,
   type ZoneCouleur,
 } from '@planersource/engine';
+import type { ModeResolu } from './mode';
 
 /**
  * Couleurs par zone (SPEC §8 « Paramètres (param, D-374) » points 3 et 6, lot param-2, D-378). Les six zones deviennent
@@ -39,14 +41,7 @@ export function variablesCouleurs(c: Couleurs | null): Record<string, string> {
 }
 
 const NOMS_VARIABLES = Object.keys(
-  variablesCouleurs({
-    barre_laterale: '#000000',
-    barre_active: '#000000',
-    bandeau_titre: '#000000',
-    accent: '#000000',
-    barres_gantt: '#000000',
-    lignes_groupe: '#000000',
-  }),
+  variablesCouleurs(Object.fromEntries(ZONES_COULEUR.map((z) => [z, TEXTE_BLANC])) as Couleurs),
 );
 
 interface Racine {
@@ -56,23 +51,35 @@ interface Racine {
   };
 }
 
-/** Pose les variables sur la racine (retire d'abord toutes celles des zones : null rétablit le défaut). */
-export function poserCouleurs(c: Couleurs | null, racine: Racine = document.documentElement): void {
+/**
+ * Pose les variables sur la racine (retire d'abord toutes celles des zones : null rétablit le défaut). En mode sombre,
+ * rien n'est posé : la palette sombre est fixe, les couleurs choisies sont ignorées (D-377 (6) (ix)).
+ */
+export function poserCouleurs(
+  c: Couleurs | null,
+  racine: Racine = document.documentElement,
+  mode: ModeResolu = 'clair',
+): void {
   for (const nom of NOMS_VARIABLES) racine.style.removeProperty(nom);
+  if (mode === 'sombre') return;
   for (const [nom, valeur] of Object.entries(variablesCouleurs(c))) {
     racine.style.setProperty(nom, valeur);
   }
 }
 
 /**
- * Adresse du logo à afficher : variante choisie selon le fond de la barre latérale (zone a) : texte calculé blanc →
- * sombre, sinon claire ; sans variante sombre, la claire sert partout (SPEC §8 point 3).
+ * Adresse du logo à afficher : en mode sombre, variante sombre ; en mode clair, variante choisie selon le fond de la
+ * barre latérale (zone a) : texte calculé blanc → sombre, sinon claire ; sans variante sombre, la claire sert partout
+ * (SPEC §8 points 3 et 7).
  */
 export function choisirLogo(
   p: { logo: { clair: string | null; sombre: string | null }; couleurs: Couleurs | null },
   defauts: { clair: string; sombre: string },
+  mode: ModeResolu = 'clair',
 ): string {
-  const sombre = p.couleurs !== null && texteSur(p.couleurs.barre_laterale) === TEXTE_BLANC;
+  const sombre =
+    mode === 'sombre' ||
+    (p.couleurs !== null && texteSur(p.couleurs.barre_laterale) === TEXTE_BLANC);
   if (p.logo.clair) return sombre ? (p.logo.sombre ?? p.logo.clair) : p.logo.clair;
   return sombre ? defauts.sombre : defauts.clair;
 }

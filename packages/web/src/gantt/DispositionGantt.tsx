@@ -164,7 +164,7 @@ export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
             e.preventDefault();
             bouton.current?.focus();
           }}
-          className="z-50 min-w-56 rounded-ui border border-gray-200 bg-white p-1 text-normal text-gray-800 shadow-ui"
+          className="z-50 min-w-56 rounded-ui border border-bordure bg-surface p-1 text-normal text-texte-fort shadow-ui"
         >
           {colonnesDuMenu(etat.vue, etat.disponibles).map((c) => (
             <Menu.CheckboxItem
@@ -172,7 +172,7 @@ export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
               checked={etat.affichees.includes(c.id)}
               onCheckedChange={(coche) => etat.basculer(c.id, coche === true)}
               onSelect={(e) => e.preventDefault()}
-              className="flex h-8 cursor-default items-center gap-2 rounded-ui px-3 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-gray-900"
+              className="flex h-8 cursor-default items-center gap-2 rounded-ui px-3 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte"
             >
               <span aria-hidden className="flex size-4 items-center justify-center">
                 <Menu.ItemIndicator>
@@ -182,10 +182,10 @@ export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
               {c.titre}
             </Menu.CheckboxItem>
           ))}
-          <Menu.Separator className="my-1 h-px bg-gray-200" />
+          <Menu.Separator className="my-1 h-px bg-surface-forte" />
           <Menu.Item
             onSelect={etat.retablir}
-            className="flex h-8 cursor-default items-center rounded-ui pr-3 pl-9 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-gray-900"
+            className="flex h-8 cursor-default items-center rounded-ui pr-3 pl-9 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte"
           >
             Rétablir l'affichage par défaut
           </Menu.Item>
@@ -493,7 +493,7 @@ export function DispositionGantt({
     <div
       ref={refVue}
       style={hauteur === null ? undefined : { height: hauteur }}
-      className="flex overflow-hidden rounded-ui border border-gray-200 bg-white shadow-ui"
+      className="flex overflow-hidden rounded-ui border border-bordure bg-surface shadow-ui"
     >
       <div
         {...resteTableau}
@@ -526,7 +526,7 @@ export function DispositionGantt({
         onKeyDown={surToucheSeparateur}
         onDoubleClick={() => regler(undefined)}
         {...evenementsSeparateur}
-        className="w-2 shrink-0 cursor-col-resize touch-none border-x border-gray-200 bg-gray-50 hover:bg-accent-bg active:bg-accent-bg focus-visible:bg-accent-bg focus-visible:outline-offset-[-2px]"
+        className="w-2 shrink-0 cursor-col-resize touch-none border-x border-bordure bg-surface-alt hover:bg-accent-bg active:bg-accent-bg focus-visible:bg-accent-bg focus-visible:outline-offset-[-2px]"
       />
       <div
         {...resteCalendrier}

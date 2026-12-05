@@ -50,7 +50,7 @@ function Rubrique({
     <form
       aria-labelledby={id}
       onSubmit={soumettre}
-      className="flex max-w-2xl flex-col gap-4 rounded-ui border border-gray-200 bg-white p-4"
+      className="flex max-w-2xl flex-col gap-4 rounded-ui border border-bordure bg-surface p-4"
     >
       <h2 id={id} className="text-titre font-semibold">
         {titre}

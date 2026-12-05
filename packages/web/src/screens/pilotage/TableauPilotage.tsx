@@ -56,7 +56,7 @@ const NIVEAU_COLONNE: Record<string, 'texte' | 'nombre'> = {
 };
 const DEF_COLONNE = new Map(CATALOGUE.map((c) => [c.id, c]));
 
-const FOND = ['bg-white', 'bg-gray-50', 'bg-white'];
+const FOND = ['bg-surface', 'bg-surface-alt', 'bg-surface'];
 
 /** Badge texte (pas de couleur seule, §12.7 point 14) : planning du projet non recalculé à la date d'arrêté. */
 function MarqueNonRecalcule() {
@@ -226,19 +226,23 @@ export function TableauPilotage({
     const total = l.niveau === 'total';
     const ouverte = deplies.has(l.cle);
     const profondeur = Math.min(l.profondeur, 2);
-    const fond = total ? 'bg-gray-100 font-semibold' : disponible ? 'bg-gray-50' : FOND[profondeur];
+    const fond = total
+      ? 'bg-surface-entete font-semibold'
+      : disponible
+        ? 'bg-surface-alt'
+        : FOND[profondeur];
     const marge = disponible
       ? 'pr-3 pl-10 font-normal'
       : ['px-3 font-semibold', 'pr-3 pl-11 font-normal', 'pr-3 pl-18 font-normal'][profondeur];
     return (
       <tr
         key={l.cle}
-        className={`group ${fond} ${profondeur > 0 || disponible ? 'text-gray-700' : ''} [&>*]:border-b [&>*]:border-gray-200`}
+        className={`group ${fond} ${profondeur > 0 || disponible ? 'text-texte-second' : ''} [&>*]:border-b [&>*]:border-bordure`}
       >
         <th
           scope="row"
           title={l.titre ?? undefined}
-          className={`sticky left-0 z-10 border-r border-gray-200 py-1 whitespace-nowrap ${total ? 'bg-gray-100 px-3' : `${disponible ? 'bg-gray-50' : FOND[profondeur]} ${marge}`}`}
+          className={`sticky left-0 z-10 border-r border-bordure py-1 whitespace-nowrap ${total ? 'bg-surface-entete px-3' : `${disponible ? 'bg-surface-alt' : FOND[profondeur]} ${marge}`}`}
         >
           {l.enfants.length > 0 ? (
             <span className="flex items-center gap-1">
@@ -246,7 +250,7 @@ export function TableauPilotage({
                 type="button"
                 aria-expanded={ouverte}
                 onClick={() => basculer(l.cle)}
-                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ui text-gray-700 hover:bg-gray-200"
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ui text-texte-second hover:bg-surface-forte"
               >
                 {ouverte ? (
                   <ChevronDown aria-hidden className="size-4" />
@@ -260,7 +264,7 @@ export function TableauPilotage({
               <span className="flex flex-col">
                 <span>{l.libelle}</span>
                 {l.secondaire !== null && (
-                  <span className="text-petit font-normal text-gray-600">{l.secondaire}</span>
+                  <span className="text-petit font-normal text-texte-aide">{l.secondaire}</span>
                 )}
                 {l.nonRecalcule && <MarqueNonRecalcule />}
               </span>
@@ -269,7 +273,7 @@ export function TableauPilotage({
             <span className="flex flex-col">
               <span>{l.libelle}</span>
               {l.secondaire !== null && (
-                <span className="text-petit font-normal text-gray-600">{l.secondaire}</span>
+                <span className="text-petit font-normal text-texte-aide">{l.secondaire}</span>
               )}
               {l.nonRecalcule && <MarqueNonRecalcule />}
             </span>
@@ -313,12 +317,12 @@ export function TableauPilotage({
         key={c.chemin.cle}
         data-chemin={c.chemin.type}
         data-retrait={c.chemin.retrait}
-        className="text-gray-700 [&>*]:border-b [&>*]:border-gray-200"
+        className="text-texte-second [&>*]:border-b [&>*]:border-bordure"
       >
         <th
           scope="row"
           style={{ paddingLeft: `${base + (c.chemin.retrait - 1)}rem` }}
-          className="sticky left-0 z-10 border-r border-gray-200 bg-(--fond-sans-ressource) py-1 pr-3 font-normal whitespace-nowrap"
+          className="sticky left-0 z-10 border-r border-bordure bg-(--fond-sans-ressource) py-1 pr-3 font-normal whitespace-nowrap"
         >
           {c.chemin.libelle}
         </th>
@@ -334,15 +338,15 @@ export function TableauPilotage({
       role="region"
       aria-label={arrete === undefined ? 'Plan de charge' : 'Bilan'}
       tabIndex={0}
-      className="max-w-full overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui focus-visible:outline-offset-[-2px]"
+      className="max-w-full overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui focus-visible:outline-offset-[-2px]"
     >
       <table className="w-full border-separate border-spacing-0 text-left">
         <caption className="sr-only">{arrete === undefined ? 'Plan de charge' : 'Bilan'}</caption>
-        <thead className="bg-gray-100 text-gray-700">
+        <thead className="bg-surface-entete text-texte-second">
           <tr>
             <th
               scope="col"
-              className="sticky left-0 z-10 min-w-48 border-r border-b border-gray-200 bg-gray-100 px-3 py-2 font-semibold whitespace-nowrap"
+              className="sticky left-0 z-10 min-w-48 border-r border-b border-bordure bg-surface-entete px-3 py-2 font-semibold whitespace-nowrap"
             >
               {titreLibelle}
             </th>
@@ -350,7 +354,7 @@ export function TableauPilotage({
               <th
                 key={id}
                 scope="col"
-                className={`border-b border-gray-200 px-2 py-2 font-semibold whitespace-nowrap ${NIVEAU_COLONNE[id] === 'texte' ? 'text-left' : 'text-right'}`}
+                className={`border-b border-bordure px-2 py-2 font-semibold whitespace-nowrap ${NIVEAU_COLONNE[id] === 'texte' ? 'text-left' : 'text-right'}`}
               >
                 {libelleEntete(id)}
               </th>
@@ -359,7 +363,7 @@ export function TableauPilotage({
               <th
                 key={m}
                 scope="col"
-                className="min-w-16 border-b border-gray-200 px-2 py-2 text-right font-semibold whitespace-nowrap"
+                className="min-w-16 border-b border-bordure px-2 py-2 text-right font-semibold whitespace-nowrap"
               >
                 {`${m.slice(5, 7)}/${m.slice(0, 4)}`}
               </th>

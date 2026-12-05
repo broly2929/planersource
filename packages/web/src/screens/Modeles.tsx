@@ -105,7 +105,7 @@ function FormulaireModele({ onCree, onAnnuler }: { onCree: () => void; onAnnuler
           onChange={(e) => setDebut(e.target.value)}
           aria-describedby={idAide}
         />
-        <p id={idAide} className="text-petit text-gray-600">
+        <p id={idAide} className="text-petit text-texte-aide">
           Date de référence : à la copie, les dates du modèle sont décalées de l’écart entre cette
           date et la date de début du nouveau projet.
         </p>

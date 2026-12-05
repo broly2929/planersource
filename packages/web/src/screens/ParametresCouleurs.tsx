@@ -35,11 +35,11 @@ function Apercu({ couleurs }: { couleurs: Couleurs }) {
       role="group"
       aria-label="Aperçu des couleurs"
       style={variablesCouleurs(couleurs) as CSSProperties}
-      className="flex h-44 overflow-hidden rounded-ui border border-gray-200 bg-white text-petit"
+      className="flex h-44 overflow-hidden rounded-ui border border-bordure bg-surface text-petit"
     >
       <div
         data-apercu="barre-laterale"
-        className="flex w-36 shrink-0 flex-col gap-1 border-r border-gray-200 bg-barre-laterale p-2 text-texte-barre-laterale"
+        className="flex w-36 shrink-0 flex-col gap-1 border-r border-bordure bg-barre-laterale p-2 text-texte-barre-laterale"
       >
         <span className="px-2 py-1 font-semibold">PlanerSource</span>
         <span className="rounded-ui px-2 py-1">Accueil</span>
@@ -53,7 +53,7 @@ function Apercu({ couleurs }: { couleurs: Couleurs }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div
           data-apercu="bandeau-titre"
-          className="flex items-center justify-between gap-2 border-b border-gray-200 bg-bandeau-titre px-3 py-2 text-texte-bandeau-titre"
+          className="flex items-center justify-between gap-2 border-b border-bordure bg-bandeau-titre px-3 py-2 text-texte-bandeau-titre"
         >
           <span className="truncate font-semibold">Titre de la page</span>
           <span
@@ -144,7 +144,7 @@ export function CouleursRubrique({
         inactif={!modifie || !valides || messages.length > 0}
       >
         <div role="group" aria-label="Thèmes prêts" className="flex flex-wrap items-center gap-2">
-          <span className="text-petit text-gray-600">Thèmes prêts</span>
+          <span className="text-petit text-texte-aide">Thèmes prêts</span>
           {THEMES.map((t) => (
             <Button
               key={t.nom}
@@ -178,7 +178,7 @@ export function CouleursRubrique({
                   aria-label={`${LIBELLES[zone]} (sélecteur)`}
                   value={(valide ? saisie[zone] : base[zone]).toLowerCase()}
                   onChange={(e) => regler(zone, e.target.value.toUpperCase())}
-                  className="mt-5 h-8 w-10 shrink-0 cursor-pointer rounded-ui border border-gray-400 bg-white p-0.5"
+                  className="mt-5 h-8 w-10 shrink-0 cursor-pointer rounded-ui border border-bordure-forte bg-surface p-0.5"
                 />
               </div>
             );
@@ -195,7 +195,7 @@ export function CouleursRubrique({
           </ul>
         )}
         <div className="flex flex-col gap-1">
-          <span className="text-petit text-gray-600">Aperçu</span>
+          <span className="text-petit text-texte-aide">Aperçu</span>
           <Apercu couleurs={effectives} />
         </div>
         {courant !== null && (

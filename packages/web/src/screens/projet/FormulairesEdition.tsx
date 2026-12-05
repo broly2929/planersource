@@ -136,9 +136,9 @@ export function useChargeVendue(initiale: number | null | undefined) {
   return { texte, setTexte, analyse, valide: analyse.ok };
 }
 
-/** En-tête du dialogue d'activité (D-323) : libellé `text-petit text-gray-600`, valeur `font-semibold text-gray-900`. */
-const CLASSE_LIBELLE_ENTETE = 'text-petit text-gray-600';
-const CLASSE_VALEUR_ENTETE = 'font-semibold text-gray-900 tabular-nums';
+/** En-tête du dialogue d'activité (D-323) : libellé `text-petit text-texte-aide`, valeur `font-semibold text-texte`. */
+const CLASSE_LIBELLE_ENTETE = 'text-petit text-texte-aide';
+const CLASSE_VALEUR_ENTETE = 'font-semibold text-texte tabular-nums';
 
 /** Date planifiée en lecture seule : texte JJ/MM/AAAA, « — » avant tout calcul (D-218 (3)). */
 function DatePlanifiee({
@@ -159,12 +159,12 @@ function DatePlanifiee({
   const attribut = onglet ? { 'data-planifie-onglet': cle } : { 'data-planifie': cle };
   return (
     <div className="flex flex-col gap-1">
-      <span className={entete ? CLASSE_LIBELLE_ENTETE : 'font-semibold text-gray-800'}>
+      <span className={entete ? CLASSE_LIBELLE_ENTETE : 'font-semibold text-texte-fort'}>
         {libelle}
       </span>
       <span
         {...attribut}
-        className={entete ? CLASSE_VALEUR_ENTETE : 'flex h-8 items-center text-gray-900'}
+        className={entete ? CLASSE_VALEUR_ENTETE : 'flex h-8 items-center text-texte'}
       >
         {formaterDate(date)}
       </span>
@@ -188,12 +188,12 @@ function ValeurLecture({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className={entete ? CLASSE_LIBELLE_ENTETE : 'font-semibold text-gray-800'}>
+      <span className={entete ? CLASSE_LIBELLE_ENTETE : 'font-semibold text-texte-fort'}>
         {libelle}
       </span>
       <span
         data-lecture={cle}
-        className={`${entete ? CLASSE_VALEUR_ENTETE : 'flex h-8 items-center text-gray-900'} ${className}`}
+        className={`${entete ? CLASSE_VALEUR_ENTETE : 'flex h-8 items-center text-texte'} ${className}`}
       >
         {children}
       </span>
@@ -239,11 +239,11 @@ export function ChampMode({
         aria-describedby={aideBornes === null ? idAide : `${idAide} ${idBornes}`}
         options={MODES_PLANIFICATION.map((m) => ({ value: m.code, label: m.libelle }))}
       />
-      <p id={idAide} className="text-petit text-gray-600">
+      <p id={idAide} className="text-petit text-texte-aide">
         {aideMode(p.mode)}
       </p>
       {aideBornes !== null && (
-        <p id={idBornes} className="text-petit text-gray-600">
+        <p id={idBornes} className="text-petit text-texte-aide">
           {aideBornes}
         </p>
       )}
@@ -566,7 +566,7 @@ export function FormulaireActivite({
               contenu: (
                 <>
                   {estParent ? (
-                    <p className="text-gray-700">
+                    <p className="text-texte-second">
                       Une activité parente ne porte pas d’assignation.
                     </p>
                   ) : (
@@ -619,7 +619,7 @@ function ResumeActivite({ vue }: { vue: ActiviteDetail }) {
     <div
       role="group"
       aria-label="Résumé de l’activité"
-      className="grid grid-cols-3 gap-x-4 gap-y-2 rounded-ui border border-gray-200 bg-gray-50 px-3 py-2 sm:grid-cols-6"
+      className="grid grid-cols-3 gap-x-4 gap-y-2 rounded-ui border border-bordure bg-surface-alt px-3 py-2 sm:grid-cols-6"
     >
       <DatePlanifiee
         entete

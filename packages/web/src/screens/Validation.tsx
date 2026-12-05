@@ -230,7 +230,7 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
               titre: 'Projets',
               cellule: (f) =>
                 f.projets.length === 0 ? (
-                  <span className="text-gray-600">{AUCUNE_IMPUTATION}</span>
+                  <span className="text-texte-aide">{AUCUNE_IMPUTATION}</span>
                 ) : (
                   <span className="flex flex-wrap gap-1">
                     {badgesProjets(f).map((b) => (
@@ -251,7 +251,7 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
                     onClick={ouvrir(() => setVoir(f))}
                   />
                   {f.ressource_id === moi && (
-                    <span className="text-petit text-gray-600">{FEUILLE_PROPRE}</span>
+                    <span className="text-petit text-texte-aide">{FEUILLE_PROPRE}</span>
                   )}
                   {f.ressource_id !== moi && peutValider(f) && (
                     <BoutonIcone
@@ -471,7 +471,7 @@ function DialogueRejet({
       <div className="flex flex-col gap-4">
         {erreur && <Notification type="erreur">{erreur}</Notification>}
         <div className="flex flex-col gap-1">
-          <label htmlFor="commentaire-rejet" className="font-semibold text-gray-800">
+          <label htmlFor="commentaire-rejet" className="font-semibold text-texte-fort">
             Commentaire
           </label>
           <textarea
@@ -479,9 +479,9 @@ function DialogueRejet({
             rows={4}
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
-            className="rounded-ui border border-gray-400 bg-white px-2 py-1 text-gray-900"
+            className="rounded-ui border border-bordure-forte bg-surface px-2 py-1 text-texte"
           />
-          <p className="text-right text-petit text-gray-600">
+          <p className="text-right text-petit text-texte-aide">
             {analyse.longueur} / {COMMENTAIRE_MAX}
           </p>
         </div>

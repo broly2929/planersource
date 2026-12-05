@@ -91,7 +91,7 @@ export function Table<T>({
   return (
     <div
       className={
-        compact ? '' : 'overflow-x-auto rounded-ui border border-gray-200 bg-white shadow-ui'
+        compact ? '' : 'overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui'
       }
     >
       <table
@@ -100,7 +100,7 @@ export function Table<T>({
         className={`${compact ? 'w-max' : 'w-full'} border-collapse text-left`}
       >
         <caption className="sr-only">{legende}</caption>
-        <thead className="bg-gray-100 text-gray-700">
+        <thead className="bg-surface-entete text-texte-second">
           <tr>
             {colonnes.map((c) => (
               <th
@@ -109,7 +109,7 @@ export function Table<T>({
                 data-colonne={c.id}
                 // Nom de l'en-tête sans celui de la poignée qu'il contient.
                 aria-label={poigneeLargeur ? c.titre : undefined}
-                className={`font-semibold whitespace-nowrap ${compact ? 'sticky top-0 z-10 h-entete-gantt bg-gray-100 px-2 inset-shadow-trait' : 'border-b border-gray-200 px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeEntete ?? ''}`}
+                className={`font-semibold whitespace-nowrap ${compact ? 'sticky top-0 z-10 h-entete-gantt bg-surface-entete px-2 inset-shadow-trait' : 'border-b border-bordure px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeEntete ?? ''}`}
               >
                 <Cadre largeur={interieur(c)}>{c.titre}</Cadre>
                 {poigneeLargeur?.(c)}
@@ -126,14 +126,14 @@ export function Table<T>({
                   key={cle(ligne)}
                   data-chemin={chemin.type}
                   data-retrait={chemin.retrait}
-                  className="border-b border-gray-200"
+                  className="border-b border-bordure"
                 >
                   <th
                     scope="row"
                     colSpan={colonnes.length}
                     title={chemin.libelle}
                     style={{ paddingLeft: `${0.5 + chemin.retrait * 0.75}rem` }}
-                    className={`max-w-0 truncate bg-(--fond-sans-ressource) pr-2 text-left font-normal whitespace-nowrap text-gray-700 ${compact ? 'h-ligne-gantt' : 'py-2'}`}
+                    className={`max-w-0 truncate bg-(--fond-sans-ressource) pr-2 text-left font-normal whitespace-nowrap text-texte-second ${compact ? 'h-ligne-gantt' : 'py-2'}`}
                   >
                     {chemin.libelle}
                   </th>
@@ -145,13 +145,13 @@ export function Table<T>({
                 key={cle(ligne)}
                 {...attributsLigne?.(ligne)}
                 {...attributsSansRessource(sansRessource?.(ligne))}
-                className={`group border-b border-gray-200 hover:bg-gray-50 data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}${perso && groupe?.(ligne) ? ' bg-ligne-groupe' : ''}`}
+                className={`group border-b border-bordure hover:bg-surface-alt data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg ${compact ? CLASSES_GLISSER : 'last:border-b-0'}${perso && groupe?.(ligne) ? ' bg-ligne-groupe' : ''}`}
               >
                 {colonnes.map((c) => (
                   <td
                     key={c.id ?? c.titre}
                     title={c.titreCellule?.(ligne)}
-                    className={`group-data-[sans-ressource=true]:bg-(--fond-sans-ressource) group-data-[sans-ressource=true]:group-hover:bg-gray-200 group-data-[sans-ressource=true]:group-data-[deplacee]:bg-accent-bg group-data-[sans-ressource=true]:group-data-[insertion=dans]:bg-accent-bg ${compact ? 'h-ligne-gantt px-2 whitespace-nowrap' : 'px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeCellule ?? ''} ${c.classeCelluleLigne?.(ligne) ?? ''}`}
+                    className={`group-data-[sans-ressource=true]:bg-(--fond-sans-ressource) group-data-[sans-ressource=true]:group-hover:bg-surface-forte group-data-[sans-ressource=true]:group-data-[deplacee]:bg-accent-bg group-data-[sans-ressource=true]:group-data-[insertion=dans]:bg-accent-bg ${compact ? 'h-ligne-gantt px-2 whitespace-nowrap' : 'px-3 py-2'} ${c.serree ? 'px-1!' : ''} ${c.classeCellule ?? ''} ${c.classeCelluleLigne?.(ligne) ?? ''}`}
                   >
                     <Cadre largeur={interieur(c)}>{c.cellule(ligne)}</Cadre>
                   </td>

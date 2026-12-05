@@ -112,7 +112,7 @@ export function DialogueCalcul({
       {lecture.statut === 'ok' && (
         <form onSubmit={soumettre} className="flex flex-col gap-4">
           {erreur && <Notification type="erreur">{erreur}</Notification>}
-          <p className="text-gray-800">{phraseNombreProjets(lecture.nombre)}</p>
+          <p className="text-texte-fort">{phraseNombreProjets(lecture.nombre)}</p>
           <Field
             label="Date de début du calcul"
             type="date"

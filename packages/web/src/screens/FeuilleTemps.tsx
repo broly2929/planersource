@@ -296,7 +296,7 @@ function Feuille({
                 Enregistrer
               </Button>
               {dateSoumission !== null && (
-                <span id="soumission-possible" className="text-petit text-gray-700">
+                <span id="soumission-possible" className="text-petit text-texte-second">
                   {texteSoumissionPossible(dateSoumission)}
                 </span>
               )}

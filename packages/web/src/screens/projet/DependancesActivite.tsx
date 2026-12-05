@@ -173,7 +173,7 @@ function GroupeExterne({ ctl, liste }: { ctl: DependancesCtl; liste: Dep[] }) {
   const autre = liste[0]!.externe?.autre ?? null;
   return (
     <section aria-labelledby={idTitre} className="flex flex-col gap-1">
-      <h4 id={idTitre} className="font-semibold text-gray-900 text-petit">
+      <h4 id={idTitre} className="font-semibold text-texte text-petit">
         {autre
           ? `${ctl.nomProjet(autre.projet_id) ?? autre.projet_code} (${autre.projet_code})`
           : 'Autre projet'}
@@ -266,15 +266,12 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
   };
 
   return (
-    <section
-      aria-labelledby={idTitre}
-      className="flex flex-col gap-2 border-t border-gray-200 pt-4"
-    >
-      <h3 id={idTitre} className="font-semibold text-gray-900">
+    <section aria-labelledby={idTitre} className="flex flex-col gap-2 border-t border-bordure pt-4">
+      <h3 id={idTitre} className="font-semibold text-texte">
         {titre}
       </h3>
       {rangees.length === 0 && externes.length === 0 ? (
-        <p className="text-petit text-gray-600">Aucun {pred ? 'prédécesseur' : 'successeur'}.</p>
+        <p className="text-petit text-texte-aide">Aucun {pred ? 'prédécesseur' : 'successeur'}.</p>
       ) : (
         <>
           {rangees.length > 0 && (
@@ -296,7 +293,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
         </>
       )}
       <div
-        className="flex flex-col gap-2 rounded-ui border border-gray-200 bg-gray-50 p-3"
+        className="flex flex-col gap-2 rounded-ui border border-bordure bg-surface-alt p-3"
         onKeyDown={(e) => {
           // Entrée dans un champ d'ajout : ajoute la dépendance, n'envoie pas le formulaire de l'activité.
           if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {

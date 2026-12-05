@@ -13,7 +13,7 @@ export function Case({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <input id={id} type="checkbox" className="size-4 accent-accent" {...rest} />
-      <label htmlFor={id} className="text-gray-800">
+      <label htmlFor={id} className="text-texte-fort">
         {label}
       </label>
     </div>

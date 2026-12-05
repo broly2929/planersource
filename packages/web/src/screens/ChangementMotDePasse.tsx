@@ -68,7 +68,7 @@ export function ChangementMotDePasse() {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-6">
       <h1 className="text-titre font-semibold">Changez votre mot de passe</h1>
-      <p className="text-gray-600">
+      <p className="text-texte-aide">
         Vous devez choisir un nouveau mot de passe avant d’utiliser l’application.
       </p>
       {/* Le succès bascule l'état : l'application normale remplace cette page, à l'arrivée du rôle

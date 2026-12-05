@@ -252,3 +252,9 @@
 {"evenement":"fin","date":"2026-12-05T20:43:46.056Z","commit":"367c372","lot":"param-2","vitest":{"statut":"vert","duree_s":560.1},"e2e":{"statut":"rouge","duree_s":844.7},"resultat":"échec e2e"}
 {"evenement":"debut","date":"2026-12-05T20:44:42.419Z","commit":"26d6d32","arbre_propre":true,"lot":"param-2","justification":"relance : E2E-441-r2 (dialogue Nouvelle équipe) intermittent sous charge, vert 5 fois en ciblé, sans lien avec D-380"}
 {"evenement":"fin","date":"2026-12-05T21:09:09.898Z","commit":"26d6d32","lot":"param-2","vitest":{"statut":"vert","duree_s":556.5},"e2e":{"statut":"vert","duree_s":911},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T21:44:12.549Z","commit":"6aca546","arbre_propre":true,"lot":"param-3"}
+{"evenement":"fin","date":"2026-12-05T22:07:52.911Z","commit":"6aca546","lot":"param-3","vitest":{"statut":"vert","duree_s":560.8},"e2e":{"statut":"rouge","duree_s":859.5},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-05T22:10:21.604Z","commit":"54101a5","arbre_propre":false,"lot":"param-3","justification":"E2E-971 intermittent préexistant (survol), révisé en E2E-971-r1"}
+{"evenement":"fin","date":"2026-12-05T22:34:42.479Z","commit":"54101a5","lot":"param-3","vitest":{"statut":"vert","duree_s":561.8},"e2e":{"statut":"vert","duree_s":899.1},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-05T22:50:51.595Z","commit":"b2a5b29","arbre_propre":true,"lot":"cloture-2026-12-05b"}
+{"evenement":"fin","date":"2026-12-05T23:14:42.483Z","commit":"b2a5b29","lot":"cloture-2026-12-05b","vitest":{"statut":"vert","duree_s":569.3},"e2e":{"statut":"vert","duree_s":861.6},"resultat":"vert"}

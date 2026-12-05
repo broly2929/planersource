@@ -318,6 +318,12 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Écran « Paramètres » (administrateur) : organisation (nom, logo), monnaie, bandeau d'information, couleurs par zone (refus si le contraste est insuffisant). Les paramètres sont lus une fois et gardés en mémoire côté serveur.
 - Logo : `LOGO-NOTICE.md` (à la racine du dépôt) décrit l'usage du logo fourni ; le logo se change dans l'écran « Paramètres » (PNG, JPEG ou WebP, 500 Ko au plus).
 
+### Notes de mise à jour 1.11.0 (D-382, D-383, D-384)
+
+- Aucune migration. Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Mode d'affichage « Clair » / « Sombre » : commande en bas de la barre latérale et sur l'écran de connexion. Le choix est gardé par navigateur ; « Clair » par défaut, quel que soit le réglage du poste.
+- Les couleurs choisies par l'administrateur (écran « Paramètres ») s'appliquent au mode clair seulement.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant saisi, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).
