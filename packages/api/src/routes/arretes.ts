@@ -6,7 +6,8 @@ import { exporterArrete, listerArretes, lireArrete, supprimerArrete } from '../a
 import { enInstantane } from '../db/transaction.js';
 import { produireCsv } from '../export/csv.js';
 import { identifiant } from '../planning/identifiant.js';
-import { requireAdmin, requireFinances } from './acces.js';
+import { requireAdmin } from './acces.js';
+import { requireMontants } from '../droits/montants.js';
 import { lireParametresPlan } from './plan-de-charge.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 
@@ -29,7 +30,7 @@ function dateReelle(brut: string): boolean {
 export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
 
-  app.post('/api/arretes', { preHandler: requireFinances }, async (request, reply) => {
+  app.post('/api/arretes', { preHandler: requireMontants }, async (request, reply) => {
     const body = corps.safeParse(request.body);
     if (!body.success || !dateReelle(body.data.date_arrete)) return reply.code(400).send(INVALIDE);
     const { nom, date_arrete: date } = body.data;
@@ -51,14 +52,14 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
     return reply.code(201).send(r.resume);
   });
 
-  app.get('/api/arretes', { preHandler: requireFinances }, async (request) =>
+  app.get('/api/arretes', { preHandler: requireMontants }, async (request) =>
     enInstantane(pool, (db) => listerArretes(db, request.user!)),
   );
 
   app.get<{
     Params: { id: string };
     Querystring: { debut?: unknown; equipe?: unknown; fin?: unknown };
-  }>('/api/arretes/:id', { preHandler: requireFinances }, async (request, reply) => {
+  }>('/api/arretes/:id', { preHandler: requireMontants }, async (request, reply) => {
     const p = lireParametresPlan(request.user!.role, request.query);
     if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
     const id = identifiant(request.params.id);
@@ -83,7 +84,7 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
 
   app.get<{ Params: { id: string } }>(
     '/api/arretes/:id/export',
-    { preHandler: requireFinances },
+    { preHandler: requireMontants },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null) return reply.code(404).send(INTROUVABLE);

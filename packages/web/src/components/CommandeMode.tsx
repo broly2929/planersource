@@ -1,20 +1,19 @@
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Palette, Sun } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useMode } from '../modeContexte';
-import type { ChoixMode } from '../mode';
+import { OPTIONS_MODE, type ChoixMode } from '../mode';
 
-const OPTIONS: {
-  valeur: ChoixMode;
-  libelle: string;
-  icone: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-}[] = [
-  { valeur: 'clair', libelle: 'Clair', icone: Sun },
-  { valeur: 'sombre', libelle: 'Sombre', icone: Moon },
-];
+const ICONES: Record<ChoixMode, ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
+  origine: Sun,
+  sombre: Moon,
+  organisation: Palette,
+};
 
 /**
- * Commande du mode d'affichage (SPEC §8 « Paramètres » point 7) : « Clair », « Sombre ». En bas de la
- * barre latérale, pour tous les rôles, et sur l'écran de connexion. Groupe nommé de deux boutons à bascule.
+ * Commande du choix d'affichage (SPEC §8 « Paramètres » point 7, D-393) : trois boutons à icône, Soleil (« Clair
+ * (couleurs PlanerSource) »), Lune (« Sombre »), Palette (« Couleurs de l'organisation »). En bas de la barre latérale,
+ * pour tous les rôles, et sur l'écran de connexion. Le nom complet sert d'infobulle et de libellé accessible ; l'état
+ * sélectionné est annoncé par `aria-pressed` et se lit à son fond plein.
  */
 export function CommandeMode({ className = '' }: { className?: string }) {
   const { choix, definir } = useMode();
@@ -24,22 +23,27 @@ export function CommandeMode({ className = '' }: { className?: string }) {
       aria-label="Mode d’affichage"
       className={`flex overflow-hidden rounded-ui border border-bordure-forte ${className}`}
     >
-      {OPTIONS.map(({ valeur, libelle, icone: Icone }) => (
-        <button
-          key={valeur}
-          type="button"
-          aria-pressed={choix === valeur}
-          onClick={() => definir(valeur)}
-          className={`flex flex-1 items-center justify-center gap-1 px-1 py-1 text-petit focus-visible:outline-offset-[-2px] ${
-            choix === valeur
-              ? 'bg-accent text-texte-inverse'
-              : 'bg-surface text-texte hover:bg-surface-entete'
-          }`}
-        >
-          <Icone aria-hidden className="size-3 shrink-0" />
-          {libelle}
-        </button>
-      ))}
+      {OPTIONS_MODE.map(({ valeur, libelle }) => {
+        const Icone = ICONES[valeur];
+        const actif = choix === valeur;
+        return (
+          <button
+            key={valeur}
+            type="button"
+            title={libelle}
+            aria-label={libelle}
+            aria-pressed={actif}
+            onClick={() => definir(valeur)}
+            className={`flex h-7 flex-1 items-center justify-center focus-visible:outline-offset-[-2px] ${
+              actif
+                ? 'bg-accent text-texte-inverse'
+                : 'bg-surface text-texte hover:bg-surface-entete'
+            }`}
+          >
+            <Icone aria-hidden className="size-4 shrink-0" />
+          </button>
+        );
+      })}
     </div>
   );
 }

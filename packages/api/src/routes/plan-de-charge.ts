@@ -9,7 +9,7 @@ import { colonnesExportValides, construireTableau, lignesExport } from '../charg
 import { produireCsv } from '../export/csv.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { AppDeps } from '../app.js';
-import { roleVoitFinances } from '../auth/user.js';
+import { roleVoitMontants } from '../droits/montants.js';
 import { requireUser } from './acces.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 
@@ -92,7 +92,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
   // Coûts fins (§12.7 point 5) : leader métier et rôle ressource, 403 avant 400 (D-265 (3)).
   app.get<Requete>('/api/charge/couts', { preHandler: requireUser }, async (request, reply) => {
     const user = request.user!;
-    if (!roleVoitFinances(user.role)) return reply.code(403).send({ erreur: 'Interdit' });
+    if (!roleVoitMontants(user)) return reply.code(403).send({ erreur: 'Interdit' });
     const p = lireParametresPlan(user.role, request.query);
     if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
     return lireCoutsFins(pool, user, await lireChargeFine(pool, user, p), jourDuServeur());
@@ -113,7 +113,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
   }>('/api/pilotage/export', { preHandler: requireUser }, async (request, reply) => {
     const user = request.user!;
     const { affichage, regroupement, colonnes, arrete } = request.query;
-    const finances = roleVoitFinances(user.role);
+    const finances = roleVoitMontants(user);
     if (user.role !== 'ressource' && !finances && (affichage === 'cout' || arrete !== undefined)) {
       return reply.code(403).send({ erreur: 'Interdit' });
     }

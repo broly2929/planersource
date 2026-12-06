@@ -108,7 +108,7 @@ export function vueActivite(
   vendu: Map<number, Vendu>,
   peutEcrire: boolean,
   assignees: Map<number, SommesAssignations> = new Map(),
-  finances: boolean = peutEcrire,
+  finances = false,
   notes = true,
 ): Record<string, unknown> {
   const reste: Record<string, unknown> = { ...a };

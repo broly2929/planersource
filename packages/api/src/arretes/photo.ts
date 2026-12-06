@@ -12,7 +12,8 @@ import { lireJoursProjets } from '../charge/lecture-mesures.js';
 import { mesurerPaire, valoriserPaire } from '../charge/mesures.js';
 import type { ResumeArrete } from '../charge/arrete-entrees.js';
 import { lireOtpActivites, lireOtpProjets } from '../planning/otp.js';
-import { projetsVisibles, type Acteur } from '../planning/projets.js';
+import type { Acteur } from '../planning/projets.js';
+import { projetsAMontants } from '../droits/montants.js';
 import { lireTauxRessources, resoudreTaux } from '../planning/taux.js';
 
 export type ResultatEnregistrement =
@@ -87,10 +88,9 @@ export async function enregistrerArrete(
     );
     if (doublon.length > 0) return { code: 'nom_existant' as const };
 
-    // Périmètre : projets ordinaires où l'auteur écrit (administrateur : tous), sous-projets et clos compris.
-    const ecrits = (await projetsVisibles(db, acteur))
-      .filter((p) => p.peut_ecrire)
-      .map((p) => p.id);
+    // Périmètre : projets ordinaires dont l'auteur voit les montants (administrateur : tous ; chef de projet : sa
+    // portée d'écriture), sous-projets et clos compris (D-395 : fonction unique).
+    const ecrits = [...(await projetsAMontants(db, acteur))];
     const jours = await lireJoursProjets(db, ecrits);
     const { rows: vendues } = await db.query<{ element_id: number; projet_id: number }>(
       `SELECT a.id AS element_id, e.projet_id FROM activite a JOIN element e ON e.id = a.id

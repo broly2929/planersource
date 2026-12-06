@@ -139,7 +139,9 @@ describe('Non-régression sans `fin` (SPEC §12.7 points 28 et 31 ; D-357)', () 
     await comparer('json');
   });
 
-  it('PEX-5-r1 : sans `fin`, les fichiers CSV de l’export (Charge, Coût, ressource, projet, colonnes, arrêté) sont ceux d’avant le lot', async () => {
+  // Révision PEX-5-r2 (D-395, D-271) : dans `periode-avant.json`, la ligne « Erin » (paires sur Q seul) est retirée des
+  // exports du chef C en Coût « Par ressource » (sans `arrete`), masquage du lot droits-matrice ; cette attente seulement.
+  it('PEX-5-r2 : sans `fin`, les fichiers CSV de l’export (Charge, Coût, ressource, projet, colonnes, arrêté) sont ceux d’avant le lot', async () => {
     await comparer('csv');
   });
 });

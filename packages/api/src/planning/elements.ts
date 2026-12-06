@@ -134,7 +134,7 @@ export async function lirePlanning(
   db: Db,
   projetId: number,
   peutEcrire: boolean,
-  finances: boolean = peutEcrire,
+  finances = false,
 ): Promise<LignePlanning[]> {
   const { rows } = await db.query<LignePlanning>(
     `WITH RECURSIVE ${WBS_CTE}

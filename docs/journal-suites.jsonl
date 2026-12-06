@@ -258,3 +258,15 @@
 {"evenement":"fin","date":"2026-12-05T22:34:42.479Z","commit":"54101a5","lot":"param-3","vitest":{"statut":"vert","duree_s":561.8},"e2e":{"statut":"vert","duree_s":899.1},"resultat":"vert"}
 {"evenement":"debut","date":"2026-12-05T22:50:51.595Z","commit":"b2a5b29","arbre_propre":true,"lot":"cloture-2026-12-05b"}
 {"evenement":"fin","date":"2026-12-05T23:14:42.483Z","commit":"b2a5b29","lot":"cloture-2026-12-05b","vitest":{"statut":"vert","duree_s":569.3},"e2e":{"statut":"vert","duree_s":861.6},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-06T04:58:55.616Z","commit":"3332507","arbre_propre":true,"lot":"param-4"}
+{"evenement":"fin","date":"2026-12-06T05:22:38.449Z","commit":"3332507","lot":"param-4","vitest":{"statut":"vert","duree_s":573.8},"e2e":{"statut":"rouge","duree_s":849},"resultat":"échec e2e"}
+{"evenement":"debut","date":"2026-12-06T05:24:21.362Z","commit":"1c7c2a7","arbre_propre":true,"lot":"param-4","justification":"1re suite : 9 e2e rouges (couleur flag #AC1036, D-388), révisés (tests-param-4-r9)"}
+{"evenement":"fin","date":"2026-12-06T05:47:28.927Z","commit":"1c7c2a7","lot":"param-4","vitest":{"statut":"vert","duree_s":556.9},"e2e":{"statut":"vert","duree_s":830.7},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-06T10:32:25.292Z","commit":"ad98ecc","arbre_propre":true,"lot":"journal-nombres","justification":"premier enregistrement des nombres de tests"}
+{"evenement":"fin","date":"2026-12-06T10:57:07.192Z","commit":"ad98ecc","lot":"journal-nombres","vitest":{"statut":"vert","duree_s":559.6,"reussis":2244,"echoues":0,"ignores":0,"total":2244},"e2e":{"statut":"vert","duree_s":922.3,"reussis":1020,"echoues":0,"ignores":0,"total":1020},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-06T11:42:06.160Z","commit":"c821076","arbre_propre":false,"lot":"param-5"}
+{"evenement":"fin","date":"2026-12-06T12:06:25.408Z","commit":"c821076","lot":"param-5","vitest":{"statut":"vert","duree_s":567.8,"reussis":2257,"echoues":0,"ignores":0,"total":2257},"e2e":{"statut":"vert","duree_s":891.5,"reussis":1027,"echoues":0,"ignores":0,"total":1027},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-06T13:34:23.850Z","commit":"b8db55c","arbre_propre":true,"lot":"droits-matrice"}
+{"evenement":"fin","date":"2026-12-06T13:59:02.493Z","commit":"b8db55c","lot":"droits-matrice","vitest":{"statut":"vert","duree_s":562.1,"reussis":2269,"echoues":0,"ignores":0,"total":2269},"e2e":{"statut":"vert","duree_s":916.5,"reussis":1029,"echoues":0,"ignores":0,"total":1029},"resultat":"vert"}
+{"evenement":"debut","date":"2026-12-06T15:07:13.257Z","commit":"a404623","arbre_propre":true,"lot":"cloture-2026-12-06"}
+{"evenement":"fin","date":"2026-12-06T15:30:42.638Z","commit":"a404623","lot":"cloture-2026-12-06","vitest":{"statut":"vert","duree_s":565.1,"reussis":2271,"echoues":0,"ignores":0,"total":2271},"e2e":{"statut":"vert","duree_s":844.3,"reussis":1029,"echoues":0,"ignores":0,"total":1029},"resultat":"vert"}

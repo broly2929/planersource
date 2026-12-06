@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { ENTITES, lireHistorique, lireHistoriqueProjet } from '../planning/historique.js';
-import { voitFinances } from '../planning/projets.js';
+import { voitMontants } from '../droits/montants.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin, requireUser } from './acces.js';
 import { invalide } from './erreurs-planning.js';
@@ -20,7 +20,7 @@ export function historiqueRoutes(app: FastifyInstance, { pool }: AppDeps): void 
       return lireHistoriqueProjet(
         pool,
         acces.projet.id,
-        voitFinances(request.user!, acces.peutEcrire),
+        voitMontants(request.user!, acces.peutEcrire),
       );
     },
   );

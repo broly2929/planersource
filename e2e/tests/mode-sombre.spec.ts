@@ -55,8 +55,11 @@ test.afterEach(async ({ request }) => {
 
 const lateral = (page: Page) => page.getByRole('complementary');
 const commande = (page: Page): Locator => page.getByRole('group', { name: 'Mode d’affichage' });
+// D-393 (révision) : le « Clair » de ces tests (palette claire avec les couleurs de l'administrateur) est désormais le
+// bouton « Couleurs de l'organisation » ; « Sombre » est inchangé.
+const NOM_BOUTON = { Clair: 'Couleurs de l’organisation', Sombre: 'Sombre' } as const;
 const choix = (page: Page, nom: 'Clair' | 'Sombre'): Locator =>
-  commande(page).getByRole('button', { name: nom, exact: true });
+  commande(page).getByRole('button', { name: NOM_BOUTON[nom], exact: true });
 const mode = (page: Page): Promise<string | null> =>
   page.evaluate(() => document.documentElement.getAttribute('data-mode'));
 const logoLateral = (page: Page) =>
@@ -76,12 +79,12 @@ async function css(cible: Locator, propriete: string): Promise<string> {
 }
 const fondPage = (page: Page) => css(page.locator('body'), 'background-color');
 
-test('E2E-978-r1 : choix du mode par la commande de la barre latérale ; persistance après rechargement', async ({
+test('E2E-978-r2 : choix du mode par la commande de la barre latérale ; persistance après rechargement', async ({
   page,
 }) => {
   await loginAsAdmin(page);
-  // Défaut : « Clair » ; la commande n'a que deux boutons.
-  await expect(commande(page).getByRole('button')).toHaveText(['Clair', 'Sombre']);
+  // Défaut : « Couleurs de l'organisation » (palette claire) ; la commande a trois boutons à icône (D-393).
+  await expect(commande(page).getByRole('button')).toHaveCount(3);
   await expect(choix(page, 'Clair')).toHaveAttribute('aria-pressed', 'true');
   expect(await mode(page)).toBe('clair');
   expect(await fondPage(page)).toBe(FOND_CLAIR);
@@ -119,7 +122,7 @@ test('E2E-978-r1 : choix du mode par la commande de la barre latérale ; persist
   }
 });
 
-test('E2E-979-r1 : navigateur émulé en sombre sans choix enregistré : clair, réglage du poste non suivi ; aucun flash au chargement', async ({
+test('E2E-979-r2 : navigateur émulé en sombre sans choix enregistré : clair, réglage du poste non suivi ; aucun flash au chargement', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -160,7 +163,7 @@ test('E2E-979-r1 : navigateur émulé en sombre sans choix enregistré : clair, 
   ).toBe('sombre');
 });
 
-test('E2E-980 : logo : variante sombre en mode sombre (barre latérale, connexion), la claire sans variante sombre', async ({
+test('E2E-980-r1 : logo : variante sombre en mode sombre (barre latérale, connexion), la claire sans variante sombre', async ({
   page,
   request,
 }) => {
@@ -206,7 +209,7 @@ test('E2E-980 : logo : variante sombre en mode sombre (barre latérale, connexio
   await expect(logoConnexion).toHaveAttribute('src', /logo-clair/);
 });
 
-test('E2E-981 : vue restreinte de la ressource et écran de connexion : commande présente, mode appliqué', async ({
+test('E2E-981-r1 : vue restreinte de la ressource et écran de connexion : commande présente, mode appliqué', async ({
   page,
   request,
 }) => {
@@ -234,7 +237,7 @@ test('E2E-981 : vue restreinte de la ressource et écran de connexion : commande
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-clair/);
 });
 
-test('E2E-982 : couleurs choisies (« Vert ») ignorées en sombre, reprises en clair', async ({
+test('E2E-982-r1 : couleurs choisies (« Vert ») ignorées en sombre, reprises en clair', async ({
   page,
   request,
 }) => {
@@ -262,7 +265,7 @@ test('E2E-982 : couleurs choisies (« Vert ») ignorées en sombre, reprises en 
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-sombre/);
 });
 
-test('E2E-983 : parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, création à l’écran, Gantt, Pilotage, Imputations en sombre puis en clair', async ({
+test('E2E-983-r1 : parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, création à l’écran, Gantt, Pilotage, Imputations en sombre puis en clair', async ({
   page,
   request,
 }) => {

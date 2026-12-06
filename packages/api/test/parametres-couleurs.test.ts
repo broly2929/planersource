@@ -298,4 +298,144 @@ describe('Couleurs (SPEC §8 point 6)', () => {
     // « Vert » (4,62 sur le fond de survol) reste accepté.
     expect((await patcher(ctx, adm, { couleurs: VERT })).statusCode).toBe(200);
   });
+
+  // Lot param-4 (D-388) : teinte du centre, CLR-20 à CLR-25. Valeurs de D-387 (3) et D-388 (1).
+  const TEINTE_BLEU = '#DBEAFE';
+  const TEINTE_VERT = '#D5F5E0';
+
+  it('CLR-20 : teinte enregistrée en majuscules ; GET, public et historique', async () => {
+    const { adm } = await creerActeurs(ctx);
+    const r = await patcher(ctx, adm, {
+      couleurs: { ...BLEU_NUIT, teinte_centre: TEINTE_BLEU.toLowerCase() },
+    });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().couleurs).toEqual({ ...BLEU_NUIT, teinte_centre: TEINTE_BLEU });
+    expect((await lire(ctx, adm)).json().couleurs).toEqual({
+      ...BLEU_NUIT,
+      teinte_centre: TEINTE_BLEU,
+    });
+    expect((await publique(ctx)).json().couleurs).toEqual({
+      ...BLEU_NUIT,
+      teinte_centre: TEINTE_BLEU,
+    });
+    const h = await couleursHistorisees(adm);
+    expect(h).toHaveLength(1);
+    expect(h[0]).toMatchObject({
+      ancienne_valeur: null,
+      nouvelle_valeur: { ...BLEU_NUIT, teinte_centre: TEINTE_BLEU },
+    });
+    // « Vert » avec sa teinte : acceptée.
+    const v = await patcher(ctx, adm, { couleurs: { ...VERT, teinte_centre: TEINTE_VERT } });
+    expect(v.statusCode).toBe(200);
+    expect(v.json().couleurs).toEqual({ ...VERT, teinte_centre: TEINTE_VERT });
+  });
+
+  it('CLR-21 : teinte null ou absente : réponse sans la clé ; « PlanerSource » sans teinte = null, avec teinte = tel quel', async () => {
+    const { adm } = await creerActeurs(ctx);
+    await patcher(ctx, adm, { couleurs: { ...BLEU_NUIT, teinte_centre: TEINTE_BLEU } });
+    const sansTeinte = await patcher(ctx, adm, { couleurs: { ...BLEU_NUIT, teinte_centre: null } });
+    expect(sansTeinte.statusCode).toBe(200);
+    expect(sansTeinte.json().couleurs).toEqual(BLEU_NUIT);
+    expect(Object.keys(sansTeinte.json().couleurs)).not.toContain('teinte_centre');
+    const { rows } = await ctx.pool.query('SELECT couleurs FROM parametres');
+    expect(Object.keys(rows[0].couleurs).sort()).toEqual(Object.keys(BLEU_NUIT).sort());
+    // « PlanerSource » avec une teinte : enregistré tel quel (pas null).
+    const ps = await patcher(ctx, adm, { couleurs: { ...PLANERSOURCE, teinte_centre: '#DADADA' } });
+    expect(ps.json().couleurs).toEqual({ ...PLANERSOURCE, teinte_centre: '#DADADA' });
+    // « PlanerSource » sans teinte (clé absente ou null) : null.
+    expect((await patcher(ctx, adm, { couleurs: PLANERSOURCE })).json().couleurs).toBeNull();
+    await patcher(ctx, adm, { couleurs: { ...PLANERSOURCE, teinte_centre: '#DADADA' } });
+    const nul = await patcher(ctx, adm, { couleurs: { ...PLANERSOURCE, teinte_centre: null } });
+    expect(nul.json().couleurs).toBeNull();
+    expect((await publique(ctx)).json().couleurs).toBeNull();
+  });
+
+  it('CLR-22 : teinte hors #RRGGBB ou clé inconnue : 400, base, historique et cache inchangés', async () => {
+    const { adm } = await creerActeurs(ctx);
+    const faux: [string, unknown][] = [
+      ['trois chiffres', { ...BLEU_NUIT, teinte_centre: '#DBE' }],
+      ['sans dièse', { ...BLEU_NUIT, teinte_centre: 'DBEAFE' }],
+      ['nom de couleur', { ...BLEU_NUIT, teinte_centre: 'blue' }],
+      ['non hexadécimal', { ...BLEU_NUIT, teinte_centre: '#GGGGGG' }],
+      ['huit chiffres', { ...BLEU_NUIT, teinte_centre: '#DBEAFEFF' }],
+      ['chaîne vide', { ...BLEU_NUIT, teinte_centre: '' }],
+      ['nombre', { ...BLEU_NUIT, teinte_centre: 123456 }],
+      ['septième clé inconnue', { ...BLEU_NUIT, teinte: '#DBEAFE' }],
+      ['teinte seule', { teinte_centre: '#DBEAFE' }],
+    ];
+    for (const [libelle, couleurs] of faux) {
+      await refusParametres(ctx, 400, () => patcher(ctx, adm, { couleurs }), libelle);
+    }
+  });
+
+  it('CLR-23 : #D9D9D9 : 422 contraste_centre, zone teinte_centre, sur surface-entete, sans rôle ; rien d’écrit ; #DADADA accepté', async () => {
+    const { adm } = await creerActeurs(ctx);
+    const r = await refusParametres(
+      ctx,
+      422,
+      () => patcher(ctx, adm, { couleurs: { ...PLANERSOURCE, teinte_centre: '#D9D9D9' } }),
+      '#D9D9D9',
+    );
+    expect(r.json()).toEqual({
+      erreur: 'Contraste insuffisant',
+      code: 'contraste_centre',
+      zone: 'teinte_centre',
+      sur: 'surface-entete',
+    });
+    // Un gris plus foncé échoue plus tôt : sur `fond`.
+    const fond = await refusParametres(
+      ctx,
+      422,
+      () => patcher(ctx, adm, { couleurs: { ...PLANERSOURCE, teinte_centre: '#808080' } }),
+      '#808080',
+    );
+    expect(fond.json()).toMatchObject({ code: 'contraste_centre', sur: 'fond' });
+    expect(
+      (await patcher(ctx, adm, { couleurs: { ...PLANERSOURCE, teinte_centre: '#DADADA' } }))
+        .statusCode,
+    ).toBe(200);
+  });
+
+  it('CLR-24 : règle en dernière place : un accent trop clair garde son code ; 401 puis 403 avant la règle', async () => {
+    const { adm, chef } = await creerActeurs(ctx);
+    const r = await refusParametres(
+      ctx,
+      422,
+      () =>
+        patcher(ctx, adm, {
+          couleurs: { ...PLANERSOURCE, accent: '#9CA3AF', teinte_centre: '#D9D9D9' },
+        }),
+      'accent clair + teinte',
+    );
+    expect(r.json()).toMatchObject({ code: 'contraste_accent', zone: 'accent' });
+    const corps = { couleurs: { ...PLANERSOURCE, teinte_centre: '#D9D9D9' } };
+    await refusParametres(ctx, 401, () => patcher(ctx, undefined, corps), 'sans session');
+    await refusParametres(ctx, 403, () => patcher(ctx, chef, corps), 'chef');
+  });
+
+  it('CLR-25 : migration 034 : la contrainte accepte `teinte_centre` et refuse toute autre clé ; données existantes inchangées', async () => {
+    const contrainte = await ctx.pool.query(
+      `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'parametres_couleurs_forme'`,
+    );
+    expect(contrainte.rows[0].def).toContain('teinte_centre');
+    const six = JSON.stringify(BLEU_NUIT);
+    await ctx.pool.query('UPDATE parametres SET couleurs = $1::jsonb', [six]);
+    await ctx.pool.query('UPDATE parametres SET couleurs = $1::jsonb', [
+      JSON.stringify({ ...BLEU_NUIT, teinte_centre: TEINTE_BLEU }),
+    ]);
+    await expect(
+      ctx.pool.query('UPDATE parametres SET couleurs = $1::jsonb', [
+        JSON.stringify({ ...BLEU_NUIT, teinte: TEINTE_BLEU }),
+      ]),
+    ).rejects.toThrow(/parametres_couleurs_forme/);
+    await expect(
+      ctx.pool.query('UPDATE parametres SET couleurs = $1::jsonb', [
+        JSON.stringify({ ...BLEU_NUIT, teinte_centre: TEINTE_BLEU, autre: '#000000' }),
+      ]),
+    ).rejects.toThrow(/parametres_couleurs_forme/);
+    // Six clés sans teinte : toujours valide (enregistrements existants).
+    await ctx.pool.query('UPDATE parametres SET couleurs = $1::jsonb', [six]);
+    const { rows } = await ctx.pool.query('SELECT couleurs FROM parametres');
+    expect(rows[0].couleurs).toEqual(BLEU_NUIT);
+  });
 });

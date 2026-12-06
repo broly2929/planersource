@@ -9,15 +9,17 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/symbole-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/symbole-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/symbole-180.png" />
-    <!-- Mode clair ou sombre (SPEC §8 point 7) : appliqué avant le premier rendu, sans flash. Même logique que src/mode.ts. -->
+    <!-- Choix d'affichage et mode clair ou sombre (SPEC §8 point 7, D-393) : appliqué avant le premier rendu, sans flash. Même logique que src/mode.ts. -->
     <script>
       (function () {
         var c = null;
         try {
           c = localStorage.getItem('planersource-mode');
         } catch (e) {}
-        var m = c === 'sombre' ? 'sombre' : 'clair';
-        document.documentElement.setAttribute('data-mode', m);
+        var k = c === 'origine' || c === 'sombre' ? c : 'organisation';
+        var r = document.documentElement;
+        r.setAttribute('data-choix', k);
+        r.setAttribute('data-mode', k === 'sombre' ? 'sombre' : 'clair');
       })();
     </script>
   </head>

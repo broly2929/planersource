@@ -8,11 +8,6 @@ export function estChef(role: Role): boolean {
   return role === 'chef_de_projet' || role === 'leader_metier';
 }
 
-/** Rôle qui peut voir des montants (coûts, taux) : ni ressource, ni leader métier (D-265 (3)). */
-export function roleVoitFinances(role: Role): boolean {
-  return role === 'administrateur' || role === 'chef_de_projet';
-}
-
 export interface UtilisateurRow {
   id: number;
   nom: string;

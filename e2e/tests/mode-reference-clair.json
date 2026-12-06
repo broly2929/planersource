@@ -588,7 +588,7 @@
       "fill": "rgb(0, 0, 0)",
       "stroke": "none"
     },
-    "Accueil :: p|status|Dernier calcul : 05/12/2026 à #0": {
+    "Accueil :: p|status|Dernier calcul : JJ/MM/AAAA à #0": {
       "color": "rgb(75, 85, 99)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
       "borderTopColor": "rgb(75, 85, 99)",
@@ -2316,7 +2316,7 @@
       "fill": "none",
       "stroke": "rgb(31, 41, 55)"
     },
-    "Gantt :: p|status|Dernier calcul : 05/12/2026 à #0": {
+    "Gantt :: p|status|Dernier calcul : JJ/MM/AAAA à #0": {
       "color": "rgb(75, 85, 99)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
       "borderTopColor": "rgb(75, 85, 99)",
@@ -2497,16 +2497,16 @@
       "stroke": "none"
     },
     "Gantt :: svg||#14": {
-      "color": "rgb(107, 114, 128)",
+      "color": "rgb(91, 96, 108)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
-      "borderTopColor": "rgb(107, 114, 128)",
-      "borderRightColor": "rgb(107, 114, 128)",
-      "borderBottomColor": "rgb(107, 114, 128)",
-      "borderLeftColor": "rgb(107, 114, 128)",
-      "outlineColor": "rgb(107, 114, 128)",
+      "borderTopColor": "rgb(91, 96, 108)",
+      "borderRightColor": "rgb(91, 96, 108)",
+      "borderBottomColor": "rgb(91, 96, 108)",
+      "borderLeftColor": "rgb(91, 96, 108)",
+      "outlineColor": "rgb(91, 96, 108)",
       "boxShadow": "none",
       "fill": "none",
-      "stroke": "rgb(107, 114, 128)"
+      "stroke": "rgb(91, 96, 108)"
     },
     "Gantt :: button||Tâche A#0": {
       "color": "rgb(29, 78, 216)",
@@ -2605,16 +2605,16 @@
       "stroke": "none"
     },
     "Gantt :: svg||#15": {
-      "color": "rgb(107, 114, 128)",
+      "color": "rgb(91, 96, 108)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
-      "borderTopColor": "rgb(107, 114, 128)",
-      "borderRightColor": "rgb(107, 114, 128)",
-      "borderBottomColor": "rgb(107, 114, 128)",
-      "borderLeftColor": "rgb(107, 114, 128)",
-      "outlineColor": "rgb(107, 114, 128)",
+      "borderTopColor": "rgb(91, 96, 108)",
+      "borderRightColor": "rgb(91, 96, 108)",
+      "borderBottomColor": "rgb(91, 96, 108)",
+      "borderLeftColor": "rgb(91, 96, 108)",
+      "outlineColor": "rgb(91, 96, 108)",
       "boxShadow": "none",
       "fill": "none",
-      "stroke": "rgb(107, 114, 128)"
+      "stroke": "rgb(91, 96, 108)"
     },
     "Gantt :: button||Lot#0": {
       "color": "rgb(29, 78, 216)",
@@ -2701,16 +2701,16 @@
       "stroke": "none"
     },
     "Gantt :: svg||#16": {
-      "color": "rgb(107, 114, 128)",
+      "color": "rgb(91, 96, 108)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
-      "borderTopColor": "rgb(107, 114, 128)",
-      "borderRightColor": "rgb(107, 114, 128)",
-      "borderBottomColor": "rgb(107, 114, 128)",
-      "borderLeftColor": "rgb(107, 114, 128)",
-      "outlineColor": "rgb(107, 114, 128)",
+      "borderTopColor": "rgb(91, 96, 108)",
+      "borderRightColor": "rgb(91, 96, 108)",
+      "borderBottomColor": "rgb(91, 96, 108)",
+      "borderLeftColor": "rgb(91, 96, 108)",
+      "outlineColor": "rgb(91, 96, 108)",
       "boxShadow": "none",
       "fill": "none",
-      "stroke": "rgb(107, 114, 128)"
+      "stroke": "rgb(91, 96, 108)"
     },
     "Gantt :: button||Tâche enfant#0": {
       "color": "rgb(29, 78, 216)",
@@ -7298,7 +7298,7 @@
       "fill": "rgb(0, 0, 0)",
       "stroke": "none"
     },
-    "Accueil :: p|status|Dernier calcul : 05/12/2026 à #0": {
+    "Accueil :: p|status|Dernier calcul : JJ/MM/AAAA à #0": {
       "color": "rgb(75, 85, 99)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
       "borderTopColor": "rgb(75, 85, 99)",
@@ -9050,7 +9050,7 @@
       "fill": "none",
       "stroke": "rgb(31, 41, 55)"
     },
-    "Gantt :: p|status|Dernier calcul : 05/12/2026 à #0": {
+    "Gantt :: p|status|Dernier calcul : JJ/MM/AAAA à #0": {
       "color": "rgb(75, 85, 99)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
       "borderTopColor": "rgb(75, 85, 99)",
@@ -9231,16 +9231,16 @@
       "stroke": "none"
     },
     "Gantt :: svg||#14": {
-      "color": "rgb(107, 114, 128)",
+      "color": "rgb(91, 96, 108)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
-      "borderTopColor": "rgb(107, 114, 128)",
-      "borderRightColor": "rgb(107, 114, 128)",
-      "borderBottomColor": "rgb(107, 114, 128)",
-      "borderLeftColor": "rgb(107, 114, 128)",
-      "outlineColor": "rgb(107, 114, 128)",
+      "borderTopColor": "rgb(91, 96, 108)",
+      "borderRightColor": "rgb(91, 96, 108)",
+      "borderBottomColor": "rgb(91, 96, 108)",
+      "borderLeftColor": "rgb(91, 96, 108)",
+      "outlineColor": "rgb(91, 96, 108)",
       "boxShadow": "none",
       "fill": "none",
-      "stroke": "rgb(107, 114, 128)"
+      "stroke": "rgb(91, 96, 108)"
     },
     "Gantt :: button||Tâche A#0": {
       "color": "rgb(21, 128, 61)",
@@ -9339,16 +9339,16 @@
       "stroke": "none"
     },
     "Gantt :: svg||#15": {
-      "color": "rgb(107, 114, 128)",
+      "color": "rgb(91, 96, 108)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
-      "borderTopColor": "rgb(107, 114, 128)",
-      "borderRightColor": "rgb(107, 114, 128)",
-      "borderBottomColor": "rgb(107, 114, 128)",
-      "borderLeftColor": "rgb(107, 114, 128)",
-      "outlineColor": "rgb(107, 114, 128)",
+      "borderTopColor": "rgb(91, 96, 108)",
+      "borderRightColor": "rgb(91, 96, 108)",
+      "borderBottomColor": "rgb(91, 96, 108)",
+      "borderLeftColor": "rgb(91, 96, 108)",
+      "outlineColor": "rgb(91, 96, 108)",
       "boxShadow": "none",
       "fill": "none",
-      "stroke": "rgb(107, 114, 128)"
+      "stroke": "rgb(91, 96, 108)"
     },
     "Gantt :: button||Lot#0": {
       "color": "rgb(21, 128, 61)",
@@ -9435,16 +9435,16 @@
       "stroke": "none"
     },
     "Gantt :: svg||#16": {
-      "color": "rgb(107, 114, 128)",
+      "color": "rgb(91, 96, 108)",
       "backgroundColor": "rgba(0, 0, 0, 0)",
-      "borderTopColor": "rgb(107, 114, 128)",
-      "borderRightColor": "rgb(107, 114, 128)",
-      "borderBottomColor": "rgb(107, 114, 128)",
-      "borderLeftColor": "rgb(107, 114, 128)",
-      "outlineColor": "rgb(107, 114, 128)",
+      "borderTopColor": "rgb(91, 96, 108)",
+      "borderRightColor": "rgb(91, 96, 108)",
+      "borderBottomColor": "rgb(91, 96, 108)",
+      "borderLeftColor": "rgb(91, 96, 108)",
+      "outlineColor": "rgb(91, 96, 108)",
       "boxShadow": "none",
       "fill": "none",
-      "stroke": "rgb(107, 114, 128)"
+      "stroke": "rgb(91, 96, 108)"
     },
     "Gantt :: button||Tâche enfant#0": {
       "color": "rgb(21, 128, 61)",

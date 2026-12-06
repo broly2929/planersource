@@ -4,7 +4,8 @@ import { WBS_CTE } from './elements.js';
 import { champsActivite, champsJalon, lireVendu } from './vendu.js';
 import { champsCout, lireCouts, type Cout } from './couts.js';
 import { lireOtpActivites, type Herite } from './otp.js';
-import { projetsVisibles, voitFinances, voitNotes, type Acteur, type Projet } from './projets.js';
+import { projetsVisibles, voitNotes, type Acteur, type Projet } from './projets.js';
+import { voitMontants } from '../droits/montants.js';
 import { lectureParDefaut, lireLiensExternes, type LectureProjets } from './liens-externes.js';
 import { elementsAvecRessource } from './sans-ressource.js';
 
@@ -196,7 +197,7 @@ export async function lireGantt(
   }>('SELECT debut_planifie, fin_planifiee FROM projet WHERE id = $1', [projet.id]);
   const { rows: elements } = await db.query<LigneElement>(ELEMENTS, [projet.id]);
   // D-149 (4), D-265 (3) : vente et marge sous `voit_finances` ; date client sous `peut_ecrire`.
-  const finances = voitFinances(user, peutEcrire);
+  const finances = voitMontants(user, peutEcrire);
   const vendu = finances ? await lireVendu(db, projet.id) : null;
   // D-229, D-265 (3) : coûts sous `voit_finances` ; OTP effectif pour tout lecteur.
   const couts = finances ? await lireCouts(db, projet.id, jour) : null;

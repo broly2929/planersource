@@ -1,5 +1,5 @@
 import type { Db } from '../db/erreurs.js';
-import { roleVoitFinances, type Role } from '../auth/user.js';
+import type { Role } from '../auth/user.js';
 import { enregistrer, verrouiller } from './historique.js';
 import { verrouillerRacines } from './cloture.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
@@ -107,14 +107,6 @@ export async function idsEcrits(db: Db, user: Acteur): Promise<Set<number>> {
 /** Liste des modèles visibles ; vide pour une ressource. */
 export async function modelesVisibles(db: Db, user: Acteur): Promise<Ligne[]> {
   return (await lireVisibles(db, user)).filter((l) => l.est_modele);
-}
-
-/**
- * `voit_finances` (D-265 (3)) : `peut_ecrire` et rôle autre que leader métier. Jamais renvoyé comme
- * clé ; condition de visibilité de la charge vendue, de la marge et des coûts.
- */
-export function voitFinances(user: Acteur, peutEcrire: boolean): boolean {
-  return peutEcrire && roleVoitFinances(user.role);
 }
 
 /** `notes` (D-270) : renvoyées à qui lit le projet, sauf au rôle ressource. */

@@ -16,6 +16,8 @@ function nouveauJournal(contenu?: string): string {
 }
 const lire = (chemin: string) => (existsSync(chemin) ? readFileSync(chemin, 'utf8') : '');
 
+// Révision PRC-2-r1 (D-391) : vitest et e2e fournissent les nombres lus dans leur rapport.
+const NOMBRES = { reussis: 1, echoues: 0, ignores: 0, total: 1 };
 function runnerDe(codePreControle: number, appels: string[], chemin?: string) {
   return {
     preControle: async () => {
@@ -27,11 +29,11 @@ function runnerDe(codePreControle: number, appels: string[], chemin?: string) {
     },
     vitest: async () => {
       appels.push('vitest');
-      return { code: 0 };
+      return { code: 0, nombres: NOMBRES };
     },
     e2e: async () => {
       appels.push('e2e');
-      return { code: 0 };
+      return { code: 0, nombres: NOMBRES };
     },
   };
 }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { rapportContraste, texteSur, THEMES } from '@planersource/engine';
+import { fondAccent, fondsCentre, rapportContraste, texteSur, THEMES } from '@planersource/engine';
 import {
   choisirLogo,
   messageRefusContraste,
@@ -239,5 +239,113 @@ describe('Couleurs côté web (CLR-11 à CLR-14)', () => {
     expect(messagesContraste({ ...PLANERSOURCE, accent: '#767676' })).toEqual([
       'L’accent manque de contraste sur les fonds de survol (4,2:1, 4,5:1 requis).',
     ]);
+  });
+});
+
+/*
+ * Lot param-4 (D-388) : teinte du centre côté web (SPEC §8 point 6), CLR-26 à CLR-28. Valeurs de D-387 (3) et D-388 (1).
+ */
+const TEINTE = '#DBEAFE';
+const FONDS_TEINTES = [
+  '--color-fond',
+  '--color-surface',
+  '--color-surface-alt',
+  '--color-surface-entete',
+];
+
+describe('Teinte du centre côté web (CLR-26 à CLR-28)', () => {
+  it('CLR-26 : variables des fonds en color-mix (20, 50, 50, 100 %) ; sans teinte, aucune des quatre ; retrait', () => {
+    expect(variablesCouleurs({ ...BLEU_NUIT, teinte_centre: TEINTE })).toMatchObject({
+      '--color-surface': `color-mix(in srgb, ${TEINTE} 20%, white)`,
+      '--color-fond': `color-mix(in srgb, ${TEINTE} 50%, white)`,
+      '--color-surface-alt': `color-mix(in srgb, ${TEINTE} 50%, white)`,
+      '--color-surface-entete': `color-mix(in srgb, ${TEINTE} 100%, white)`,
+    });
+    const sans = variablesCouleurs(BLEU_NUIT);
+    for (const nom of FONDS_TEINTES) expect(Object.keys(sans)).not.toContain(nom);
+    expect(variablesCouleurs(null)).toEqual({});
+    const r = racine();
+    poserCouleurs({ ...BLEU_NUIT, teinte_centre: TEINTE }, r);
+    for (const nom of FONDS_TEINTES) expect(r.posees.has(nom), nom).toBe(true);
+    poserCouleurs(null, r);
+    expect(r.posees.size).toBe(0);
+  });
+
+  it('CLR-27 : messages de contraste par rôle et refus du serveur', () => {
+    expect(messagesContraste({ ...PLANERSOURCE, teinte_centre: '#DADADA' })).toEqual([]);
+    expect(messagesContraste({ ...PLANERSOURCE, teinte_centre: '#D9D9D9' })).toEqual([
+      'La teinte du centre rend le texte discret peu lisible sur les en-têtes de tableaux (4,4:1, 4,5:1 requis).',
+    ]);
+    expect(messagesContraste({ ...PLANERSOURCE, teinte_centre: '#808080' })[0]).toMatch(
+      /^La teinte du centre rend le texte d’aide peu lisible sur le fond de page \(\d,\d:1, 4,5:1 requis\)\.$/,
+    );
+    expect(messageRefusContraste('contraste_centre', 'teinte_centre')).toBe(
+      'Contraste insuffisant : la teinte du centre.',
+    );
+  });
+
+  it('CLR-28 : index.css : fonds sans teinte inchangés, `texte-discret` et `flag` foncés, 4,5:1 au moins sur leurs fonds', () => {
+    const css = readFileSync(join(import.meta.dirname, '../src/index.css'), 'utf8');
+    const clair = css.slice(0, css.search(/\[data-mode=['"]sombre['"]\]\s*\{/));
+    const v = (nom: string) => new RegExp(`${nom}:\\s*(#[0-9a-f]{6});`, 'i').exec(clair)![1]!;
+    expect([
+      v('--color-fond'),
+      v('--color-surface'),
+      v('--color-surface-alt'),
+      v('--color-surface-entete'),
+    ]).toEqual(['#f9fafb', '#ffffff', '#f9fafb', '#f3f4f6']);
+    expect(clair).not.toMatch(/--color-(fond|surface)[a-z-]*:\s*color-mix/);
+    expect(v('--color-texte-discret')).toBe('#5b606c');
+    expect(v('--color-flag')).toBe('#ac1036');
+    for (const fond of [
+      '--color-surface',
+      '--color-fond',
+      '--color-surface-entete',
+      '--color-flag-bg',
+    ]) {
+      expect(
+        rapportContraste(v('--color-flag'), v(fond)),
+        `flag sur ${fond}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const fond of ['--color-surface', '--color-fond', '--color-surface-entete']) {
+      expect(
+        rapportContraste(v('--color-texte-discret'), v(fond)),
+        `texte discret sur ${fond}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('CLR-29 : sélection et survol : écarts de luminance consignés dans D-388 (3) ; liseré d’accent sur la ligne déplacée, la cible « dans » et la poignée du Gantt', () => {
+    const lum = (h: string): number => {
+      const c = (i: number): number => {
+        const v = parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * c(0) + 0.7152 * c(1) + 0.0722 * c(2);
+    };
+    const ecart = (teinte: string, d: string, role: 'fond' | 'surface' | 'surface-entete') => {
+      const f = fondsCentre(teinte);
+      return Math.round((lum(f[role]) - lum(fondAccent(d))) * 1000) / 1000;
+    };
+    // Valeurs relevées dans D-388 (3), au millième : « Bleu nuit » et « Vert » confondent accent-bg et fond.
+    expect(ecart('#DBEAFE', '#1D4ED8', 'fond')).toBe(0);
+    expect(ecart('#DBEAFE', '#1D4ED8', 'surface')).toBe(0.057);
+    expect(ecart('#DBEAFE', '#1D4ED8', 'surface-entete')).toBe(-0.094);
+    expect(ecart('#D5F5E0', '#15803D', 'fond')).toBe(0.005);
+    expect(ecart('#D5F5E0', '#15803D', 'surface')).toBe(0.052);
+    expect(ecart('#DADADA', '#1D4ED8', 'fond')).toBe(-0.058);
+    // Correction : liseré d'accent (le fond seul ne suffit pas sous une teinte).
+    const SRC = join(import.meta.dirname, '../src');
+    const table = readFileSync(join(SRC, 'components/Table.tsx'), 'utf8');
+    expect(table).toContain(
+      'data-[deplacee]:[&>td:not(.sticky)]:shadow-[inset_0_1px_0_0_var(--color-accent)',
+    );
+    expect(table).toContain(
+      'data-[insertion=dans]:[&>td:not(.sticky)]:shadow-[inset_0_1px_0_0_var(--color-accent)',
+    );
+    const poignee = readFileSync(join(SRC, 'gantt/DispositionGantt.tsx'), 'utf8');
+    expect(poignee).toContain('hover:border-accent');
+    expect(poignee).toContain('focus-visible:border-accent');
   });
 });

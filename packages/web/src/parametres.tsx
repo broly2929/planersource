@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { MONNAIE_DEFAUT, type Couleurs } from '@planersource/engine';
 import { api } from './api';
-import { poserCouleurs } from './couleurs';
+import { couleursAppliquees, poserCouleurs } from './couleurs';
 import { useMode } from './modeContexte';
 import { definirMonnaieAffichage } from './couts';
 
@@ -42,12 +42,15 @@ const Contexte = createContext<Valeur>({ parametres: DEFAUT, recharger: async ()
 
 export const useParametres = (): Valeur => useContext(Contexte);
 
-/** Vrai quand l'administrateur a choisi des couleurs et que le mode est clair : les composants prennent alors les classes des zones. */
+/**
+ * Vrai quand l'administrateur a choisi des couleurs et que l'utilisateur a choisi « Couleurs de l'organisation » : les
+ * composants prennent alors les classes des zones. « Clair » (origine) et « Sombre » les ignorent (SPEC §8 point 7,
+ * D-377 (6) (ix), D-393).
+ */
 export const useCouleursPerso = (): boolean => {
   const couleurs = useContext(Contexte).parametres.couleurs;
-  const { mode } = useMode();
-  // Mode sombre : palette fixe, les couleurs choisies sont ignorées (SPEC §8 point 7, D-377 (6) (ix)).
-  return couleurs !== null && mode === 'clair';
+  const { choix } = useMode();
+  return couleursAppliquees(couleurs, choix) !== null;
 };
 
 /** Titre de l'onglet : « <nom> · PlanerSource », sinon « PlanerSource ». */
@@ -78,10 +81,11 @@ export function ParametresProvider({ children }: { children: ReactNode }) {
   }, [lire]);
 
   // Variables des zones posées avant la peinture, une fois au chargement et après chaque enregistrement.
-  const { mode } = useMode();
+  const { choix, mode } = useMode();
   useLayoutEffect(() => {
-    if (parametres) poserCouleurs(parametres.couleurs, document.documentElement, mode);
-  }, [parametres, mode]);
+    if (parametres)
+      poserCouleurs(couleursAppliquees(parametres.couleurs, choix), document.documentElement, mode);
+  }, [parametres, choix, mode]);
 
   useEffect(() => {
     if (parametres) document.title = titreOnglet(parametres.nom_organisation);

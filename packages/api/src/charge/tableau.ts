@@ -340,6 +340,12 @@ export function construireTableau(e: EntreeTableau): Tableau {
   for (const [cle, p] of [...paires]) {
     if (p.jours.every((v) => v === 0)) paires.delete(cle);
   }
+  // Ressources qui ont une charge non nulle dans les mois affichés, toutes paires comprises (D-395).
+  const avecCharge = new Set(
+    charge.lignes
+      .filter((l) => indexMois.has(l.mois) && centi(l.reel) + centi(l.planifie) !== 0)
+      .map((l) => l.ressource_id),
+  );
   for (const m of charge.mesures) {
     const p = paires.get(cleP(m.ressource_id, m.element_id));
     if (!p) continue;
@@ -641,6 +647,11 @@ export function construireTableau(e: EntreeTableau): Tableau {
   if (regroupement === 'ressource') {
     for (const rid of ressourcesTriees(ressources.keys())) {
       const mes = toutes.filter((p) => p.r === rid);
+      // Mode Coût : une ressource qui a une charge dans les mois affichés, mais aucune paire visible (toutes sur des
+      // projets dont l'utilisateur ne voit pas les montants), n'a pas de ligne (§12.7 point 6, D-395, BKL-D20) : un
+      // 0,00 € se lirait comme le coût de ces projets. Ressource sans charge : ligne gardée, comme avant. Mode Charge
+      // inchangé (ligne et « Disponible »).
+      if (cout && mes.length === 0 && avecCharge.has(rid)) continue;
       const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
       const cr = `r:${rid}`;
       lier(ligneRessource(cr, null, 0, rid, mes, [nomR, '', ''], true));

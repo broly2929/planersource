@@ -20,7 +20,7 @@ import { confirmation, quitter, rester } from './garde-dialogue-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { JOUR_SP, monde4c, soumettreSemaine } from './recette-auto-helpers.js';
 
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const J06 = '2027-01-06T10:00:00';
 
 test.beforeEach(async ({ page }) => {
@@ -213,7 +213,7 @@ async function ouvrirGantt(page: Page, projetId: number): Promise<void> {
   await page.locator('svg[data-zoom]').waitFor();
 }
 
-test('E2E-483-r1 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Cadrage 4 et +1, Conception 2 et −1 en couleur flag, Phase 1 vendu 6, jalon vide)', async ({
+test('E2E-483-r2 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Cadrage 4 et +1, Conception 2 et −1 en couleur flag, Phase 1 vendu 6, jalon vide)', async ({
   page,
   request,
 }) => {
@@ -245,7 +245,7 @@ test('E2E-483-r1 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Ca
   await expect(await cellule(page, 'Fin de phase 1', 'Marge')).toHaveText('');
 });
 
-test('E2E-484-r3 : ligne 74 : chef, région « Totaux du projet » : « Vendu 6 j · Assigné 7 j · Marge −1 j · Réel 0 j », marge négative en couleur flag', async ({
+test('E2E-484-r4 : ligne 74 : chef, région « Totaux du projet » : « Vendu 6 j · Assigné 7 j · Marge −1 j · Réel 0 j », marge négative en couleur flag', async ({
   page,
   request,
 }) => {

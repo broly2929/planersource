@@ -5,12 +5,19 @@
 // Journal : docs/journal-suites.jsonl, en ajout seulement. Une suite de plus pour un lot déjà présent
 // exige --justification. Les e2e ne sont pas lancés si vitest est rouge.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { exigerBaseTest, GardeBaseTestError } from './lib/garde-base-test.mjs';
-import { executerSuite, lignesDuLot, SuiteRefusee } from './lib/journal-suites.mjs';
+import {
+  afficherLot,
+  commandesSuite,
+  executerSuite,
+  lireRapport,
+  SuiteRefusee,
+} from './lib/journal-suites.mjs';
 import { commandesPreControle } from './lib/pre-controle.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,12 +38,7 @@ try {
 }
 
 if (values.lister !== undefined) {
-  const lignes = lignesDuLot(journal, values.lister);
-  console.log(
-    lignes.length === 0
-      ? `aucune suite complète au journal pour le lot « ${values.lister} »`
-      : lignes.join('\n'),
-  );
+  console.log(afficherLot(journal, values.lister));
   process.exit(0);
 }
 if (!values.lot || values.lot.trim() === '') {
@@ -57,11 +59,19 @@ try {
 }
 
 const git = (...args) => spawnSync('git', args, { cwd: racine, encoding: 'utf8' }).stdout.trim();
-const lancer = (args) =>
+// D-391 : chaque outil écrit un rapport JSON ; les nombres en sont lus après la fin du processus.
+const rapports = mkdtempSync(join(tmpdir(), 'suite-complete-'));
+const commandes = commandesSuite(rapports);
+process.on('exit', () => rmSync(rapports, { recursive: true, force: true }));
+const lancer = ({ commande, args, cwd, env, rapport, lecteur }) =>
   new Promise((ok) => {
-    const enfant = spawn('npm', args, { cwd: racine, stdio: 'inherit', env: process.env });
-    enfant.on('error', () => ok({ code: 1 }));
-    enfant.on('exit', (code) => ok({ code: code ?? 1 }));
+    const enfant = spawn(commande, args, {
+      cwd,
+      stdio: 'inherit',
+      env: { ...process.env, ...env },
+    });
+    enfant.on('error', () => ok({ code: 1, nombres: null }));
+    enfant.on('exit', (code) => ok({ code: code ?? 1, nombres: lireRapport(rapport, lecteur) }));
   });
 
 /** Pré-contrôle (D-198 (1)) : sortie capturée, affichée seulement en cas d'échec. */
@@ -101,8 +111,8 @@ try {
     arbrePropre: git('status', '--porcelain') === '',
     runner: {
       preControle: lancerPreControle,
-      vitest: () => lancer(['test']),
-      e2e: () => lancer(['run', 'test:e2e']),
+      vitest: () => lancer(commandes.vitest),
+      e2e: () => lancer(commandes.e2e),
     },
   });
   if (r.message) {

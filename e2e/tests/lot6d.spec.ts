@@ -10,7 +10,7 @@ import { allerA, ouvrirCalendriers, ouvrirEquipes } from './lot3c-helpers.js';
 import { equipeApi, creerEquipeParEcran, nav, utilisateurApi } from './lot6a-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const ADRESSE = '/plan-de-charge?debut=2027-01';
 const MOIS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`);
 
@@ -180,7 +180,7 @@ test('E2E-370-r3 : tableau « Plan de charge » : colonnes, ligne repliée par d
   await expect(page.getByRole('button', { name: 'Déplier Alice 6D' })).toBeVisible();
 });
 
-test('E2E-371 : écart négatif : cellule en couleur flag, title, texte « , surcharge » réservé aux lecteurs d’écran', async ({
+test('E2E-371-r1 : écart négatif : cellule en couleur flag, title, texte « , surcharge » réservé aux lecteurs d’écran', async ({
   page,
   request,
 }) => {

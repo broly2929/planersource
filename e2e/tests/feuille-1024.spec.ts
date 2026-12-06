@@ -24,7 +24,7 @@ import {
 import { confirmation, quitter, rester } from './garde-dialogue-helpers.js';
 
 const LARGEURS = [1440, 1024];
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul4b();
@@ -82,7 +82,7 @@ test('E2E-804-r1 : en-têtes sans débordement ni chevauchement, valeurs non tro
 });
 
 // Révision E2E-805-r1 (D-311 (0), tag `tests-dep-robustesse-r1`) : contour visible (`outline-style` différent de `none`).
-test('E2E-805-r1 : case invalide avec focus : bordure flag, trait intérieur flag, contour visible de 2 px décalé de 2 px (1440 et 1024 px)', async ({
+test('E2E-805-r2 : case invalide avec focus : bordure flag, trait intérieur flag, contour visible de 2 px décalé de 2 px (1440 et 1024 px)', async ({
   page,
   request,
 }) => {

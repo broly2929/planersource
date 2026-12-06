@@ -6,7 +6,8 @@ import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { lireParentsActivites } from '../planning/arbre-wbs.js';
 import { lireOtpActivites, lireOtpProjets } from '../planning/otp.js';
-import { projetsVisibles, voitFinances, type Acteur } from '../planning/projets.js';
+import type { Acteur } from '../planning/projets.js';
+import { projetsAMontants } from '../droits/montants.js';
 import { lireTauxRessources, resoudreTaux } from '../planning/taux.js';
 import {
   mesurerPaire,
@@ -120,12 +121,6 @@ export async function lireJoursProjets(
   return resultat;
 }
 
-/** Projets où l'acteur écrit, pour `voit_finances` (D-265 (3)) : identifiants des projets sous finances. */
-async function projetsSousFinances(db: Db, acteur: Acteur): Promise<Set<number>> {
-  const visibles = await projetsVisibles(db, acteur);
-  return new Set(visibles.filter((p) => voitFinances(acteur, p.peut_ecrire)).map((p) => p.id));
-}
-
 export type ChargeFineEtendue = Omit<ChargeFine, 'projets' | 'activites'> & {
   projets: (ChargeFine['projets'][number] & {
     parent_id: number | null;
@@ -156,7 +151,7 @@ export async function etendreChargeFine(
 ): Promise<ChargeFineEtendue> {
   const idsProjets = fines.projets.map((p) => p.projet_id);
   const idsActivites = fines.activites.map((a) => a.element_id);
-  const finances = await projetsSousFinances(db, acteur);
+  const finances = await projetsAMontants(db, acteur);
 
   const { rows: lignesProjets } = await db.query<{
     id: number;
@@ -260,7 +255,7 @@ export async function lireCoutsFins(
   fines: ChargeFine,
   lecture: string,
 ): Promise<CoutsFins> {
-  const finances = await projetsSousFinances(db, acteur);
+  const finances = await projetsAMontants(db, acteur);
   const lignesPortee = fines.lignes.filter((l) => finances.has(l.projet_id));
   const paires = pairesDe(lignesPortee);
   const jours = await lireJours(db, paires);

@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { poserCouleurs, choisirLogo } from '../src/couleurs.js';
-import { CHOIX_MODE, CLE_MODE, ecrireChoix, lireChoix } from '../src/mode.js';
+import { poserCouleurs, choisirLogo, couleursAppliquees } from '../src/couleurs.js';
+import { CHOIX_MODE, CLE_MODE, OPTIONS_MODE, ecrireChoix, lireChoix } from '../src/mode.js';
 import { trouverCouleursBrutes } from './garde-couleurs.js';
 
 /*
@@ -30,7 +30,7 @@ const ROLES: [string, string, string][] = [
   ['texte-fort', '#1f2937', '#e5e7eb'],
   ['texte-second', '#374151', '#d1d5db'],
   ['texte-aide', '#4b5563', '#b4bac5'],
-  ['texte-discret', '#6b7280', '#9aa1ae'],
+  ['texte-discret', '#5b606c', '#9aa1ae'],
   ['texte-desactive', '#9ca3af', '#7a8290'],
   ['texte-inverse', '#ffffff', '#0b1220'],
   ['accent', '#1d4ed8', '#60a5fa'],
@@ -45,7 +45,7 @@ const ROLES: [string, string, string][] = [
   ['info', '#0369a1', '#38bdf8'],
   ['info-bg', '#f0f9ff', '#082f49'],
   ['avenir-bg', '#eef2ff', '#1e1b4b'],
-  ['flag', '#be123c', '#fb7185'],
+  ['flag', '#ac1036', '#fb7185'],
   ['flag-bg', '#ffe4e6', '#43111d'],
   ['gantt-parent', '#374151', '#c3cad5'],
   ['gantt-sous-projet', '#6b7280', '#8b93a1'],
@@ -86,7 +86,7 @@ function fichiers(dir: string): string[] {
 }
 
 describe('mode sombre, palette (SMB-1)', () => {
-  it('SMB-1 : 37 rôles, valeur claire = rendu actuel, valeur sombre = D-377 ; zones reprises ; ni gris ni blanc bruts', () => {
+  it('SMB-1-r1 : 37 rôles, valeur claire = rendu actuel (sauf `texte-discret` #5B606C, D-387, et `flag` #AC1036, D-388), valeur sombre = D-377 ; zones reprises ; ni gris ni blanc bruts', () => {
     expect(ROLES).toHaveLength(37);
     const clair = blocClair();
     const sombre = blocSombre();
@@ -159,22 +159,22 @@ describe('mode sombre, garde-fou (SMB-2, SMB-3)', () => {
 
 describe('mode sombre, choix (SMB-4)', () => {
   const stockage = (v: string | null) => ({ getItem: () => v, setItem: () => undefined });
-  it('SMB-4-r1 : lecture protégée, « Clair » par défaut, ancienne valeur « systeme » lue comme clair, écriture protégée', () => {
-    expect(lireChoix(stockage(null))).toBe('clair');
-    expect(lireChoix(stockage('clair'))).toBe('clair');
+  it('SMB-4-r2 : lecture protégée, « Couleurs de l’organisation » par défaut (D-393), anciennes valeurs « clair » et « systeme » lues comme organisation, écriture protégée', () => {
+    expect(lireChoix(stockage(null))).toBe('organisation');
+    expect(lireChoix(stockage('clair'))).toBe('organisation');
     expect(lireChoix(stockage('sombre'))).toBe('sombre');
-    expect(lireChoix(stockage('systeme'))).toBe('clair');
-    expect(lireChoix(stockage('violet'))).toBe('clair');
-    expect(lireChoix(stockage(''))).toBe('clair');
+    expect(lireChoix(stockage('systeme'))).toBe('organisation');
+    expect(lireChoix(stockage('violet'))).toBe('organisation');
+    expect(lireChoix(stockage(''))).toBe('organisation');
     const qui_leve = {
       getItem: () => {
         throw new Error('refusé');
       },
       setItem: () => undefined,
     };
-    expect(lireChoix(qui_leve)).toBe('clair');
-    expect(lireChoix(undefined)).toBe('clair');
-    expect([...CHOIX_MODE]).toEqual(['clair', 'sombre']);
+    expect(lireChoix(qui_leve)).toBe('organisation');
+    expect(lireChoix(undefined)).toBe('organisation');
+    expect([...CHOIX_MODE]).toEqual(['origine', 'sombre', 'organisation']);
     const ecrit: string[] = [];
     ecrireChoix({ getItem: () => null, setItem: (c, v) => ecrit.push(`${c}=${v}`) }, 'sombre');
     expect(ecrit).toEqual([`${CLE_MODE}=sombre`]);
@@ -186,7 +186,7 @@ describe('mode sombre, choix (SMB-4)', () => {
             throw new Error('quota');
           },
         },
-        'clair',
+        'origine',
       ),
     ).not.toThrow();
   });
@@ -268,6 +268,28 @@ describe('mode sombre, couleurs par zone, Playwright, logo, ombres (SMB-7 à SMB
     expect(r.v.size).toBe(0);
   });
 
+  it('SMB-11 : teinte du centre : posée en clair (quatre fonds), jamais en sombre ; celles de la veille retirées', () => {
+    const avecTeinte = { ...COULEURS, teinte_centre: '#D5F5E0' };
+    const fonds = [
+      '--color-fond',
+      '--color-surface',
+      '--color-surface-alt',
+      '--color-surface-entete',
+    ];
+    const r = racine();
+    poserCouleurs(avecTeinte, r, 'clair');
+    for (const nom of fonds) expect(r.v.get(nom), nom).toContain('#D5F5E0');
+    poserCouleurs(avecTeinte, r, 'sombre');
+    expect([...r.v.keys()]).toEqual([]);
+    poserCouleurs(avecTeinte, r, 'clair');
+    poserCouleurs(COULEURS, r, 'clair');
+    for (const nom of fonds) expect(r.v.has(nom), `${nom} retirée`).toBe(false);
+    // La palette sombre de index.css garde ses fonds (D-377), sans `color-mix` de teinte.
+    const sombre = blocSombre();
+    expect(valeurDans(sombre, '--color-fond')).toBe('#0f1115');
+    expect(valeurDans(sombre, '--color-surface-entete')).toBe('#222731');
+  });
+
   it('SMB-8 : Playwright fixé à colorScheme light', () => {
     const conf = readFileSync(join(RACINE, 'e2e/playwright.config.ts'), 'utf8');
     expect(conf).toMatch(/colorScheme:\s*'light'/);
@@ -297,5 +319,96 @@ describe('mode sombre, couleurs par zone, Playwright, logo, ombres (SMB-7 à SMB
     const gantt = readFileSync(join(SRC, 'gantt/GanttSvg.tsx'), 'utf8');
     expect(gantt).toContain('mix-blend-multiply');
     expect(gantt).toContain('[[data-mode=sombre]_&]:mix-blend-normal');
+  });
+});
+
+/*
+ * Lot param-5 (D-393) : trois choix d'affichage (SPEC §8 « Paramètres (param, D-374) » point 7, marque D-393),
+ * SMB-12 à SMB-15. Valeurs du prompt du lot : `origine` = Clair, `sombre` = Sombre, `organisation` = Couleurs de
+ * l'organisation ; toute autre valeur (ancienne `clair` comprise), absente ou illisible = `organisation`.
+ */
+describe('mode d’affichage à trois choix (SMB-12 à SMB-15)', () => {
+  const stockage = (v: string | null) => ({ getItem: () => v, setItem: () => undefined });
+  const leve = {
+    getItem: () => {
+      throw new Error('refusé');
+    },
+    setItem: () => undefined,
+  };
+
+  it('SMB-12 : lecture des trois valeurs, repli sur « organisation », écriture protégée', () => {
+    expect(lireChoix(stockage('origine'))).toBe('origine');
+    expect(lireChoix(stockage('sombre'))).toBe('sombre');
+    expect(lireChoix(stockage('organisation'))).toBe('organisation');
+    for (const v of ['clair', 'systeme', 'violet', '', null]) {
+      expect(lireChoix(stockage(v)), String(v)).toBe('organisation');
+    }
+    expect(lireChoix(leve)).toBe('organisation');
+    expect(lireChoix(undefined)).toBe('organisation');
+    expect([...CHOIX_MODE]).toEqual(['origine', 'sombre', 'organisation']);
+    const ecrit: string[] = [];
+    ecrireChoix({ getItem: () => null, setItem: (c, v) => ecrit.push(`${c}=${v}`) }, 'origine');
+    expect(ecrit).toEqual([`${CLE_MODE}=origine`]);
+    expect(() => ecrireChoix(leve, 'sombre')).not.toThrow();
+  });
+
+  it('SMB-13 : le script d’index.html pose data-choix et data-mode', () => {
+    const html = readFileSync(join(import.meta.dirname, '../index.html'), 'utf8');
+    const enLigne = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].find(
+      (s) => !/\bsrc=/.test(s[1]!),
+    );
+    expect(enLigne).toBeDefined();
+    function executer(choix: string | 'leve' | null): Record<string, string> {
+      const attributs: Record<string, string> = {};
+      const fenetre = {
+        document: {
+          documentElement: { setAttribute: (n: string, v: string) => (attributs[n] = v) },
+        },
+        localStorage: {
+          getItem: () => {
+            if (choix === 'leve') throw new Error('refusé');
+            return choix;
+          },
+        },
+      };
+      runInNewContext(enLigne![2]!, { ...fenetre, window: fenetre });
+      return attributs;
+    }
+    expect(executer('origine')).toEqual({ 'data-choix': 'origine', 'data-mode': 'clair' });
+    expect(executer('organisation')).toEqual({
+      'data-choix': 'organisation',
+      'data-mode': 'clair',
+    });
+    expect(executer('sombre')).toEqual({ 'data-choix': 'sombre', 'data-mode': 'sombre' });
+    for (const v of ['clair', 'systeme', 'violet', '', null, 'leve']) {
+      expect(executer(v), String(v)).toEqual({
+        'data-choix': 'organisation',
+        'data-mode': 'clair',
+      });
+    }
+  });
+
+  it('SMB-14 : les couleurs de l’administrateur ne s’appliquent que pour « organisation »', () => {
+    const c = {
+      barre_laterale: '#14532D',
+      barre_active: '#166534',
+      bandeau_titre: '#14532D',
+      accent: '#15803D',
+      barres_gantt: '#166534',
+      lignes_groupe: '#F0FDF4',
+      teinte_centre: '#D5F5E0',
+    };
+    expect(couleursAppliquees(c, 'organisation')).toBe(c);
+    expect(couleursAppliquees(c, 'origine')).toBeNull();
+    expect(couleursAppliquees(c, 'sombre')).toBeNull();
+    expect(couleursAppliquees(null, 'organisation')).toBeNull();
+  });
+
+  it('SMB-15 : trois options dans l’ordre, avec leurs noms complets', () => {
+    expect(OPTIONS_MODE.map((o) => [o.valeur, o.libelle])).toEqual([
+      ['origine', 'Clair (couleurs PlanerSource)'],
+      ['sombre', 'Sombre'],
+      ['organisation', 'Couleurs de l’organisation'],
+    ]);
   });
 });

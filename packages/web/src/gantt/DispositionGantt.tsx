@@ -526,7 +526,7 @@ export function DispositionGantt({
         onKeyDown={surToucheSeparateur}
         onDoubleClick={() => regler(undefined)}
         {...evenementsSeparateur}
-        className="w-2 shrink-0 cursor-col-resize touch-none border-x border-bordure bg-surface-alt hover:bg-accent-bg active:bg-accent-bg focus-visible:bg-accent-bg focus-visible:outline-offset-[-2px]"
+        className="w-2 shrink-0 cursor-col-resize touch-none border-x border-bordure bg-surface-alt hover:bg-accent-bg hover:border-accent active:bg-accent-bg active:border-accent focus-visible:bg-accent-bg focus-visible:border-accent focus-visible:outline-offset-[-2px]"
       />
       <div
         {...resteCalendrier}

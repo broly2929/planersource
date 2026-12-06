@@ -77,7 +77,7 @@ test.afterEach(async ({ request }) => {
   await remettreAdminSeul6b();
 });
 
-test('SMB-5-r1 : mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis thème « Vert »)', async ({
+test('SMB-5-r2 : mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis thème « Vert »)', async ({
   page,
   request,
 }) => {

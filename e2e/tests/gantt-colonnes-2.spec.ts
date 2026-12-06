@@ -17,7 +17,7 @@ const TOLERANCE = 0.5;
 const PAS = 16;
 const MIN_COLONNE = 48;
 const MIN_NOM = 120;
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const RETABLIR = "Rétablir l'affichage par défaut";
 
 test.beforeEach(async ({ page }) => {
@@ -620,7 +620,7 @@ test('E2E-555-r5 : Gantt d’un projet, chef qui lit sans écrire : menu sans Ve
   await fermerMenu(page);
 });
 
-test('E2E-556-r4 : Accueil, colonnes Charge, Avancement, Réel, Vendu, Marge : valeurs des éléments, lignes de projet vides, Vendu et Marge vides sur un projet en lecture, marge négative en couleur flag', async ({
+test('E2E-556-r5 : Accueil, colonnes Charge, Avancement, Réel, Vendu, Marge : valeurs des éléments, lignes de projet vides, Vendu et Marge vides sur un projet en lecture, marge négative en couleur flag', async ({
   page,
   request,
   playwright,

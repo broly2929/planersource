@@ -40,7 +40,12 @@ export async function releverEcran(page: Page): Promise<Releve> {
           if (n >= 40) continue;
           parBalise.set(balise, n + 1);
         }
-        const texte = (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+        // Une date dans le texte (« Dernier calcul : JJ/MM/AAAA à … ») change chaque jour : clé stable (SMB-5-r2).
+        const texte = (el.textContent ?? '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 30)
+          .replace(/(Dernier calcul : )\d{2}\/\d{2}\/\d{4}/, '$1JJ/MM/AAAA');
         const base = `${balise}|${el.getAttribute('role') ?? ''}|${texte}`;
         const rang = rangs.get(base) ?? 0;
         rangs.set(base, rang + 1);

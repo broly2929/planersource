@@ -9,7 +9,8 @@ import type { LectureArrete, ResumeArrete } from '../charge/arrete-entrees.js';
 import { formaterMois, type Champ } from '../export/csv.js';
 import { MAX_ID } from '../planning/identifiant.js';
 import { listerMois, type FiltreEquipe } from '../planning/plan-de-charge.js';
-import { idsEcrits, type Acteur } from '../planning/projets.js';
+import type { Acteur } from '../planning/projets.js';
+import { projetsAMontants } from '../droits/montants.js';
 
 type Ligne = LectureArrete['lignes'][number];
 type Ressource = LectureArrete['ressources'][number];
@@ -59,7 +60,7 @@ export async function listerArretes(db: Db, acteur: Acteur): Promise<ResumeArret
     const { rows } = await db.query<LigneResume>(`SELECT ${COLONNES_RESUME} FROM arrete ${ordre}`);
     return rows.map(resumeDe);
   }
-  const ecrits = [...(await idsEcrits(db, acteur))];
+  const ecrits = [...(await projetsAMontants(db, acteur))];
   const { rows } = await db.query<LigneResume>(
     `SELECT ${COLONNES_RESUME} FROM arrete a
       WHERE a.auteur_id = $1
@@ -97,7 +98,7 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
   if (rows.length === 0) return null;
   const resume = resumeDe(rows[0]!);
   const toutes = rows[0]!.auteur_id === acteur.id || acteur.role === 'administrateur';
-  const ecrits = toutes ? null : await idsEcrits(db, acteur);
+  const ecrits = toutes ? null : await projetsAMontants(db, acteur);
 
   const { rows: l } = await db.query<{
     ressource_id: number;

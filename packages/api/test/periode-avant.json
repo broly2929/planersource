@@ -582,7 +582,7 @@
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
     },
-    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+    "corps": "﻿Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
   },
   "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&arrete=1": {
     "statut": 200,
@@ -598,7 +598,7 @@
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": "attachment; filename=\"pilotage-2027-01.csv\""
     },
-    "corps": "﻿Ressource;Projet;Activité;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;400;Dev;261;256,5;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;;;;;PT;OTP-T;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;400;Dev;261;257;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;;;;;PT;OTP-T;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nErin;;;;;261;261;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0\r\n"
+    "corps": "﻿Ressource;Projet;Activité;Taux du jour;Équipe;Disponible (12 mois);Écart (12 mois);Code;OTP;Total de la période;Réalisé à date;Dont non validé;Reste à faire;Terminaison;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027\r\nAlice;;;400;Dev;261;256,5;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;;;;;;PT;OTP-T;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nAlice;PT · Projet test;1 Conception;;;;;;;2300;1000;400;1300;2300;;;600;1000;700;0;0;0;0;0;0;0;0;0\r\nDave;;;400;Dev;261;257;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;;;;;;PT;OTP-T;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\nDave;PT · Projet test;2 Réalisation;;;;;;;1200;800;0;400;1200;;;800;0;400;0;0;0;0;0;0;0;0;0\r\n"
   },
   "chef /api/pilotage/export?debut=2027-01&affichage=cout&regroupement=ressource&colonnes=ressource.taux,ressource.equipe,ressource.disponible,ressource.ecart,projet.code,projet.otp,mesure.total,mesure.realise,mesure.reste,mesure.terminaison,mesure.vendu,mesure.ecart_terminaison&arrete=1": {
     "statut": 200,

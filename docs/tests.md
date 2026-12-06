@@ -6369,6 +6369,7 @@ Fondé sur SPEC §8 « Paramètres (param, D-374) » point 7 et sur la palette d
 | E2E-981 | Vue restreinte de la ressource et écran de connexion : commande présente, mode appliqué | §8 point 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
 | E2E-982 | Couleurs choisies (« Vert ») ignorées en sombre, reprises en clair | §8 points 6 et 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
 | E2E-983 | Parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, connexion, création à l'écran, Gantt, Pilotage, Imputations en sombre puis en clair | §8 point 7 | param-3 | e2e/tests/mode-sombre.spec.ts |
+| E2E-984 | En-tête « Ressources » lisible en entier (marge d'au moins 8 px entre le texte et son cadre, aucun débordement), Gantt d'un projet et Gantt de l'Accueil, 1440 et 1024 px, mode clair et sombre ; aucun défilement horizontal ajouté (D-069) | voie rapide D-385 | voie-rapide | e2e/tests/entete-ressources.spec.ts |
 
 Révision prévue : COR-8-r1 (`text-white` devient `text-texte-inverse` dans `GrilleAbsences.tsx`). Couverture des champs : aucun champ d'API (choix gardé dans le navigateur ; commande : E2E-978).
 
@@ -6380,3 +6381,200 @@ Révisions param-3 (D-271, tag `tests-param-3-r1`) : noms de jetons seulement, v
 | IFW-6-r1 | `gray-900` et `gray-600` deviennent les rôles `texte` et `texte-aide` (mêmes valeurs claires) ; non prévue par D-377 (5) : à ratifier (D-382) | param-3 | packages/web/test/imputations.test.ts |
 | SMB-5-r1 | Le relevé écarte la commande « Mode d'affichage » (absente de la référence relevée avant la migration : ses trois icônes décalaient le rang des `svg` sans texte) ; variable `NB_ECARTS` (nombre d'écarts affichés) ; `mode-reference-clair.json` reformaté par prettier, contenu inchangé ; valeurs de la référence jamais modifiées | param-3 | e2e/tests/mode-reference.spec.ts, mode-releve.ts |
 | E2E-971-r1 | Souris écartée avant de lire le fond du bouton « Enregistrer » (le pointeur y restait après le clic : fond de survol, intermittent préexistant, 3 échecs sur 10 sur 63d3aea) ; valeurs inchangées | param-3 | e2e/tests/parametres-couleurs.spec.ts |
+
+## Lot param-4 (D-388) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §8 « Paramètres (param, D-374) » point 6 (puce « Teinte du centre », D-386, D-387, D-388) et point 7. Valeurs recopiées de D-387 (3) et de D-388 (1) (fonds dérivés, rapports minimaux, limite), jamais recalculées dans un test. Fichiers : `packages/engine/test/contraste.test.ts` (CTR-11 à CTR-16), `packages/api/test/parametres-couleurs.test.ts` (CLR-20 à CLR-25), `packages/web/test/couleurs.test.ts` (CLR-26 à CLR-29), `packages/web/test/garde-fou-centre.test.ts` (CLR-30, CLR-31), `packages/web/test/mode-sombre.test.ts` (SMB-11), `e2e/tests/parametres-teinte.spec.ts` (E2E-985 à E2E-989, ajouté à `e2e/domaines.json`).
+
+| ID | Cas | SPEC | Lot | Fichier |
+|---|---|---|---|---|
+| CTR-11 | `fondsCentre` : fonds dérivés (20, 50, 50, 100 %) pour « Bleu nuit » #DBEAFE, « Vert » #D5F5E0 et le gris #DADADA, majuscules | §8 point 6, D-387 (3), D-388 (1) | param-4 | packages/engine/test/contraste.test.ts |
+| CTR-12 | Les trois thèmes passent les quatre règles ; rapports minimaux par thème (4,74:1 et 3,96:1 ; 4,64:1 et 4,13:1) | §8 point 6, D-388 (1) | param-4 | packages/engine/test/contraste.test.ts |
+| CTR-13 | Limite : gris neutre #DADADA accepté (4,50:1, `texte-discret` sur `surface-entete`), #D9D9D9 refusé ; `flag` #AC1036 à 4,5:1 au moins sur `flag-bg`, blanc, #F9FAFB, #F3F4F6 | §8 point 6, D-388 (1) | param-4 | packages/engine/test/contraste.test.ts |
+| CTR-14 | Refus `contraste_centre` : `code`, `zone` `teinte_centre`, `sur` = rôle du fond ; ordre des fonds ; règle en dernière place (sans teinte : codes inchangés) | §8 point 6, D-387 | param-4 | packages/engine/test/contraste.test.ts |
+| CTR-15 | Liste des paires réelles de D-387 (1) : contenu exact par fond (4,5:1 et 3:1), rôles absents (`success`, `info`) | §8 point 6, D-387 (1) | param-4 | packages/engine/test/contraste.test.ts |
+| CTR-16 | Rangement : `normaliserCouleurs` garde la teinte en majuscules, `estCouleursParDefaut` faux avec une teinte, thèmes prêts avec teinte (« PlanerSource » sans) | §8 point 6 | param-4 | packages/engine/test/contraste.test.ts |
+| CLR-20 | `PATCH` `couleurs` avec teinte : 200, `GET` et `GET /public` renvoient `teinte_centre` en majuscules ; historique et cache à jour | §8 points 2 et 6 | param-4 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-21 | Teinte null ou absente : réponse sans la clé ; « PlanerSource » sans teinte enregistré null, avec teinte enregistré tel quel | §8 point 6 | param-4 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-22 | Teinte hors `#RRGGBB` ou septième clé inconnue : 400, base, historique et cache inchangés | §8 points 2 et 6 | param-4 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-23 | #D9D9D9 : 422 `contraste_centre`, zone `teinte_centre`, `sur` `surface-entete`, sans `role` ; base, historique et cache inchangés | §8 point 6, D-388 (1) | param-4 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-24 | Règle en dernière place : accent trop clair avec teinte → `contraste_accent` ; 401 puis 403 avant tout | §8 points 2 et 6 | param-4 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-25 | Migration 034 : contrainte élargie (teinte acceptée, autre clé refusée en base), données existantes inchangées | §8 point 2 | param-4 | packages/api/test/parametres-couleurs.test.ts |
+| CLR-26 | Web : teinte → `--color-fond`, `--color-surface`, `--color-surface-alt`, `--color-surface-entete` en `color-mix` (20, 50, 50, 100 %) ; sans teinte, aucune des quatre | §8 point 6 | param-4 | packages/web/test/couleurs.test.ts |
+| CLR-27 | Web : messages de contraste de la teinte (« La teinte du centre rend le texte discret peu lisible sur les en-têtes de tableaux (4,4:1, 4,5:1 requis). ») et refus du serveur « Contraste insuffisant : la teinte du centre. » | §8 point 6 | param-4 | packages/web/test/couleurs.test.ts |
+| CLR-28 | Web : valeurs claires de `index.css` : `texte-discret` #5b606c, `flag` #ac1036 ; valeurs sombres inchangées | §8 points 6 et 7, D-388 | param-4 | packages/web/test/couleurs.test.ts |
+| CLR-29 | Sélection et survol : `accent-bg` (6 % de d) et les fonds de survol restent distincts des fonds teintés (« Bleu nuit », « Vert », #DADADA) : écart de luminance au moins égal à celui consigné dans D-388 | §8 point 6, D-388 (3) | param-4 | packages/web/test/couleurs.test.ts |
+| CLR-30 | Garde-fou : tout rôle de texte, de lien, d'état ou de trait d'une classe contenant `bg-`/`fill-` d'un fond teinté figure dans la liste des paires | §8 point 6, D-387 (1) | param-4 | packages/web/test/garde-fou-centre.test.ts |
+| CLR-31 | Garde-fou : le détecteur lit un fond teinté et un rôle absent de la liste (cas fautif `bg-surface-entete text-success`) | §8 point 6, D-387 (1) | param-4 | packages/web/test/garde-fou-centre.test.ts |
+| SMB-11 | Mode sombre : teinte ignorée, aucune variable de fond posée ; palette sombre inchangée | §8 points 6 et 7 | param-4 | packages/web/test/mode-sombre.test.ts |
+| E2E-985 | Teinte saisie à l'écran (champ texte), enregistrée ; fond de page, cadre, en-tête de tableau de l'Accueil, du Gantt et du Pilotage teintés | §8 point 6 | param-4 | e2e/tests/parametres-teinte.spec.ts |
+| E2E-986 | Thèmes « Bleu nuit » et « Vert » remplissent la teinte ; enregistrés ; « PlanerSource » la vide | §8 point 6 | param-4 | e2e/tests/parametres-teinte.spec.ts |
+| E2E-987 | Refus de contraste : message en clair par rôle, « Enregistrer » désactivé, rien d'écrit ; bouton « Aucune teinte » | §8 point 6 | param-4 | e2e/tests/parametres-teinte.spec.ts |
+| E2E-988 | « Rétablir les couleurs par défaut » remet la teinte à null ; mode sombre non affecté par la teinte | §8 points 6 et 7 | param-4 | e2e/tests/parametres-teinte.spec.ts |
+| E2E-989 | Parcours complet étendu (base : administrateur seul) : teinte choisie à l'écran, ressource et projet créés à l'écran, effets vus par la ressource | §8 point 9 | param-4 | e2e/tests/parametres-teinte.spec.ts |
+
+Révisions prévues (D-386 (4), D-387 (5), D-388) : CTR-5-r1 (thèmes avec teinte), SMB-1-r1 (valeurs claires de `texte-discret` et `flag`), SMB-5-r2 (référence du mode clair : `texte-discret`, `flag`, poignée du Gantt). Tout autre test sous tag cassé par `texte-discret` ou `flag` : D-271, listé dans D-388.
+
+Couverture des champs (règle « Couverture des champs ») :
+
+| Champ d'API | Champ d'écran | Test |
+|---|---|---|
+| couleurs.teinte_centre | « Teinte du centre » (champ texte et sélecteur), « Aucune teinte », thèmes prêts | E2E-985, E2E-986, E2E-987 |
+| couleurs.teinte_centre = null | « Aucune teinte », « Rétablir les couleurs par défaut » | E2E-987, E2E-988 |
+
+Révisions param-4 (D-271, un commit chacune, tag `tests-param-4-rN`) : CTR-5-r1 (r1, thèmes avec teinte), SMB-1-r1 (r2, valeurs claires), CTR-12-r1 (r3, rapport minimal de « Vert » tronqué 4,13), E2E-985-r1, E2E-986-r1, E2E-988-r1, E2E-989-r1 (r4, demi-pas 254 du navigateur, aperçu lu sur sa racine), SMB-5-r2 (r5, référence `texte-discret`, clé de la date du dernier calcul), CLR-31 (r6, identifiant dupliqué), CLR-29 (r7, test ajouté après la correction de @ui-designer), E2E-971-r2 et E2E-974-r1 (r8, « Vert » enregistre sa teinte).
+
+## Tests des nombres du journal des suites (D-391)
+
+Fichier : `scripts/test/suite-complete-nombres.test.ts`. Valeurs de D-391, pas de `SPEC.md` (outillage). Rapports d'exemple au format réel des outils (vitest 5.1.0, Playwright 1.65.1).
+
+| id | énoncé | décision | lot | fichier |
+|---|---|---|---|---|
+| SUI-12 | `nombresVitest` et `nombresPlaywright` lisent les rapports JSON (réussis, échoués, ignorés, total) ; rapport absent, JSON invalide, champ manquant ou non entier, somme différente du total : `null` | D-391 (1), (2) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+| SUI-13 | la ligne `fin` porte les quatre nombres pour vitest et pour e2e ; total 0 ou échoués > 0 avec code 0 : « rouge », jamais « vert » | D-391 (1), (3) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+| SUI-14 | nombres illisibles : statut « erreur », résultat « erreur vitest » (e2e non lancés) ou « erreur e2e », code non nul | D-391 (2) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+| SUI-15 | `resumeNombres` et `--lister` : nombres affichés sous chaque ligne `fin`, « inconnu » pour une ancienne entrée ; journal inchangé (octets) | D-391 (4) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+| SUI-16 | câblage réel : la commande vitest de `commandesSuite` écrit un rapport lu par `nombresVitest` (fichier `suite-complete-lot.test.ts` : total 7) ; la commande e2e écrit un rapport lu par `nombresPlaywright` (`--list -g E2E-985` : total 1, ignorés 1) | D-391 (1) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+| SUI-17 | un outil dont tous les tests sont ignorés (réussis 0, total > 0, code 0, échoués 0) : « rouge », résultat « échec vitest » ou « échec e2e » ; réussis > 0 requis pour « vert » | D-392 (iii) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+
+Révisions journal-nombres (D-031, D-271, un commit chacune) : SUI-5-r1 (`tests-journal-nombres-r1`, runner d'essai avec nombres), PRC-2-r1 (`-r2`, idem), SUI-14-r1 (`-r3`, `?.` pour le typecheck) ; aucune valeur attendue modifiée.
+Ratification D-392 (voie rapide) : `tests-journal-nombres-r4` (nettoyage des dossiers temporaires de SUI-12 à SUI-16 dans `afterEach`), `-r5` (SUI-16-r1 : spec et configuration créées par le test, sans E2E-985), `tests-journal-nombres-b` (SUI-17, rouge) ; aucune valeur attendue modifiée.
+
+## Lot param-5 (D-393) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §8 « Paramètres (param, D-374) » points 5, 6 et 7 (marques D-393). Valeurs de la spec et du prompt du lot, jamais recalculées dans un test. Fichiers : `packages/web/test/mode-sombre.test.ts` (SMB-12 à SMB-15), `packages/web/test/historique-couleurs.test.ts` (UND-1 à UND-6, préfixe neuf : annuler et rétablir), `packages/web/test/bandeau-info.test.ts` (CTR-17), `e2e/tests/param-5.spec.ts` (E2E-990 à E2E-996, ajouté à `e2e/domaines.json`).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| SMB-12 | `lireChoix` : `origine`, `sombre`, `organisation` relus tels quels ; `clair`, absente, illisible, invalide ou stockage qui lève = `organisation` ; `ecrireChoix` protégé ; `CHOIX_MODE` = origine, sombre, organisation | §8 point 7 | param-5 | packages/web/test/mode-sombre.test.ts |
+| SMB-13 | script d'`index.html` : pose `data-choix` et `data-mode` (origine → clair, organisation → clair, sombre → sombre ; `clair`, absente, invalide, illisible → organisation et clair) | §8 point 7 | param-5 | packages/web/test/mode-sombre.test.ts |
+| SMB-14 | `couleursAppliquees` : couleurs de l'administrateur seulement pour `organisation` ; `origine` et `sombre` → null | §8 point 7 | param-5 | packages/web/test/mode-sombre.test.ts |
+| SMB-15 | `OPTIONS_MODE` : trois options dans l'ordre, noms exacts « Clair (couleurs PlanerSource) », « Sombre », « Couleurs de l’organisation » | §8 point 7 | param-5 | packages/web/test/mode-sombre.test.ts |
+| UND-1 | historique : une étape = une valeur valide différente de la précédente ; valeur invalide, identique : aucune étape | §8 point 6, D-393 | param-5 | packages/web/test/historique-couleurs.test.ts |
+| UND-2 | annuler et rétablir restituent les saisies dans l'ordre | §8 point 6, D-393 | param-5 | packages/web/test/historique-couleurs.test.ts |
+| UND-3 | une nouvelle modification après une annulation vide la pile de rétablissement | §8 point 6, D-393 | param-5 | packages/web/test/historique-couleurs.test.ts |
+| UND-4 | vider : plus rien à annuler ni à rétablir | §8 point 6, D-393 | param-5 | packages/web/test/historique-couleurs.test.ts |
+| UND-5 | annuler ou rétablir sans étape : null, état inchangé | §8 point 6, D-393 | param-5 | packages/web/test/historique-couleurs.test.ts |
+| UND-6 | `actionClavier` : Ctrl+Z et Cmd+Z = annuler ; Ctrl+Y, Ctrl+Maj+Z, Cmd+Maj+Z = rétablir ; autres combinaisons = null | §8 point 6, D-393 | param-5 | packages/web/test/historique-couleurs.test.ts |
+| CTR-17 | `info` sur `info-bg` : au moins 4,5:1 en clair et en sombre (valeurs lues dans `index.css`) | §8 point 5, D-393 | param-5 | packages/web/test/bandeau-info.test.ts |
+| E2E-990 | Trois boutons à icône (Clair, Sombre, Couleurs de l'organisation), infobulle et libellé accessible, `aria-pressed`, clavier ; écran de connexion et vue restreinte de la ressource | §8 point 7 | param-5 | e2e/tests/param-5.spec.ts |
+| E2E-991 | Couleurs de l'administrateur (zone et teinte) : « Clair » les ignore, « Couleurs de l'organisation » les applique, persistance après rechargement | §8 point 7 | param-5 | e2e/tests/param-5.spec.ts |
+| E2E-992 | `localStorage` : `clair`, absente → organisation ; `origine` → Clair ; sans couleurs, organisation rend comme Clair ; `data-choix` posé avant le premier rendu | §8 point 7 | param-5 | e2e/tests/param-5.spec.ts |
+| E2E-993 | Aperçu de la rubrique « Couleurs » : couleurs de l'organisation avec le choix « Clair » | §8 point 6 | param-5 | e2e/tests/param-5.spec.ts |
+| E2E-994 | Ctrl+Z : champ, thème, « Rétablir » ; Ctrl+Y et Ctrl+Maj+Z ; nouvelle modification vide le rétablissement | §8 point 6 | param-5 | e2e/tests/param-5.spec.ts |
+| E2E-995 | Glissement du sélecteur = une étape ; pile vidée après « Enregistrer » ; aucun effet hors de la rubrique | §8 point 6 | param-5 | e2e/tests/param-5.spec.ts |
+| E2E-996 | Bandeau : centré (1440 px), police au moins égale au texte courant, icône, hauteur du header inchangée, h1 entier à 1024 px, contraste en clair et en sombre | §8 point 5 | param-5 | e2e/tests/param-5.spec.ts |
+
+Parcours complet étendu : E2E-983 (mode-sombre.spec.ts) reste le parcours de la base « administrateur seul » ; il est révisé pour les trois boutons (E2E-983-r1) et passe par le choix « Couleurs de l'organisation ». Révisions réalisées (D-393 (7), règle de révision du prompt) : SMB-4-r2, E2E-978-r2, E2E-979-r2, E2E-980-r1, E2E-981-r1, E2E-982-r1, E2E-983-r1, E2E-988-r2, E2E-994-r1 (tags `tests-param-5-r1` à `-r4`, plus `-r5` pour le titre de E2E-994-r1).
+
+Couverture des champs (règle « Couverture des champs ») : aucun champ d'API ajouté ; le choix d'affichage est gardé dans le navigateur (E2E-990 à E2E-992) ; le formulaire « Couleurs » garde ses champs (E2E-994, E2E-995).
+
+## Lot droits-matrice (D-395) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §2 « Lecture élargie du chef et rôle leader métier (droits, D-265) » point 3, §2 « Matrice des droits (D-395) », §12.3 point 7, §12.5 point 4, §12.7 points 5 et 6 (marque D-395). Règle des montants recopiée sans changement : administrateur oui ; chef de projet dans sa portée d'écriture seulement ; leader métier et rôle ressource jamais. Fichiers : `packages/api/test/garde-fou-montants.test.ts` (GFM), `packages/api/test/droits-matrice.test.ts` (MNT, PZR-3), `packages/api/test/droits-matrice-tableau.test.ts` (PZR-1, PZR-2), `e2e/tests/droits-matrice.spec.ts` (E2E-997, E2E-998). Domaines e2e : plan-de-charge (Pilotage et écrans à montants). Monde des tests API : `creerMondeDroits` (cas DR de SPEC §2 point 7).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| GFM-1 | Garde-fou statique : tout module de packages/api/src qui produit une clé de montant (coût, taux en euros, vendu, marge, montant) importe une fonction de `droits/montants.ts` et l'appelle, hors liste blanche commentée (calcul pur, vues qui reçoivent la décision en paramètre, lecture des taux, copie, historique, démo, export des coûts ; D-395 (3)) ; tout module de route qui importe un tel producteur l'appelle aussi ; aucune autre fonction de visibilité des finances n'est définie hors de `droits/montants.ts`, et chacune de ses fonctions appelle `voitMontants` | §2 matrice, D-395 (1) | droits-matrice | packages/api/test/garde-fou-montants.test.ts |
+| GFM-2 | Détecteur du garde-fou : refuse un module à clé de montant sans import, ou avec import sans appel, et une fonction de visibilité définie ailleurs ; accepte un module qui importe et appelle, un module de la liste blanche, un `::` SQL | §2 matrice, D-395 (1) | droits-matrice | packages/api/test/garde-fou-montants.test.ts |
+| MNT-1 | Lectures d'un projet (planning, activités) : administrateur et chef dans sa portée reçoivent `charge_vendue` et `marge` ; chef hors portée et leader métier n'en reçoivent aucune (Gantt : cité, LCH-3, LCH-8, LDM-4, LDM-15) | §2 D-265 point 3, DR-4, DR-15, DR-21, DR-22, DR-39 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| MNT-2 | Réponses d'écriture (POST et PATCH d'activité, `finir`, `deplacer`) : administrateur et chef dans sa portée reçoivent `charge_vendue` ; leader métier aucune (POST et PATCH : cités, LDM-5) ; chef hors portée : 403 (cité, LCH-4) | §2 D-265 point 3 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| MNT-3 | Historique du projet : `charge_vendue` dans les entrées pour l'administrateur et le chef dans sa portée ; absente pour le leader métier ; chef hors portée 403 (cité, LCH-5) | §8 securite-2 point 1, §2 D-265 point 3 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| MNT-4 | `GET /api/charge?mesures=oui` : `charge_vendue` des activités de P pour l'administrateur et le chef de P ; absente des activités de P pour le chef hors portée (présente sur Q, son projet) ; absente partout pour le leader métier | §12.7 point 4 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| MNT-5 | `GET /api/charge/couts` et `GET /api/pilotage/export` en Coût : administrateur P et Q ; chef de P : P seul ; chef de Q : Q seul ; leader métier 403 (export : cité, LDM-9-r1) | §12.7 points 5 et 9 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| MNT-6 | `GET /api/projets/:id/couts/export` de P : administrateur et chef de P 200 avec montants ; chef hors portée et leader métier 403 (cités, LCH-5, LDM-9) | §12.4 point 3 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| MNT-7 | `GET /api/taux/du-jour` : administrateur toutes les ressources ; chef de P : ressources affectées à P ; chef de Q : ressources affectées à Q ; leader métier 403 (cité, LDM-10) ; taux d'une ressource et d'équipe : cités (LCH-7, LDM-10) | §12.6 point 8 | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| PZR-1 | `construireTableau`, mode Coût « Par ressource » : une ressource sans paire dans la portée financière n'a pas de ligne ; mode Charge : ligne gardée ; coûts de toutes les paires (administrateur) : tableau inchangé | §12.7 point 6 (D-395) | droits-matrice | packages/api/test/droits-matrice-tableau.test.ts |
+| PZR-2 | `construireTableau`, mode Coût « Par projet » : un projet sans paire dans la portée n'a pas de ligne ; ligne « Total » égale à la somme des lignes visibles, inchangée | §12.7 point 6 (D-395) | droits-matrice | packages/api/test/droits-matrice-tableau.test.ts |
+| PZR-3 | `GET /api/pilotage/export`, Coût « Par ressource » : chef de Q sans paire visible pour Zoé (P seul) : aucune ligne Zoé ; en Charge : ligne Zoé ; administrateur : ligne Zoé en Coût | §12.7 points 6 et 9 (D-395) | droits-matrice | packages/api/test/droits-matrice.test.ts |
+| E2E-997 | Chef B, Pilotage, Coût « Par ressource » : aucune ligne Bob (paires sur Alpha seulement) ; Charge : ligne Bob ; Coût « Par projet » : Alpha absent | §12.7 point 6 (D-395) | droits-matrice | e2e/tests/droits-matrice.spec.ts |
+| E2E-998 | Administrateur, Pilotage, Coût « Par ressource » : lignes Alice et Bob, montants ; leader métier : bascule absente, aucun « € » | §12.7 point 6 (D-395), §2 D-265 point 6 | droits-matrice | e2e/tests/droits-matrice.spec.ts |
+| PZR-4 | `construireTableau`, mode Coût « Par ressource » (D-396, ratification de D-395 (5) (iv)) : une ressource sans aucune charge dans les mois affichés garde sa ligne à 0,00 € pour le chef de projet (coûts de sa portée) comme pour l'administrateur ; une ressource dont toute la charge est sur des projets hors de la portée du chef n'a pas de ligne pour le chef | §12.7 point 6 (D-395, D-396) | droits-matrice | packages/api/test/droits-matrice-tableau.test.ts |
+| MPR-1 | `GET` et `PATCH /api/parametres` : le leader métier reçoit 403 (`{ erreur: 'Interdit' }`) ; base, historique et cache inchangés (D-396, case MAT-67) | §2 matrice, §8 « Paramètres » point 0 | droits-matrice | packages/api/test/droits-matrice-parametres.test.ts |
+
+Révisions réalisées (un commit chacune) : GFM-1-r1 (tag `tests-droits-matrice-r1`, 8b04641 : `export/couts.ts` en liste blanche, `export/imputations.ts` en routes sans montant ; test du lot, D-271) ; PEX-5-r2 (tag `tests-droits-matrice-r2`, 7817388 : `packages/api/test/periode-avant.json`, exports du chef C en Coût « Par ressource » sans `arrete`, avec et sans colonnes ; avant : dernière ligne `Erin;;;0;0;0;0;0;0;0;0;0;0;0;0` et `Erin;;;;;261;261;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0` ; après : lignes absentes ; test du lot periode-1 sous tag, D-031 avec la décision du porteur D-395 (0)).
+
+### Couverture de la matrice des droits (D-395, SPEC §2 « Matrice des droits (D-395) »)
+
+Relevé de la session (recherche des identifiants de ce fichier par objet et par rôle) ; « non couvert » : aucun test trouvé qui vérifie la case pour ce rôle. Aucun test écrit pour ces cases dans ce lot, sauf les montants (GFM, MNT, PZR).
+
+| MAT | Tests |
+|---|---|
+| MAT-1 | PRJ-1, PRJ-3, LDM-8 (DR-28), MOD-7 (témoin administrateur) |
+| MAT-2 | LCH-1, LCH-4, PRJ-6-r2, MOD-3, MOD-7, MOD-8, MOD-15 |
+| MAT-3 | LDM-3, LDM-7, LDM-8 |
+| MAT-4 | RES-1, PRJ-7-r2, MOD-9-r1, PRJ-22-r1 |
+| MAT-5 | ACT-1, JLN-1, MNT-2 |
+| MAT-6 | LCH-2, LCH-4, ACT-12-r2, JLN-6-r2, MNT-2 |
+| MAT-7 | LDM-5, LDM-6, LDM-7, MNT-2 |
+| MAT-8 | ACT-12-r2, JLN-6-r2, ACT-13-r1, JLN-7-r1 |
+| MAT-9 | AFF-1, LIEN-1, ASS-1, DPA-9 |
+| MAT-10 | LCH-4, AFF-3-r3, ASS-9-r2, LIEN-11-r2, DPA-6, DPA-9 |
+| MAT-11 | LDM-7 (écritures sur P et Q) |
+| MAT-12 | RES-4, RES-5, ASS-9-r2, ASS-10-r1, AFF-4-r1 |
+| MAT-13 | GANTT-8-r2, CGL-1 à CGL-3, E2E-850 |
+| MAT-14 | LCH-2, LCH-5-r2, CGL-1 |
+| MAT-15 | LDM-7, E2E-850 |
+| MAT-16 | CALC-4, GANTT-8-r2, E2E-850 |
+| MAT-17 | E2E-91-r4, E2E-195-r2 |
+| MAT-18 | E2E-91-r4, E2E-958-r1 |
+| MAT-19 | E2E-703-r1, E2E-958-r1 |
+| MAT-20 | RES-1, E2E-352-r2 |
+| MAT-21 | RPL-3-r2, RPL-5 |
+| MAT-22 | LCH-6 (DR-9) |
+| MAT-23 | LDM-11 (DR-32) |
+| MAT-24 | RPL-1 |
+| MAT-25 | VCF-1, ARM-1, ARM-2-r1, E2E-920 |
+| MAT-26 | ARM-4, PER-1, CRP-1, MNT-4 |
+| MAT-27 | ARM-4, PER-1, CRP-1, MNT-4, ARX-6 |
+| MAT-28 | ARM-5, PER-5 |
+| MAT-29 | TJ-1, TEQ-1, TDJ-1, LCH-8 (DR-15), LDM-15 (DR-39), MNT-1 à MNT-7, GFM-1-r1 |
+| MAT-30 | LCH-3, LCH-5-r2, LCH-7, LCH-8, TCH-1, TCH-4, TCH-5, TEQ-6, TEQ-7, ARM-11, MNT-1 à MNT-7, PZR-3, GFM-1-r1 |
+| MAT-31 | LDM-4, LDM-5, LDM-6, LDM-9, LDM-10, ARM-4, ARM-12, MNT-1 à MNT-4, GFM-1-r1 |
+| MAT-32 | TJ-8-r1, TEQ-6, TDJ-4, VIS-4, ARM-12 |
+| MAT-33 | E2E-920, E2E-921-r1, ARX-1, E2E-998 |
+| MAT-34 | ARX-6, E2E-922 (CRP-7), PZR-1 à PZR-3, E2E-997 |
+| MAT-35 | E2E-875-r2, E2E-922 (CRP-7), E2E-998, ARW-3 |
+| MAT-36 | E2E-875-r2 |
+| MAT-37 | REF-2 et REF-10 de la section « reference » (identifiants REF-1 et REF-2 aussi pris au lot 1) |
+| MAT-38 | REF-1, REF-2, REF-9, REF-10, REF-14 (section « reference ») |
+| MAT-39 | REF-2, REF-9, REF-10, REF-14 (section « reference »), E2E-875-r2 |
+| MAT-40 | REF-2, REF-9, REF-10, REF-13 (section « reference ») |
+| MAT-41 | E2E-921-r1, E2E-924 |
+| MAT-42 | E2E-910-r1 |
+| MAT-43 | E2E-924, E2E-926-r1 |
+| MAT-44 | E2E-875-r2 (pas d'entrée Pilotage) |
+| MAT-45 | ARR-7, ARR-11, ARR-12 |
+| MAT-46 | ARR-3, ARR-7, ARR-9, ARR-12, ARR-16, ARE-2 |
+| MAT-47 | ARR-6 |
+| MAT-48 | ARR-6 |
+| MAT-49 | AUT-1, AUT-7 |
+| MAT-50 | FDT-3-r1, AUT-7 |
+| MAT-51 | LDM-13 |
+| MAT-52 | FDT-1 |
+| MAT-53 | VAL-1 (témoin administrateur : toutes les feuilles), FDT-10 |
+| MAT-54 | VAL-1, FDT-8, LCH-7, DEV-17 |
+| MAT-55 | LDM-12 |
+| MAT-56 | FDT-10, FDT-14 |
+| MAT-57 | CSV-17 |
+| MAT-58 | CSV-18 |
+| MAT-59 | LDM-11 (DR-38) |
+| MAT-60 | CSV-12 |
+| MAT-61 | HIS-1, HIS-2, ABT-8 |
+| MAT-62 | LCH-5-r2, LCH-8, ABT-8, MNT-3 |
+| MAT-63 | LDM-7, LDM-14, MNT-3 |
+| MAT-64 | HIS-13-r2 |
+| MAT-65 | PRM-3, PRM-5-r1, PRM-7 |
+| MAT-66 | PRM-3, PRM-5-r1, E2E-962, PRM-1 |
+| MAT-67 | E2E-962 (écran), MPR-1 (refus de l'API au leader métier) |
+| MAT-68 | PRM-3, PRM-5-r1 (rôle ressource 403), E2E-962 |
+| MAT-69 | USR-1 |
+| MAT-70 | USR-2 |
+| MAT-71 | LDM-14 |
+| MAT-72 | USR-2 |
+| MAT-73 | EQP-3, CAL-1, CAL-2 |
+| MAT-74 | EQP-1, EQP-6, CAL-6-r1 |
+| MAT-75 | LDM-14 |
+| MAT-76 | EQP-1, EQP-6, CAL-6-r1 |
+
+Aucune case en partie couverte : MAT-67 est couverte par MPR-1 (D-396, refus de l'API `GET` et `PATCH /api/parametres` au leader métier) et E2E-962 (écran). Aucune case sans aucun test.

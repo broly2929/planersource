@@ -134,7 +134,7 @@ async function monde(request: APIRequestContext, suffixe: string) {
   return { ...m, a, lot, enfant };
 }
 
-test('E2E-971-r1 : couleurs par l’écran : thème « Vert » choisi puis enregistré → barre latérale, bandeau de titre, bouton, Gantt ; autre rôle idem ; défaut : rendu actuel', async ({
+test('E2E-971-r2 : couleurs par l’écran : thème « Vert » choisi puis enregistré → barre latérale, bandeau de titre, bouton, Gantt ; autre rôle idem ; défaut : rendu actuel', async ({
   page,
   browser,
   request,
@@ -159,7 +159,7 @@ test('E2E-971-r1 : couleurs par l’écran : thème « Vert » choisi puis enreg
   // Choix à l'écran : thème « Vert », enregistrement.
   await couleurs(page).getByRole('button', { name: 'Vert', exact: true }).click();
   await enregistrerCouleurs(page);
-  expect(await couleursApi(request)).toEqual(VERT);
+  expect(await couleursApi(request)).toEqual({ ...VERT, teinte_centre: '#D5F5E0' });
 
   // Écran consommateur : l'écran Paramètres lui-même, sans rechargement.
   expect(await css(lateral(page), 'background-color')).toBe(RGB_VERT.a);
@@ -332,7 +332,7 @@ test('E2E-973-r1 : refus de contraste : message en clair, « Enregistrer » dés
   await page.unroute('**/api/parametres');
 });
 
-test('E2E-974 : « Rétablir les couleurs par défaut » avec confirmation ; l’annulation est sans effet', async ({
+test('E2E-974-r1 : « Rétablir les couleurs par défaut » avec confirmation ; l’annulation est sans effet', async ({
   page,
   request,
 }) => {
@@ -350,7 +350,7 @@ test('E2E-974 : « Rétablir les couleurs par défaut » avec confirmation ; l�
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole('button', { name: 'Annuler' }).click();
   await expect(confirmation).toBeHidden();
-  expect(await couleursApi(request)).toEqual(VERT);
+  expect(await couleursApi(request)).toEqual({ ...VERT, teinte_centre: '#D5F5E0' });
   expect(await css(lateral(page), 'background-color')).toBe(RGB_VERT.a);
   // Confirmer : couleurs null, rendu actuel, champs aux valeurs du défaut.
   await retablir.click();

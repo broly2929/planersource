@@ -497,6 +497,7 @@ function GanttGlobal() {
     {
       id: 'ressources',
       titre: 'Ressources',
+      serree: true, // comme le Gantt d'un projet : texte de l'en-tête entier à 96 px (D-385)
       cellule: (l) =>
         l.type === 'element' && l.element.type === 'activite' ? (
           <CelluleRessources

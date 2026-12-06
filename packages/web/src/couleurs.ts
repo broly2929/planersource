@@ -1,13 +1,16 @@
 import {
+  ROLES_FONDS_CENTRE,
+  TAUX_CENTRE,
   texteSur,
   violationsCouleurs,
   TEXTE_BLANC,
   ZONES_COULEUR,
   type Couleurs,
   type EchecContraste,
+  type RoleFondCentre,
   type ZoneCouleur,
 } from '@planersource/engine';
-import type { ModeResolu } from './mode';
+import type { ChoixMode, ModeResolu } from './mode';
 
 /**
  * Couleurs par zone (SPEC §8 « Paramètres (param, D-374) » points 3 et 6, lot param-2, D-378). Les six zones deviennent
@@ -16,13 +19,31 @@ import type { ModeResolu } from './mode';
  * rendu actuel. Mode clair seulement (D-377 (6) (ix)).
  */
 
+/**
+ * Couleurs de l'administrateur à appliquer selon le choix d'affichage (SPEC §8 point 7, D-393) : seulement pour
+ * « Couleurs de l'organisation » ; « Clair » (origine) et « Sombre » les ignorent.
+ */
+export function couleursAppliquees(c: Couleurs | null, choix: ChoixMode): Couleurs | null {
+  return choix === 'organisation' ? c : null;
+}
+
 /** Variables à poser pour un jeu de couleurs ; objet vide pour null. */
 export function variablesCouleurs(c: Couleurs | null): Record<string, string> {
   if (!c) return {};
   const texteAccent = texteSur(c.accent);
   // Survol de l'accent : éloigné du texte calculé, pour garder le contraste du texte (blanc : plus foncé).
   const versNoir = texteAccent === TEXTE_BLANC;
+  // Teinte du centre (param-4, D-386) : quatre fonds dérivés, même méthode que `accent-bg` ; absente : rien de posé.
+  const centre: Record<string, string> = c.teinte_centre
+    ? Object.fromEntries(
+        ROLES_FONDS_CENTRE.map((r) => [
+          `--color-${r}`,
+          `color-mix(in srgb, ${c.teinte_centre} ${TAUX_CENTRE[r] * 100}%, white)`,
+        ]),
+      )
+    : {};
   return {
+    ...centre,
     '--color-barre-laterale': c.barre_laterale,
     '--color-texte-barre-laterale': texteSur(c.barre_laterale),
     '--color-barre-active': c.barre_active,
@@ -41,7 +62,10 @@ export function variablesCouleurs(c: Couleurs | null): Record<string, string> {
 }
 
 const NOMS_VARIABLES = Object.keys(
-  variablesCouleurs(Object.fromEntries(ZONES_COULEUR.map((z) => [z, TEXTE_BLANC])) as Couleurs),
+  variablesCouleurs({
+    ...(Object.fromEntries(ZONES_COULEUR.map((z) => [z, TEXTE_BLANC])) as Couleurs),
+    teinte_centre: TEXTE_BLANC,
+  }),
 );
 
 interface Racine {
@@ -95,6 +119,31 @@ const TEXTE_ZONE: Partial<Record<ZoneCouleur, string>> = {
   accent: 'Le texte des boutons principaux',
 };
 
+const ROLE_CENTRE: Record<string, string> = {
+  texte: 'le texte',
+  'texte-fort': 'le texte fort',
+  'texte-second': 'le texte secondaire',
+  'texte-aide': 'le texte d’aide',
+  'texte-discret': 'le texte discret',
+  accent: 'l’accent',
+  danger: 'les erreurs',
+  flag: 'les alertes',
+  warning: 'les avertissements',
+  barres_gantt: 'les barres du Gantt',
+  'trait-accent': 'les traits d’accent',
+  'trait-warning': 'la ligne du jour',
+  'gantt-sous-projet': 'les traits de sous-projet',
+  'gantt-jalon': 'les jalons',
+  'gantt-lien': 'les liens du Gantt',
+  'gantt-close-trait': 'les traits des lignes closes',
+};
+const FOND_CENTRE: Record<RoleFondCentre, string> = {
+  fond: 'le fond de page',
+  surface: 'les cadres',
+  'surface-alt': 'les lignes alternées',
+  'surface-entete': 'les en-têtes de tableaux',
+};
+
 function messageDe(e: EchecContraste): string {
   const chiffres = `(${rapportAffiche(e.rapport)}:1, ${nombre(e.seuil)}:1 requis)`;
   const sur =
@@ -103,8 +152,13 @@ function messageDe(e: EchecContraste): string {
       : e.sur === 'fond_accent'
         ? 'les fonds de survol'
         : 'le blanc';
+  if (e.code === 'contraste_centre') {
+    const role = ROLE_CENTRE[e.role ?? ''] ?? 'le texte';
+    const fond = FOND_CENTRE[(e.sur as RoleFondCentre) ?? 'fond'];
+    return `La teinte du centre rend ${role} peu lisible sur ${fond} ${chiffres}.`;
+  }
   if (e.code === 'contraste_texte') {
-    return `${TEXTE_ZONE[e.zone] ?? 'Le texte'} manque de contraste ${chiffres}.`;
+    return `${TEXTE_ZONE[e.zone as ZoneCouleur] ?? 'Le texte'} manque de contraste ${chiffres}.`;
   }
   if (e.code === 'contraste_accent') return `L’accent manque de contraste sur ${sur} ${chiffres}.`;
   return `Les barres du Gantt manquent de contraste sur ${sur} ${chiffres}.`;
@@ -112,6 +166,7 @@ function messageDe(e: EchecContraste): string {
 
 /** Refus 422 de contraste du serveur : message nommant la zone fautive (`code` et `zone` de la réponse). */
 export function messageRefusContraste(code: string, zone: string | undefined): string {
+  if (code === 'contraste_centre') return 'Contraste insuffisant : la teinte du centre.';
   const texte = zone ? TEXTE_ZONE[zone as ZoneCouleur] : undefined;
   const sujet =
     code === 'contraste_texte' && texte

@@ -13,8 +13,8 @@ import {
   supprimerTaux,
 } from '../planning/taux.js';
 import type { AppDeps } from '../app.js';
-import { requireFinances, requireUser } from './acces.js';
-import { roleVoitFinances } from '../auth/user.js';
+import { requireUser } from './acces.js';
+import { requireMontants, roleVoitMontants } from '../droits/montants.js';
 
 // Montant en euros (§12.1 point 2) : > 0, au plus 999999,99, deux décimales au plus exactement.
 const montant = z
@@ -63,7 +63,7 @@ export function tauxRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     { preHandler: requireUser },
     async (request, reply) => {
       const user = request.user!;
-      if (!roleVoitFinances(user.role)) return reply.code(403).send(interdit);
+      if (!roleVoitMontants(user)) return reply.code(403).send(interdit);
       const id = identifiant(request.params.id);
       if (id === null || !(await lireRessource(pool, id))) {
         return reply.code(404).send(utilisateurIntrouvable);
@@ -79,7 +79,7 @@ export function tauxRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   // ressource), 404, 403 (chef hors de sa portée), 400, 422, 409.
   app.post<{ Params: { id: string } }>(
     '/api/utilisateurs/:id/taux',
-    { preHandler: requireFinances },
+    { preHandler: requireMontants },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null || !(await lireRessource(pool, id))) {
@@ -104,7 +104,7 @@ export function tauxRoutes(app: FastifyInstance, { pool }: AppDeps): void {
 
   app.patch<{ Params: { id: string } }>(
     '/api/taux/:id',
-    { preHandler: requireFinances },
+    { preHandler: requireMontants },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       const lu = id === null ? null : await lireUnTaux(pool, id);
@@ -136,7 +136,7 @@ export function tauxRoutes(app: FastifyInstance, { pool }: AppDeps): void {
 
   app.delete<{ Params: { id: string } }>(
     '/api/taux/:id',
-    { preHandler: requireFinances },
+    { preHandler: requireMontants },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       const lu = id === null ? null : await lireUnTaux(pool, id);

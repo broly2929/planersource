@@ -22,15 +22,17 @@ const debut = (lot: string) => ({
   commit: 'abc1234',
 });
 
+// Révision SUI-5-r1 (D-391) : le runner fournit les nombres lus dans le rapport (sinon « erreur »).
+const NOMBRES = { reussis: 1, echoues: 0, ignores: 0, total: 1 };
 function runnerDe(codes: { vitest?: number; e2e?: number }, appels: string[] = []) {
   return {
     vitest: async () => {
       appels.push('vitest');
-      return { code: codes.vitest ?? 0 };
+      return { code: codes.vitest ?? 0, nombres: NOMBRES };
     },
     e2e: async () => {
       appels.push('e2e');
-      return { code: codes.e2e ?? 0 };
+      return { code: codes.e2e ?? 0, nombres: NOMBRES };
     },
   };
 }

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   estCouleursParDefaut,
   fondAccent,
+  fondsCentre,
+  normaliserCouleurs,
+  PAIRES_CENTRE,
   rapportContraste,
   texteSur,
   THEMES,
@@ -171,11 +174,11 @@ describe('Contraste (CTR-1 à CTR-5)', () => {
     ).toMatchObject({ code: 'contraste_barres' });
   });
 
-  it('CTR-5 : thèmes prêts (valeurs de D-374 (4)) ; « PlanerSource » reconnu comme défaut, casse libre', () => {
+  it('CTR-5-r1 : thèmes prêts (valeurs de D-374 (4)) avec la teinte du centre de D-387 (« PlanerSource » sans) ; « PlanerSource » reconnu comme défaut, casse libre', () => {
     expect(THEMES.map((t) => t.nom)).toEqual(['PlanerSource', 'Bleu nuit', 'Vert']);
     expect(THEMES[0]!.couleurs).toEqual(PLANERSOURCE);
-    expect(THEMES[1]!.couleurs).toEqual(BLEU_NUIT);
-    expect(THEMES[2]!.couleurs).toEqual(VERT);
+    expect(THEMES[1]!.couleurs).toEqual({ ...BLEU_NUIT, teinte_centre: '#DBEAFE' });
+    expect(THEMES[2]!.couleurs).toEqual({ ...VERT, teinte_centre: '#D5F5E0' });
     expect(estCouleursParDefaut(PLANERSOURCE)).toBe(true);
     const minuscules = Object.fromEntries(
       Object.entries(PLANERSOURCE).map(([k, v]) => [k, v.toLowerCase()]),
@@ -216,5 +219,148 @@ describe('Contraste (CTR-1 à CTR-5)', () => {
         }
       }
     }
+  });
+});
+
+/*
+ * Lot param-4 (D-388) : teinte du centre (SPEC §8 point 6, D-386, D-387, D-388). Valeurs recopiées de D-387 (3) et
+ * D-388 (1) : fonds dérivés, rapports minimaux (deux décimales, tronqués), limite #DADADA.
+ */
+const SANS_TEINTE_GRIS = (g: string): Couleurs => ({ ...PLANERSOURCE, teinte_centre: g });
+const tronque = (r: number): number => Math.floor(r * 100) / 100;
+
+describe('Teinte du centre (CTR-11 à CTR-16)', () => {
+  it('CTR-11 : fondsCentre, 20 %, 50 %, 50 %, 100 % sur blanc, canal arrondi, majuscules', () => {
+    expect(fondsCentre('#DBEAFE')).toEqual({
+      surface: '#F8FBFF',
+      fond: '#EDF5FF',
+      'surface-alt': '#EDF5FF',
+      'surface-entete': '#DBEAFE',
+    });
+    expect(fondsCentre('#D5F5E0')).toEqual({
+      surface: '#F7FDF9',
+      fond: '#EAFAF0',
+      'surface-alt': '#EAFAF0',
+      'surface-entete': '#D5F5E0',
+    });
+    expect(fondsCentre('#dadada')).toEqual({
+      surface: '#F8F8F8',
+      fond: '#EDEDED',
+      'surface-alt': '#EDEDED',
+      'surface-entete': '#DADADA',
+    });
+  });
+
+  it('CTR-12-r1 : les trois thèmes passent les quatre règles ; rapports minimaux par thème (D-388 (1))', () => {
+    for (const t of THEMES) expect(violationsCouleurs(t.couleurs), t.nom).toEqual([]);
+    // Minimum 4,5:1 et minimum 3:1, par thème, sur les paires de D-387 (1).
+    const minimums = (c: Couleurs) => {
+      const f = fondsCentre(c.teinte_centre!);
+      let m45 = 99;
+      let m3 = 99;
+      for (const p of PAIRES_CENTRE) {
+        const couleur =
+          p.couleur === 'accent'
+            ? c.accent
+            : p.couleur === 'barres_gantt'
+              ? c.barres_gantt
+              : p.couleur;
+        const r = rapportContraste(couleur, f[p.fond]);
+        if (p.seuil === 4.5) m45 = Math.min(m45, r);
+        else m3 = Math.min(m3, r);
+      }
+      return [tronque(m45), tronque(m3)];
+    };
+    expect(minimums(THEMES[1]!.couleurs)).toEqual([4.74, 3.96]);
+    expect(minimums(THEMES[2]!.couleurs)).toEqual([4.64, 4.13]);
+  });
+
+  it('CTR-13 : limite : gris #DADADA accepté (4,50:1), #D9D9D9 refusé ; `flag` #AC1036 au moins 4,5:1 sur ses fonds', () => {
+    expect(violationsCouleurs(SANS_TEINTE_GRIS('#DADADA'))).toEqual([]);
+    expect(rapportContraste('#5B606C', '#DADADA')).toBeGreaterThanOrEqual(4.5);
+    expect(tronque(rapportContraste('#5B606C', '#DADADA'))).toBe(4.5);
+    const refus = verifierCouleurs(SANS_TEINTE_GRIS('#D9D9D9'));
+    expect(refus).toMatchObject({
+      code: 'contraste_centre',
+      zone: 'teinte_centre',
+      sur: 'surface-entete',
+    });
+    expect(refus!.rapport).toBeLessThan(4.5);
+    for (const fond of ['#FFE4E6', '#FFFFFF', '#F9FAFB', '#F3F4F6']) {
+      expect(rapportContraste('#AC1036', fond), fond).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(tronque(rapportContraste('#AC1036', '#FFE4E6'))).toBe(6.07);
+  });
+
+  it('CTR-14 : refus `contraste_centre` : code, zone, `sur` ; ordre des fonds ; règle en dernière place', () => {
+    // #808080 : le fond de page est déjà trop foncé pour `texte-aide` (première paire en faute, ordre du relevé).
+    expect(verifierCouleurs(SANS_TEINTE_GRIS('#808080'))).toMatchObject({
+      code: 'contraste_centre',
+      zone: 'teinte_centre',
+      sur: 'fond',
+      role: 'texte-aide',
+    });
+    // #D9D9D9 : seul le fond le plus soutenu manque (`texte-discret` sur les en-têtes).
+    expect(verifierCouleurs(SANS_TEINTE_GRIS('#D9D9D9'))).toMatchObject({
+      sur: 'surface-entete',
+      role: 'texte-discret',
+    });
+    // Règle en dernière place : un accent trop clair garde son code, teinte ou non.
+    const accentClair = { ...PLANERSOURCE, accent: '#9CA3AF', teinte_centre: '#D9D9D9' };
+    expect(verifierCouleurs(accentClair)).toMatchObject({ code: 'contraste_accent' });
+    expect(violationsCouleurs(accentClair).map((e) => e.code)).toEqual([
+      'contraste_accent',
+      'contraste_centre',
+    ]);
+    // Sans teinte : aucune règle du centre.
+    expect(violationsCouleurs(PLANERSOURCE)).toEqual([]);
+  });
+
+  it('CTR-15 : liste des paires réelles de D-387 (1)', () => {
+    const roles = (fond: string, seuil: number) =>
+      PAIRES_CENTRE.filter((p) => p.fond === fond && p.seuil === seuil).map((p) => p.role);
+    const texte = ['texte', 'texte-fort', 'texte-second', 'texte-aide'];
+    const traits = [
+      'barres_gantt',
+      'trait-accent',
+      'trait-warning',
+      'gantt-sous-projet',
+      'gantt-jalon',
+      'gantt-lien',
+      'gantt-close-trait',
+    ];
+    expect(roles('fond', 4.5)).toEqual([...texte, 'accent', 'danger', 'flag']);
+    expect(roles('fond', 3)).toEqual([]);
+    expect(roles('surface', 4.5)).toEqual([
+      ...texte,
+      'texte-discret',
+      'accent',
+      'danger',
+      'flag',
+      'warning',
+    ]);
+    expect(roles('surface', 3)).toEqual(traits);
+    expect(roles('surface-alt', 4.5)).toEqual([
+      ...texte,
+      'texte-discret',
+      'accent',
+      'danger',
+      'flag',
+    ]);
+    expect(roles('surface-alt', 3)).toEqual(traits);
+    expect(roles('surface-entete', 4.5)).toEqual([...texte, 'texte-discret', 'flag']);
+    expect(roles('surface-entete', 3)).toEqual(traits);
+    const tous = PAIRES_CENTRE.map((p) => p.role);
+    expect(tous).not.toContain('success');
+    expect(tous).not.toContain('info');
+    expect(tous).not.toContain('texte-desactive');
+  });
+
+  it('CTR-16 : rangement : la teinte est gardée en majuscules ; une teinte n’est jamais le défaut', () => {
+    const n = normaliserCouleurs({ ...PLANERSOURCE, teinte_centre: '#dbeafe' });
+    expect(n.teinte_centre).toBe('#DBEAFE');
+    expect(Object.keys(normaliserCouleurs(PLANERSOURCE))).not.toContain('teinte_centre');
+    expect(estCouleursParDefaut({ ...PLANERSOURCE, teinte_centre: '#DBEAFE' })).toBe(false);
+    expect(estCouleursParDefaut(PLANERSOURCE)).toBe(true);
   });
 });

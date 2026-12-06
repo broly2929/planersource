@@ -1567,3 +1567,37 @@ Prérequis : application lancée (`npm run dev:demo`), connexion en administrate
 4. Gantt d'un projet calculé, Pilotage, Imputations, Paramètres en sombre : textes lisibles, barres, week-ends, lignes de groupe, retards et surcharges (rouge-rose) distincts ; les champs, listes et cases restent lisibles.
 5. Logo : en sombre, la variante sombre du logo (barre latérale et connexion) ; avec un logo personnalisé sans variante sombre, la claire sert. Paramètres, rubrique « Couleurs » : enregistrer le thème « Vert », passer en « Sombre » : la palette sombre reste, les couleurs choisies ne s'appliquent pas ; « Clair » : le vert revient.
 6. Se connecter avec un compte de rôle ressource : la commande est dans sa barre latérale (Mes tâches) et le mode choisi s'applique.
+
+## Recette param-4 (D-388)
+
+Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur, mode « Clair » ; Paramètres, rubrique « Couleurs ».
+1. Champ « Teinte du centre » : saisir `#DBEAFE` (ou choisir au sélecteur) : l'aperçu montre aussitôt un fond de page, un cadre et un en-tête de tableau teintés ; rien n'est enregistré avant « Enregistrer ». Enregistrer : le fond de page, les cadres et les en-têtes de tableaux de l'Accueil, du Gantt d'un projet et du Pilotage prennent la teinte ; les textes et les états gardent leurs couleurs.
+2. Thèmes « Bleu nuit » et « Vert » : chacun remplit aussi la teinte (#DBEAFE, #D5F5E0) ; « PlanerSource » la vide. « Aucune teinte » vide le champ ; « Rétablir les couleurs par défaut » remet la teinte à aucune et l'apparence d'origine.
+3. Contraste : saisir `#D9D9D9` : message « La teinte du centre rend le texte discret peu lisible sur les en-têtes de tableaux (4,4:1, 4,5:1 requis). », « Enregistrer » désactivé ; `#DADADA` est accepté (limite avec les couleurs par défaut).
+4. Mode « Sombre » avec une teinte enregistrée : la palette sombre reste inchangée ; « Clair » : la teinte revient.
+5. Mode « Clair » sans teinte : le texte discret (poignées, initiales, en-têtes secondaires) et les alertes rouge-rose sont un peu plus foncés qu'avant (D-387, D-388), sans autre changement.
+6. Avec « Bleu nuit » : déplacer une ligne de projet ou glisser une activité dans une autre, survoler la poignée de séparation du Gantt : un liseré d'accent de 1 px marque la ligne ou la poignée ; menus et survols de ligne restent distincts.
+
+## Recette journal-nombres (D-391)
+
+1. `npm run suite-complete -- --lister journal-nombres` : sous la ligne `fin`, « nombres : vitest : réussis 2244, échoués 0, ignorés 0, total 2244 ; e2e : réussis 1020, échoués 0, ignorés 0, total 1020 ».
+2. `npm run suite-complete -- --lister param-4` : sous chaque ligne `fin`, « nombres : vitest : inconnu ; e2e : inconnu » (ancienne entrée, inchangée).
+3. `git diff 7119a0d -- docs/journal-suites.jsonl` : seules deux lignes ajoutées à la fin, aucune ligne existante modifiée.
+4. CLAUDE.md, après la puce D-389 : puce « Chiffres cités (D-390 …) ».
+
+## Recette param-5 (D-393)
+
+Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; Paramètres, rubrique « Couleurs » : enregistrer le thème « Vert ».
+1. Bas de la barre latérale : trois boutons à icône (soleil, lune, palette) ; survoler chacun affiche son nom (« Clair (couleurs PlanerSource) », « Sombre », « Couleurs de l’organisation ») ; la palette est sélectionnée par défaut et la barre latérale est verte.
+2. Cliquer le soleil : barre latérale, fond de page et boutons reprennent les couleurs d'origine PlanerSource (blanc, bleu) ; recharger la page : même choix, sans éclair de couleur. Cliquer la lune : palette sombre. Cliquer la palette : le vert revient. Au clavier : Tab jusqu'au groupe, Entrée ou Espace sur chaque bouton.
+3. Se déconnecter : l'écran de connexion a les mêmes trois boutons avec le choix gardé ; se connecter avec un compte ressource : la commande est dans sa barre latérale. Avec le soleil choisi, ouvrir Paramètres, rubrique « Couleurs » : l'aperçu montre toujours les couleurs enregistrées (vertes).
+4. Rubrique « Couleurs » : changer l'accent (saisie `#0F766E` ou sélecteur, un glissement compte pour une étape), appliquer le thème « Bleu nuit », puis Ctrl+Z (Cmd+Z sur Mac) : le thème est défait, puis Ctrl+Z encore : l'accent revient ; Ctrl+Y ou Ctrl+Maj+Z rétablit. L'aperçu et les messages de contraste suivent. Une modification après une annulation vide le rétablissement.
+5. Ctrl+Z n'a aucun effet dans un autre champ de l'écran (ex. « Nom de l'organisation ») ni après « Enregistrer » ; « Rétablir les couleurs par défaut » enregistre, et Ctrl+Z remet ensuite dans les champs les couleurs d'avant (non enregistrées).
+6. Bandeau d'information (Paramètres, rubrique « Bandeau d'information », texte de 40 à 100 caractères) : il apparaît centré dans l'en-tête, texte à la taille du reste de l'écran, icône « i » devant, fond bleu pâle et bordure ; un texte très long est coupé avec « … » et se lit entier en survol ; en réduisant la fenêtre à 1024 px, le titre de la page reste entier et la hauteur de l'en-tête ne change pas.
+
+## Recette droits-matrice (D-395)
+
+Prérequis : application lancée sur la démonstration (`npm run demo` puis `npm run dev:demo`) ; la démo n'a aucun taux, tout montant vaut 0,00 € (BKL-D20, D-394). Comptes : `chefb` (mot de passe `chefb-demonstration`), chef du seul sous-projet DEMO-S ; `chefa` (`chefa-demonstration`), chef de DEMO-R (dont DEMO-S) et de DEMO-Q.
+1. Se connecter en `chefb`, Pilotage, onglet « Plan de charge », « Afficher » : « Coût », « Regroupement » : « Par ressource », « Tout déplier » : seule Alice a une ligne (Sous-projet de démonstration) ; ni Bob ni Chef B (une ressource sans aucune charge sur la période garderait sa ligne, D-395 (5) (iv)), dont toute la charge est sur DEMO-R ou DEMO-Q. « Exporter CSV » : le fichier n'a pas non plus de ligne Bob ni Chef B. Passer « Afficher » sur « Charge » : Bob et Chef B reviennent, en jours, avec leurs projets (lecture élargie, D-265). En Coût « Par projet » : seul « Sous-projet de démonstration » et la ligne « Total ».
+2. Se déconnecter, se connecter en `chefa` : Pilotage, Coût, « Par ressource », « Tout déplier » : les ressources des trois projets ont leur ligne, comme avant le lot (chefa voit les montants de DEMO-R, DEMO-S et DEMO-Q).
+3. Se connecter en administrateur (`admin`) : Utilisateurs, « Nouvel utilisateur », rôle « Leader métier » (identifiant libre, mot de passe choisi). Se connecter avec ce compte : Pilotage sans bascule « Afficher » (mode Charge seul), aucun « € » dans le tableau ; `/pilotage?affichage=cout` reste en Charge ; pas d'onglet « Bilan à date ».

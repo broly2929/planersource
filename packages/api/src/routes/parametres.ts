@@ -56,8 +56,13 @@ const couleurs = z
     accent: hexa,
     barres_gantt: hexa,
     lignes_groupe: hexa,
+    // Teinte du centre (param-4) : facultative ; null est rangé comme une clé absente.
+    teinte_centre: hexa.nullable().optional(),
   })
-  .transform((c): Couleurs => normaliserCouleurs(c))
+  .transform((c): Couleurs => {
+    const { teinte_centre: teinte, ...zones } = c;
+    return normaliserCouleurs(teinte ? { ...zones, teinte_centre: teinte } : zones);
+  })
   .nullable();
 const modification = z
   .strictObject({
@@ -183,15 +188,19 @@ export function parametresRoutes(
     if (!body.success) return reply.code(400).send(INVALIDE);
     const d = body.data;
     // Couleurs (point 6) : « PlanerSource » (valeurs du défaut) est enregistré comme null ; sinon les règles de
-    // contraste, première violée dans l'ordre texte, accent, barres : 422, rien d'écrit.
+    // contraste, première violée dans l'ordre texte, accent, barres, centre : 422, rien d'écrit.
     if (d.couleurs) {
       if (estCouleursParDefaut(d.couleurs)) d.couleurs = null;
       else {
         const echec = verifierCouleurs(d.couleurs);
         if (echec) {
-          return reply
-            .code(422)
-            .send({ erreur: 'Contraste insuffisant', code: echec.code, zone: echec.zone });
+          return reply.code(422).send({
+            erreur: 'Contraste insuffisant',
+            code: echec.code,
+            zone: echec.zone,
+            // Teinte du centre : le rôle du fond dérivé en faute (le rôle du texte n'est pas renvoyé).
+            ...(echec.code === 'contraste_centre' ? { sur: echec.sur } : {}),
+          });
         }
       }
     }

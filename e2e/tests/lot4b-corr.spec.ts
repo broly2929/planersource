@@ -21,7 +21,7 @@ const A = '1 Tâche A';
 const MAR = 'mar. 13/01';
 const CHARGE_INVALIDE = 'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.';
 const FOND_NEUTRE = 'rgb(243, 244, 246)';
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 
 test.beforeEach(remettreAdminSeul4b);
 test.afterEach(remettreAdminSeul4b);
@@ -127,7 +127,7 @@ test('E2E-294 : 1024 px : statut et actions sur une même ligne', async ({ page,
   expect(groupe).toEqual({ nowrap: 'nowrap', nav: false });
 });
 
-test('E2E-295 : valeur invalide : message sous le tableau, ligne de hauteur inchangée, aria-errormessage', async ({
+test('E2E-295-r1 : valeur invalide : message sous le tableau, ligne de hauteur inchangée, aria-errormessage', async ({
   page,
   request,
 }) => {

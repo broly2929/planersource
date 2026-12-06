@@ -10,7 +10,7 @@ import { allerA, creerRessourceParEcran, ouvrirCalendriers } from './lot3c-helpe
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { fermerEnAbandonnant } from './garde-dialogue-helpers.js';
 
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const LARGEURS = [1440, 1024];
 const EMAIL_RES = 'ressource-6c@lot6c.test';
 const EMAIL_CHEF = 'chef-6c@lot6c.test';
@@ -323,7 +323,7 @@ test('E2E-361-r3 : refus : sous-activité sous une activité vendue (écran) et 
   await expect(modif).toBeVisible();
 });
 
-test('E2E-362-r5 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({
+test('E2E-362-r6 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({
   page,
   request,
 }) => {
@@ -379,7 +379,7 @@ test('E2E-362-r5 : Gantt du projet (administrateur) : colonnes « Vendu » et «
   );
 });
 
-test('E2E-363-r1 : jalon à date client : losange, texte d’écart, badge « Client », nom accessible ; écart négatif : neutre, sans badge', async ({
+test('E2E-363-r2 : jalon à date client : losange, texte d’écart, badge « Client », nom accessible ; écart négatif : neutre, sans badge', async ({
   page,
   request,
 }) => {

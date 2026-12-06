@@ -8,6 +8,7 @@ import {
   ListTodo,
   ChartNoAxesGantt,
   Settings,
+  Info,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { aDroitsDeChef } from '../api';
@@ -198,15 +199,19 @@ export function Layout({
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <h1 className="shrink-0 text-titre font-semibold whitespace-nowrap">{titre}</h1>
             {mention}
-            {/* Bandeau d'information (SPEC §8 point 5) : une ligne, coupé avec ellipse, texte complet en `title`,
-                sans rôle d'annonce ; il se réduit avant le titre, sans ajouter de hauteur au bandeau de titre. */}
+            {/* Bandeau d'information (SPEC §8 point 5, D-393) : centré dans l'espace libre (marge de 12 px de chaque côté),
+                texte courant, icône Info, une ligne coupée avec ellipse, texte complet en `title`, sans rôle d'annonce ;
+                il se réduit avant le titre, sans ajouter de hauteur au bandeau de titre (22 px pour 24 px du titre). */}
             {bandeau && (
-              <p
-                title={bandeau.texte}
-                className="min-w-0 truncate rounded-ui border border-info bg-info-bg px-2 text-petit leading-4 text-info"
-              >
-                {bandeau.texte}
-              </p>
+              <div className="flex min-w-0 flex-1 justify-center pr-3">
+                <p
+                  title={bandeau.texte}
+                  className="max-w-full min-w-0 truncate rounded-ui border border-info bg-info-bg px-3 py-0.5 text-normal text-info"
+                >
+                  <Info aria-hidden className="mr-2 inline-block size-4 align-text-bottom" />
+                  {bandeau.texte}
+                </p>
+              </div>
             )}
           </div>
           <div

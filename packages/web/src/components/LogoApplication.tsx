@@ -1,6 +1,6 @@
 import logoClair from '../assets/logo/logo-clair.png';
 import logoSombre from '../assets/logo/logo-sombre.png';
-import { choisirLogo } from '../couleurs';
+import { choisirLogo, couleursAppliquees } from '../couleurs';
 import { useMode } from '../modeContexte';
 import { useParametres } from '../parametres';
 
@@ -13,9 +13,12 @@ import { useParametres } from '../parametres';
  */
 export function LogoApplication({ className = '', fixe }: { className?: string; fixe?: 'clair' }) {
   const { parametres } = useParametres();
-  const { mode } = useMode();
+  const { choix, mode } = useMode();
   const src = choisirLogo(
-    { logo: parametres.logo, couleurs: fixe ? null : parametres.couleurs },
+    {
+      logo: parametres.logo,
+      couleurs: fixe ? null : couleursAppliquees(parametres.couleurs, choix),
+    },
     { clair: logoClair, sombre: logoSombre },
     mode,
   );

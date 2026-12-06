@@ -324,6 +324,15 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Mode d'affichage « Clair » / « Sombre » : commande en bas de la barre latérale et sur l'écran de connexion. Le choix est gardé par navigateur ; « Clair » par défaut, quel que soit le réglage du poste.
 - Les couleurs choisies par l'administrateur (écran « Paramètres ») s'appliquent au mode clair seulement.
 
+### Notes de mise à jour 1.12.0 (D-385 à D-396, D-397)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`). Une migration, appliquée au démarrage, non destructive : 034 (teinte du centre, colonne nullable) ; les données existantes sont gardées.
+- Écran « Paramètres », rubrique « Couleurs » : teinte du centre de l'écran ; Ctrl+Z et Ctrl+Y défont et rétablissent les changements de couleurs.
+- Affichage : trois choix en icônes, « Clair (couleurs PlanerSource) », « Sombre » et « Couleurs de l'organisation » (choix par défaut) ; le choix est gardé par navigateur. Cela remplace les deux choix de la 1.11.0.
+- Bandeau d'information centré et plus lisible.
+- Pilotage en Coût : plus de ligne à 0,00 € pour une ressource dont toute la charge est sur des projets hors de la portée du chef.
+- Matrice des droits inscrite dans la SPEC (documentation).
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant saisi, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).

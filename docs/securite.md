@@ -789,3 +789,42 @@ Ordre des refus du logo (`onRequest` avant le corps), `PATCH` `couleurs`, inject
 ### SEC-103 — Migration 033 : valeurs des couleurs non contrôlées en base
 - **Gravité** : basse (défense en profondeur) : une écriture SQL directe pourrait atteindre `GET /api/parametres/public` et le style en ligne ; l'API ne peut pas la produire.
 - **Décision** : au backlog (revalider `#RRGGBB` dans `poserCouleurs`, XS).
+
+## Lot droits-matrice (D-395), 2026-12-06
+
+Identifiants SEC-104 et SEC-105 proposés par @securite renumérotés SEC-107 et SEC-108 (SEC-104 à SEC-106 déjà pris par D-388).
+
+Commit audité : 77978d2 (branche travail). Périmètre : `git diff d9c2c5a..HEAD -- packages/api/src` (module `droits/montants.ts`, remplacement de `voitFinances`, `roleVoitFinances`, `requireFinances`, `projetsSousFinances`, `idsEcrits` des arrêtés ; masquage du point 4 dans `charge/tableau.ts`) et le garde-fou `packages/api/test/garde-fou-montants.ts` (GFM-1-r1, GFM-2). Méthode : lecture du code et des appelants (`git grep`), essai du motif du détecteur par `node -e` sur des formes fautives (scratchpad, hors dépôt). `npm audit --omit=dev` : 0 vulnérabilité ; `package-lock.json` inchangé. Aucun test lancé, aucune base touchée.
+
+**Synthèse** : aucun constat bloquant. Le refactor ne change aucune réponse d'API pour aucun rôle. Le masquage du point 4 ne révèle rien que le mode Charge ne donne déjà au chef. Le garde-fou a deux limites de conception (grain du module, détection lexicale), à compléter par un balayage dynamique des routes. Compte administrateur par défaut non touché.
+
+### Tableau des constats
+
+| Id | Titre | Gravité | Effort | Bloquant |
+| --- | --- | --- | --- | --- |
+| SEC-107 | Garde-fou des montants au grain du module (un appel couvre toutes les routes du module, exemptions par module entier, imports indirects non suivis) | basse | M | non |
+| SEC-108 | Détecteur lexical : propriété abrégée, colonne SQL renvoyée telle quelle et clé hors liste non détectées | basse | M | non |
+
+### SEC-107 Garde-fou des montants au grain du module
+
+- **Gravité** : basse (défense en profondeur ; aucune fuite actuelle).
+- **Preuve** : `packages/api/test/garde-fou-montants.ts:56` (`appelleMontants` : un seul emploi d'un nom importé de `droits/montants.ts` suffit pour tout le module) ; `packages/api/src/routes/plan-de-charge.ts:75,93,103` (trois routes, la décision n'est appelée qu'aux lignes 95 et 116) ; `packages/api/test/garde-fou-montants.ts:143` (seuls les imports directs d'une route sont suivis) ; `packages/api/test/garde-fou-montants.test.ts:57,59` (`routes/modeles-vue.ts`, `routes/projets.ts` exemptés en entier).
+- **Risque** : une nouvelle route ajoutée à `routes/plan-de-charge.ts`, `routes/elements.ts` ou `routes/projets.ts` qui renvoie `lireCoutsFins` ou `charge_vendue` sans appeler `voitMontants` passe GFM-1-r1 : montants livrés au leader métier ou au chef hors portée sans alerte.
+- **Correction proposée** : garder GFM-1 et ajouter un test dynamique : énumérer les routes GET de l'application (hook `onRoute` de Fastify), les appeler sur le monde `creerMondeDroits` en leader métier et en chef hors portée, et vérifier par `clesProfondes` l'absence de toute clé de montant (et d'en-tête CSV à montant).
+- **Effort** : M.
+
+### SEC-108 Détecteur lexical : formes non détectées
+
+- **Gravité** : basse (défense en profondeur ; aucune fuite actuelle).
+- **Preuve** : `packages/api/test/garde-fou-montants.ts:21-23` (clé suivie de `:` ou nom exact entre guillemets). Essai du motif par `node -e` : `return { cout, marge };` → non détecté ; `db.query("SELECT id, charge_vendue FROM activite")` puis `return rows` → non détecté ; `RETURNING *` et `SELECT a.*` → non détectés ; `{ couts: x }`, `{ cout_total: 1 }` → non détectés ; `{ cout: 1 }` → détecté.
+- **Risque** : un module qui renvoie une ligne SQL brute contenant `charge_vendue` ou `montant`, ou une propriété abrégée, n'est pas vu comme producteur : il n'est contrôlé ni comme producteur ni comme route important un producteur.
+- **Correction proposée** : la même que SEC-107 (balayage dynamique par rôle) ; à défaut, ajouter au détecteur la propriété abrégée (`[{,]\s*(?:CLES)\s*[,}]`) et les noms de colonnes de montant dans le texte SQL (`charge_vendue`, `montant` hors `::`).
+- **Effort** : M (avec SEC-107), XS pour l'extension du motif seule.
+
+### Conformes (sans identifiant)
+
+- **Équivalence du refactor** : `voitMontants(acteur, p)` = ancien `voitFinances` (`peut_ecrire` et rôle administrateur ou chef de projet, `packages/api/src/droits/montants.ts:17`) ; `requireMontants` (ligne 30) = ancien `requireFinances` (401, puis 403 leader et ressource) ; `roleVoitMontants` = ancien `roleVoitFinances` ; `projetsAMontants` (ligne 39) = ancien `projetsSousFinances`. Routes vérifiées : arrêtés (liste, lecture, export, enregistrement), coûts fins, `GET /api/pilotage/export`, historique de projet, Gantt, planning, activités (POST, PATCH, finir, déplacer), export des coûts, taux, taux d'équipe, taux du jour : même décision qu'avant pour chaque rôle.
+- **Arrêtés** : `idsEcrits` (modèles compris) remplacé par `projetsAMontants` (projets ordinaires seulement) dans `arretes/lecture.ts` : plus restrictif, sans effet, un arrêté ne contient jamais de modèle (§12.7 point 11) ; leader et ressource arrêtés avant par `requireMontants` ; enregistrement inchangé (`projetsVisibles` filtré par `peut_ecrire` avant, mêmes projets pour l'administrateur et le chef).
+- **Défauts `finances = false`** (`planning/elements.ts` `lirePlanning`, `planning/vendu.ts` `vueActivite`) : tous les appelants de `vueActivite` et l'appel de `lirePlanning` des routes passent la valeur ; les appelants par défaut (`export/imputations.ts:88`, `planning/copie.ts:70`, `planning/mes-taches.ts:86`, `planning/priorites.ts:110`) passaient `peutEcrire = false`, donc `finances` valait déjà faux. Défaut fermé : plus sûr.
+- **Point 4 (masquage en Coût « Par ressource »)** : `avecCharge` (`packages/api/src/charge/tableau.ts:344`) est calculé sur `charge.lignes`, issues de `lireChargeFine` pour le même utilisateur, que le mode Charge et `GET /api/charge` lui donnent déjà en jours sur tous les projets (D-265 point 1) ; le masquage (ligne 654) ne fait que retirer une ligne. Aucune information nouvelle pour le chef ; leader métier refusé en Coût (403), rôle ressource refusé (403). Branche arrêté : lignes déjà filtrées par `projetsAMontants` pour un arrêté d'autrui.
+- **Compte administrateur par défaut** : `git diff d9c2c5a..HEAD -- packages/api/src/auth` ne touche que `auth/user.ts` (suppression de `roleVoitFinances`) ; `auth/dev-admin.ts`, les migrations et les scripts sont inchangés (dernier commit sur `dev-admin.ts` : 029a2f9).

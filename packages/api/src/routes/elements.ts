@@ -41,7 +41,8 @@ import {
 } from '../planning/cloture.js';
 import { elementsAvecRessource } from '../planning/sans-ressource.js';
 import { lireAssignees, lireVendu, vueActivite, vueJalon } from '../planning/vendu.js';
-import { voitFinances, voitNotes } from '../planning/projets.js';
+import { voitNotes } from '../planning/projets.js';
+import { voitMontants } from '../droits/montants.js';
 import { avecOtp, lireOtpActivites } from '../planning/otp.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
@@ -175,7 +176,7 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const projetId = identifiant(request.params.id);
     const acces = await verdictProjet(pool, request.user!, projetId, false);
     if (acces.verdict) return refuser(reply, acces.verdict);
-    const finances = voitFinances(request.user!, acces.peutEcrire);
+    const finances = voitMontants(request.user!, acces.peutEcrire);
     const lignes = await lirePlanning(pool, acces.projet.id, acces.peutEcrire, finances);
     const avec = await elementsAvecRessource(pool, [acces.projet.id]);
     // D-316 : `sans_ressource` toujours faux pour un jalon
@@ -196,7 +197,7 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
           vendu,
           acces.peutEcrire,
           assignees,
-          voitFinances(request.user!, acces.peutEcrire),
+          voitMontants(request.user!, acces.peutEcrire),
           voitNotes(request.user!),
         ),
         a.id,
@@ -208,7 +209,7 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   app.post<ParamId>('/api/projets/:id/activites', opts, async (request, reply) => {
     const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), true);
     if (acces.verdict) return refuser(reply, acces.verdict);
-    const finances = voitFinances(request.user!, true);
+    const finances = voitMontants(request.user!, true);
     if (!finances && porteChargeVendue(request.body)) return refuser(reply, 'interdit');
     const body = creationActivite.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
@@ -256,7 +257,7 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const activite = id === null ? null : await lireActivite(pool, id);
     const acces = await verdictProjet(pool, request.user!, activite?.projet_id ?? null, true);
     if (acces.verdict || !activite) return refuser(reply, acces.verdict ?? 'introuvable');
-    const finances = voitFinances(request.user!, true);
+    const finances = voitMontants(request.user!, true);
     if (!finances && porteChargeVendue(request.body)) return refuser(reply, 'interdit');
     const body = modificationActivite.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
@@ -332,7 +333,7 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     const acces = await verdictProjet(pool, request.user!, activite?.projet_id ?? null, true);
     if (acces.verdict || !activite) return refuser(reply, acces.verdict ?? 'introuvable');
     if (!corpsVide.safeParse(request.body).success) return reply.code(400).send(invalide);
-    const finances = voitFinances(request.user!, true);
+    const finances = voitMontants(request.user!, true);
     try {
       const resultat = await transaction(pool, async (db) => {
         await verrouillerRacines(db, [activite.projet_id]);
@@ -525,7 +526,7 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       pool,
       element.projet_id,
       true,
-      voitFinances(request.user!, true),
+      voitMontants(request.user!, true),
     );
     return lignes.find((l) => l.id === element.id);
   });

@@ -24,7 +24,8 @@
   --color-texte-fort: #1f2937;
   --color-texte-second: #374151;
   --color-texte-aide: #4b5563;
-  --color-texte-discret: #6b7280;
+  /* Foncé en mode clair (D-387 (2)) : 5,72:1 sur #f3f4f6 au lieu de 4,39:1 ; valeur sombre inchangée. */
+  --color-texte-discret: #5b606c;
   --color-texte-desactive: #9ca3af;
   --color-texte-inverse: #ffffff;
   --color-accent: #1d4ed8;
@@ -39,7 +40,8 @@
   --color-info: #0369a1;
   --color-info-bg: #f0f9ff;
   --color-avenir-bg: #eef2ff;
-  --color-flag: #be123c;
+  /* Foncé en mode clair (D-388, ratifié D-387 (6) (iii)) : 6,62:1 sur #f3f4f6 ; valeur sombre inchangée. */
+  --color-flag: #ac1036;
   --color-flag-bg: #ffe4e6;
   --color-gantt-parent: #374151;
   --color-gantt-sous-projet: #6b7280;

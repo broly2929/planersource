@@ -8,7 +8,7 @@ import { connecterAvec, preparer, type Role } from './lot1-helpers.js';
 import { calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
 
-const FLAG = 'rgb(190, 18, 60)';
+const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const LEADER = 'leader_metier' as unknown as Role;
 
 test.beforeEach(remettreAdminSeul6b);
@@ -65,7 +65,7 @@ test('E2E-954 : Accueil, jalon à date client postérieure (engagement tenu) : l
   await expect(badgeClient(page, 'Tenu E2E954')).toHaveCount(0);
 });
 
-test('E2E-955 : Accueil, jalon à date client antérieure (engagement dépassé) : losange flag à gauche du jalon, écart « +2 j », badge « Client »', async ({
+test('E2E-955-r1 : Accueil, jalon à date client antérieure (engagement dépassé) : losange flag à gauche du jalon, écart « +2 j », badge « Client »', async ({
   page,
   request,
 }) => {
