@@ -6,6 +6,7 @@ import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { roleVoitMontants } from '../droits/montants.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { enteteFichier } from '../export/nom-fichier.js';
 
 /** Export CSV des coûts d'un projet (D-229) : lecture seule, réservé à qui écrit sur le projet. */
 export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
@@ -29,10 +30,7 @@ export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: Ap
       );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
-        .header(
-          'Content-Disposition',
-          `attachment; filename="couts-${acces.projet.code}-${jour}.csv"`,
-        )
+        .header('Content-Disposition', enteteFichier(`couts-${acces.projet.code}-${jour}.csv`))
         .send(corps);
     },
   );

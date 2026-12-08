@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { releve, testConfig, useTestApp } from './helpers.js';
+import { login, releve, seedUser, testConfig, useTestApp } from './helpers.js';
 
 const RACINE = resolve(import.meta.dirname, '../../..');
 const lire = (f: string): string => readFileSync(resolve(RACINE, f), 'utf8');
@@ -23,6 +23,12 @@ describe('Version de l’application (D-231)', () => {
     return app;
   }
 
+  /** Session d'un administrateur (D-410 (2) : version réservée aux personnes connectées). */
+  async function avecSession(a: FastifyInstance): Promise<{ cookie: string }> {
+    await seedUser(ctx.pool, { email: 'adm@ver.test', role: 'administrateur' });
+    return { cookie: (await login(a, 'adm@ver.test')).cookie! };
+  }
+
   beforeEach(() => {
     app = undefined;
   });
@@ -32,40 +38,59 @@ describe('Version de l’application (D-231)', () => {
     else process.env['COMMIT'] = commitInitial;
   });
 
-  it('VER-1 : GET /api/version sans session → version du package.json racine, commit de COMMIT', async () => {
+  it('VER-1-r1 : GET /api/version avec session → version du package.json racine, commit de COMMIT (sans session : VSR-1)', async () => {
     const a = await demarrer('abc1234');
-    const res = await a.inject({ method: 'GET', url: '/api/version' });
+    const res = await a.inject({
+      method: 'GET',
+      url: '/api/version',
+      headers: await avecSession(a),
+    });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ version: VERSION, commit: 'abc1234' });
   });
 
-  it('VER-2 : sans COMMIT → commit « inconnu »', async () => {
+  it('VER-2-r1 : avec session, sans COMMIT → commit « inconnu »', async () => {
     const a = await demarrer();
-    const res = await a.inject({ method: 'GET', url: '/api/version' });
+    const res = await a.inject({
+      method: 'GET',
+      url: '/api/version',
+      headers: await avecSession(a),
+    });
     expect(res.json()).toEqual({ version: VERSION, commit: 'inconnu' });
   });
 
-  it('VER-3 : en-tête X-PlanerSource-Version sur une réponse 200', async () => {
+  it('VER-3-r1 : en-tête X-PlanerSource-Version sur une réponse 200 avec session', async () => {
     const a = await demarrer('abc1234');
-    const res = await a.inject({ method: 'GET', url: '/api/version' });
+    const res = await a.inject({
+      method: 'GET',
+      url: '/api/version',
+      headers: await avecSession(a),
+    });
     expect(res.statusCode).toBe(200);
     expect(res.headers['x-planersource-version']).toBe(VERSION);
   });
 
-  it('VER-4 : en-tête sur une réponse 401 ; base inchangée', async () => {
+  it('VER-4-r1 : réponse 401 sans session : aucun en-tête de version ; base inchangée', async () => {
     const a = await demarrer('abc1234');
     const avant = await releve(ctx, 'utilisateur');
     const res = await a.inject({ method: 'GET', url: '/api/projets' });
     expect(res.statusCode).toBe(401);
-    expect(res.headers['x-planersource-version']).toBe(VERSION);
+    expect(res.headers['x-planersource-version']).toBeUndefined();
     expect(await releve(ctx, 'utilisateur')).toEqual(avant);
   });
 
-  it('VER-5 : en-tête sur une réponse 404 d’une route /api inconnue', async () => {
+  it('VER-5-r1 : 404 d’une route /api inconnue : en-tête avec session, aucun sans', async () => {
     const a = await demarrer('abc1234');
-    const res = await a.inject({ method: 'GET', url: '/api/inconnue' });
+    const res = await a.inject({
+      method: 'GET',
+      url: '/api/inconnue',
+      headers: await avecSession(a),
+    });
     expect(res.statusCode).toBe(404);
     expect(res.headers['x-planersource-version']).toBe(VERSION);
+    const sans = await a.inject({ method: 'GET', url: '/api/inconnue' });
+    expect(sans.statusCode).toBe(404);
+    expect(sans.headers['x-planersource-version']).toBeUndefined();
   });
 
   it('VER-6 : version X.Y.Z, identique dans package.json et package-lock.json', () => {

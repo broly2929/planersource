@@ -296,6 +296,8 @@ Fondés sur une décision (`docs/decisions.md`), pas sur une section de la spec.
 | CI-5 | `scripts/tests-flaky.mjs` sans JSON : une ligne, code 0 | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
 | CI-6 | le workflow : étape « Tests flaky » après `test:e2e` en `if: always()`, artefact `playwright-test-results` en `if: always()` | D-366 | voie rapide | scripts/test/ci-relance.test.ts |
 | CI-7 | `scripts/tests-flaky.mjs` : un message d'erreur avec codes ANSI, `%` et saut de ligne donne une ligne `::warning` sans ANSI, avec `%25` et sans `\n` brut, et un `flaky.txt` sans ANSI et non échappé | D-368 | voie rapide | scripts/test/ci-relance.test.ts |
+| CI-8 | le workflow `ci.yml` déclare `permissions: contents: read` au niveau du workflow (avant `jobs:`) | SEC-12, D-406 | voie rapide | scripts/test/ci.test.ts |
+| CI-9 | chaque ligne `uses:` du workflow épingle l'action par une empreinte de commit de 40 caractères hexadécimaux, la version en commentaire | SEC-12, D-406 | voie rapide | scripts/test/ci.test.ts |
 
 ## Tests du moteur ajoutés hors tableaux de la spec (2a-M)
 
@@ -5598,7 +5600,7 @@ Couverture des champs (arretes-3, D-341) :
 
 | Champ de l'API | Champ d'écran | Test |
 |---|---|---|
-| `POST /api/arretes` : `nom` | dialogue « Enregistrer un arrêté », champ « Nom » | E2E-909 |
+| `POST /api/arretes` : `nom` | dialogue « Enregistrer un arrêté », champ « Nom » | E2E-909 ; refus d'un caractère de contrôle : API seule, BLN-2 (D-410 : un caractère de contrôle ne se saisit pas au clavier d'un champ texte) |
 | `POST /api/arretes` : `date_arrete` | dialogue, champ « Date d'arrêté » | E2E-909 |
 | `DELETE /api/arretes/:id` | bouton « Supprimer l'arrêté <nom> » | E2E-912 |
 | `GET /api/arretes/:id` : `debut`, `equipe` | barre des filtres de l'onglet | E2E-909 |
@@ -6228,7 +6230,7 @@ Couverture des champs (SPEC §8) :
 | nom_organisation | « Nom de l'organisation » (rubrique Organisation) | E2E-963, E2E-970 |
 | logo clair (PUT /logo/clair) | « Logo (fond clair) » | E2E-964, E2E-965 |
 | logo sombre (PUT /logo/sombre, DELETE /logo/sombre) | « Logo (fond foncé, facultatif) », « Retirer la variante sombre » | E2E-964 |
-| DELETE /logo | « Rétablir le logo PlanerSource » | E2E-964 |
+| DELETE /logo | « Rétablir l'organisation par défaut » (D-405 ; remplace « Rétablir le logo PlanerSource ») | E2E-964-r1, E2E-1009, E2E-1010 |
 | monnaie | « Monnaie » (rubrique Monnaie) | E2E-966, E2E-970 |
 | bandeau_texte | « Texte » (rubrique Bandeau d'information) | E2E-967, E2E-970 |
 | bandeau_fin | « Afficher jusqu'au » | E2E-967 |
@@ -6406,6 +6408,8 @@ Fondé sur SPEC §8 « Paramètres (param, D-374) » point 6 (puce « Teinte du 
 | CLR-29 | Sélection et survol : `accent-bg` (6 % de d) et les fonds de survol restent distincts des fonds teintés (« Bleu nuit », « Vert », #DADADA) : écart de luminance au moins égal à celui consigné dans D-388 | §8 point 6, D-388 (3) | param-4 | packages/web/test/couleurs.test.ts |
 | CLR-30 | Garde-fou : tout rôle de texte, de lien, d'état ou de trait d'une classe contenant `bg-`/`fill-` d'un fond teinté figure dans la liste des paires | §8 point 6, D-387 (1) | param-4 | packages/web/test/garde-fou-centre.test.ts |
 | CLR-31 | Garde-fou : le détecteur lit un fond teinté et un rôle absent de la liste (cas fautif `bg-surface-entete text-success`) | §8 point 6, D-387 (1) | param-4 | packages/web/test/garde-fou-centre.test.ts |
+| CLR-32 | `variablesCouleurs` : une valeur non `#RRGGBB` (zone ou teinte du centre) n'émet aucune variable, dérivées `color-mix` comprises ; valeurs valides inchangées | SEC-103, SEC-106, D-406 | voie rapide | packages/web/test/couleurs.test.ts |
+| CLR-33 | `poserCouleurs` : une valeur invalide, même fournie par un `variablesCouleurs` contourné, n'est jamais passée à `setProperty` ; aucune exception | SEC-103, D-406 | voie rapide | packages/web/test/couleurs.test.ts |
 | SMB-11 | Mode sombre : teinte ignorée, aucune variable de fond posée ; palette sombre inchangée | §8 points 6 et 7 | param-4 | packages/web/test/mode-sombre.test.ts |
 | E2E-985 | Teinte saisie à l'écran (champ texte), enregistrée ; fond de page, cadre, en-tête de tableau de l'Accueil, du Gantt et du Pilotage teintés | §8 point 6 | param-4 | e2e/tests/parametres-teinte.spec.ts |
 | E2E-986 | Thèmes « Bleu nuit » et « Vert » remplissent la teinte ; enregistrés ; « PlanerSource » la vide | §8 point 6 | param-4 | e2e/tests/parametres-teinte.spec.ts |
@@ -6436,6 +6440,8 @@ Fichier : `scripts/test/suite-complete-nombres.test.ts`. Valeurs de D-391, pas d
 | SUI-15 | `resumeNombres` et `--lister` : nombres affichés sous chaque ligne `fin`, « inconnu » pour une ancienne entrée ; journal inchangé (octets) | D-391 (4) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
 | SUI-16 | câblage réel : la commande vitest de `commandesSuite` écrit un rapport lu par `nombresVitest` (fichier `suite-complete-lot.test.ts` : total 7) ; la commande e2e écrit un rapport lu par `nombresPlaywright` (`--list -g E2E-985` : total 1, ignorés 1) | D-391 (1) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
 | SUI-17 | un outil dont tous les tests sont ignorés (réussis 0, total > 0, code 0, échoués 0) : « rouge », résultat « échec vitest » ou « échec e2e » ; réussis > 0 requis pour « vert » | D-392 (iii) | journal-nombres | scripts/test/suite-complete-nombres.test.ts |
+| SUI-18 | `suite-complete` reçoit SIGINT : les enfants sont arrêtés, `/tmp/suite-complete-*` créé par le processus n'existe plus, code de sortie 130, aucune ligne `fin` ajoutée au journal | BKL-D19, D-406 | voie rapide | scripts/test/suite-complete-signal.test.ts |
+| SUI-19 | même chose avec SIGTERM : code 143 | BKL-D19, D-406 | voie rapide | scripts/test/suite-complete-signal.test.ts |
 
 Révisions journal-nombres (D-031, D-271, un commit chacune) : SUI-5-r1 (`tests-journal-nombres-r1`, runner d'essai avec nombres), PRC-2-r1 (`-r2`, idem), SUI-14-r1 (`-r3`, `?.` pour le typecheck) ; aucune valeur attendue modifiée.
 Ratification D-392 (voie rapide) : `tests-journal-nombres-r4` (nettoyage des dossiers temporaires de SUI-12 à SUI-16 dans `afterEach`), `-r5` (SUI-16-r1 : spec et configuration créées par le test, sans E2E-985), `tests-journal-nombres-b` (SUI-17, rouge) ; aucune valeur attendue modifiée.
@@ -6706,3 +6712,181 @@ Révisions du lot bilan-export (D-403, D-271 ; tag `tests-bilan-export-r1`, comm
 - PEX-5-r4 → PEX-5-r5 (`periode-reference.test.ts`) : colonnes « Dont non validé » aussi retirées en mémoire de la référence pour l'export dédié ; `periode-avant.json` inchangé.
 - E2E-911-r2 → E2E-911-r3 (`e2e/tests/arretes.spec.ts`) : en-tête de l'export du bilan sans les deux colonnes ; ligne `…;0;0;2;2;0;0;1200;1200;;;non;non` → `…;0;2;2;0;1200;1200;;;non;non`.
 - Vert d'emblée : LIB-22 (`champTexte` protégeait déjà les en-têtes du tableau, aucun code à écrire) ; LIB-23 rouge seulement à cause de la colonne, protection déjà correcte.
+
+## Voie rapide D-405 : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §12.7 points 22 à 37 (saisie du mois de départ, boutons des vues) et §8 point 3 (rubrique « Organisation »). Préfixes poursuivis : MDS, ICV, ORG (aucune occurrence dans docs, SPEC, packages et e2e avant ce lot) ; E2E-1007 à E2E-1010 libres (dernier pris : E2E-1006). Domaines e2e : `plan-de-charge` et `utilisateurs-equipes-calendriers` (page Paramètres, `parametres.spec.ts`).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| MDS-1 | `saisirMois` : valeur incomplète (« 2026-0 », « 2026 », « », « 2026-1 ») : brouillon gardé tel quel, rien à appliquer | §12.7 points 32 à 34 (D-405) | D-405 | packages/web/test/mois-depart.test.ts |
+| MDS-2 | `saisirMois` : mois complet valide (« 2027-03 », bornes « 2000-01 » et « 2099-12 ») : rien à garder, valeur à appliquer | §12.7 points 32 à 34 (D-405) | D-405 | packages/web/test/mois-depart.test.ts |
+| MDS-3 | `saisirMois` : mois complet hors bornes ou impossible (« 1999-12 », « 2100-01 », « 2026-13 », « 2026-00 », « abcd-ef ») : brouillon gardé, rien à appliquer | §12.7 points 32 à 34 (D-405) | D-405 | packages/web/test/mois-depart.test.ts |
+| ICV-1 | Rendu des trois commandes d'une vue choisie : aucun texte visible, noms accessibles « Renommer la vue X », « Mettre à jour la vue X », « Supprimer la vue X », `title` identique, icônes `aria-hidden` | §12.7 point 23 (D-405) | D-405 | packages/web/test/commandes-vue.test.ts |
+| ICV-2 | Mêmes commandes : cible d'au moins 24 × 24 px (classes `size-8`), « Mettre à jour » désactivée si occupé ; « Enregistrer la vue » garde son texte | §12.7 point 23 (D-405) | D-405 | packages/web/test/commandes-vue.test.ts |
+| ORG-1 | `organisationARetablir` : vrai si un nom ou un logo envoyé (clair ou sombre), faux sinon | §8 point 3 (D-405) | D-405 | packages/web/test/retablir-organisation.test.ts |
+| ORG-2 | `retablirOrganisation` : appels `DELETE /api/parametres/logo` puis `PATCH /api/parametres` `{ nom_organisation: null }`, dans cet ordre ; sans nom : pas de PATCH ; sans logo : pas de DELETE | §8 point 3 (D-405) | D-405 | packages/web/test/retablir-organisation.test.ts |
+| ORG-3 | `retablirOrganisation` : échec du premier appel : le second n'est pas envoyé, l'erreur remonte ; échec du second : l'erreur remonte | §8 point 3 (D-405) | D-405 | packages/web/test/retablir-organisation.test.ts |
+| E2E-1007 | Pilotage, « Mois de départ » tapé au clavier chiffre par chiffre : valeurs intermédiaires gardées, mois complet appliqué (en-têtes du tableau, adresse) ; valeur incomplète puis sortie de la case : retour au mois appliqué, adresse inchangée | §12.7 points 32 à 34 (D-405) | D-405 | e2e/tests/periode.spec.ts |
+| E2E-1008 | Vue choisie : trois boutons à icône sans texte, infobulle (`title`) et nom accessible inchangés, zone d'au moins 24 × 24 px, à 1440 et 1024 px | §12.7 point 23 (D-405) | D-405 | e2e/tests/modeles-vue.spec.ts |
+| E2E-1009 | Paramètres, par l'écran : poser un nom et un logo, « Rétablir l'organisation par défaut », confirmer : nom vide, logo PlanerSource dans la barre latérale, titre d'onglet « PlanerSource » ; API : nom nul, aucun logo | §8 point 3 (D-405) | D-405 | e2e/tests/parametres.spec.ts |
+| E2E-1010 | Même geste, Annuler : base inchangée (nom et logo gardés) ; bouton désactivé sans nom ni logo | §8 point 3 (D-405) | D-405 | e2e/tests/parametres.spec.ts |
+| E2E-964-r1 | E2E-964 révisé (D-031, D-271) : « Rétablir le logo PlanerSource » (bouton et titre de confirmation) → « Rétablir l'organisation par défaut » (bouton) et « Rétablir l'organisation par défaut ? » (confirmation) | §8 point 3 (D-405) | D-405 | e2e/tests/parametres.spec.ts |
+
+## Lot securite-4 (D-407) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur docs/securite.md (SEC-11, SEC-14, SEC-90, SEC-91, SEC-92, SEC-101, SEC-105) et D-407 (0). Préfixes nouveaux : CDF, LGI, MDJ, DCK, TCM (aucune occurrence dans docs, SPEC, packages, e2e et scripts avant ce lot) ; LGO-14 libre (dernier pris : LGO-13). Domaines e2e du lot : `authentification`, `utilisateurs-equipes-calendriers`, `projets` (aucun nouvel e2e : API, migration et déploiement seulement ; la suite complète les exécute). Couverture des champs : aucun champ d'API modifiable ajouté.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| CDF-1 | Export des coûts d'un projet dont le code contient « € » et un guillemet : 200, `Content-Disposition` = nom ASCII assaini (hors `[A-Za-z0-9._-]` → `_`) et `filename*=UTF-8''` encodé | SEC-11 | securite-4 | packages/api/test/nom-fichier.test.ts |
+| CDF-2 | Export des coûts d'un code ordinaire (« PCOUT ») et export des imputations : en-tête identique à avant (forme `filename="…"` seule, sans `filename*`) | SEC-11 | securite-4 | packages/api/test/nom-fichier.test.ts |
+| CDF-3 | `enteteFichier` (toutes les routes qui posent `Content-Disposition` : coûts, écarts) : « € » et guillemet assainis, `filename*` encodé en pourcentage, nom déjà sûr sans `filename*`, aucun CR ni LF possible | SEC-11 | securite-4 | packages/api/test/nom-fichier.test.ts |
+| LGI-1 | `POST /api/auth/login` : identifiant de 255 caractères : 401 « Identifiants invalides », même corps qu'un identifiant inconnu ; utilisateurs et sessions inchangés | SEC-90 | securite-4 | packages/api/test/connexion-identifiant.test.ts |
+| LGI-2 | Échec sur un identifiant sans compte : le journal écrit « identifiant inconnu », IP, résultat ; ni l'identifiant tapé ni le mot de passe | SEC-90 | securite-4 | packages/api/test/connexion-identifiant.test.ts |
+| LGI-3 | Échec sur un compte connu au login de 100 caractères : identifiant écrit tronqué à 64 caractères ; succès aussi | SEC-90 | securite-4 | packages/api/test/connexion-identifiant.test.ts |
+| MDJ-1 | Changement réussi de son mot de passe : ligne `info` (utilisateur, IP, résultat `succes`), aucune valeur de mot de passe | SEC-91 | securite-4 | packages/api/test/mot-de-passe-journal.test.ts |
+| MDJ-2 | Échec du mot de passe actuel : 400, ligne `warn` (résultat `echec`), hachage inchangé, aucune valeur de mot de passe | SEC-91 | securite-4 | packages/api/test/mot-de-passe-journal.test.ts |
+| MDJ-3 | Réinitialisation par un administrateur (`PATCH /api/utilisateurs/:id` avec `mot_de_passe`) : ligne `info` (auteur, compte visé) ; refus (404, 400) : aucune ligne, hachage inchangé ; jamais de valeur de mot de passe | SEC-91 | securite-4 | packages/api/test/mot-de-passe-journal.test.ts |
+| DCK-1 | `docker-compose.yml` : chaque service a `logging` `json-file`, `max-size: 10m`, `max-file: "3"` ; installation.md décrit la règle | SEC-92 | securite-4 | scripts/test/compose-journal.test.ts |
+| LGO-14 | `PUT /api/parametres/logo/clair` et `/sombre` par un administrateur qui doit changer son mot de passe : 403 « Changement de mot de passe requis » avant la lecture d'un corps de 600 000 octets ; base inchangée | SEC-101 | securite-4 | packages/api/test/parametres-logo.test.ts |
+| TCM-1 | Après la migration 039 : un `UPDATE` direct de `couleurs.teinte_centre` invalide (« rouge », « #12345 », « #GGGGGG », nombre) est refusé par la base ; absente, nulle ou `#RRGGBB` acceptées | SEC-105 | securite-4 | packages/api/test/teinte-centre-migration.test.ts |
+| TCM-2 | Base à 038 avec une `teinte_centre` invalide : la migration 039 s'arrête avec un message clair, donnée intacte, `schema_version` sans 39, contrainte absente | SEC-105 | securite-4 | packages/api/test/teinte-centre-migration.test.ts |
+| JRN-9-r1 | JRN-9 révisé (D-031, D-271, D-407 (0)) : identifiant tronqué à 64 caractères pour un compte connu (échec et blocage) ; au-delà de 254 caractères ou sans compte : « identifiant inconnu », jamais l'identifiant tapé | SEC-90 | securite-4 | packages/api/test/journal.test.ts |
+| LGI-4 | Compte bloqué par le limiteur et base indisponible pour la recherche de l'identifiant : 429 avec `Retry-After`, journal « identifiant inconnu », résultat `bloque` (SEC-113) ; régularisé après le code, rouge prouvé par retrait du `.catch` | SEC-90, SEC-113 | securite-4 | packages/api/test/connexion-identifiant.test.ts |
+
+## Lot demo-taux (D-408) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-408 (0), D-395 et la ligne du backlog « Taux journaliers dans le jeu de démonstration ». Préfixe nouveau : DTX (aucune occurrence avant ce lot). Aucun e2e nouveau (jeu de démonstration seulement, aucun écran ni champ d'API modifié ; tableau « champ → écran » inchangé). Valeurs attendues : tableaux de D-408.
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| DTX-1 | Après `remplirDemo` : chaque ressource (alice, bob, chefb) a un seul taux journalier, ouvert (`fin` nulle), entre 550 et 750 €, les trois montants différents ; la date d'effet précède toute imputation et toute date d'activité | D-408, §12.6 | demo-taux | packages/api/test/demo-taux.test.ts |
+| DTX-2 | Chaque projet ordinaire de la démo (DEMO-R, DEMO-S, DEMO-Q, DEMO-C) a au moins une activité à charge vendue ; Cadrage = 4 et Conception = 2 inchangées (D-149 (9)) ; le modèle DEMO-M n'en porte pas | D-408, D-149 (9) | demo-taux | packages/api/test/demo-taux.test.ts |
+| DTX-3 | Gantt en administrateur, `projet.totaux` : DEMO-R vendu 6, marge 0 ; DEMO-S vendu 7, marge 2 ; DEMO-Q vendu 1, marge −1 ; DEMO-C vendu 1, marge 1 ; au moins une marge positive et une négative | D-408 | demo-taux | packages/api/test/demo-taux.test.ts |
+| DTX-4 | `GET /api/charge/couts?debut=2027-01` en administrateur : au moins une ligne par projet R, S et Q avec `cout` > 0, aucune ligne à travail sans coût, aucun `taux_manquant` | D-408, §12.7 point 5 | demo-taux | packages/api/test/demo-taux.test.ts |
+| DTX-5 | En chefb : `GET /api/charge/couts` ne renvoie que des lignes de DEMO-S (coûts non nuls) ; le Gantt de DEMO-R et de DEMO-Q ne porte aucune clé `charge_vendue`, `marge` ni `cout_*`, ni `totaux` financiers ; base inchangée | D-408, D-265, D-394, D-395 | demo-taux | packages/api/test/demo-taux.test.ts |
+| DEMO-5-r2 | Révision de DEMO-5-r1 (D-031, D-271, D-408 (0)) : ancienne, « aucun autre projet que DEMO-R ne porte une charge vendue » ; nouvelle, DEMO-R garde exactement ses deux feuilles vendues (4 et 2) et les autres projets en portent désormais (DTX-2) ; DEMO-S n'a toujours aucune date client | D-149 (9), D-408 | demo-taux | packages/api/test/demo.test.ts |
+
+Rouges attendus : DTX-1 à DTX-5 et DEMO-5-r2 (aucun taux dans la démo, charge vendue sur DEMO-R seulement). Tags `tests-demo-taux`, `tests-demo-taux-r1`.
+
+## Lot selection-teinte (D-409) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-409 (0) à (2), BKL-D18 et SPEC §8 points 6 et 7. Préfixes poursuivis : CTR (dernier pris CTR-17), CLR (dernier pris CLR-33), E2E (dernier pris E2E-1010) ; relevé `grep -o` sur docs/tests.md. Domaine e2e du lot : `utilisateurs-equipes-calendriers` (`e2e/tests/parametres-selection.spec.ts` ajouté, comme `parametres-teinte.spec.ts`). Valeurs attendues recopiées de D-409 (2). Tableau « champ → écran » inchangé (aucun champ d'API ajouté ni modifié).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| CTR-18 | `fondsSelection` « Bleu nuit » : sélection 14 % #D9E3FA, sans bordure, rapport à `surface` ≥ 1,22 (1,2400), accent et textes des lignes ≥ 4,5 ; survol gardé (`surface-alt` #EDF5FF, non dérivé) | §8 point 6, D-409 (2) | selection-teinte | packages/engine/test/contraste.test.ts |
+| CTR-19 | `fondsSelection` « Vert » : aucun p n'atteint 1,22 : repli 6 % #E9F6EE, bordure de 2 px ; 7 % refusé (accent sous 4,5) ; survol gardé #EAFAF0 | §8 point 6, D-409 (2) | selection-teinte | packages/engine/test/contraste.test.ts |
+| CTR-20 | Sans teinte (null, absente, invalide ; thèmes sans teinte, « PlanerSource ») : `fondsSelection` renvoie null | §8 point 6, D-409 (2) | selection-teinte | packages/engine/test/contraste.test.ts |
+| CTR-21 | Survol dérivé : « PlanerSource » avec la teinte #FEFEFE : survol 3 % #F8FAFE, sélection 13 % #E2E8FA ; #DADADA : sélection 14 % #D9E0F4, survol gardé #EDEDED | §8 point 6, D-409 (2) | selection-teinte | packages/engine/test/contraste.test.ts |
+| CTR-22 | Propriété : pour les trois thèmes et toute teinte d'une grille acceptée par `verifierCouleurs`, la sélection et le survol gardent l'accent et les textes des lignes ≥ 4,5:1 ; sans bordure, le seuil est atteint ; avec bordure, p + 1 n'est pas lisible | §8 point 6, D-409 (2) | selection-teinte | packages/engine/test/contraste.test.ts |
+| CLR-34 | API : les trois thèmes (avec leur teinte), « PlanerSource » avec #DADADA et les couleurs de la démo (null) restent acceptés par `PATCH /api/parametres` (200, valeur relue) : aucune combinaison acceptée ne devient refusée | §8 point 6, D-409 (2) | selection-teinte | packages/api/test/parametres-couleurs.test.ts |
+| CLR-35 | Web, `variablesCouleurs` : sous « Bleu nuit » avec teinte, `--color-accent-bg` = #D9E3FA, ni `--color-survol` ni `--trait-selection` ; « Vert » avec teinte : #E9F6EE et `--trait-selection` 2px ; #FEFEFE : `--color-survol` #F8FAFE ; sans teinte : `accent-bg` en `color-mix` 6 % comme avant, aucune variable de plus ; `poserCouleurs` pose puis retire ; rien en sombre | §8 points 6 et 7, D-409 (2) | selection-teinte | packages/web/test/couleurs.test.ts |
+| CLR-36 | `index.css` : `--color-survol: var(--color-surface-alt)` et `--trait-selection: 1px` par défaut ; survol des lignes de `Table.tsx`, `largeurs.ts`, `OngletEcarts.tsx`, `MesTaches.tsx` en `survol` ; liseré de `Table.tsx` en `var(--trait-selection)` | §8 point 6, D-409 (2) | selection-teinte | packages/web/test/couleurs.test.ts |
+| CLR-29-r1 | Révision de CLR-29 (D-031, D-271, D-409 (0)) : le liseré de la ligne déplacée et de la cible « dans » est lu en `var(--trait-selection)` au lieu de `1px` ; écarts de D-388 (3) et bordure de la poignée inchangés | §8 point 6 | selection-teinte | packages/web/test/couleurs.test.ts |
+| E2E-1011 | « Bleu nuit » choisi à l'écran : planning du projet, ligne déplacée (Monter) : rapport de son fond au fond du cadre ≥ 1,22, liseré 1 px ; ligne survolée ≥ 1,04 ; élément de menu surligné ≥ 1,22 | §8 point 6, D-409 (2), D-389 | selection-teinte | e2e/tests/parametres-selection.spec.ts |
+| E2E-1012 | « Vert » choisi à l'écran : ligne déplacée : bordure d'accent de 2 px (ombre interne), fond #E9F6EE ; ligne survolée ≥ 1,04 | §8 point 6, D-409 (2), D-389 | selection-teinte | e2e/tests/parametres-selection.spec.ts |
+| E2E-1013 | Sans teinte, puis en mode sombre : ligne déplacée rgb(219, 234, 254) et liseré 1 px, ligne survolée rgb(249, 250, 251) ; en sombre : rgb(30, 58, 95) et rgb(28, 32, 40) : inchangés | §8 points 6 et 7, D-409 (2) | selection-teinte | e2e/tests/parametres-selection.spec.ts |
+| E2E-977-r2 | Révision de E2E-977-r1 (D-031, D-409 (0)) : « Vert » enregistre sa teinte (D-388) : élément de menu, ligne déplacée et cible « dans » prennent #E9F6EE (rgb(233, 246, 238)) au lieu de rgb(241, 247, 243) ; sans couleurs : inchangé | §8 point 6 | selection-teinte | e2e/tests/parametres-couleurs.spec.ts |
+| CLR-32-r1 | Révision de CLR-32 (D-031, D-389, D-409), relevée en phase verte : sous une teinte, `--color-accent-bg` vaut le fond de sélection du moteur ; avant : `color-mix(in srgb, #1D4ED8 6%, white)`, après : `#D9E3FA` ; sans teinte, le `color-mix` à 6 % est contrôlé en plus ; contrôles des valeurs invalides inchangés | §8 point 6, SEC-103, SEC-106 | selection-teinte | packages/web/test/couleurs.test.ts |
+| CTR-20-r1 | Révision de CTR-20 (D-271), relevée au typecheck : la clé `teinte_centre` présente mais non définie est passée par `as unknown as Couleurs` (`exactOptionalPropertyTypes`) ; assertion inchangée (null) | §8 point 6, D-409 (2) | selection-teinte | packages/engine/test/contraste.test.ts |
+
+Rouges attendus : CTR-18 à CTR-22 (fonction absente), CLR-35, CLR-36, CLR-29-r1, E2E-1011, E2E-1012, E2E-977-r2 ; révisions de la phase verte : CLR-32-r1, CTR-20-r1 (rouges prouvés sur le code d'avant). Verts d'emblée (non-régression, aucun rouge possible) : CLR-34, E2E-1013. Tags `tests-selection-teinte` (cb3b2de), `-r1` (CLR-29-r1, 6b1b871), `-r2` (E2E-977-r2, 22da761), `-r3` (CLR-32-r1, dc7e738), `-r4` (CTR-20-r1, b9bdd49).
+
+## Lot securite-5 (D-410) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-410 (0) et (1) à (6), SEC-8, SEC-9, SEC-10, SEC-95, SEC-67 à SEC-71, SEC-113, la ligne « CSP future » (D-378). Préfixes neufs : SHD (en-têtes de sécurité), VSR (version réservée), ORI (contrôle d'origine), PXY (adresse du client), BLN (bilans), BLQ (journal du blocage) ; E2E : dernier pris E2E-1013, ici E2E-1014 à E2E-1016 ; relevé `grep -c "^| <préfixe>-" docs/tests.md` : 0 pour chacun. Domaine e2e : `authentification` (`e2e/tests/securite-5.spec.ts` ajouté à `e2e/domaines.json`).
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| SHD-1 | Réponses de l'API (200, 401, 404 d'une route inconnue) : `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Content-Security-Policy` avec `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` | D-410 (1) | securite-5 | packages/api/test/entetes-securite.test.ts |
+| SHD-2 | Front servi (index.html, repli, fichier de /assets/) : mêmes trois en-têtes ; `script-src 'self'` plus l'empreinte `sha256-…` du script de mode lue dans le index.html servi, sans `unsafe-inline` ni `unsafe-eval` dans `script-src` ; plusieurs scripts en ligne : une empreinte chacun | D-410 (1) | securite-5 | packages/api/test/entetes-securite.test.ts |
+| SHD-3 | Build de production (`vite build` dans un dossier temporaire) : l'empreinte annoncée par l'en-tête est celle du seul script en ligne du fichier servi, recalculée dans le test ; `img-src`, `style-src` et `connect-src` sans source hors `'self'`, `blob:`, `data:` ; aucun `unsafe-inline` dans `script-src` | D-410 (1) | securite-5 | packages/api/test/entetes-securite.test.ts |
+| VSR-1 | Sans session : `GET /api/version` 200 sans `version` ni `commit` ; aucune réponse (200, 401, 404, connexion en échec, connexion réussie) ne porte `X-PlanerSource-Version` ; aucun numéro dans aucun corps | D-410 (2) | securite-5 | packages/api/test/version-reservee.test.ts |
+| VSR-2 | Avec session : `GET /api/version` renvoie `{ version, commit }` ; l'en-tête est sur les réponses 200, 403 (changement de mot de passe requis) et 404 d'une route inconnue | D-410 (2) | securite-5 | packages/api/test/version-reservee.test.ts |
+| ORI-1 | `POST`, `PATCH`, `PUT`, `DELETE` sous `/api` avec `Sec-Fetch-Site: cross-site` ou `same-site` : 403, base inchangée | D-410 (3) | securite-5 | packages/api/test/origine.test.ts |
+| ORI-2 | `Sec-Fetch-Site: same-origin` ou `none` : accepté ; `GET` avec `cross-site` : accepté (méthode sûre) ; aucun des deux en-têtes : accepté | D-410 (3) | securite-5 | packages/api/test/origine.test.ts |
+| ORI-3 | `Origin` sans `Sec-Fetch-Site` : différent de l'hôte : 403, base inchangée ; égal à l'hôte : accepté ; `Origin: null` : 403 | D-410 (3) | securite-5 | packages/api/test/origine.test.ts |
+| ORI-4 | Derrière un frontal (`trustProxy` 1) : `Host` interne, `X-Forwarded-Host` public, `Origin` public : accepté ; sans `trustProxy`, même requête : 403 ; connexion `POST /api/auth/login` acceptée dans le premier cas | D-410 (3) | securite-5 | packages/api/test/origine.test.ts |
+| PXY-1 | `trustProxy` 1 : l'adresse retenue est la dernière de `X-Forwarded-For` ; 5 échecs avec une adresse de gauche changeante puis une 6e : 429 | D-410 (4) | securite-5 | packages/api/test/proxy.test.ts |
+| PXY-2 | `trustProxy` absent ou 0 : `X-Forwarded-For` ignoré (adresse du socket) | D-410 (4) | securite-5 | packages/api/test/proxy.test.ts |
+| PXY-3 | `loadConfig` : `TRUST_PROXY` 1 → 1, 2 → 2, 0, absent, vide ou « oui » → faux, adresse IP ou réseau → chaîne | D-410 (4) | securite-5 | packages/api/test/proxy.test.ts |
+| PXY-4 | `docker-compose.yml` : `TRUST_PROXY: ${TRUST_PROXY:-1}` ; `.env.example` et `.env.production.example` : `TRUST_PROXY=1` ; docs/installation.md cite `TRUST_PROXY=0` sans frontal et les en-têtes `Host`, `X-Forwarded-Proto`, `X-Forwarded-For` | D-410 (4) | securite-5 | packages/api/test/proxy.test.ts |
+| BLN-1 | `POST /api/arretes` verrou `arretes` tenu par une autre connexion : 503 après le délai, base inchangée, connexion rendue au pool | D-410 (5), SEC-67 | securite-5 | packages/api/test/arretes-securite.test.ts |
+| BLN-2 | Nom avec NUL ou autre caractère de contrôle : 400, base inchangée (jamais 500) | D-410 (5), SEC-68 | securite-5 | packages/api/test/arretes-securite.test.ts |
+| BLN-3 | Périmètre sans aucune ligne (vendu seul) : 422 `aucun_projet`, base inchangée | D-410 (5), SEC-69 | securite-5 | packages/api/test/arretes-securite.test.ts |
+| BLN-4 | `Cache-Control: no-store` sur `POST` (201), liste, lecture, export de `/api/arretes` et export du Pilotage avec `arrete` | D-410 (5), SEC-70 | securite-5 | packages/api/test/arretes-securite.test.ts |
+| BLN-5 | Plafond de 100 bilans par auteur : le 101e : 422 `plafond_arretes`, base inchangée ; un autre auteur : 201 | D-410 (5), SEC-71 | securite-5 | packages/api/test/arretes-securite.test.ts |
+| BLQ-1 | 10 requêtes de connexion bloquées dans la fenêtre : 429 et `Retry-After` inchangés, au plus une requête en base sur `utilisateur`, une seule ligne de journal `bloque` ; identifiant inconnu jamais écrit | D-410 (6), SEC-113 | securite-5 | packages/api/test/blocage-journal.test.ts |
+| BLQ-2 | Après la fenêtre (15 min), le blocage suivant est de nouveau journalisé ; une autre adresse a sa propre ligne | D-410 (6), SEC-113 | securite-5 | packages/api/test/blocage-journal.test.ts |
+| BLQ-3 | Identifiant inconnu bloqué (mot de passe égaré dans l'identifiant) : jamais écrit au journal, une seule ligne `bloque` avec « identifiant inconnu » | D-410 (6), SEC-113 | securite-5 | packages/api/test/blocage-journal.test.ts |
+| E2E-1014 | Front servi par l'API sous la CSP réelle : connexion par l'écran, Accueil, Pilotage et Gantt ouverts ; aucune violation CSP (événement `securitypolicyviolation`, message console) | D-410 (1), (3) | securite-5 | e2e/tests/securite-5.spec.ts |
+| E2E-1015 | Écran de connexion : aucun numéro de version ; une fois connecté : pied « v<version> · <commit> » | D-410 (2) | securite-5 | e2e/tests/securite-5.spec.ts |
+| E2E-1016 | Connexion par l'écran servi par l'API (même origine) : acceptée ; même requête avec `Origin` étranger : 403 | D-410 (3) | securite-5 | e2e/tests/securite-5.spec.ts |
+| VER-1-r1 | Révision de VER-1 (D-031, D-271, D-410 (0)) : avec session, `GET /api/version` → `{ version, commit }` ; sans session : voir VSR-1 | §13 (modifié par D-410) | securite-5 | packages/api/test/version.test.ts |
+| VER-2-r1 | Révision de VER-2 : avec session, sans `COMMIT`, commit « inconnu » | §13 (modifié par D-410) | securite-5 | packages/api/test/version.test.ts |
+| VER-3-r1 | Révision de VER-3 : en-tête sur une réponse 200 avec session | §13 (modifié par D-410) | securite-5 | packages/api/test/version.test.ts |
+| VER-4-r1 | Révision de VER-4 : réponse 401 sans session : aucun en-tête ; base inchangée | §13 (modifié par D-410) | securite-5 | packages/api/test/version.test.ts |
+| VER-5-r1 | Révision de VER-5 : 404 d'une route /api inconnue : en-tête avec session, aucun sans | §13 (modifié par D-410) | securite-5 | packages/api/test/version.test.ts |
+| AUTH-15-r1 | Révision de AUTH-15 (D-271, D-410 (4)) : `loadConfig` lit `TRUST_PROXY=1` comme le nombre de sauts 1 (et non plus `true`, qui croit toute la chaîne) | D-410 (4) | securite-5 | packages/api/test/lot5b-connexion.test.ts |
+| HTC-2-r1 | Révision de HTC-2 (D-031, D-271, D-410 (4)) : `.env.production.example` garde ses valeurs ; `TRUST_PROXY=0` devient `TRUST_PROXY=1` (installation type derrière un frontal, décision du porteur D-410 (0)) | D-410 (4) | securite-5 | packages/api/test/http-clair.test.ts |
+
+Rouges attendus : tous (comportements absents) ; BLN-1 à BLN-5 chacun sur son comportement ; E2E-1014 à E2E-1016 rouges tant que l'API ne pose pas la CSP. Le parcours e2e normal tourne sur `vite preview` (D-333) : la CSP n'y est pas posée ; elle est couverte par E2E-1014 à E2E-1016, qui démarrent l'API réelle (`buildApp` avec `dossierWeb`) sur le build des e2e.
+
+## Voie rapide D-411 : tests de droits manquants (SEC-77, SEC-82, ROL-7, SEC-89), identifiants déclarés avant l'écriture des tests
+
+Tests d'un comportement existant, sans code de production changé ; chaque test passe d'emblée, preuve d'utilité par mutation temporaire (D-411). Aucun champ d'API nouveau ni modifiable.
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| FSX-1 | `GET /api/feuilles?ressource_id=` par un chef qui ne voit qu'une partie des lignes (chef de Q puis chef de P sur la feuille d'une ressource affectée aux deux) : aucune ligne, ni `projet_nom`, `parents`, `planifie_semaine`, `activite_nom` d'un projet qu'il n'écrit pas dans le corps ; lignes visibles complètes ; base inchangée | SEC-77, D-411 | d411 | packages/api/test/droits-masquage.test.ts |
+| PNM-1 | `GET /api/ressources/:id/planning` : chef hors portée puis leader métier : `parents` de chaque ligne limités à des activités du même projet que la ligne, aucune ligne masquée ni projet étranger ; rôle ressource : 403, aucun parent ; base inchangée | SEC-82, D-411 | d411 | packages/api/test/droits-masquage.test.ts |
+| PNM-2 | `GET /api/charge?mesures=oui` : chef hors portée puis leader métier : `parents` de chaque activité limités à son projet ; rôle ressource : 403, aucun parent ; base inchangée | SEC-82, D-411 | d411 | packages/api/test/droits-masquage.test.ts |
+| ROL-10 | `role-application.sh` : rôle existant avec `CREATEDB` → code non nul, message « droits étendus », rôles, propriétaires et données inchangés | SEC-5, D-411 | d411 | scripts/test/role-application.test.ts |
+| ROL-11 | Idem avec `CREATEROLE` | SEC-5, D-411 | d411 | scripts/test/role-application.test.ts |
+| ROL-12 | Idem avec un rôle existant sans `LOGIN` : « sans LOGIN » | SEC-5, D-411 | d411 | scripts/test/role-application.test.ts |
+| JRN-11 | Erreur PostgreSQL levée par une instruction interne d'une fonction (`internalQuery` renseigné) : la clé `internalQuery` et son texte absents du journal ; message, pile et code gardés (SEC-89) | SEC-6, SEC-89, D-411 | d411 | packages/api/test/journal.test.ts |
+
+## Lot rapidite-1 (D-412) : identifiants déclarés avant l'écriture des tests
+
+Domaines e2e des passes ciblées : dialogues, projets, gantt. Nouveau fichier e2e : e2e/tests/rapidite-1.spec.ts (domaines dialogues et projets). Jeu de volumétrie : `packages/api/test/jeu-volumetrie.ts` (valeurs dans D-412). Aucun champ d'API modifiable nouveau ; champ lu nouveau : `tronque` de `GET /api/priorites` (affiché, voir PRW-2).
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| VOL-1 | `lireWbsProjets(db, ids)` (WBS de plusieurs projets en une requête) : pour chaque projet du jeu de volumétrie (200 projets) puis de la démo, mêmes numéros et même ordre que `lirePlanning` projet par projet (ancien calcul), à l'octet | SEC-46, D-412 (2) | rapidite-1 | packages/api/test/rapidite-wbs.test.ts |
+| VOL-2 | `lireOtpActivitesProjets(db, acteur, ids)` (héritage de l'OTP de plusieurs projets) : pour chaque projet du jeu de volumétrie puis de la démo, même résultat que `lireOtpActivites` projet par projet, à l'octet | SEC-46, D-412 (2) | rapidite-1 | packages/api/test/rapidite-wbs.test.ts |
+| VOL-3 | `lirePriorites` : même réponse que l'ancien calcul (copie de référence dans le test) sur le jeu de volumétrie et sur la démo (priorités posées sur des activités de la démo), à l'octet | SEC-46, SEC-42, D-412 (2), (3) | rapidite-1 | packages/api/test/rapidite-wbs.test.ts |
+| PRV-1 | `GET /api/priorites` : une activité listée est supprimée par une autre connexion pendant la lecture (après la requête des lignes) : 200, réponse de l'instantané (l'activité supprimée garde sa ligne et son WBS), jamais 500 ; même cas sans instantané : rouge avant le code | SEC-42, D-412 (3) | rapidite-1 | packages/api/test/priorites-instantane.test.ts |
+| PRV-2 | Idem avec une activité déplacée (autre parent) pendant la lecture : 200, WBS de l'instantané | SEC-42, D-412 (3) | rapidite-1 | packages/api/test/priorites-instantane.test.ts |
+| PRV-3 | Plafond : 1 001 lignes → 200, les 1 000 premières dans l'ordre de tri, `tronque` { total: 1001, affichees: 1000 } ; 1 000 lignes → 1 000 lignes, aucune clé `tronque` ; base inchangée | SEC-42, D-412 (3) | rapidite-1 | packages/api/test/priorites-instantane.test.ts |
+| PRW-2 | `noteTronque(r)` : « Affichage limité aux 1 000 premières activités sur 1 001. » si `tronque`, null sinon | SEC-42, D-412 (3) | rapidite-1 | packages/web/test/priorites.test.ts |
+| CYC-1 | `aUnCycle` : même verdict que l'ancien calcul (copie de référence dans le test) sur 300 graphes générés (parents, dépendances vers des parents, bornes, cycles par l'agrégation d'un parent) | SEC-32, SEC-37, D-412 (4) | rapidite-1 | packages/api/test/cycle-lineaire.test.ts |
+| CYC-2 | Arcs construits pour le contrôle : au plus 3 × éléments + dépendances + bornes (un parent à 2 000 descendants et 1 000 dépendances vers lui : l'ancien calcul en construisait plus de 2 000 000) | SEC-32, SEC-37, D-412 (4) | rapidite-1 | packages/api/test/cycle-lineaire.test.ts |
+| VGR-1 | Verrou `planning_graphe` tenu par une autre connexion plus de 5 s : `POST /api/projets/:id/dependances` → 503 { erreur: 'Calcul en cours, réessayez' } après 5 s (entre 4,5 s et 8 s), base inchangée, aucune connexion du pool gardée | SEC-41, D-412 (0), (4) | rapidite-1 | packages/api/test/verrou-graphe.test.ts |
+| VGR-2 | Même verrou tenu : `POST /api/elements/:id/deplacer` et création d'une activité sous un parent (`POST /api/projets/:id/activites`) → 503, même corps, base inchangée | SEC-41, D-412 (4) | rapidite-1 | packages/api/test/verrou-graphe.test.ts |
+| VGR-3 | Verrou rendu au bout d'1 s : la création de dépendance attend puis répond 201 | SEC-41, D-412 (4) | rapidite-1 | packages/api/test/verrou-graphe.test.ts |
+| VGRW-1 | `messageErreur` et `texteRefusGeste` : une 503 « Calcul en cours, réessayez » donne ce texte ; une autre 503 garde le texte actuel | SEC-41, D-412 (4) | rapidite-1 | packages/web/test/calcul-en-cours.test.ts |
+| E2E-1017 | Dialogue « Modifier l'activité », section des prédécesseurs : verrou tenu par le test, « Ajouter » → « Calcul en cours, réessayez » à la place des autres refus, l'élément choisi reste choisi ; verrou rendu, « Ajouter » → la dépendance est listée | SEC-41, D-412 (4) | rapidite-1 | e2e/tests/rapidite-1.spec.ts |
+| BAT-1 | Verrou des bilans tenu : 10 `POST /api/arretes` simultanés → au plus 3 prennent une connexion, les autres 503 « Service occupé » sans attendre (moins d'1 s) ; pendant l'attente, `GET /api/projets` répond 200 et le pool n'a aucune demande en file ; base inchangée | SEC-116, D-412 (5) | rapidite-1 | packages/api/test/bilans-attente.test.ts |
+| LMT-1 | Limiteur : purge au plus une fois par minute ; une entrée périmée non encore purgée ne bloque plus (fenêtre lue à chaque appel) et compte dans `taille()` jusqu'à la purge suivante | SEC-119, D-412 (6) | rapidite-1 | packages/api/test/limiteur-purge.test.ts |
+| LMT-2 | `premierBlocage` : l'adresse signalée compte dans `taille()` ; purgée avec les autres entrées | SEC-119, D-412 (6) | rapidite-1 | packages/api/test/limiteur-purge.test.ts |
+| LMT-3 | IPv6 par adresse seule (D-412 (0)) : 50 échecs de 2001:db8::1 la bloquent, 2001:db8::2 (même /64) libre ; 2001:0db8:0:0::1 compte pour 2001:db8::1 ; ::ffff:192.0.2.1 compte pour 192.0.2.1 | SEC-119, D-412 (0), (6) | rapidite-1 | packages/api/test/limiteur-purge.test.ts |
+
+Rouges attendus : VOL-1, VOL-2 (fonctions absentes), VOL-3 (référence copiée : vert d'emblée possible, preuve par mutation), PRV-1, PRV-2 (500), PRV-3 (aucun plafond), PRW-2, CYC-2 (fonction de comptage absente), CYC-1 (vert d'emblée possible : preuve par mutation), VGR-1, VGR-2 (aucun délai), VGR-3 (vert d'emblée : comportement existant, garde), VGRW-1, E2E-1017, BAT-1, LMT-1 à LMT-3. Script de volumétrie : `npm run avec-base-test -- npx tsx scripts/volumetrie.ts` (hors CI, base `<préfixe>_volumetrie_test` créée puis supprimée ; `--garder`, `--reprendre`), sortie : médiane et maximum de 10 appels par route, empreinte du corps de la réponse.
+
+Lot securite-6 (D-413) : identifiants déclarés avant les tests.
+
+| ID | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| ADR-1 | `docker-compose.yml` : le port de `app` est publié sur `${ADRESSE_PUBLICATION:-127.0.0.1}:${PORT:-8080}:8080` ; le port interne reste 8080 ; aucun autre service ni fichier de code ne lit `ADRESSE_PUBLICATION` ; les `.env` d'exemple ne donnent plus d'adresse dans `PORT` | SEC-115, D-413 (1) | securite-6 | scripts/test/compose-journal.test.ts |
+| ADR-2 | docs/installation.md : §4 cite `ADRESSE_PUBLICATION` (frontal ailleurs : `0.0.0.0` ou adresse précise, filtrage du port) et `TRUST_PROXY=0` sans frontal ; §6 notes de mise à jour : le port n'est plus joignable depuis le réseau sauf réglage, et `PORT` sans adresse | SEC-115, D-413 (1) | securite-6 | scripts/test/compose-journal.test.ts |
+| HST-1 | `Origin` différent de `Host` avec `X-Forwarded-Host` égal à `Origin` (avec et sans `trustProxy`) : 403, base inchangée | SEC-117, D-413 (2) | securite-6 | packages/api/test/origine.test.ts |
+| HST-2 | `Origin` égal à `Host` : accepté, avec `trustProxy` 1 et un `X-Forwarded-Host` différent ; l'exemple nginx de docs/installation.md transmet `Host $http_host` | SEC-117, D-413 (2) | securite-6 | packages/api/test/origine.test.ts |
+| ORI-4-r1 | Révision de ORI-4 (D-413 (0)) : derrière un frontal qui transmet `Host` public (`Host $http_host`), `Origin` public accepté, connexion acceptée ; `X-Forwarded-Host` ignoré | SEC-117, D-413 (2) | securite-6 | packages/api/test/origine.test.ts |
+| CCH-1 | Export des coûts d'un projet, Gantt, plan de charge, mesures du Pilotage (`mesures=oui`), `GET /api/charge/couts` : `Cache-Control: no-store` | SEC-118, D-413 (3) | securite-6 | packages/api/test/cache-api.test.ts |
+| CCH-2 | Le logo garde `public, max-age=31536000, immutable` ; `GET /api/parametres/public` garde `no-cache` ; une erreur (401, 404) sous `/api` porte `no-store` | SEC-118, D-413 (3) | securite-6 | packages/api/test/cache-api.test.ts |
+| CCH-3 | Aucune réponse sous `/api` (routes ci-dessus, bilans, erreurs) n'a qu'un seul en-tête `Cache-Control` (une chaîne, jamais une liste), de valeur `no-store`, `no-cache` ou celle du logo | SEC-118, D-413 (3) | securite-6 | packages/api/test/cache-api.test.ts |
+| CAC-5-r1 | Révision de CAC-5 (D-413 (3)) : la route `/api` inconnue répond 404 avec `Cache-Control: no-store` (avant : aucun en-tête) ; `GET /api/health` sans `no-cache` ni `immutable` (inchangé) | SEC-118, D-413 (3) | securite-6 | packages/api/test/cache-web.test.ts |
+
+Rouges attendus : tous sauf HST-2 (comportement existant, vert d'emblée possible), CCH-2 partie logo (vert d'emblée) ; ORI-4-r1 rouge ou vert selon l'état de `X-Forwarded-Host` (vert d'emblée).

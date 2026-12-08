@@ -5,7 +5,7 @@ import { Onglets } from '../components/Onglets';
 import { Table, type Colonne } from '../components/Table';
 import { Link } from '../router';
 import { useListe } from './projet/commun';
-import { phraseDerniereModification, type DerniereModification } from './priorites';
+import { noteTronque, phraseDerniereModification, type DerniereModification } from './priorites';
 
 interface LignePriorite {
   projet: { id: number; code: string; nom: string };
@@ -40,7 +40,11 @@ const COLONNES: Colonne<LignePriorite>[] = [
 
 /** Onglet « Priorités » de l'écran Projets (D-313) : activités dont la priorité n'est pas 500, lecture seule. */
 export function Priorites() {
-  const [etat] = useListe<{ lignes: LignePriorite[] }>('/api/priorites');
+  const [etat] = useListe<{
+    lignes: LignePriorite[];
+    tronque?: { total: number; affichees: number };
+  }>('/api/priorites');
+  const note = etat.statut === 'ok' ? noteTronque(etat.donnees) : null;
   return (
     <Layout titre="Priorités">
       <Onglets>
@@ -60,6 +64,7 @@ export function Priorites() {
             cle={(l) => l.activite.id}
           />
         )}
+        {note !== null && <p className="text-petit text-texte-aide">{note}</p>}
       </Onglets>
     </Layout>
   );

@@ -527,3 +527,33 @@ test('E2E-950 : libellés « Disponible (N mois) » et « Écart (N mois) » : m
   );
   expect(enBilan).toEqual(expect.arrayContaining(['Disponible (12 mois)', 'Écart (12 mois)']));
 });
+
+// Voie rapide D-405 : « Mois de départ » tapé au clavier (Firefox : champ de texte, chaque frappe est une valeur incomplète).
+test('E2E-1007 : « Mois de départ » tapé au clavier : mois complet appliqué (tableau, adresse) ; valeur incomplète puis sortie de la case : mois appliqué conservé', async ({
+  page,
+  request,
+}) => {
+  await monde(request, '1007');
+  await loginAsAdmin(page);
+  await page.goto(ADRESSE);
+  await expect(table(page)).toBeVisible();
+  const champ = moisDepart(page);
+  await expect(champ).toHaveValue('2027-01');
+  await expect.poll(async () => (await moisEntetes(page))[0]).toBe('01/2027');
+
+  // Frappe au clavier, segment par segment : mois 03 puis année 2027.
+  await champ.focus();
+  await page.keyboard.type('032027');
+  await expect(champ).toHaveValue('2027-03');
+  await expect.poll(() => param(page, 'debut')).toBe('2027-03');
+  await expect.poll(async () => (await moisEntetes(page))[0]).toBe('03/2027');
+  expect((await moisEntetes(page)).length).toBe(12);
+
+  // Segment effacé (valeur incomplète), puis sortie de la case : retour au mois appliqué, rien envoyé, aucun message.
+  await champ.focus();
+  await page.keyboard.press('Backspace');
+  await champ.blur();
+  await expect(champ).toHaveValue('2027-03');
+  expect(param(page, 'debut')).toBe('2027-03');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

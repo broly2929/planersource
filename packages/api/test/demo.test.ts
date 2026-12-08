@@ -190,7 +190,7 @@ describe('Jeu de démonstration (D-117)', () => {
       expect(() => exigerBaseDemo(`postgres://u:p@h:5432/${nom}`), nom).toThrow();
     }
   });
-  it('DEMO-5-r1 : charge vendue sur deux feuilles de DEMO-R (marge positive, marge négative), date client antérieure à la date planifiée d’un jalon de DEMO-R (D-149 (9))', async () => {
+  it('DEMO-5-r2 : charge vendue sur deux feuilles de DEMO-R (marge positive, marge négative), date client antérieure à la date planifiée d’un jalon de DEMO-R (D-149 (9)) ; les autres projets portent aussi une charge vendue (D-408)', async () => {
     await demarrer(ctx);
     const admin = await connecter(ctx, 'admin');
     const lireGantt = async (code: string) => {
@@ -228,13 +228,14 @@ describe('Jeu de démonstration (D-117)', () => {
     for (const code of ['DEMO-S']) {
       const autre = await lireGantt(code);
       expect(
-        autre.elements.filter((e) => e.charge_vendue != null || e.date_client != null),
+        autre.elements.filter((e) => e.date_client != null),
         code,
       ).toEqual([]);
     }
+    // D-408 : les autres projets ordinaires portent une charge vendue (DTX-2) ; la date client reste sur DEMO-R seul.
     const { rows: ailleurs } = await ctx.pool.query(
-      `SELECT 1 FROM activite a JOIN element e ON e.id = a.id JOIN projet p ON p.id = e.projet_id
-        WHERE a.charge_vendue IS NOT NULL AND p.code <> 'DEMO-R'`,
+      `SELECT 1 FROM jalon j JOIN element e ON e.id = j.id JOIN projet p ON p.id = e.projet_id
+        WHERE j.date_client IS NOT NULL AND p.code <> 'DEMO-R'`,
     );
     expect(ailleurs).toEqual([]);
   });

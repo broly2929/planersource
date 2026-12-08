@@ -251,6 +251,45 @@ describe('Script role-application.sh sur une installation existante (SEC-5, D-37
       expect(ligne).not.toMatch(/PASSWORD|\s-v\s|--set|--variable/);
   });
 
+  // D-411 : rôle existant aux droits étendus ou sans LOGIN : refus, rôles, propriétaires et données inchangés.
+  const refusRoleExistant = async (attributs: string, message: string, nom: string) => {
+    const superClient = (sql: string) => requete(port, sql);
+    await superClient(`CREATE ROLE ${nom} ${attributs} PASSWORD 'refus_test_mdp'`);
+    try {
+      const avantRoles = await empreinteRoles(port);
+      const avantDonnees = await empreinteDonnees(port);
+      const r = lancerScript(port, { POSTGRES_APP_USER: nom, POSTGRES_APP_PASSWORD: ROLE_MDP });
+      expect(r.code, r.err).not.toBe(0);
+      expect(r.err).toContain(`Refus : le rôle ${nom} existe ${message}`);
+      expect(r.err).toContain("rien n'est changé");
+      expect(await empreinteRoles(port)).toBe(avantRoles);
+      expect(await empreinteDonnees(port)).toEqual(avantDonnees);
+    } finally {
+      await superClient(`DROP ROLE ${nom}`);
+    }
+    expect(await empreinteRoles(port)).toBe(rolesAvant);
+  };
+
+  it('ROL-10 : rôle existant avec CREATEDB : refus, rien de changé (D-411)', async () => {
+    await refusRoleExistant(
+      'LOGIN CREATEDB',
+      'avec des droits étendus (SUPERUSER, CREATEDB, CREATEROLE, REPLICATION ou BYPASSRLS)',
+      'refus_createdb_test',
+    );
+  });
+
+  it('ROL-11 : rôle existant avec CREATEROLE : refus, rien de changé (D-411)', async () => {
+    await refusRoleExistant(
+      'LOGIN CREATEROLE',
+      'avec des droits étendus (SUPERUSER, CREATEDB, CREATEROLE, REPLICATION ou BYPASSRLS)',
+      'refus_createrole_test',
+    );
+  });
+
+  it('ROL-12 : rôle existant sans LOGIN : refus, rien de changé (D-411)', async () => {
+    await refusRoleExistant('NOLOGIN', 'sans LOGIN', 'refus_nologin_test');
+  });
+
   it('ROL-1 : rôle créé LOGIN, non superutilisateur, sans CREATEDB ni CREATEROLE ; connexion avec son mot de passe', async () => {
     const r = lancerScript(port, { POSTGRES_APP_USER: ROLE, POSTGRES_APP_PASSWORD: ROLE_MDP });
     expect(r.code, r.err).toBe(0);

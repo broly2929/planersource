@@ -132,6 +132,68 @@ export async function lireOtpActivites(
   return resultat;
 }
 
+/**
+ * Héritage de l'OTP des activités de plusieurs projets, en deux requêtes quel que soit leur nombre (SEC-46, D-412
+ * (2)) : mêmes chaînes que projet par projet (les identifiants d'éléments sont uniques entre projets).
+ */
+export async function lireOtpActivitesProjets(
+  db: Db,
+  user: Acteur,
+  ids: number[],
+): Promise<Map<number, Herite>> {
+  const resultat = new Map<number, Herite>();
+  if (ids.length === 0) return resultat;
+  const { chaine } = await contexteProjets(db, user, ids);
+  const { rows } = await db.query<{
+    id: number;
+    projet_id: number;
+    type: 'activite' | 'jalon';
+    parent_id: number | null;
+    wbs: string;
+    nom: string;
+    otp: string | null;
+  }>(
+    `WITH RECURSIVE classes AS (
+       SELECT id, projet_id, type, parent_id, nom,
+              row_number() OVER (PARTITION BY projet_id, parent_id ORDER BY rang) AS pos
+         FROM element WHERE projet_id = ANY($1::int[])
+     ), arbre AS (
+       SELECT id, projet_id, type, parent_id, nom, pos::text AS wbs FROM classes WHERE parent_id IS NULL
+       UNION ALL
+       SELECT c.id, c.projet_id, c.type, c.parent_id, c.nom, a.wbs || '.' || c.pos
+         FROM classes c JOIN arbre a ON c.parent_id = a.id
+     )
+     SELECT arbre.id, arbre.projet_id, arbre.type, arbre.parent_id, arbre.wbs, arbre.nom, a.otp
+       FROM arbre LEFT JOIN activite a ON a.id = arbre.id`,
+    [ids],
+  );
+  const elements = new Map(rows.map((r) => [r.id, r]));
+  const chaines = new Map<number, Maillon[]>();
+  const duProjet = (id: number): Maillon[] => {
+    let c = chaines.get(id);
+    if (!c) {
+      c = chaine(id);
+      chaines.set(id, c);
+    }
+    return c;
+  };
+  for (const r of rows) {
+    if (r.type !== 'activite') continue;
+    const maillons: Maillon[] = [];
+    for (let e = elements.get(r.id); e; e = elements.get(e.parent_id ?? 0)) {
+      maillons.push({
+        type: 'activite',
+        id: e.id,
+        libelle: `${e.wbs} ${e.nom}`,
+        otp: e.otp,
+        lisible: true,
+      });
+    }
+    resultat.set(r.id, otpHerite([...maillons, ...duProjet(r.projet_id)]));
+  }
+  return resultat;
+}
+
 /** Ajoute `otp_effectif` et `otp_source` à une vue (projet ou activité). */
 export function avecOtp<T extends object>(
   vue: T,

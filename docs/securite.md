@@ -199,6 +199,7 @@ Passe @securite sur le diff 28f862a..HEAD (lot securite-2) : aucun bloquant, SEC
 - SEC-16 : pas de longueur maximale de mot de passe (`auth/schemas.ts`, login `auth.ts:25`) ; corps jusqu'à 1 Mo haché par argon2.
 - SEC-17 : sans objet depuis D-322 (plus de longueur minimale).
 - SEC-18 : mots de passe de démonstration prévisibles ; vérifier qu'aucune documentation de déploiement ne propose `npm run demo` en production (`exigerBaseDemo` protège déjà).
+  - Fait (D-406, 2026-12-08) : les bases de démonstration (`npm run demo`, `npm run demo:bl`) ont des mots de passe prévisibles (`admin` / `admin`, `<identifiant>-demonstration`) et ne doivent jamais être exposées sur un réseau ; changement d'un mot de passe : « Changer mon mot de passe » (son compte) ou « Modifier <nom> » (administrateur) ; recréer la base rétablit les mots de passe d'origine. Documentation : docs/installation.md, section 10. Le compte `admin` / `admin` par défaut, les jeux de démonstration et leurs mots de passe ne sont pas touchés.
 - SEC-19 : un chef ressource ne fait valider sa feuille que par un autre chef ou l'administrateur ; blocage possible si le projet n'a qu'un chef (signalé en recette).
 - SEC-20 (information) : deux chefs peuvent se valider et se fixer mutuellement leurs taux.
 - Non relus : `export-couts`, `couts-pilotage`, `export-imputations` (contrôle d'accès dans les services) ; un test de non-régression leader est à envisager.
@@ -608,7 +609,7 @@ Audit en lecture seule, commit audité b0a82a3, aucun test lancé. Verdict : auc
 
 - **SEC-75** (conforme) : `GET /api/absences/grille` pour le rôle ressource, sa seule ligne (identifiant de session en paramètre SQL, jamais de la requête) ; `ressource_id`, `equipe_id` et clés inconnues refusés en 400 (`strictObject`) ; ordre 401 puis 400 ; aucun champ d'annuaire réservé ; écritures d'absence inchangées (`peutEcrireAbsences`, ABR-4).
 - **SEC-76** (conforme) : `projet_nom`, `parents`, `planifie_semaine` de `GET /api/feuilles` calculés par ligne puis filtrés par `projetsEcrits` comme la feuille ; `parents` limité aux éléments du même projet.
-- **SEC-77** (backlog, basse, XS) : test d'API « chef qui ne voit qu'une partie des lignes » sur les nouveaux champs de `GET /api/feuilles`.
+- **SEC-77** (backlog, basse, XS) : test d'API « chef qui ne voit qu'une partie des lignes » sur les nouveaux champs de `GET /api/feuilles`. Fait (D-411) : FSX-1 (`droits-masquage.test.ts`), mutation de `feuilles.ts` (filtre des lignes) prouvée rouge.
 
 ## Lot rex-chemins (D-343), 2026-12-03
 
@@ -616,7 +617,7 @@ Audit en lecture seule, commit audité b0a82a3, aucun test lancé. Verdict : auc
 - **SEC-79** (conforme) : `GET /api/charge?mesures=oui` : `parents` calculés sur les seules activités déjà retenues par `lireChargeFine` (périmètre des droits inchangé) ; aucun parent hors projet de l'activité.
 - **SEC-80** (conforme) : SQL de `arbre-wbs.ts` paramétré (`ANY($1::int[])`), le fragment interpolé est une constante de code ; aucune entrée utilisateur dans l'identifiant SQL.
 - **SEC-81** (conforme) : aucun montant ni charge vendue ajouté (`{ id, wbs, nom }` seulement) ; `charge_vendue` reste sous `voit_finances` ; réponse sans `mesures` inchangée ; arrêté sans `parents` (photo, CSV inchangé).
-- **SEC-82** (à suivre, basse, XS) : test d'API explicite « chef de projet / leader métier ne voit pas les parents d'une ligne d'un projet non lisible » sur les deux routes (même nature que SEC-77). Aucun bloquant.
+- **SEC-82** (à suivre, basse, XS) : test d'API explicite « chef de projet / leader métier ne voit pas les parents d'une ligne d'un projet non lisible » sur les deux routes (même nature que SEC-77). Aucun bloquant. D-411 : PNM-1 et PNM-2 ajoutés (parents limités au projet de la ligne, rôle ressource en 403) ; le cas « projet non lisible » n'existe pas pour ces rôles (D-265 : lecture de tous les projets), la branche `masquee` est inatteignable par l'API (mutation sans effet sur les tests) : ligne laissée ouverte au backlog.
 
 ## Passe vues-1 (D-354)
 
@@ -661,6 +662,8 @@ Commit audité : d2f5d20. Périmètre : `git diff 0fd73ce..HEAD` (`packages/api/
 ### SEC-89 Erreur 500 : le `detail` PostgreSQL entre dans le journal
 
 **Corrigé dans le lot (f588b4e, JRN-8-r3)** : sérialiseur `err` propre, sans `detail`, `where` ni `internalQuery`.
+
+**Test de `internalQuery` ajouté (D-411, JRN-11)** : fonction PL/pgSQL qui exécute une instruction à syntaxe fausse (PostgreSQL renseigne `internalQuery`) ; clé et texte absents du journal ; mutation de `CHAMPS_ERREUR_RETIRES` (retrait de `internalQuery`) prouvée rouge.
 
 - **Gravité** : basse.
 - **Preuve** : `request.log.error({ err: error, … })` ; le sérialiseur standard copie toutes les propriétés énumérables (`pino-std-serializers/lib/err.js`) ; `DatabaseError` porte `detail` et `where`.
@@ -868,3 +871,59 @@ Sans constat (prochain numéro libre : SEC-112).
 - Retrait du « non validé » du tableau : un champ de moins dans l'export, aucune fuite de droits ni de montants ; `realise_non_valide` reste renvoyé par l'API.
 - Export du bilan : seuls les en-têtes changent (packages/api/src/arretes/lecture.ts:342-351).
 - Dépendances : aucune modification (non vérifié par commande).
+
+## Voie rapide D-406 (2026-12-08)
+
+- SEC-12 fait : `.github/workflows/ci.yml`, `permissions: contents: read` au niveau du workflow ; `actions/checkout` (v5.1.0, fbc6f39…), `actions/setup-node` (v5.0.0, a0853c2…), `actions/upload-artifact` (v6.0.0, b7c566a…) épinglées par empreinte de commit complète, lue par `git ls-remote https://github.com/<action> refs/tags/<version>` ; CI-8, CI-9. Aucune étape modifiée ; première exécution de la CI à vérifier au push.
+- SEC-14 ouvert : `npm audit` du 2026-12-08 : 7 vulnérabilités modérées, toujours issues de `minimatch` via `typescript-eslint` ; corriger exige de changer `package-lock.json` : mini-lot sécurité. → fait au lot securite-4 (D-407).
+- SEC-18 fait : voir plus haut (documentation).
+- SEC-103 et SEC-106 faits : `variablesCouleurs` ne produit rien (jeu entier ignoré) si une zone n'est pas `#RRGGBB` et ignore une teinte invalide, donc aucun `color-mix` sur une valeur non contrôlée ; `poserCouleurs` revalide chaque valeur (`#RRGGBB` ou `color-mix(in srgb, #RRGGBB N%, white|black)`) avant `setProperty` ; CLR-32, CLR-33. SEC-101 et SEC-105 restent au mini-lot sécurité (API, migration).
+- SEC-92 : décision du porteur (2026-12-08) : rotation des journaux Docker par défaut, 3 fichiers de 10 Mo ; à coder au mini-lot sécurité.
+
+## Lot securite-4 (D-407), 2026-12-08
+
+Commits audités : 95eee5f à HEAD (branche travail), `git diff cbab52b..HEAD`. Périmètre : SEC-11, SEC-14, SEC-90, SEC-91, SEC-92, SEC-101, SEC-105. Rapport de @securite (lecture seule, aucun test lancé) ; compte administrateur par défaut non touché.
+
+**Synthèse** : aucun constat de gravité moyenne ou plus. Corrigés : SEC-11, SEC-14, SEC-90 (reste), SEC-91, SEC-92, SEC-101, SEC-105.
+
+- SEC-11 fait : `enteteFichier` (`packages/api/src/export/nom-fichier.ts`) ; les six sites de `Content-Disposition` (`arretes.ts`, `export-couts.ts`, `export-imputations.ts`, `plan-de-charge.ts` deux fois, `references.ts`) l'emploient, aucun autre ne reste (`git grep`) ; `filename*` seulement quand l'assainissement change le nom (en-têtes d'avant inchangés à l'octet).
+- SEC-90 fait : `max(254)` sur `identifiant` et `email` ; 401 de même corps qu'un identifiant inconnu ; journal : « identifiant inconnu » sans compte actif correspondant, identifiant tronqué à 64 caractères pour un compte connu.
+- SEC-91 fait : événement `changement_mot_de_passe` (succès `info`, échec `warn`, réinitialisation `info` avec auteur et cible), jamais de valeur.
+- SEC-92 fait : `json-file`, `max-size` 10m, `max-file` 3 sur `db` et `app`.
+- SEC-101 fait : le hook du PUT du logo répond 403 « Changement de mot de passe requis » avant le corps ; définition commune avec `app.ts` (`acces.ts`).
+- SEC-105 fait : migration 039, contrainte `parametres_teinte_centre` ; données vérifiées avant.
+- SEC-14 fait : `npm audit` avant : 7 vulnérabilités modérées ; après : 0 (aussi `--omit=dev`) ; `npm run licenses` : 132 paquets d'exécution, 178 d'outillage ; `npm run sbom -- --check` : à jour. @securite n'a pas relu le diff du verrou ligne à ligne ni les `hasInstallScript` (non vérifié).
+- **SEC-113** (basse, S) : une requête SQL indexée par requête bloquée (pour savoir si l'identifiant est connu) ; un client bloqué occupe une connexion du pool sans limite. Corrigé en partie : base indisponible, le 429 reste la réponse. Reste au backlog : journaliser le blocage une fois par fenêtre, ou sans requête.
+- **SEC-114** (basse, XS) : le refus « nouveau mot de passe identique » n'écrit pas d'événement. Acceptée (le mot de passe actuel est déjà vérifié).
+
+## Lot securite-5 (D-410), 2026-12-08
+
+Passe @securite, commit audité b0b2011, lecture seule, aucun test lancé. Aucun constat critique ni haut ; SEC-8, SEC-9, SEC-10, SEC-95, SEC-67 à SEC-71, SEC-113 et la CSP corrigés. Fastify 5 traite un `trustProxy` numérique comme « aucune confiance » (`node_modules/fastify/lib/request.js`, `getTrustProxyFn`) : le nombre de sauts est converti en fonction dans `app.ts`.
+
+- **SEC-115** (moyenne, XS) : `TRUST_PROXY=1` par défaut (décision du porteur, D-410 (0)) avec un port publié sur toutes les interfaces (`docker-compose.yml`) : sans frontal ou sans filtrage réseau (docs/installation.md §4), un client joint le port et choisit son adresse par `X-Forwarded-For` (limiteur contourné). Correction proposée : publier par défaut sur `127.0.0.1`, ou avertir au démarrage. Non appliquée (changerait le déploiement) : documentée (« sans frontal, `TRUST_PROXY=0` »), au backlog, à ratifier (D-410, « Choix à ratifier »).
+- **SEC-116** (basse, S) : un bilan en attente du verrou garde une connexion jusqu'à 10 s (`delaiVerrouCalcul`) ; 10 `POST` simultanés d'un utilisateur autorisé épuisent le pool. Commentaire corrigé (la connexion est détruite, pas rendue) ; limitation des bilans en attente au backlog.
+- **SEC-117** (basse, XS) : `X-Forwarded-Host` fourni par le client est cru par le contrôle d'origine avec `trustProxy`, l'exemple nginx ne le pose pas. Risque théorique (`Sec-Fetch-Site` passe avant, un client hors navigateur n'a pas de cookie à exploiter). Au backlog : `proxy_set_header X-Forwarded-Host $http_host;` ou lecture de `Host` seul.
+- **SEC-118** (basse, S) : `no-store` posé sur les bilans seulement ; les autres réponses à montants (exports de coûts, Gantt, plan de charge) n'ont pas de `Cache-Control`. Au backlog (hook global sur `/api`).
+- **SEC-119** (basse, XS) : limiteur : purge de toutes les tables à chaque tentative, `signales` hors `taille()`, rotation d'adresse IPv6 (/64). Au backlog.
+- Conformes : en-têtes sur les erreurs, les 404 et les réponses `sirv` ; CSP (empreinte lue dans `index.html` au démarrage ; `style-src-elem 'unsafe-inline'` pour l'élément `<style>` de Radix : risque jugé faible, `img-src`, `font-src`, `connect-src` à `'self'`) ; contrôle d'origine (méthodes sûres, `Origin: null`, casse, port) ; `lireTrustProxy` ; version absente sans session ; plafond de 100 bilans sous le verrou ; SEC-113 (une requête, une ligne, requête paramétrée, inconnu jamais écrit).
+- Limites : index.html sans script en ligne donne une CSP sans empreinte, sans avertissement ; ni HSTS ni Permissions-Policy (HSTS : frontal) ; Caddy non testé.
+
+## Lot rapidite-1 (D-412), 2026-12-08
+
+Passe @securite, commit audité e47cc48, plage `30ad311..e47cc48 -- packages/ scripts/`, lecture seule, aucun test lancé. Aucune dépendance changée (`package.json` et `package-lock.json` identiques sur la plage). Aucun constat critique, haut ou moyen ; SEC-32, SEC-37 (reste), SEC-41, SEC-42, SEC-46, SEC-116 et SEC-119 corrigés ; SEC-82 fermée par décision du porteur (D-412 (0)).
+
+- **SEC-120** (basse, S) : seule l'attente de `planning_graphe` est bornée (5 s) ; le nombre de transactions qui l'attendent ne l'est pas, ni sa durée de détention (copie de projet), ni les attentes de `verrouillerRacines` et `element_rangs_<projet>` ; pool de 10 sans `connectionTimeoutMillis` ni `statement_timeout`. Plusieurs comptes qui écrivent et réessaient peuvent encore occuper le pool, moins qu'avant (SEC-41). Piste : compteur des écritures de graphe en attente (comme les bilans), `connectionTimeoutMillis`, `statement_timeout` dans la copie. Au backlog (lot A).
+- **SEC-121** (basse, XS) : `projetsRelies` lit tous les liens entre projets de l'instance à chaque écriture d'un projet relié, sous le verrou ; listes construites par recopie. Recopie corrigée (`push`, 4167dc5) ; lecture globale gardée (mesurée : dépendance 81 → 28 ms sur le jeu de volumétrie, D-412) ; piste : CTE récursive partie du projet. Au backlog.
+- **SEC-122** (basse, informative) : Priorités : la lecture des candidates reste entière, le plafond borne la sortie, le WBS et l'historique ; le groupe de la dernière clé peut dépasser 1 000 lignes avant la coupe. Aucune action en V1.
+- **SEC-123** (basse, M, à ratifier) : limiteur : aucun plafond par identifiant toutes adresses confondues ; avec « adresse seule, jamais /64 » (D-412 (0)), un client qui change d'adresse IPv6 essaie sans limite sur un même compte (freiné par argon2). Piste : compteur par identifiant à seuil haut qui ralentit sans bloquer, ou alerte au journal. Décision du porteur.
+- Conformes : ordre des verrous inchangé (graphe pris au point où le déclencheur le prenait) ; `lock_timeout` limité à l'attente, annulé par ROLLBACK, rien ne passe à la connexion suivante ; 503 au message constant, `Retry-After: 5`, journal en avertissement sans pile ; compteur des bilans sans course, décrémenté dans `finally` ; Priorités : règle `peut_ecrire` inchangée, `tronque.total` limité aux projets lisibles ; requêtes paramétrées ; nœuds d'entrée négatifs sans collision ; limiteur : fenêtre lue à chaque appel, zone `%eth0` gardée brute, mémoire bornée par 16 minutes de tentatives ; `scripts/volumetrie.ts` : nom de base contrôlé par `^[a-z0-9_]+_test$` et `exigerBaseTest`, hors CI.
+
+## Lot securite-6 (D-413), 2026-12-08
+
+@securite (déploiement, API exposée ; 0f712f9..2b68807, lecture seule) : aucun constat, pas de SEC-124.
+
+- SEC-115 : `${ADRESSE_PUBLICATION:-127.0.0.1}:${PORT:-8080}:8080` ; valeur vide → 127.0.0.1 ; l'ancienne forme `PORT=127.0.0.1:8080` donne une spécification invalide rejetée par `docker compose` (échec sans exposer le port), dite dans les notes de mise à jour.
+- SEC-117 : `origineRefusee` reçoit `request.headers.host` ; plus aucune lecture de `request.host` ni de `X-Forwarded-Host` ; sans `Host`, une écriture avec `Origin` est refusée (échec côté sûr).
+- SEC-118 : `no-store` posé en `onSend` sur toute réponse `/api` sans règle propre, erreurs comprises ; logo et paramètres publics (304 compris) gardent leur règle ; le chemin `hijack` ne sert que du non-`/api`.
+- SEC-123 : risque accepté par le porteur (réseau interne, freinage par argon2), aucun code.
+- Observation : `.env.example` ne cite pas `ADRESSE_PUBLICATION` (documenté dans installation.md et docker-compose.yml).

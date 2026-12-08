@@ -1620,7 +1620,7 @@ Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; un second navigateur (ou fenêtre privée) pour les autres rôles et l'écran de connexion.
 1. Menu : l'entrée « Paramètres » suit « Utilisateurs » ; un chef de projet ou une ressource ne la voit pas, et `/parametres` le renvoie vers « / ». Rubrique « Organisation » : saisir un nom, « Enregistrer » : « Paramètres enregistrés. », l'onglet du navigateur devient « <nom> · PlanerSource », la barre latérale et l'écran de connexion (fenêtre privée) montrent le nom ; le vider rétablit « PlanerSource ».
-2. Logo : envoyer un PNG, JPEG ou WebP (500 Ko au plus) dans « Logo (fond clair) » : l'aperçu, la barre latérale et l'écran de connexion l'affichent ; un SVG ou un fichier trop lourd est refusé avec le message de la rubrique, sans rien changer ; « Retirer la variante sombre », puis « Rétablir le logo PlanerSource » (confirmation) : le logo PlanerSource revient.
+2. Logo : envoyer un PNG, JPEG ou WebP (500 Ko au plus) dans « Logo (fond clair) » : l'aperçu, la barre latérale et l'écran de connexion l'affichent ; un SVG ou un fichier trop lourd est refusé avec le message de la rubrique, sans rien changer ; « Retirer la variante sombre », puis « Rétablir l'organisation par défaut » (confirmation ; D-405, remplace « Rétablir le logo PlanerSource ») : le logo PlanerSource revient et le nom est effacé.
 3. Monnaie : choisir « USD », « Enregistrer » : l'avertissement « Changer la monnaie ne convertit pas les montants. » est affiché ; les taux (Utilisateurs, dialogue d'une ressource : « Montant ($US) »), les montants du Gantt et du Pilotage (mode Coût) portent « $US ». Un bilan enregistré avant le changement garde « € » (Pilotage, « Bilan à date », et son export CSV), un bilan enregistré après porte « $US ». Remettre « EUR » : écrans et exports comme avant.
 4. Bandeau : saisir un texte (compteur « N / 150 ») et une date « Afficher jusqu'au » : l'aperçu apparaît ; un autre rôle voit le texte à droite du titre de chaque écran, sur une seule ligne (coupé avec « … » si long, texte complet au survol), sans que la hauteur du bandeau de titre change (essayer à 1440 et 1024 px) ; il est absent de l'écran de connexion. Date de fin passée : le bandeau disparaît chez l'autre rôle après rechargement ; vider le texte le retire.
 5. Garde de sortie : modifier un champ sans enregistrer, cliquer « Utilisateurs » : « Abandonner les modifications ? » ; « Annuler » reste sur l'écran avec la saisie, « Abandonner » part sans rien enregistrer.
@@ -1731,3 +1731,56 @@ Prérequis : application lancée sur le jeu nominal BL (`npm run demo:bl` puis `
 4. Pilotage, menu « Colonnes » : « EAC » et « Écart à EAC (j) » remplacent « Terminaison » et « Écart à terminaison (j) » ; les cocher, « Exporter CSV », ouvrir le fichier dans le tableur : en-têtes « EAC » et « Écart à EAC (j) ». Onglet « Bilan à date » : l'export du bilan porte « EAC (j) », « EAC (€) » et « Écart à EAC (j) ».
 5. « Rétablir le défaut de Terminaison », « Enregistrer » : le menu « Colonnes » et les exports reprennent « Terminaison » et « Écart à terminaison (j) ». Le Gantt du projet garde « Coût à terminaison » (phrase longue, inchangée).
 6. (D-403) Onglet « Bilan à date », « Exporter le bilan (CSV) » (export propre du bilan, pas « Exporter CSV »), ouvrir le fichier dans le tableur : 15 colonnes, de « Projet » à « Planning non recalculé », plus aucune colonne « Dont non validé » (ni en jours ni en euros) ; « Réalisé », « Reste » et « Terminaison » ont les mêmes valeurs qu'avant.
+
+## Recette securite-4 (D-407)
+
+Prérequis : application lancée par Docker (`docker compose up -d --build`) ou `npm run dev:demo:bl` ; journal : `docker compose logs app` (ou la sortie du terminal en développement) ; compte `admin`.
+1. Administrateur, « Projets » : renommer le code d'un projet en « Test€ » (le guillemet est facultatif), ouvrir ce projet, « Exporter les coûts » : le fichier se télécharge (plus d'erreur) ; son nom est `couts-Test_-AAAA-MM-JJ.csv`.
+2. Connexion avec l'identifiant `personne-inconnue` et un mot de passe quelconque : « Identifiants invalides ». Dans le journal : une ligne `"evenement":"connexion"` avec `"identifiant":"identifiant inconnu"`, l'adresse IP, `"resultat":"echec"` ; ni `personne-inconnue` ni le mot de passe n'apparaissent.
+3. Avec un utilisateur autre que `admin`, « Changer mon mot de passe » (bas de la barre latérale), changer son mot de passe (actuel correct) : dans le journal, une ligne `info` `"evenement":"changement_mot_de_passe"`, `"resultat":"succes"`. Refaire avec un mauvais mot de passe actuel : ligne `warn`, `"resultat":"echec"`. Jamais de mot de passe dans le journal.
+4. Administrateur, « Utilisateurs », modifier un autre compte et saisir un nouveau « Mot de passe » : ligne `info` `"resultat":"reinitialisation"` avec `auteur` et `cible`.
+5. Docker : `docker compose config | grep -A4 logging` : `json-file`, `max-size: 10m`, `max-file: "3"` pour `db` et `app` (installation existante : après `docker compose up -d`).
+6. Migration : au démarrage, `schema_version` contient 39 ; `psql -c "UPDATE parametres SET couleurs = jsonb_set(couleurs, '{teinte_centre}', '\"rouge\"')"` est refusé (contrainte `parametres_teinte_centre`) sur une base dont les couleurs ont été enregistrées par la rubrique « Couleurs ».
+
+
+## Recette demo-taux (D-408)
+
+Prérequis : `npm run demo` (recrée `planersource_demo`) puis `npm run dev:demo` ; http://localhost:5173.
+1. Connexion `admin` / `admin`, « Pilotage », mode « Coût » : des montants non nuls pour alice, bob et chefb (taux de 620, 580 et 700 €/j), plus aucune ligne à 0,00 €.
+2. « Accueil » : menu « Colonnes », cocher « Vendu » et « Marge » : Cadrage 4 j / marge +1, Conception 2 j / −1 (DEMO-R), Préparation et Déploiement de DEMO-S en marge positive (+1 et +1), « Accueil des clients » de DEMO-Q en marge négative (−1). Dans le Gantt de DEMO-S, « Totaux du projet » : Vendu 7 j, Marge 2 j.
+3. Déconnexion, connexion `chefb` / `chefb-demonstration`, « Pilotage », mode « Coût » : montants de DEMO-S seulement ; DEMO-R et DEMO-Q n'apparaissent qu'en jours.
+4. Retour en `admin`, onglet « Bilan à date » : enregistrer un bilan ; ses montants (réalisé, reste, EAC en €) sont présents et non nuls.
+
+## Recette selection-teinte (D-409)
+
+Prérequis : `npm run dev:demo` (ou application lancée) ; compte administrateur ; dans la barre latérale, choix d'affichage « Couleurs de l'organisation » (icône Palette). Ligne sélectionnée : dans l'onglet « Planning » d'un projet, bouton « Monter » d'une activité (la ligne déplacée est surlignée) ; survol : passer la souris sur une ligne.
+1. « Paramètres », rubrique « Couleurs », thème « Bleu nuit », « Enregistrer ». « Pilotage », onglet « Écarts » : une ligne survolée se distingue des autres ; dans un projet, « Monter » une activité : la ligne déplacée a un fond bleu nettement plus marqué que les autres lignes, liseré d'accent fin en haut et en bas ; le menu « Colonnes » du Gantt surligne l'élément survolé du même bleu.
+2. Même chose avec le thème « Vert » : la ligne déplacée porte une bordure d'accent verte plus épaisse (2 px) en haut et en bas, son fond est légèrement plus soutenu ; la hauteur des lignes ne bouge pas ; la ligne survolée reste distincte.
+3. « Rétablir les couleurs par défaut » (aucune teinte) : ligne déplacée bleu clair habituel avec liseré fin, survol gris très clair : rien n'a changé par rapport à avant.
+4. Choix d'affichage « Sombre » (icône Lune), avec « Bleu nuit » ou « Vert » enregistré : ligne déplacée et survol comme avant en mode sombre (palette sombre fixe, liseré fin) : rien n'a changé.
+
+## Recette securite-5 (D-410)
+
+Prérequis : application servie par l'API (`docker compose up -d --build` : la CSP n'est posée que par l'API, jamais par `npm run dev` ni par `vite preview`) ; derrière nginx pour le geste 4 ; navigateur avec les outils de développement.
+1. Outils du navigateur, onglet « Réseau », recharger la page de connexion puis cliquer sur la requête du document : en-têtes de réponse `Content-Security-Policy` (avec `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` et un `sha256-…` dans `script-src`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`. Même trois en-têtes sur une requête `/api/…`.
+2. Connecté en `admin`, onglet « Console » ouvert : parcourir l'Accueil, le Pilotage et le Gantt d'un projet, ouvrir un dialogue (« Nouvelle équipe ») : aucun message « Content Security Policy » ni « Refused to … ».
+3. Écran de connexion : aucun numéro de version (ni dans la page, ni en-tête `X-PlanerSource-Version` dans l'onglet « Réseau »). Après connexion : « v<version> · <commit> » en bas de la barre latérale et l'en-tête `X-PlanerSource-Version` sur les requêtes `/api`. `curl http://<serveur>/api/version` sans session : `{"ok":true}`.
+4. Derrière nginx (en-têtes `Host`, `X-Forwarded-Proto`, `X-Forwarded-For` de docs/installation.md §4) : connexion par l'adresse publique : acceptée, aucun 403 ; 6 mots de passe faux de suite : 429 pour ce poste seulement, un autre poste se connecte encore. `curl -X POST -H "Origin: http://autre.example" https://<adresse>/api/auth/logout` : 403 « Origine refusée ».
+5. Journal (`docker compose logs app`) : après 6 échecs de connexion puis 10 tentatives de plus depuis le même poste : une seule ligne `"resultat":"bloque"` pour ce poste.
+6. Administrateur, « Pilotage », onglet « Bilan à date » : « Enregistrer un bilan » avec un nom contenant un caractère de contrôle (collé depuis un fichier) : refus sans erreur 500 ; le bilan enregistré normalement apparaît ; onglet « Réseau » : `Cache-Control: no-store` sur `/api/arretes`.
+
+## Recette rapidite-1 (D-412)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` (jeu de démonstration neuf) ; connexion `admin` / `admin`. Le lot ne change aucun résultat affiché : chaque geste montre la même chose qu'en version 1.13.0 sur la même démo.
+1. « Projets », onglet « Priorités » : une seule ligne, « DEMO-R Projet de démonstration », activité « <numéro> Accompagnement », priorité 100, dernière modification « — » ; aucune note « Affichage limité … » sous le tableau.
+2. Ouvrir le Gantt de DEMO-R : numéros des tâches dans l'ordre des lignes (1, 2, 2.1, 2.2, …), identiques à ceux de l'onglet « Planning » du projet ; le numéro d'« Accompagnement » est celui du geste 1.
+3. Dans l'onglet « Planning » de DEMO-R, « Modifier » « Cadrage », onglet « Planification », section « Prédécesseurs » : choisir « Conception » (déjà successeur de Cadrage), « Ajouter un prédécesseur » : message « Cette opération enfreint une règle du planning. » dans la section, « Conception » reste choisi, aucune dépendance ajoutée.
+4. « Pilotage », onglet « Bilan à date » : « Enregistrer un bilan » avec un nom nouveau et la date du jour : le bilan apparaît dans la liste avec ses montants, comme avant.
+
+## Recette securite-6 (D-413)
+
+Prérequis : une installation Docker (`docker compose up -d`) avec nginx sur la même machine ; connexion `admin` / `admin` (ou le compte de l'installation).
+1. Après `docker compose up -d` (et `docker compose ps`, port « 127.0.0.1:8080->8080 »), ouvrir l'application par l'adresse HTTPS de nginx : la page de connexion s'affiche. Depuis un autre poste du réseau, `curl -m 5 http://<serveur>:8080/` échoue (délai ou refus).
+2. Ouvrir les outils du navigateur (onglet Réseau), puis « Projets », un projet, « Coûts » (ou l'export des coûts) : la réponse `/api/projets/<id>/couts/export` porte `Cache-Control: no-store`.
+3. Recharger la page (F5) : la requête du logo (`/api/parametres/logo/clair?v=…`, s'il y en a un dans « Paramètres ») s'affiche « (cache disque) » ou « (cache mémoire) » et son en-tête reste `public, max-age=31536000, immutable`.
+4. Écrire normalement à l'écran (par exemple renommer un projet, « Enregistrer ») : l'enregistrement passe, aucune erreur « Origine refusée » (403) dans l'onglet Réseau.

@@ -1,6 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
-import { lirePlanning } from '../planning/elements.js';
+import { lireWbsProjets } from '../planning/arbre-wbs.js';
 import { projetsEcrits } from '../planning/feuilles.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import { MAX_ID } from '../planning/identifiant.js';
@@ -82,13 +82,10 @@ export async function exporterImputations(
     params,
   );
 
-  // Rang dans l'ordre WBS, par projet (même calcul que Mes tâches, D-158 (2)).
-  const rang = new Map<number, Map<number, { wbs: string; ordre: number }>>();
-  for (const projetId of new Set(rows.map((r) => r.projet_id))) {
-    const planning = await lirePlanning(db, projetId, false);
-    rang.set(projetId, new Map(planning.map((l, i) => [l.id, { wbs: l.wbs, ordre: i }])));
-  }
-  const info = (r: Ligne) => rang.get(r.projet_id)!.get(r.activite_id)!;
+  // Rang dans l'ordre WBS (même calcul que Mes tâches, D-158 (2)), des seuls projets des lignes, en une requête
+  // (SEC-46, D-412 (2)).
+  const rang = await lireWbsProjets(db, [...new Set(rows.map((r) => r.projet_id))]);
+  const info = (r: Ligne) => rang.get(r.activite_id)!;
   const bas = (t: string) => t.toLowerCase();
   const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
   rows.sort(

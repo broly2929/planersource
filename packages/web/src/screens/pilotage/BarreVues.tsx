@@ -1,6 +1,7 @@
 import { Pencil, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
+import { BoutonIcone } from '../../components/BoutonIcone';
 import { Button } from '../../components/Button';
 import { Confirmation } from '../../components/Confirmation';
 import { Dialog } from '../../components/Dialog';
@@ -168,26 +169,13 @@ export function BarreVues({
       </Button>
       {modele && (
         <>
-          <Button
-            id={ID_RENOMMER}
-            variante="secondaire"
-            onClick={() => setDialogue({ type: 'renommer', modele })}
-          >
-            <Pencil aria-hidden className="size-4" />
-            Renommer la vue {modele.nom}
-          </Button>
-          <Button variante="secondaire" disabled={occupe} onClick={() => void miseAJour()}>
-            <RefreshCw aria-hidden className="size-4" />
-            Mettre à jour la vue {modele.nom}
-          </Button>
-          <Button
-            id={ID_SUPPRIMER}
-            variante="secondaire"
-            onClick={() => setDialogue({ type: 'supprimer', modele })}
-          >
-            <Trash2 aria-hidden className="size-4" />
-            Supprimer la vue {modele.nom}
-          </Button>
+          <CommandesVue
+            nom={modele.nom}
+            occupe={occupe}
+            onRenommer={() => setDialogue({ type: 'renommer', modele })}
+            onMettreAJour={() => void miseAJour()}
+            onSupprimer={() => setDialogue({ type: 'supprimer', modele })}
+          />
         </>
       )}
       {echecLecture && <Notification type="erreur">Impossible de charger les vues.</Notification>}
@@ -276,6 +264,47 @@ export function BarreVues({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Commandes d'une vue choisie (D-405) : trois boutons à icône seule, `aria-label` et `title` « <geste> la vue <nom> »
+ * (infobulle du navigateur, comme le choix d'affichage), cible de 32 px, même hauteur que les autres commandes.
+ */
+export function CommandesVue({
+  nom,
+  occupe,
+  onRenommer,
+  onMettreAJour,
+  onSupprimer,
+}: {
+  nom: string;
+  occupe: boolean;
+  onRenommer: () => void;
+  onMettreAJour: () => void;
+  onSupprimer: () => void;
+}) {
+  return (
+    <>
+      <BoutonIcone
+        id={ID_RENOMMER}
+        libelle={`Renommer la vue ${nom}`}
+        icone={Pencil}
+        onClick={onRenommer}
+      />
+      <BoutonIcone
+        libelle={`Mettre à jour la vue ${nom}`}
+        icone={RefreshCw}
+        disabled={occupe}
+        onClick={onMettreAJour}
+      />
+      <BoutonIcone
+        id={ID_SUPPRIMER}
+        libelle={`Supprimer la vue ${nom}`}
+        icone={Trash2}
+        onClick={onSupprimer}
+      />
+    </>
   );
 }
 

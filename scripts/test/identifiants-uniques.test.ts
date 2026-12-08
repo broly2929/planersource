@@ -10,7 +10,7 @@ const FIGES: Record<string, number> = {
   'CALC-15': 2,
   'PRJ-23': 2,
   'AUTH-14': 5,
-  'AUTH-15': 3,
+  'AUTH-15': 2,
   'INST-16': 3,
   'INST-12': 5,
   'INST-11': 3,

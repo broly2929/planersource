@@ -11,13 +11,16 @@ import { lireArbreWbs, lireDisponibles } from '../charge/donnees.js';
 import { lireJoursProjets } from '../charge/lecture-mesures.js';
 import { mesurerPaire, valoriserPaire } from '../charge/mesures.js';
 import type { ResumeArrete } from '../charge/arrete-entrees.js';
-import { lireOtpActivites, lireOtpProjets } from '../planning/otp.js';
+import { lireOtpActivitesProjets, lireOtpProjets } from '../planning/otp.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
 import { lireTauxRessources, resoudreTaux } from '../planning/taux.js';
 
 export type ResultatEnregistrement =
-  { resume: ResumeArrete } | { code: 'nom_existant' | 'aucun_projet' };
+  { resume: ResumeArrete } | { code: 'nom_existant' | 'aucun_projet' | 'plafond_arretes' };
+
+/** Plafond d'arrêtés par auteur (SEC-71, D-410 (5)) : choix à ratifier, borne la croissance de la base. */
+export const PLAFOND_ARRETES = 100;
 
 /** Mois consécutifs AAAA-MM de `premier` à `dernier` inclus. */
 export function moisDe(premier: string, dernier: string): string[] {
@@ -80,253 +83,264 @@ export async function enregistrerArrete(
   nom: string,
   dateArrete: string,
   monnaie = 'EUR',
+  delaiVerrouMs?: number,
 ): Promise<ResultatEnregistrement> {
-  return transactionSerialisee(pool, 'arretes', async (db) => {
-    const { rows: doublon } = await db.query(
-      'SELECT 1 FROM arrete WHERE auteur_id = $1 AND lower(nom) = lower($2)',
-      [acteur.id, nom],
-    );
-    if (doublon.length > 0) return { code: 'nom_existant' as const };
+  return transactionSerialisee(
+    pool,
+    'arretes',
+    async (db) => {
+      const { rows: doublon } = await db.query(
+        'SELECT 1 FROM arrete WHERE auteur_id = $1 AND lower(nom) = lower($2)',
+        [acteur.id, nom],
+      );
+      if (doublon.length > 0) return { code: 'nom_existant' as const };
+      const { rows: nb } = await db.query<{ n: string }>(
+        'SELECT count(*) AS n FROM arrete WHERE auteur_id = $1',
+        [acteur.id],
+      );
+      if (Number(nb[0]!.n) >= PLAFOND_ARRETES) return { code: 'plafond_arretes' as const };
 
-    // Périmètre : projets ordinaires dont l'auteur voit les montants (administrateur : tous ; chef de projet : sa
-    // portée d'écriture), sous-projets et clos compris (D-395 : fonction unique).
-    const ecrits = [...(await projetsAMontants(db, acteur))];
-    const jours = await lireJoursProjets(db, ecrits);
-    const { rows: vendues } = await db.query<{ element_id: number; projet_id: number }>(
-      `SELECT a.id AS element_id, e.projet_id FROM activite a JOIN element e ON e.id = a.id
+      // Périmètre : projets ordinaires dont l'auteur voit les montants (administrateur : tous ; chef de projet : sa
+      // portée d'écriture), sous-projets et clos compris (D-395 : fonction unique).
+      const ecrits = [...(await projetsAMontants(db, acteur))];
+      const jours = await lireJoursProjets(db, ecrits);
+      const { rows: vendues } = await db.query<{ element_id: number; projet_id: number }>(
+        `SELECT a.id AS element_id, e.projet_id FROM activite a JOIN element e ON e.id = a.id
         WHERE e.projet_id = ANY($1::int[]) AND a.charge_vendue IS NOT NULL`,
-      [ecrits],
-    );
-    const idsProjets = [
-      ...new Set([
-        ...[...jours.values()].map((e) => e.paire.projet_id),
-        ...vendues.map((v) => v.projet_id),
-      ]),
-    ].sort((a, b) => a - b);
-    if (idsProjets.length === 0) return { code: 'aucun_projet' as const };
+        [ecrits],
+      );
+      const idsProjets = [
+        ...new Set([
+          ...[...jours.values()].map((e) => e.paire.projet_id),
+          ...vendues.map((v) => v.projet_id),
+        ]),
+      ].sort((a, b) => a - b);
+      if (idsProjets.length === 0) return { code: 'aucun_projet' as const };
 
-    // Lignes : paire × mois non nul, sur toute la vie.
-    const taux = await lireTauxRessources(db, [
-      ...new Set([...jours.values()].map((e) => e.paire.ressource_id)),
-    ]);
-    const lignes: LigneCopiee[] = [];
-    for (const { paire, jours: js } of jours.values()) {
-      const mois = [
-        ...new Set(js.filter((j) => j.charge > 0).map((j) => j.jour.slice(0, 7))),
-      ].sort();
-      if (mois.length === 0) continue;
-      const t = taux.get(paire.ressource_id)!;
-      const mes = mesurerPaire({ jours: js, lecture: dateArrete, mois });
-      const val = valoriserPaire({
-        jours: js,
-        lecture: dateArrete,
-        mois,
-        taux: t.propres,
-        taux_equipe: t.equipe,
-      });
-      mois.forEach((m, i) => {
-        const j = mes.mois[i]!;
-        if (j.realise + j.reste === 0) return;
-        const e = val.mois[i]!;
-        lignes.push({
-          ...paire,
-          mois: m,
-          realise: j.realise,
-          realise_non_valide: j.realise_non_valide,
-          reste: j.reste,
-          realise_cout: e.realise,
-          realise_non_valide_cout: e.realise_non_valide,
-          reste_cout: e.reste,
-          cout: e.cout,
-          taux_manquant: e.taux_manquant,
+      // Lignes : paire × mois non nul, sur toute la vie.
+      const taux = await lireTauxRessources(db, [
+        ...new Set([...jours.values()].map((e) => e.paire.ressource_id)),
+      ]);
+      const lignes: LigneCopiee[] = [];
+      for (const { paire, jours: js } of jours.values()) {
+        const mois = [
+          ...new Set(js.filter((j) => j.charge > 0).map((j) => j.jour.slice(0, 7))),
+        ].sort();
+        if (mois.length === 0) continue;
+        const t = taux.get(paire.ressource_id)!;
+        const mes = mesurerPaire({ jours: js, lecture: dateArrete, mois });
+        const val = valoriserPaire({
+          jours: js,
+          lecture: dateArrete,
+          mois,
+          taux: t.propres,
+          taux_equipe: t.equipe,
         });
-      });
-    }
+        mois.forEach((m, i) => {
+          const j = mes.mois[i]!;
+          if (j.realise + j.reste === 0) return;
+          const e = val.mois[i]!;
+          lignes.push({
+            ...paire,
+            mois: m,
+            realise: j.realise,
+            realise_non_valide: j.realise_non_valide,
+            reste: j.reste,
+            realise_cout: e.realise,
+            realise_non_valide_cout: e.realise_non_valide,
+            reste_cout: e.reste,
+            cout: e.cout,
+            taux_manquant: e.taux_manquant,
+          });
+        });
+      }
 
-    // Copies : projets, activités, ressources, disponible.
-    const nonRecalcule = await projetsNonRecalcules(db, idsProjets);
-    const otpProjets = await lireOtpProjets(db, acteur, idsProjets);
-    const { rows: projets } = await db.query<{
-      id: number;
-      parent_id: number | null;
-      code: string;
-      nom: string;
-      clos: boolean;
-      debut_planifie: string | null;
-      fin_planifiee: string | null;
-      chef: string | null;
-    }>(
-      `SELECT p.id, p.parent_id, p.code, p.nom, p.clos, p.debut_planifie::text AS debut_planifie,
+      // Copies : projets, activités, ressources, disponible.
+      const nonRecalcule = await projetsNonRecalcules(db, idsProjets);
+      const otpProjets = await lireOtpProjets(db, acteur, idsProjets);
+      // Bilan sans aucune ligne (périmètre à vendu seul) : refusé, il ne serait lisible par personne (SEC-69, D-410).
+      if (lignes.length === 0) return { code: 'aucun_projet' as const };
+      const { rows: projets } = await db.query<{
+        id: number;
+        parent_id: number | null;
+        code: string;
+        nom: string;
+        clos: boolean;
+        debut_planifie: string | null;
+        fin_planifiee: string | null;
+        chef: string | null;
+      }>(
+        `SELECT p.id, p.parent_id, p.code, p.nom, p.clos, p.debut_planifie::text AS debut_planifie,
               p.fin_planifiee::text AS fin_planifiee, ${nomAffiche('c')} AS chef
          FROM projet p LEFT JOIN utilisateur c ON c.id = p.chef_id WHERE p.id = ANY($1::int[])`,
-      [idsProjets],
-    );
-    const idsActivites = [
-      ...new Set([...lignes.map((l) => l.element_id), ...vendues.map((v) => v.element_id)]),
-    ];
-    const arbre = (await lireArbreWbs(db, idsProjets)).filter((a) =>
-      idsActivites.includes(a.element_id),
-    );
-    const { rows: detailsActivites } = await db.query<{
-      id: number;
-      debut_planifie: string | null;
-      fin_planifiee: string | null;
-      charge_vendue: string | null;
-    }>(
-      `SELECT id, debut_planifie::text AS debut_planifie, fin_planifiee::text AS fin_planifiee,
+        [idsProjets],
+      );
+      const idsActivites = [
+        ...new Set([...lignes.map((l) => l.element_id), ...vendues.map((v) => v.element_id)]),
+      ];
+      const retenues = new Set(idsActivites);
+      const arbre = (await lireArbreWbs(db, idsProjets)).filter((a) => retenues.has(a.element_id));
+      const { rows: detailsActivites } = await db.query<{
+        id: number;
+        debut_planifie: string | null;
+        fin_planifiee: string | null;
+        charge_vendue: string | null;
+      }>(
+        `SELECT id, debut_planifie::text AS debut_planifie, fin_planifiee::text AS fin_planifiee,
               charge_vendue::text AS charge_vendue FROM activite WHERE id = ANY($1::int[])`,
-      [idsActivites],
-    );
-    const detail = new Map(detailsActivites.map((a) => [a.id, a]));
-    const otpActivites = new Map<number, string | null>();
-    for (const id of idsProjets) {
-      for (const [element, herite] of await lireOtpActivites(db, acteur, id)) {
+        [idsActivites],
+      );
+      const detail = new Map(detailsActivites.map((a) => [a.id, a]));
+      // Héritage de l'OTP de tous les projets en une fois (SEC-46, D-412 (2)).
+      const otpActivites = new Map<number, string | null>();
+      for (const [element, herite] of await lireOtpActivitesProjets(db, acteur, idsProjets)) {
         otpActivites.set(element, herite.otp_effectif);
       }
-    }
-    const idsRessources = [...new Set(lignes.map((l) => l.ressource_id))];
-    const { rows: utilisateurs } = await db.query<{
-      id: number;
-      nom: string;
-      actif: boolean;
-      equipe_id: number | null;
-      equipe_nom: string | null;
-      capacite: string;
-      calendrier_id: number;
-    }>(
-      `SELECT u.id, ${nomAffiche('u')} AS nom, u.actif, u.equipe_id, e.nom AS equipe_nom,
+      const idsRessources = [...new Set(lignes.map((l) => l.ressource_id))];
+      const { rows: utilisateurs } = await db.query<{
+        id: number;
+        nom: string;
+        actif: boolean;
+        equipe_id: number | null;
+        equipe_nom: string | null;
+        capacite: string;
+        calendrier_id: number;
+      }>(
+        `SELECT u.id, ${nomAffiche('u')} AS nom, u.actif, u.equipe_id, e.nom AS equipe_nom,
               u.capacite::text AS capacite, u.calendrier_id
          FROM utilisateur u LEFT JOIN equipe e ON e.id = u.equipe_id WHERE u.id = ANY($1::int[])`,
-      [idsRessources],
-    );
-    const moisLignes = lignes.map((l) => l.mois).sort();
-    // Du premier au dernier mois des lignes, complété jusqu'à 12 mois depuis le premier (choix à ratifier, D-341 :
-    // ARC-6 attend le disponible des 12 mois du tableau, 261 pour Alice en 2027).
-    const disponibles =
-      moisLignes.length === 0
-        ? []
-        : await lireDisponibles(
-            db,
-            utilisateurs,
-            moisDe(moisLignes[0]!, plusTard(moisLignes.at(-1)!, decaler(moisLignes[0]!, 11))),
-          );
+        [idsRessources],
+      );
+      const moisLignes = lignes.map((l) => l.mois).sort();
+      // Du premier au dernier mois des lignes, complété jusqu'à 12 mois depuis le premier (choix à ratifier, D-341 :
+      // ARC-6 attend le disponible des 12 mois du tableau, 261 pour Alice en 2027).
+      const disponibles =
+        moisLignes.length === 0
+          ? []
+          : await lireDisponibles(
+              db,
+              utilisateurs,
+              moisDe(moisLignes[0]!, plusTard(moisLignes.at(-1)!, decaler(moisLignes[0]!, 11))),
+            );
 
-    const { rows: auteur } = await db.query<{ nom: string }>(
-      `SELECT ${nomAffiche('u')} AS nom FROM utilisateur u WHERE u.id = $1`,
-      [acteur.id],
-    );
-    const { rows: creees } = await db.query<{ id: number; cree_le: Date }>(
-      `INSERT INTO arrete (nom, date_arrete, auteur_id, auteur_nom, monnaie) VALUES ($1, $2::date, $3, $4, $5)
+      const { rows: auteur } = await db.query<{ nom: string }>(
+        `SELECT ${nomAffiche('u')} AS nom FROM utilisateur u WHERE u.id = $1`,
+        [acteur.id],
+      );
+      const { rows: creees } = await db.query<{ id: number; cree_le: Date }>(
+        `INSERT INTO arrete (nom, date_arrete, auteur_id, auteur_nom, monnaie) VALUES ($1, $2::date, $3, $4, $5)
        RETURNING id, cree_le`,
-      [nom, dateArrete, acteur.id, auteur[0]!.nom, monnaie],
-    );
-    const id = creees[0]!.id;
+        [nom, dateArrete, acteur.id, auteur[0]!.nom, monnaie],
+      );
+      const id = creees[0]!.id;
 
-    await db.query(
-      `INSERT INTO arrete_projet (arrete_id, projet_id, parent_id, code, nom, otp_effectif, chef,
+      await db.query(
+        `INSERT INTO arrete_projet (arrete_id, projet_id, parent_id, code, nom, otp_effectif, chef,
                                   debut_planifie, fin_planifiee, clos, non_recalcule)
        SELECT $1, * FROM unnest($2::int[], $3::int[], $4::text[], $5::text[], $6::text[], $7::text[],
                                 $8::date[], $9::date[], $10::bool[], $11::bool[])`,
-      [
-        id,
-        projets.map((p) => p.id),
-        projets.map((p) => p.parent_id),
-        projets.map((p) => p.code),
-        projets.map((p) => p.nom),
-        projets.map((p) => otpProjets.get(p.id)?.otp_effectif ?? null),
-        projets.map((p) => p.chef),
-        projets.map((p) => p.debut_planifie),
-        projets.map((p) => p.fin_planifiee),
-        projets.map((p) => p.clos),
-        projets.map((p) => nonRecalcule.get(p.id) === true),
-      ],
-    );
-    if (arbre.length > 0) {
-      await db.query(
-        `INSERT INTO arrete_activite (arrete_id, element_id, projet_id, wbs, nom, otp_effectif,
+        [
+          id,
+          projets.map((p) => p.id),
+          projets.map((p) => p.parent_id),
+          projets.map((p) => p.code),
+          projets.map((p) => p.nom),
+          projets.map((p) => otpProjets.get(p.id)?.otp_effectif ?? null),
+          projets.map((p) => p.chef),
+          projets.map((p) => p.debut_planifie),
+          projets.map((p) => p.fin_planifiee),
+          projets.map((p) => p.clos),
+          projets.map((p) => nonRecalcule.get(p.id) === true),
+        ],
+      );
+      if (arbre.length > 0) {
+        await db.query(
+          `INSERT INTO arrete_activite (arrete_id, element_id, projet_id, wbs, nom, otp_effectif,
                                       debut_planifie, fin_planifiee, charge_vendue)
          SELECT $1, * FROM unnest($2::int[], $3::int[], $4::text[], $5::text[], $6::text[], $7::date[],
                                   $8::date[], $9::numeric[])`,
-        [
-          id,
-          arbre.map((a) => a.element_id),
-          arbre.map((a) => a.projet_id),
-          arbre.map((a) => a.wbs),
-          arbre.map((a) => a.nom),
-          arbre.map((a) => otpActivites.get(a.element_id) ?? null),
-          arbre.map((a) => detail.get(a.element_id)?.debut_planifie ?? null),
-          arbre.map((a) => detail.get(a.element_id)?.fin_planifiee ?? null),
-          arbre.map((a) => detail.get(a.element_id)?.charge_vendue ?? null),
-        ],
-      );
-    }
-    if (utilisateurs.length > 0) {
-      const resolus = utilisateurs.map((u) => {
-        const t = taux.get(u.id)!;
-        return resoudreTaux(t.propres, t.equipe, dateArrete);
-      });
-      await db.query(
-        `INSERT INTO arrete_ressource (arrete_id, ressource_id, nom, actif, equipe_id, equipe_nom, taux, taux_source)
+          [
+            id,
+            arbre.map((a) => a.element_id),
+            arbre.map((a) => a.projet_id),
+            arbre.map((a) => a.wbs),
+            arbre.map((a) => a.nom),
+            arbre.map((a) => otpActivites.get(a.element_id) ?? null),
+            arbre.map((a) => detail.get(a.element_id)?.debut_planifie ?? null),
+            arbre.map((a) => detail.get(a.element_id)?.fin_planifiee ?? null),
+            arbre.map((a) => detail.get(a.element_id)?.charge_vendue ?? null),
+          ],
+        );
+      }
+      if (utilisateurs.length > 0) {
+        const resolus = utilisateurs.map((u) => {
+          const t = taux.get(u.id)!;
+          return resoudreTaux(t.propres, t.equipe, dateArrete);
+        });
+        await db.query(
+          `INSERT INTO arrete_ressource (arrete_id, ressource_id, nom, actif, equipe_id, equipe_nom, taux, taux_source)
          SELECT $1, * FROM unnest($2::int[], $3::text[], $4::bool[], $5::int[], $6::text[], $7::numeric[],
                                   $8::text[])`,
-        [
-          id,
-          utilisateurs.map((u) => u.id),
-          utilisateurs.map((u) => u.nom),
-          utilisateurs.map((u) => u.actif),
-          utilisateurs.map((u) => u.equipe_id),
-          utilisateurs.map((u) => u.equipe_nom),
-          resolus.map((r) => r?.montant ?? null),
-          resolus.map((r) => r?.source ?? null),
-        ],
-      );
-    }
-    if (disponibles.length > 0) {
-      await db.query(
-        `INSERT INTO arrete_disponible (arrete_id, ressource_id, mois, disponible)
+          [
+            id,
+            utilisateurs.map((u) => u.id),
+            utilisateurs.map((u) => u.nom),
+            utilisateurs.map((u) => u.actif),
+            utilisateurs.map((u) => u.equipe_id),
+            utilisateurs.map((u) => u.equipe_nom),
+            resolus.map((r) => r?.montant ?? null),
+            resolus.map((r) => r?.source ?? null),
+          ],
+        );
+      }
+      if (disponibles.length > 0) {
+        await db.query(
+          `INSERT INTO arrete_disponible (arrete_id, ressource_id, mois, disponible)
          SELECT $1, r, (m || '-01')::date, d FROM unnest($2::int[], $3::text[], $4::numeric[]) AS t(r, m, d)`,
-        [
-          id,
-          disponibles.map((d) => d.ressource_id),
-          disponibles.map((d) => d.mois),
-          disponibles.map((d) => d.disponible),
-        ],
-      );
-    }
-    if (lignes.length > 0) {
-      await db.query(
-        `INSERT INTO arrete_ligne (arrete_id, ressource_id, projet_id, element_id, mois, realise,
+          [
+            id,
+            disponibles.map((d) => d.ressource_id),
+            disponibles.map((d) => d.mois),
+            disponibles.map((d) => d.disponible),
+          ],
+        );
+      }
+      if (lignes.length > 0) {
+        await db.query(
+          `INSERT INTO arrete_ligne (arrete_id, ressource_id, projet_id, element_id, mois, realise,
                                    realise_non_valide, reste, realise_cout, realise_non_valide_cout,
                                    reste_cout, cout, taux_manquant)
          SELECT $1, r, p, e, (m || '-01')::date, a, b, c, d, f, g, h, k
            FROM unnest($2::int[], $3::int[], $4::int[], $5::text[], $6::numeric[], $7::numeric[], $8::numeric[],
                        $9::numeric[], $10::numeric[], $11::numeric[], $12::numeric[], $13::bool[])
                 AS t(r, p, e, m, a, b, c, d, f, g, h, k)`,
-        [
+          [
+            id,
+            lignes.map((l) => l.ressource_id),
+            lignes.map((l) => l.projet_id),
+            lignes.map((l) => l.element_id),
+            lignes.map((l) => l.mois),
+            lignes.map((l) => l.realise),
+            lignes.map((l) => l.realise_non_valide),
+            lignes.map((l) => l.reste),
+            lignes.map((l) => l.realise_cout),
+            lignes.map((l) => l.realise_non_valide_cout),
+            lignes.map((l) => l.reste_cout),
+            lignes.map((l) => l.cout),
+            lignes.map((l) => l.taux_manquant),
+          ],
+        );
+      }
+      return {
+        resume: {
           id,
-          lignes.map((l) => l.ressource_id),
-          lignes.map((l) => l.projet_id),
-          lignes.map((l) => l.element_id),
-          lignes.map((l) => l.mois),
-          lignes.map((l) => l.realise),
-          lignes.map((l) => l.realise_non_valide),
-          lignes.map((l) => l.reste),
-          lignes.map((l) => l.realise_cout),
-          lignes.map((l) => l.realise_non_valide_cout),
-          lignes.map((l) => l.reste_cout),
-          lignes.map((l) => l.cout),
-          lignes.map((l) => l.taux_manquant),
-        ],
-      );
-    }
-    return {
-      resume: {
-        id,
-        nom,
-        date_arrete: dateArrete,
-        cree_le: creees[0]!.cree_le.toISOString(),
-        auteur: { id: acteur.id, nom: auteur[0]!.nom },
-      },
-    };
-  });
+          nom,
+          date_arrete: dateArrete,
+          cree_le: creees[0]!.cree_le.toISOString(),
+          auteur: { id: acteur.id, nom: auteur[0]!.nom },
+        },
+      };
+    },
+    delaiVerrouMs,
+  );
 }

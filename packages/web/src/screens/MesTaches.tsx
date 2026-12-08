@@ -112,10 +112,7 @@ function TableauGroupe({
               </tbody>
               <tbody id={id} hidden={!ouvert}>
                 {g.taches.map((t) => (
-                  <tr
-                    key={t.assignation_id}
-                    className="border-b border-bordure hover:bg-surface-alt"
-                  >
+                  <tr key={t.assignation_id} className="border-b border-bordure hover:bg-survol">
                     {COLONNES.map((c) => (
                       <td key={c.titre} className="px-3 py-2">
                         {c.cellule(t)}

@@ -17,3 +17,11 @@ export function phraseDerniereModification(d: DerniereModification | null): stri
     : `${deux(jour.getDate())}/${deux(jour.getMonth() + 1)}/${jour.getFullYear()}`;
   return `${date} par ${d.auteur} : ${d.ancienne} → ${d.nouvelle}`;
 }
+
+const milliers = (n: number) => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
+
+/** Note sous la liste plafonnée (D-412 (3)) : null si la liste est complète. */
+export function noteTronque(r: { tronque?: { total: number; affichees: number } }): string | null {
+  if (!r.tronque) return null;
+  return `Affichage limité aux ${milliers(r.tronque.affichees)} premières activités sur ${milliers(r.tronque.total)}.`;
+}

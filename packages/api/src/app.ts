@@ -39,8 +39,10 @@ import { projetsRoutes } from './routes/projets.js';
 import { referencesRoutes } from './routes/references.js';
 import { saisiesRoutes } from './routes/saisies.js';
 import { utilisateursRoutes } from './routes/utilisateurs.js';
+import { entetesSecurite, origineRefusee } from './entetes.js';
 import { lireVersion } from './version.js';
 import type { LectureProjets } from './planning/liens-externes.js';
+import { CHANGEMENT_MOT_DE_PASSE_REQUIS, doitChangerMotDePasse } from './routes/acces.js';
 
 /** Routes accessibles tant que le changement de mot de passe est requis (D-254) ; login : session périmée. */
 const ROUTES_SANS_CHANGEMENT = new Set([
@@ -87,7 +89,7 @@ export interface AppDeps {
 }
 
 /** Sert le web compilé par sirv ; index.html pour toute route hors /api ; /api inconnue → 404 JSON. */
-function servirWeb(app: FastifyInstance, dossier: string): void {
+function servirWeb(app: FastifyInstance, dossier: string, entetes: Record<string, string>): void {
   // Cache (D-227 (A)) : index.html et le repli du front sont revalidés (ETag) à chaque affichage ;
   // les fichiers de /assets/, au nom empreint, sont immuables.
   const servir = sirv(dossier, {
@@ -110,6 +112,8 @@ function servirWeb(app: FastifyInstance, dossier: string): void {
         statusCode: 404,
       });
     }
+    // Réponse hors Fastify (hijack) : les en-têtes de sécurité sont posés ici, avant sirv.
+    for (const [nom, valeur] of Object.entries(entetes)) reply.raw.setHeader(nom, valeur);
     reply.hijack();
     (chemin.startsWith('/assets/') ? servirAssets : servir)(request.raw, reply.raw, () => {
       reply.raw.statusCode = 404;
@@ -119,22 +123,46 @@ function servirWeb(app: FastifyInstance, dossier: string): void {
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
+  // Un nombre de sauts ou des adresses, jamais « toute la chaîne » (SEC-10, D-410 (4)). Fastify 5 traite un nombre
+  // comme « aucun saut de confiance » (fermé par précaution) : le nombre de sauts est donc passé en fonction, qui
+  // fait confiance aux `n` derniers sauts (le socket compris) ; l'adresse retenue est celle qui suit le dernier.
+  const sauts = deps.config.trustProxy;
+  const trustProxy =
+    typeof sauts === 'number' ? (_adresse: string, saut: number) => saut < sauts : (sauts ?? false);
   const app = Fastify({
-    trustProxy: deps.config.trustProxy === true,
+    trustProxy,
     logger: optionsJournal(deps.config.logLevel, deps.fluxJournal),
   });
   // Avant toute route ou extension : toutes en héritent (SEC-6, D-371).
   app.setErrorHandler(gererErreur);
   const sessionsOrigine: SessionsOrigine = deps.sessionsOrigine ?? new Set();
-  // Version lue une fois au démarrage (D-231) ; en-tête sur toute réponse /api, erreurs comprises.
-  const info = lireVersion();
+  // En-têtes de sécurité sur toute réponse (SEC-8, D-410 (1)) : calculés une fois au démarrage.
+  const entetes = entetesSecurite(deps.dossierWeb);
+  const estApi = (url: string): boolean => {
+    const chemin = url.split('?')[0] ?? '';
+    return chemin === '/api' || chemin.startsWith('/api/');
+  };
   app.addHook('onRequest', async (request, reply) => {
-    const chemin = request.url.split('?')[0] ?? '';
-    if (chemin === '/api' || chemin.startsWith('/api/')) {
-      reply.header('X-PlanerSource-Version', info.version);
+    reply.headers(entetes);
+    // Contrôle de l'origine des écritures sous /api (SEC-9, D-410 (3)), avant toute lecture du corps.
+    if (
+      estApi(request.url) &&
+      origineRefusee(request.method, request.headers, request.headers.host ?? '')
+    ) {
+      return reply.code(403).send({ erreur: 'Origine refusée' });
     }
   });
-  app.get('/api/version', async () => info);
+  // Version lue une fois au démarrage (D-231) ; réservée aux personnes connectées (D-410 (2)) : en-tête sur les
+  // réponses à une requête authentifiée seulement (`request.user` est posé par le hook preHandler).
+  const info = lireVersion();
+  app.addHook('onSend', async (request, reply) => {
+    if (!estApi(request.url)) return;
+    if (request.user) reply.header('X-PlanerSource-Version', info.version);
+    // Aucune réponse de l'API (montants, bilans, erreurs) n'est gardée par un cache (SEC-118, D-413 (3)) ; une
+    // route qui pose sa propre règle (logo versionné, paramètres publics) la garde.
+    if (!reply.hasHeader('cache-control')) reply.header('Cache-Control', 'no-store');
+  });
+  app.get('/api/version', async (request) => (request.user ? info : { ok: true }));
   app.register(cookie, { secret: deps.config.sessionSecret });
   app.decorateRequest('user', null);
   app.decorate('parametres', creerCacheParametres(deps.pool));
@@ -146,10 +174,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     // Changement de mot de passe requis (D-254) : contrôle commun à toutes les routes /api, après le
     // 401 (sans session, request.user est nul et la route répond elle-même).
     if (
-      request.user?.doit_changer_mot_de_passe &&
+      doitChangerMotDePasse(request) &&
       !ROUTES_SANS_CHANGEMENT.has(`${request.method} ${chemin}`)
     ) {
-      return reply.code(403).send({ erreur: 'Changement de mot de passe requis' });
+      return reply.code(403).send(CHANGEMENT_MOT_DE_PASSE_REQUIS);
     }
   });
   const limiteur = deps.limiteurConnexion ?? creerLimiteur(Date.now);
@@ -184,6 +212,6 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => exportCoutsRoutes(instance, deps));
   app.register(async (instance) => ressourcePlanningRoutes(instance, deps));
   app.register(async (instance) => referencesRoutes(instance, deps));
-  if (deps.dossierWeb) servirWeb(app, deps.dossierWeb);
+  if (deps.dossierWeb) servirWeb(app, deps.dossierWeb, entetes);
   return app;
 }

@@ -10,6 +10,7 @@ import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
 import { Select } from '../components/Select';
 import logoClair from '../assets/logo/logo-clair.png';
+import { organisationARetablir, retablirOrganisation } from './retablir-organisation';
 import { useParametres } from '../parametres';
 import { CouleursRubrique } from './ParametresCouleurs';
 import { LibellesRubrique } from './ParametresLibelles';
@@ -225,23 +226,36 @@ function Organisation({
               Retirer la variante sombre
             </Button>
           )}
-          {courant.logo.clair && (
-            <Button variante="secondaire" onClick={() => setConfirmer(true)}>
-              Rétablir le logo PlanerSource
-            </Button>
-          )}
+          <Button
+            variante="secondaire"
+            disabled={!organisationARetablir(courant)}
+            onClick={() => setConfirmer(true)}
+          >
+            Rétablir l'organisation par défaut
+          </Button>
         </div>
       </Rubrique>
       {confirmer && (
         <Confirmation
-          titre="Rétablir le logo PlanerSource ?"
-          description="Le logo envoyé (les deux variantes) sera retiré."
+          titre="Rétablir l'organisation par défaut ?"
+          description="Le nom de l’organisation sera effacé et le logo PlanerSource rétabli."
           libelleConfirmer="Rétablir"
           variante="primaire"
-          action={() => api('/api/parametres/logo', { method: 'DELETE' })}
+          action={() =>
+            retablirOrganisation(api, courant).catch(async (err) => {
+              // Un des deux appels a échoué : l'état réel est relu avant d'afficher le refus.
+              await surChangement().catch(() => undefined);
+              throw err;
+            })
+          }
           messageErreur={texteRefus}
           onSucces={() => {
             setConfirmer(false);
+            setNom('');
+            setClair(null);
+            setSombre(null);
+            if (champClair.current) champClair.current.value = '';
+            if (champSombre.current) champSombre.current.value = '';
             void surChangement().then(() =>
               setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' }),
             );

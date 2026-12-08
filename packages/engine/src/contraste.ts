@@ -164,6 +164,72 @@ export const PAIRES_CENTRE: readonly PaireCentre[] = ROLES_FONDS_CENTRE.flatMap(
       }))),
 ]);
 
+/**
+ * Seuils de visibilité de la sélection et du survol sous une teinte (D-409 (2)) : rapport WCAG 2.x entre le fond de la
+ * ligne et `surface` (fond réel sous les lignes), égal au rendu sans teinte tronqué au centième (#DBEAFE sur #FFFFFF
+ * 1,2201 ; #F9FAFB sur #FFFFFF 1,0450).
+ */
+export const SEUIL_SELECTION = 1.22;
+export const SEUIL_SURVOL = 1.04;
+
+/** Fonds de sélection et de survol sous une teinte ; `survol` null : `surface-alt` gardé (déjà assez visible). */
+export interface FondsSelection {
+  selection: string;
+  partSelection: number;
+  /** Aucune part n'atteint le seuil en restant lisible : bordure d'accent de 2 px sur la ligne sélectionnée. */
+  bordureSelection: boolean;
+  survol: string | null;
+  partSurvol: number | null;
+}
+
+/** Mélange de `a` à `part` % avec `b`, canal par canal, arrondi à l'entier (méthode de `fondAccent`), majuscules. */
+function melanger(a: string, b: string, part: number): string {
+  const canal = (i: number): string => {
+    const x = parseInt(a.slice(1 + 2 * i, 3 + 2 * i), 16);
+    const y = parseInt(b.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return Math.round((part / 100) * x + (1 - part / 100) * y)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${canal(0)}${canal(1)}${canal(2)}`.toUpperCase();
+}
+
+/**
+ * Fonds de sélection (`accent-bg`) et de survol sous une teinte du centre (D-409 (2), BKL-D18) : mélange de l'accent
+ * avec `surface`, plus petite part qui atteint le seuil en gardant l'accent et les textes des lignes (paires de
+ * `surface-alt`, D-387 (1)) à 4,5:1 ; sinon la plus grande part lisible, et bordure. Null sans teinte valide.
+ */
+export function fondsSelection(c: Couleurs): FondsSelection | null {
+  if (!estCouleurHexa(c.teinte_centre)) return null;
+  const fonds = fondsCentre(c.teinte_centre);
+  const base = fonds.surface;
+  const textes = PAIRES_CENTRE.filter((p) => p.fond === 'surface-alt' && p.seuil === 4.5).map(
+    (p) => (p.couleur === 'accent' ? c.accent : p.couleur),
+  );
+  const lisible = (x: string): boolean => textes.every((t) => rapportContraste(t, x) >= 4.5);
+  const chercher = (seuil: number): { fond: string; part: number; bordure: boolean } => {
+    let derniere = 0;
+    for (let p = 1; p <= 100; p++) {
+      const x = melanger(c.accent, base, p);
+      if (!lisible(x)) break;
+      derniere = p;
+      if (rapportContraste(x, base) >= seuil) return { fond: x, part: p, bordure: false };
+    }
+    return { fond: melanger(c.accent, base, derniere), part: derniere, bordure: true };
+  };
+  const selection = chercher(SEUIL_SELECTION);
+  const survolGarde =
+    rapportContraste(fonds['surface-alt'], base) >= SEUIL_SURVOL && lisible(fonds['surface-alt']);
+  const survol = survolGarde ? null : chercher(SEUIL_SURVOL);
+  return {
+    selection: selection.fond,
+    partSelection: selection.part,
+    bordureSelection: selection.bordure,
+    survol: survol?.fond ?? null,
+    partSurvol: survol?.part ?? null,
+  };
+}
+
 export interface EchecContraste {
   code: CodeContraste;
   /** Zone en faute : le fond du texte (a, b, c, d), l'accent (d), les barres (e) ou la teinte du centre. */

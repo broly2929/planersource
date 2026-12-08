@@ -73,27 +73,54 @@ planning.intranet.local {
 Puis, dans `.env`, la configuration normale :
 
 - `COOKIE_SECURE=1` : le cookie de session n'est plus envoyé qu'en HTTPS.
-- `TRUST_PROXY=1` : l'application lit l'adresse du client dans `X-Forwarded-For` (Caddy la renseigne) pour limiter les tentatives de connexion (5 échecs par identifiant et par adresse en 15 minutes, 50 par adresse). Sans cette ligne derrière un proxy, tous les clients partagent l'adresse du proxy. Ne pas l'activer sans reverse proxy : l'en-tête serait alors falsifiable.
-- `PORT=127.0.0.1:<PORT>` (par exemple `PORT=127.0.0.1:8080`), si le reverse proxy est sur la même machine : l'application n'est plus joignable directement depuis le réseau, seulement par le proxy.
-- Reverse proxy sur une autre machine (par exemple Docker dans une VM, proxy HTTPS en frontal) : l'application doit rester joignable par le seul proxy (SEC-95, D-372).
-  1. Publier sur l'adresse IPv4 de la VM seulement (pas d'écoute IPv6 `[::]`) : `PORT=<IPv4 de la VM>:8080`.
-  2. Filtrer dans la chaîne `DOCKER-USER` : les règles `ufw` ordinaires ne voient pas les ports publiés par Docker. Règle persistante, à ajouter à la fin de `/etc/ufw/after.rules`, puis `sudo ufw reload` :
+- `TRUST_PROXY=1` (valeur par défaut de `docker-compose.yml`, de `.env.example` et de `.env.production.example`) : un saut de confiance. L'application prend pour adresse du client la dernière adresse de `X-Forwarded-For`, celle que le frontal (nginx, Caddy) y a ajoutée, pour limiter les tentatives de connexion (5 échecs par identifiant et par adresse en 15 minutes, 50 par adresse). Avec nginx et `proxy_add_x_forwarded_for`, c'est la bonne adresse : une adresse falsifiée par le client se trouve à gauche et n'est jamais lue. **Sans frontal, mettre `TRUST_PROXY=0`** : sinon un client qui joint l'application directement choisit lui-même son adresse et contourne la limitation. Deux frontaux en chaîne : `TRUST_PROXY=2` ; l'adresse (ou le réseau) du frontal est aussi acceptée (`TRUST_PROXY=172.18.0.1`).
+- Port publié (SEC-115, D-413) : `docker-compose.yml` publie le port de l'application sur `127.0.0.1` par défaut (variable `ADRESSE_PUBLICATION`, défaut `127.0.0.1`). `PORT` reste le seul numéro de port (`PORT=8080`, sans adresse).
+  - Reverse proxy (nginx, Caddy) sur la même machine : rien à faire, l'application n'est joignable que par lui, jamais directement depuis le réseau.
+  - Reverse proxy sur une autre machine (par exemple Docker dans une VM, proxy HTTPS en frontal) : l'application doit rester joignable par le seul proxy (SEC-95, D-372).
+    1. Régler `ADRESSE_PUBLICATION=<IPv4 de la VM>` dans `.env` (ou `0.0.0.0` pour toutes les interfaces IPv4 ; pas d'écoute IPv6 `[::]`).
+    2. Filtrer dans la chaîne `DOCKER-USER` : les règles `ufw` ordinaires ne voient pas les ports publiés par Docker. Règle persistante, à ajouter à la fin de `/etc/ufw/after.rules`, puis `sudo ufw reload` :
 
-     ```
-     *filter
-     :DOCKER-USER - [0:0]
-     -A DOCKER-USER -p tcp -m conntrack --ctorigdstport 8080 --ctdir ORIGINAL ! -s <IP du proxy> -j DROP
-     COMMIT
-     ```
+       ```
+       *filter
+       :DOCKER-USER - [0:0]
+       -A DOCKER-USER -p tcp -m conntrack --ctorigdstport 8080 --ctdir ORIGINAL ! -s <IP du proxy> -j DROP
+       COMMIT
+       ```
 
-  3. Contrôler, depuis un poste autre que le proxy, et de nouveau après un redémarrage de la VM : `curl -m 5 http://<VM>:8080/` doit échouer ; depuis le proxy, il répond.
-  4. Le lien proxy → VM est en HTTP : il passe par un réseau de confiance (réseau privé de l'hyperviseur ou VLAN dédié).
+    3. Contrôler, depuis un poste autre que le proxy, et de nouveau après un redémarrage de la VM : `curl -m 5 http://<VM>:8080/` doit échouer ; depuis le proxy, il répond.
+    4. Le lien proxy → VM est en HTTP : il passe par un réseau de confiance (réseau privé de l'hyperviseur ou VLAN dédié).
 
-  Sans ce filtrage, un poste du réseau joint l'application en HTTP sans le proxy et peut falsifier `X-Forwarded-For`.
+    Sans ce filtrage, un poste du réseau joint l'application en HTTP sans le proxy et peut falsifier `X-Forwarded-For`.
+
+  - Sans reverse proxy : mettre aussi `TRUST_PROXY=0` (rappel D-410), sinon un client qui joint l'application choisit lui-même son adresse.
 
 Appliquer : `docker compose up -d`.
 
 Avec `COOKIE_SECURE=1`, la connexion par `http://<serveur>:<PORT>` depuis un autre poste ne fonctionne plus : passer par l'adresse HTTPS.
+
+### Exemple nginx (D-410)
+
+Le frontal doit transmettre l'hôte et le protocole d'origine, et ajouter l'adresse du client. Trois en-têtes sont nécessaires, dans cette forme :
+
+```
+server {
+    listen 443 ssl;
+    server_name planning.example.com;
+    # ssl_certificate et ssl_certificate_key : selon l'installation.
+
+    location / {
+        proxy_pass http://127.0.0.1:<PORT>;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+- `Host $http_host` (et non `$host`) : garde le port d'une adresse non standard (`https://planning.example.com:8443`). L'application refuse (403) une écriture dont l'en-tête `Origin` ne correspond pas à l'hôte reçu (SEC-9) ; sans `Host` fidèle, la connexion serait refusée.
+- `X-Forwarded-Proto` : lu par l'application derrière le frontal.
+- `X-Forwarded-For $proxy_add_x_forwarded_for` avec `TRUST_PROXY=1` : voir ci-dessus.
+- Ne pas poser `proxy_hide_header` sur les en-têtes `Content-Security-Policy`, `X-Content-Type-Options` et `Referrer-Policy` : l'application les envoie elle-même (D-410).
 
 ## 5. Sauvegarde et restauration
 
@@ -342,11 +369,54 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Écran « Paramètres », rubrique « Libellés » : l'administrateur renomme « Réalisé », « Reste », « Code d'imputation » et « Terminaison » ; « OTP » s'affiche « Code d'imputation » (D-400, D-402) ; contrôles des libellés renforcés (D-401).
 - « Non validé » retiré des tableaux « Plan de charge » et « Bilan à date » et de leurs exports, y compris l'export du bilan (D-402, D-403) ; la donnée est gardée.
 
+Notes de mise à jour de la version qui contient le lot securite-4 (D-407) :
+
+- Migration 039 : une contrainte de base contrôle la teinte du centre (`couleurs.teinte_centre` vaut JSON null ou `#RRGGBB`). Elle vérifie d'abord les données ; si une valeur enregistrée est invalide (écriture SQL directe seulement : l'application ne peut pas la produire), le démarrage de `app` s'arrête avec le message « Migration 039 : … », sans rien réécrire. Corriger alors la valeur (par exemple retirer la clé `teinte_centre` de `parametres.couleurs`), puis relancer `docker compose up -d`.
+- Rotation des journaux Docker (SEC-92) : `docker-compose.yml` limite maintenant le journal de chaque service (`db` et `app`) à 3 fichiers de 10 Mo (`json-file`, `max-size: 10m`, `max-file: "3"`). Sur une installation existante, la règle s'applique au prochain `docker compose up -d` (le conteneur est recréé, ses données ne le sont pas ; l'ancien journal du conteneur recréé est perdu).
+
+Notes de mise à jour de la version qui contient le lot securite-5 (D-410) :
+
+- Aucune migration. Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Variable `TRUST_PROXY` (SEC-10, SEC-95) : le défaut de `docker-compose.yml` est 1 (un saut : l'adresse ajoutée par le frontal). Installation **sans** frontal : ajouter `TRUST_PROXY=0` dans `.env` avant `docker compose up -d`, sinon un client peut choisir son adresse (section 4). Valeur lue : nombre de sauts, ou adresse ou réseau du frontal.
+- Frontal nginx : transmettre `Host $http_host`, `X-Forwarded-Proto` et `X-Forwarded-For $proxy_add_x_forwarded_for` (section 4, « Exemple nginx »). L'application refuse une écriture (`POST`, `PATCH`, `PUT`, `DELETE`) dont `Sec-Fetch-Site` vaut `cross-site` ou `same-site`, ou dont `Origin` diffère de l'hôte reçu : 403 « Origine refusée ». Les outils sans ces en-têtes (scripts, `curl`) restent acceptés.
+- En-têtes de sécurité (SEC-8) : `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` sur toutes les réponses ; PlanerSource ne s'affiche plus dans le cadre d'un autre site (`frame-ancestors 'none'`). Un frontal qui ajoute ses propres en-têtes ne doit pas les remplacer.
+- Version réservée aux personnes connectées (révise D-231) : `GET /api/version` sans session répond `{"ok":true}` (le contrôle de démarrage reste valable) et l'en-tête `X-PlanerSource-Version` n'est posé que sur les réponses à une requête authentifiée. Tout script qui lit le numéro sans session doit ouvrir une session.
+- Bilans : attente du verrou bornée (503 « Service occupé » au-delà), caractères de contrôle refusés dans un nom, bilan sans aucune ligne refusé (422 « Aucun projet »), plafond de 100 bilans par auteur (422 « Trop de bilans »), `Cache-Control: no-store` sur les réponses qui portent des montants.
+
+Notes de mise à jour de la version qui contient le lot securite-6 (D-413) :
+
+- Aucune migration. Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Port publié (SEC-115) : après `docker compose up -d`, le port de l'application n'est plus joignable depuis le réseau, seulement depuis la machine (`127.0.0.1`). Reverse proxy sur la même machine : rien à faire. Reverse proxy sur une autre machine : ajouter `ADRESSE_PUBLICATION=0.0.0.0` (ou l'adresse IPv4 précise de la machine) dans `.env` et filtrer le port au pare-feu (section 4). `PORT` reste le numéro de port seul : une installation qui y avait mis une adresse (`PORT=127.0.0.1:8080`) remplace par `PORT=8080` (et, si besoin, `ADRESSE_PUBLICATION=127.0.0.1`), sinon `docker compose up -d` refuse la configuration. Sans reverse proxy : `TRUST_PROXY=0`.
+- Contrôle d'origine (SEC-117) : l'hôte comparé à `Origin` est celui de l'en-tête `Host` reçu, jamais `X-Forwarded-Host`. Le frontal doit transmettre `Host $http_host` (exemple nginx, section 4) : sans cela, les écritures sont refusées (403 « Origine refusée »).
+- Cache (SEC-118) : toute réponse sous `/api` porte `Cache-Control: no-store`, sauf le logo (adresse versionnée, gardé en cache) et les paramètres publics (`no-cache`, ETag).
+
+### Notes de mise à jour 1.14.0 (D-405 à D-413, D-414)
+
+**Si `.env` contient `PORT=127.0.0.1:8080` (ou toute adresse dans `PORT`), le remplacer par `PORT=8080` après `git pull` et avant `docker compose up -d`. Le port reste publié sur la machine seule (`127.0.0.1`, défaut de `ADRESSE_PUBLICATION`). Sans ce changement, `docker compose up -d` s'arrête sur une erreur de configuration et l'ancienne version continue de tourner.**
+
+Commande qui fait le changement :
+
+```sh
+sed -i 's/^PORT=127\.0\.0\.1:8080$/PORT=8080/' .env
+```
+
+Contrôle (doit montrer `host_ip: 127.0.0.1`) :
+
+```sh
+docker compose config | grep -A3 'ports:'
+```
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`). Une migration, appliquée au démarrage : 039.
+- Migration 039 et rotation des journaux Docker (securite-4, D-407) : voir « Notes de mise à jour de la version qui contient le lot securite-4 » ci-dessus.
+- `TRUST_PROXY`, en-têtes nginx, contrôle d'origine, version réservée aux personnes connectées, bilans (securite-5, D-410) : voir « Notes de mise à jour de la version qui contient le lot securite-5 » ci-dessus.
+- Lot rapidite-1 (D-412) : calculs et requêtes plus rapides, sans geste manuel ; 503 « Calcul en cours, réessayez » si le verrou de planification reste occupé plus de 5 s.
+- Port publié, `Host` seul, `no-store` (securite-6, D-413) : voir « Notes de mise à jour de la version qui contient le lot securite-6 » ci-dessus.
+
 ## 7. Commandes utiles (Docker)
 
-- Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant saisi, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).
+- Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant d'un compte connu tronqué à 64 caractères, ou « identifiant inconnu » quand aucun compte ne correspond, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), changements de mot de passe (`"evenement":"changement_mot_de_passe"` : utilisateur, adresse IP, résultat `succes` ou `echec` ; réinitialisation par un administrateur : auteur et compte visé, résultat `reinitialisation` ; jamais la valeur), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).
 - Connexions échouées : `docker compose logs app | grep '"resultat":"echec"'`
-- Volume du journal : au niveau `info`, deux lignes par requête ; Docker garde le journal sans limite de taille (SEC-92). Pour le borner, dans `docker-compose.yml`, service `app` : `logging: { driver: json-file, options: { max-size: '10m', max-file: '5' } }`, ou `LOG_LEVEL=warn` dans `.env`.
+- Volume du journal : au niveau `info`, deux lignes par requête ; Docker garde au plus 3 fichiers de 10 Mo par service (rotation `json-file` posée par `docker-compose.yml`, SEC-92, D-407 : sur une installation existante, la règle s'applique au prochain `docker compose up -d`). Pour réduire encore le volume : `LOG_LEVEL=warn` dans `.env`.
 - Arrêt : `docker compose down` (les données sont gardées)
 - Redémarrage : `docker compose up -d`
 - Tout supprimer, données comprises : `docker compose down -v`
@@ -430,7 +500,7 @@ Mise à jour sans Docker : sauvegarde préalable (section 6 pour le principe, `s
 
 ## 10. Jeux de démonstration (développement seulement)
 
-`npm run demo` (base `planersource_demo`) et `npm run demo:bl` (base `planersource_demo_bl`, jeu nominal de trois projets, D-351) servent au développement et aux démonstrations locales. Leurs comptes ont des mots de passe prévisibles (`<identifiant>-demonstration`, `admin` / `admin`) : ne jamais les lancer ni les proposer en production (SEC-18). Chacune recrée sa base (DROP, CREATE) et refuse tout nom de base qui ne finit pas par `_demo` ou `_demo_bl`.
+`npm run demo` (base `planersource_demo`) et `npm run demo:bl` (base `planersource_demo_bl`, jeu nominal de trois projets, D-351) servent au développement et aux démonstrations locales. Leurs comptes ont des mots de passe prévisibles (`<identifiant>-demonstration`, `admin` / `admin`) : ne jamais les lancer ni les proposer en production (SEC-18). Ces bases ne doivent jamais être exposées sur un réseau : les lancer sur un poste personnel, API et web écoutant en local seulement, jamais derrière un reverse proxy, un pare-feu ouvert ou un partage de port ; toute personne qui atteint l'écran de connexion peut entrer avec ces mots de passe publics. Pour changer un mot de passe d'un compte de démonstration : bouton « Changer mon mot de passe » (pied de la barre latérale) pour son propre compte, ou, pour l'administrateur, « Modifier <nom> » dans l'écran des utilisateurs (guide utilisateur, section 11). Recréer la base (`npm run demo`) rétablit les mots de passe d'origine (D-406). Chacune recrée sa base (DROP, CREATE) et refuse tout nom de base qui ne finit pas par `_demo` ou `_demo_bl`.
 
 ## 11. Rôle PostgreSQL de l'application (SEC-5, D-371)
 

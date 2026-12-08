@@ -457,10 +457,11 @@ test('E2E-976-r1 : parcours complet, base « administrateur seul », tout à l�
 });
 
 // D-380 : accent-bg (survol des menus, ligne déplacée, cible de glisser) suit la zone d.
-const RGB_FOND_VERT = 'rgb(241, 247, 243)'; // 6 % de #15803D sur blanc
+// E2E-977-r2 (D-409 (2)) : « Vert » enregistre sa teinte (D-388) : fond de sélection dérivé sur `surface`, 6 % de #15803D.
+const RGB_FOND_VERT = 'rgb(233, 246, 238)'; // #E9F6EE (avant : rgb(241, 247, 243), 6 % sur blanc)
 const RGB_FOND_DEFAUT = 'rgb(219, 234, 254)'; // #DBEAFE
 
-test('E2E-977-r1 : fond de survol dérivé de la zone d : élément de menu survolé, ligne déplacée, cible de glisser ; sans couleurs, le bleu clair d’origine', async ({
+test('E2E-977-r2 : fond de survol dérivé de la zone d : élément de menu survolé, ligne déplacée, cible de glisser ; sans couleurs, le bleu clair d’origine', async ({
   page,
   request,
 }) => {

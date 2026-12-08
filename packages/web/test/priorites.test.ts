@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phraseDerniereModification } from '../src/screens/priorites.js';
+import { noteTronque, phraseDerniereModification } from '../src/screens/priorites.js';
 
 /*
  * Lot priorites (D-313), contrat :
@@ -20,5 +20,14 @@ describe('onglet Priorités : texte de la dernière modification (D-313)', () =>
       }),
     ).toBe('30/11/2026 par Anne Admin : 600 → 700');
     expect(phraseDerniereModification(null)).toBe('—');
+  });
+});
+
+describe('onglet Priorités : plafond de la liste (rapidite-1, D-412 (3))', () => {
+  it('PRW-2 : note « Affichage limité aux 1 000 premières activités sur <total>. » si `tronque`, null sinon', () => {
+    expect(noteTronque({ tronque: { total: 1001, affichees: 1000 } })).toBe(
+      'Affichage limité aux 1 000 premières activités sur 1 001.',
+    );
+    expect(noteTronque({})).toBeNull();
   });
 });

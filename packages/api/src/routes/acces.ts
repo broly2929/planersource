@@ -19,3 +19,10 @@ export async function requireNonRessource(
   if (!request.user) return reply.code(401).send({ erreur: 'Non authentifié' });
   if (request.user.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
 }
+
+/** Corps du 403 d'un compte qui doit changer son mot de passe (D-254) : une seule définition (SEC-101, D-407). */
+export const CHANGEMENT_MOT_DE_PASSE_REQUIS = { erreur: 'Changement de mot de passe requis' };
+
+/** Vrai si la session est celle d'un compte qui doit d'abord changer son mot de passe (D-254). */
+export const doitChangerMotDePasse = (request: FastifyRequest): boolean =>
+  request.user?.doit_changer_mot_de_passe === true;

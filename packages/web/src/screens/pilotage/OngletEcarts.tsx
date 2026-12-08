@@ -399,13 +399,13 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
                 {p.elements.map((e) => (
                   <tr
                     key={e.element_id}
-                    className={`group hover:bg-surface-alt [&>*]:border-b [&>*]:border-bordure ${
+                    className={`group hover:bg-survol [&>*]:border-b [&>*]:border-bordure ${
                       e.etat === 'retiree' ? 'text-texte-aide' : ''
                     }`}
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 border-r border-bordure bg-surface py-1 pr-3 font-normal whitespace-nowrap group-hover:bg-surface-alt"
+                      className="sticky left-0 z-10 border-r border-bordure bg-surface py-1 pr-3 font-normal whitespace-nowrap group-hover:bg-survol"
                       style={{ paddingLeft: `${0.75 + e.wbs.split('.').length * 0.75}rem` }}
                     >
                       {`${e.wbs} ${e.nom}`}

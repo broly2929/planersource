@@ -43,8 +43,8 @@ const CLASSES_GLISSER = [
   'data-[insertion=avant]:[&>td]:shadow-[inset_0_2px_0_0_var(--color-accent)]',
   'data-[insertion=apres]:[&>td]:shadow-[inset_0_-2px_0_0_var(--color-accent)]',
   'data-[insertion=dans]:[&>td]:bg-accent-bg',
-  // Liseré d'accent : le fond de survol seul se confond avec une teinte du centre (D-386).
-  'data-[insertion=dans]:[&>td:not(.sticky)]:shadow-[inset_0_1px_0_0_var(--color-accent),inset_0_-1px_0_0_var(--color-accent)]',
+  // Liseré d'accent : le fond de survol seul se confond avec une teinte du centre (D-386) ; 2 px en repli (D-409).
+  'data-[insertion=dans]:[&>td:not(.sticky)]:shadow-[inset_0_var(--trait-selection)_0_0_var(--color-accent),inset_0_calc(var(--trait-selection)*-1)_0_0_var(--color-accent)]',
 ].join(' ');
 
 export function Table<T>({
@@ -147,7 +147,7 @@ export function Table<T>({
                 key={cle(ligne)}
                 {...attributsLigne?.(ligne)}
                 {...attributsSansRessource(sansRessource?.(ligne))}
-                className={`group border-b border-bordure hover:bg-surface-alt data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg data-[deplacee]:[&>td:not(.sticky)]:shadow-[inset_0_1px_0_0_var(--color-accent),inset_0_-1px_0_0_var(--color-accent)] ${compact ? CLASSES_GLISSER : 'last:border-b-0'}${perso && groupe?.(ligne) ? ' bg-ligne-groupe' : ''}`}
+                className={`group border-b border-bordure hover:bg-survol data-[deplacee]:bg-accent-bg data-[deplacee]:hover:bg-accent-bg data-[deplacee]:[&>td:not(.sticky)]:shadow-[inset_0_var(--trait-selection)_0_0_var(--color-accent),inset_0_calc(var(--trait-selection)*-1)_0_0_var(--color-accent)] ${compact ? CLASSES_GLISSER : 'last:border-b-0'}${perso && groupe?.(ligne) ? ' bg-ligne-groupe' : ''}`}
               >
                 {colonnes.map((c) => (
                   <td

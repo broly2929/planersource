@@ -30,7 +30,7 @@ import {
   type VarianteLogo,
 } from '../parametres/cache.js';
 import { enregistrer } from '../planning/historique.js';
-import { requireAdmin } from './acces.js';
+import { CHANGEMENT_MOT_DE_PASSE_REQUIS, doitChangerMotDePasse, requireAdmin } from './acces.js';
 
 // Paramètres de l'instance (SPEC §8 « Paramètres (param, D-374) » points 0 à 5, lot param-1, D-376).
 // Ordre des refus : 401, 403, 400, 422 ; un refus n'écrit rien, historique et cache compris.
@@ -307,6 +307,10 @@ export function parametresRoutes(
     envoi.addHook('onRequest', async (request, reply) => {
       request.user = await loadUser(pool, request, sessionsOrigine);
       await requireAdmin(request, reply);
+      // Administrateur au mot de passe à changer : 403 avant le corps, comme le contrôle commun (SEC-101, D-407).
+      if (!reply.sent && doitChangerMotDePasse(request)) {
+        return reply.code(403).send(CHANGEMENT_MOT_DE_PASSE_REQUIS);
+      }
     });
     envoi.addContentTypeParser(
       'application/octet-stream',

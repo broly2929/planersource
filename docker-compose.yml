@@ -20,6 +20,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    # Rotation des journaux (SEC-92, D-407) : 3 fichiers de 10 Mo au plus par service.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
 
   app:
     build:
@@ -35,11 +41,21 @@ services:
       PGPASSWORD: ${POSTGRES_APP_PASSWORD:-${POSTGRES_PASSWORD}}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET manquant dans .env}
       PORT: '8080'
+      # Installation type : derrière un frontal (nginx, Caddy), un saut (SEC-10, D-410 (4)). Sans frontal : TRUST_PROXY=0.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    # Port publié sur la machine seule par défaut (SEC-115, D-413 (1)) : frontal sur une autre machine,
+    # ADRESSE_PUBLICATION=0.0.0.0 (ou une adresse précise) dans .env ; PORT est le seul numéro de port.
     ports:
-      - '${PORT:-8080}:8080'
+      - '${ADRESSE_PUBLICATION:-127.0.0.1}:${PORT:-8080}:8080'
     depends_on:
       db:
         condition: service_healthy
+    # Rotation des journaux (SEC-92, D-407) : 3 fichiers de 10 Mo au plus par service.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
 
 volumes:
   donnees:

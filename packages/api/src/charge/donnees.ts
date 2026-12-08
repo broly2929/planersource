@@ -7,6 +7,7 @@ import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { estChef } from '../auth/user.js';
 import { joursAbsence, joursEntiers, type JourAbsence } from '../planning/absences.js';
+import { lireArbreWbs } from '../planning/arbre-wbs.js';
 import { MAX_ID } from '../planning/identifiant.js';
 import { listerMois, type FiltreEquipe } from '../planning/plan-de-charge.js';
 import { projetsVisibles, type Acteur } from '../planning/projets.js';
@@ -135,34 +136,8 @@ export async function lireDisponibles(
   });
 }
 
-/** WBS des éléments des projets (parcours en profondeur, comme le Gantt), dans l'ordre de l'arbre par projet. */
-export async function lireArbreWbs(
-  db: Db,
-  idsProjets: number[],
-): Promise<{ element_id: number; projet_id: number; wbs: string; nom: string }[]> {
-  const { rows } = await db.query<{
-    element_id: number;
-    projet_id: number;
-    wbs: string;
-    nom: string;
-  }>(
-    `WITH RECURSIVE classes AS (
-       SELECT id, projet_id, parent_id, nom,
-              row_number() OVER (PARTITION BY projet_id, parent_id ORDER BY rang) AS pos
-         FROM element WHERE projet_id = ANY($1::int[])
-     ), arbre AS (
-       SELECT id, projet_id, nom, pos::text AS wbs, lpad(pos::text, 9, '0') AS chemin
-         FROM classes WHERE parent_id IS NULL
-       UNION ALL
-       SELECT c.id, c.projet_id, c.nom, a.wbs || '.' || c.pos,
-              a.chemin || '.' || lpad(c.pos::text, 9, '0')
-         FROM classes c JOIN arbre a ON c.parent_id = a.id
-     )
-     SELECT id AS element_id, projet_id, wbs, nom FROM arbre ORDER BY projet_id, chemin`,
-    [idsProjets],
-  );
-  return rows;
-}
+/** WBS des éléments des projets : calcul partagé (`planning/arbre-wbs.ts`), réexporté pour ses appelants. */
+export { lireArbreWbs };
 
 /**
  * Données fines de charge sur `n` mois (12 par défaut, §12.7 point 28) à partir de `debut` (AAAA-MM), filtre d'équipe

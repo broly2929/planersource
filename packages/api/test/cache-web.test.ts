@@ -69,7 +69,8 @@ describe('Cache du navigateur pour le web servi par l’API (D-227 (A))', () => 
   it('CAC-5 : réponses /api sans les en-têtes de cache du web', async () => {
     const inconnue = await app.inject({ method: 'GET', url: '/api/inconnue' });
     expect(inconnue.statusCode).toBe(404);
-    expect(inconnue.headers['cache-control']).toBeUndefined();
+    // Révision CAC-5-r1 (D-413 (3), SEC-118) : toute réponse de /api porte `no-store` ; jamais les règles du web.
+    expect(inconnue.headers['cache-control']).toBe('no-store');
     const sante = await app.inject({ method: 'GET', url: '/api/health' });
     const cc = String(sante.headers['cache-control'] ?? '');
     expect(cc).not.toContain('no-cache');

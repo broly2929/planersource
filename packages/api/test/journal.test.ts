@@ -290,11 +290,46 @@ describe('Journal et erreurs 500 (SEC-6, D-371)', () => {
     expect(tout).not.toContain('test_echec_detail');
   });
 
-  it('JRN-9 : identifiant de connexion journalisé tronqué à 64 caractères, en échec et en blocage (SEC-90)', async () => {
+  it('JRN-11 : erreur PostgreSQL levée par une instruction interne d’une fonction (internalQuery renseigné) : texte de l’instruction absent du journal, message, pile et code gardés (SEC-89, D-411)', async () => {
+    await construire();
+    await pool.query(
+      `CREATE FUNCTION test_echec_interne() RETURNS trigger AS $$
+       BEGIN EXECUTE 'SELEC instruction_secrete_interne'; RETURN NEW; END;
+       $$ LANGUAGE plpgsql`,
+    );
+    await pool.query(
+      `CREATE TRIGGER test_echec_interne BEFORE INSERT ON session
+         FOR EACH ROW EXECUTE FUNCTION test_echec_interne()`,
+    );
+    // Preuve que le cas existe : PostgreSQL renseigne bien internalQuery pour cette fonction.
+    const brute = await pool.query('INSERT INTO session DEFAULT VALUES').then(
+      (): Record<string, unknown> => ({}),
+      (e: unknown) => e as Record<string, unknown>,
+    );
+    expect(brute.internalQuery).toContain('instruction_secrete_interne');
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: 'alice@example.test', mot_de_passe: 'motdepasse-de-test' },
+    });
+    expect(res.body).toBe('{"erreur":"Erreur interne"}');
+    const e = journal.objets().find((o) => o.level === 50) as { err: Record<string, unknown> };
+    expect(e.err).toMatchObject({ code: '42601' });
+    expect(e.err.stack).toContain('syntax error');
+    expect(e.err).not.toHaveProperty('internalQuery');
+    const tout = journal.lignes.join('\n');
+    expect(tout).not.toContain('instruction_secrete_interne');
+    expect(tout).not.toContain('internalQuery');
+  });
+
+  it('JRN-9-r1 : identifiant journalisé tronqué à 64 caractères (compte connu, échec et blocage) ; au-delà de 254 caractères ou sans compte : « identifiant inconnu » (SEC-90, D-407)', async () => {
     await construire({ limiteurConnexion: creerLimiteur(() => 0) });
-    const long = 'x'.repeat(5000);
-    for (let i = 0; i < 6; i++) await login(app, long, MDP_SECRET);
-    const connexions = journal.objets().filter((o) => o.evenement === 'connexion');
+    const connu = 'x'.repeat(100);
+    await pool.query("UPDATE utilisateur SET login = $1 WHERE email = 'alice@example.test'", [
+      connu,
+    ]);
+    for (let i = 0; i < 6; i++) await login(app, connu, MDP_SECRET);
+    let connexions = journal.objets().filter((o) => o.evenement === 'connexion');
     expect(connexions.map((o) => o.resultat)).toEqual([
       'echec',
       'echec',
@@ -304,7 +339,15 @@ describe('Journal et erreurs 500 (SEC-6, D-371)', () => {
       'bloque',
     ]);
     for (const c of connexions) expect(c.identifiant).toBe('x'.repeat(64));
+    journal.lignes.length = 0;
+    const long = 'y'.repeat(5000);
+    for (let i = 0; i < 6; i++) expect((await login(app, long, MDP_SECRET)).status).toBe(401);
+    connexions = journal.objets().filter((o) => o.evenement === 'connexion');
+    expect(connexions).toHaveLength(6);
+    for (const c of connexions) expect(c.identifiant).toBe('identifiant inconnu');
     expect(journal.lignes.join('\n')).not.toContain('x'.repeat(65));
+    expect(journal.lignes.join('\n')).not.toContain('yyyyyyyy');
+    expect(journal.lignes.join('\n')).not.toContain(MDP_SECRET);
   });
 
   it('JRN-10 : ligne « incoming request » sans clé headers ; méthode, URL et IP gardées (D-372)', async () => {

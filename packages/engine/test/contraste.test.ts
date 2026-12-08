@@ -3,6 +3,7 @@ import {
   estCouleursParDefaut,
   fondAccent,
   fondsCentre,
+  fondsSelection,
   normaliserCouleurs,
   PAIRES_CENTRE,
   rapportContraste,
@@ -362,5 +363,129 @@ describe('Teinte du centre (CTR-11 à CTR-16)', () => {
     expect(Object.keys(normaliserCouleurs(PLANERSOURCE))).not.toContain('teinte_centre');
     expect(estCouleursParDefaut({ ...PLANERSOURCE, teinte_centre: '#DBEAFE' })).toBe(false);
     expect(estCouleursParDefaut(PLANERSOURCE)).toBe(true);
+  });
+});
+
+/*
+ * Lot selection-teinte (D-409) : fond de sélection et de survol sous une teinte du centre (BKL-D18). Valeurs attendues
+ * recopiées de D-409 (2) ; seuils 1,22 (sélection) et 1,04 (survol), mesurés sur `surface`.
+ */
+describe('Sélection et survol sous une teinte (CTR-18 à CTR-22)', () => {
+  const [PS, BLEU, VERT] = THEMES.map((t) => t.couleurs) as [Couleurs, Couleurs, Couleurs];
+  const TEXTES_LIGNE = [
+    '#111827',
+    '#1F2937',
+    '#374151',
+    '#4B5563',
+    '#5B606C',
+    '#B91C1C',
+    '#AC1036',
+  ];
+  const lisible = (c: Couleurs, fond: string) =>
+    [...TEXTES_LIGNE, c.accent].every((t) => rapportContraste(t, fond) >= 4.5);
+
+  it('CTR-18 : « Bleu nuit » : sélection 14 % #D9E3FA sans bordure, 1,22 atteint ; survol gardé', () => {
+    const s = fondsSelection(BLEU)!;
+    expect(s).toEqual({
+      selection: '#D9E3FA',
+      partSelection: 14,
+      bordureSelection: false,
+      survol: null,
+      partSurvol: null,
+    });
+    const surface = fondsCentre(BLEU.teinte_centre!).surface;
+    expect(rapportContraste(s.selection, surface)).toBeGreaterThanOrEqual(1.22);
+    expect(rapportContraste(BLEU.accent, s.selection)).toBeGreaterThanOrEqual(4.5);
+    expect(lisible(BLEU, s.selection)).toBe(true);
+    expect(
+      rapportContraste(fondsCentre(BLEU.teinte_centre!)['surface-alt'], surface),
+    ).toBeGreaterThanOrEqual(1.04);
+  });
+
+  it('CTR-19 : « Vert » : repli 6 % #E9F6EE avec bordure de 2 px ; 7 % refusé ; survol gardé', () => {
+    expect(fondsSelection(VERT)).toEqual({
+      selection: '#E9F6EE',
+      partSelection: 6,
+      bordureSelection: true,
+      survol: null,
+      partSurvol: null,
+    });
+    expect(rapportContraste(VERT.accent, '#E9F6EE')).toBeGreaterThanOrEqual(4.5);
+    expect(rapportContraste(fondsCentre(VERT.teinte_centre!).surface, '#E9F6EE')).toBeLessThan(
+      1.22,
+    );
+  });
+
+  it('CTR-20-r1 : sans teinte (null, absente, invalide, thèmes sans teinte) : null', () => {
+    expect(fondsSelection(PS)).toBeNull();
+    const bleuSans = Object.fromEntries(
+      Object.entries(BLEU).filter(([k]) => k !== 'teinte_centre'),
+    ) as Couleurs;
+    expect(fondsSelection(bleuSans)).toBeNull();
+    // Clé présente mais non définie (objet venu du JSON ou d'un formulaire), sans passer par le type.
+    expect(fondsSelection({ ...VERT, teinte_centre: undefined } as unknown as Couleurs)).toBeNull();
+    expect(fondsSelection({ ...VERT, teinte_centre: 'rouge' })).toBeNull();
+    expect(fondsSelection({ ...VERT, teinte_centre: '' })).toBeNull();
+  });
+
+  it('CTR-21 : survol dérivé sous #FEFEFE ; #DADADA : sélection 14 % #D9E0F4, survol gardé', () => {
+    expect(fondsSelection({ ...PS, teinte_centre: '#FEFEFE' })).toEqual({
+      selection: '#E2E8FA',
+      partSelection: 13,
+      bordureSelection: false,
+      survol: '#F8FAFE',
+      partSurvol: 3,
+    });
+    expect(fondsSelection({ ...PS, teinte_centre: '#DADADA' })).toEqual({
+      selection: '#D9E0F4',
+      partSelection: 14,
+      bordureSelection: false,
+      survol: null,
+      partSurvol: null,
+    });
+  });
+
+  it('CTR-22 : toute combinaison acceptée : accent et textes des lignes ≥ 4,5 ; seuil atteint sans bordure ; p + 1 illisible avec bordure', () => {
+    const pas = [0xd0, 0xe0, 0xf0, 0xfe];
+    const cas: Couleurs[] = [BLEU, VERT];
+    for (const t of THEMES) {
+      for (const r of pas)
+        for (const g of pas)
+          for (const b of pas) {
+            const hexa = `#${[r, g, b].map((v) => v.toString(16).toUpperCase()).join('')}`;
+            cas.push({ ...t.couleurs, teinte_centre: hexa });
+          }
+    }
+    let essayes = 0;
+    for (const c of cas) {
+      if (verifierCouleurs(c) !== null) continue;
+      essayes++;
+      const s = fondsSelection(c)!;
+      const surface = fondsCentre(c.teinte_centre!).surface;
+      const melange = (p: number) =>
+        `#${[0, 1, 2]
+          .map((i) =>
+            Math.round(
+              (p / 100) * parseInt(c.accent.slice(1 + 2 * i, 3 + 2 * i), 16) +
+                (1 - p / 100) * parseInt(surface.slice(1 + 2 * i, 3 + 2 * i), 16),
+            )
+              .toString(16)
+              .padStart(2, '0'),
+          )
+          .join('')}`.toUpperCase();
+      expect(s.selection, c.teinte_centre).toBe(melange(s.partSelection));
+      expect(lisible(c, s.selection), c.teinte_centre).toBe(true);
+      if (s.bordureSelection) {
+        expect(lisible(c, melange(s.partSelection + 1)), c.teinte_centre).toBe(false);
+      } else {
+        expect(rapportContraste(s.selection, surface), c.teinte_centre).toBeGreaterThanOrEqual(
+          1.22,
+        );
+      }
+      const survol = s.survol ?? fondsCentre(c.teinte_centre!)['surface-alt'];
+      expect(lisible(c, survol), c.teinte_centre).toBe(true);
+      if (s.survol !== null) expect(s.survol).toBe(melange(s.partSurvol!));
+    }
+    expect(essayes).toBeGreaterThan(20);
   });
 });

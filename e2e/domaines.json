@@ -11,6 +11,7 @@
     "rex2.spec.ts",
     "rex2d.spec.ts",
     "securite-2.spec.ts",
+    "securite-5.spec.ts",
     "session-partagee.spec.ts",
     "version.spec.ts"
   ],
@@ -34,6 +35,7 @@
     "mode-sombre.spec.ts",
     "parametres-couleurs.spec.ts",
     "parametres-teinte.spec.ts",
+    "parametres-selection.spec.ts",
     "param-5.spec.ts",
     "parametres.spec.ts",
     "recette-auto-admin-retour.spec.ts",
@@ -81,7 +83,8 @@
     "securite-2.spec.ts",
     "surcharge-accueil.spec.ts",
     "taille-affichage.spec.ts",
-    "taux-2.spec.ts"
+    "taux-2.spec.ts",
+    "rapidite-1.spec.ts"
   ],
   "gantt": [
     "abandon-chargement.spec.ts",
@@ -248,7 +251,8 @@
     "stabilite-helpers.spec.ts",
     "surcharge-accueil.spec.ts",
     "taux-2.spec.ts",
-    "version.spec.ts"
+    "version.spec.ts",
+    "rapidite-1.spec.ts"
   ],
   "plan-de-charge": [
     "absences-suite.spec.ts",

@@ -22,6 +22,18 @@ const MAX_MOIS = 36;
 const moisValide = (m: string): boolean => MOIS.test(m) && m >= PREMIER && m <= DERNIER;
 const indice = (m: string): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
 
+/**
+ * Saisie du « Mois de départ » (D-405) : sous Firefox, `type="month"` est un champ de texte et chaque frappe donne une
+ * valeur incomplète. `appliquer` : le mois complet valide (AAAA-MM, 2000-01 à 2099-12), sinon null ; `brouillon` : la
+ * valeur à garder dans la case tant qu'elle n'est pas appliquée, sinon null.
+ */
+export const saisirMois = (
+  valeur: string,
+): { brouillon: string | null; appliquer: string | null } =>
+  moisValide(valeur)
+    ? { brouillon: null, appliquer: valeur }
+    : { brouillon: valeur, appliquer: null };
+
 /** Nombre de mois de `de` à `a` inclus si la période est valide (1 à 36 mois, bornes 2000-01 à 2099-12), sinon null. */
 function nombreDeMois(de: string, a: string): number | null {
   if (!moisValide(de) || !moisValide(a)) return null;

@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { installerArretSignal } from './lib/arret-signal.mjs';
 import { exigerBaseTest, GardeBaseTestError } from './lib/garde-base-test.mjs';
 import {
   afficherLot,
@@ -63,6 +64,8 @@ const git = (...args) => spawnSync('git', args, { cwd: racine, encoding: 'utf8' 
 const rapports = mkdtempSync(join(tmpdir(), 'suite-complete-'));
 const commandes = commandesSuite(rapports);
 process.on('exit', () => rmSync(rapports, { recursive: true, force: true }));
+const enfants = new Set(); // BKL-D19 : arrêtés sur SIGINT et SIGTERM
+installerArretSignal({ dossier: rapports, enfants });
 const lancer = ({ commande, args, cwd, env, rapport, lecteur }) =>
   new Promise((ok) => {
     const enfant = spawn(commande, args, {
@@ -70,6 +73,7 @@ const lancer = ({ commande, args, cwd, env, rapport, lecteur }) =>
       stdio: 'inherit',
       env: { ...process.env, ...env },
     });
+    enfants.add(enfant);
     enfant.on('error', () => ok({ code: 1, nombres: null }));
     enfant.on('exit', (code) => ok({ code: code ?? 1, nombres: lireRapport(rapport, lecteur) }));
   });

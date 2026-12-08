@@ -184,6 +184,19 @@ export function utilisateursRoutes(
         for (const s of supprimees.rows) sessionsOrigine.delete(s.jeton_hash);
       }
       await client.query('COMMIT');
+      if (mot_de_passe !== undefined) {
+        // Réinitialisation (SEC-91, D-407) : auteur, compte visé, IP ; jamais la valeur.
+        request.log.info(
+          {
+            evenement: 'changement_mot_de_passe',
+            auteur: request.user?.id,
+            cible: id,
+            ip: request.ip,
+            resultat: 'reinitialisation',
+          },
+          'changement de mot de passe',
+        );
+      }
       return toPublicUser(row);
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);

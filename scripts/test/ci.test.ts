@@ -31,4 +31,20 @@ describe('Workflow CI', () => {
     expect(texte).not.toMatch(/tags/);
     expect(bloc.some((l) => /^\s{2}pull_request:/.test(l))).toBe(true);
   });
+
+  it('CI-8 : permissions du workflow en lecture seule (contents: read), au niveau du workflow', () => {
+    const lignes = workflow.split('\n');
+    const p = lignes.findIndex((l) => /^permissions:\s*$/.test(l));
+    expect(p, 'permissions: au niveau du workflow').toBeGreaterThanOrEqual(0);
+    expect(lignes[p + 1]).toMatch(/^\s{2}contents: read\s*$/);
+    expect(p).toBeLessThan(lignes.findIndex((l) => /^jobs:\s*$/.test(l)));
+  });
+
+  it('CI-9 : chaque action est épinglée par une empreinte de 40 caractères, version en commentaire', () => {
+    const usages = workflow.split('\n').filter((l) => /^\s*(- )?uses:/.test(l));
+    expect(usages.length).toBeGreaterThan(0);
+    for (const l of usages) {
+      expect(l, l).toMatch(/uses:\s+[\w.-]+\/[\w.-]+@[0-9a-f]{40}\s+#\s*v\d+\.\d+\.\d+\s*$/);
+    }
+  });
 });

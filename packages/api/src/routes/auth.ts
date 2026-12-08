@@ -16,11 +16,14 @@ import { toPublicUser, USER_COLUMNS, type UtilisateurRow } from '../auth/user.js
 import { hashPassword } from '../auth/password.js';
 import type { AppDeps } from '../app.js';
 
+/** Longueur maximale d'un identifiant de connexion (SEC-90, D-407) : au-delà, même réponse qu'un identifiant inconnu. */
+const LONGUEUR_IDENTIFIANT_MAX = 254;
+
 // Clé `identifiant`, ou `email` comme synonyme (D-077 5) ; comparée au login seul.
 const loginBody = z
   .object({
-    identifiant: z.string().optional(),
-    email: z.string().optional(),
+    identifiant: z.string().max(LONGUEUR_IDENTIFIANT_MAX).optional(),
+    email: z.string().max(LONGUEUR_IDENTIFIANT_MAX).optional(),
     mot_de_passe: z.string().min(1),
   })
   .transform((b) => ({
@@ -30,20 +33,25 @@ const loginBody = z
   .refine((b) => b.identifiant !== '');
 
 const LONGUEUR_IDENTIFIANT_JOURNAL = 64;
+const IDENTIFIANT_INCONNU = 'identifiant inconnu';
 
 /**
- * Journal des connexions (SEC-6, D-371) : identifiant saisi, IP, résultat ; jamais le mot de passe.
- * Échec et blocage au niveau warn, succès au niveau info.
+ * Journal des connexions (SEC-6, D-371) : identifiant, IP, résultat ; jamais le mot de passe.
+ * Échec et blocage au niveau warn, succès au niveau info. Identifiant d'un compte connu seulement, tronqué à
+ * 64 caractères ; sinon (`null`) « identifiant inconnu » : ce qu'un inconnu a tapé, mot de passe égaré compris,
+ * n'est jamais écrit (SEC-90, D-407 (0)).
  */
 function journaliserConnexion(
   request: FastifyRequest,
-  identifiant: string | undefined,
+  identifiant: string | null,
   resultat: 'succes' | 'echec' | 'bloque',
 ): void {
-  // Identifiant tronqué (SEC-90) : volume borné, et un mot de passe saisi par erreur n'y entre pas en entier.
   const entree = {
     evenement: 'connexion',
-    identifiant: identifiant?.slice(0, LONGUEUR_IDENTIFIANT_JOURNAL),
+    identifiant:
+      identifiant === null
+        ? IDENTIFIANT_INCONNU
+        : identifiant.slice(0, LONGUEUR_IDENTIFIANT_JOURNAL),
     ip: request.ip,
     resultat,
   };
@@ -63,14 +71,23 @@ export function authRoutes(
   app.post('/api/auth/login', async (request, reply) => {
     const body = loginBody.safeParse(request.body);
     if (!body.success) {
-      journaliserConnexion(request, undefined, 'echec');
+      journaliserConnexion(request, null, 'echec');
       return reply.code(401).send({ erreur: 'Identifiants invalides' });
     }
     const { identifiant, mot_de_passe } = body.data;
     const ip = request.ip;
     const verdict = limiteur.verifier(ip, identifiant);
     if (verdict.bloque) {
-      journaliserConnexion(request, identifiant, 'bloque');
+      // Une seule requête indexée et une seule ligne de journal par fenêtre et par adresse (SEC-113, D-410 (6)) :
+      // seul un compte actif voit son identifiant écrit (SEC-90). Base indisponible : le 429 reste la réponse,
+      // l'identifiant est alors écrit « inconnu » (D-407).
+      if (limiteur.premierBlocage(ip)) {
+        const connu = await pool
+          .query('SELECT 1 FROM utilisateur WHERE login = $1 AND actif', [identifiant])
+          .then((r) => (r.rowCount ?? 0) > 0)
+          .catch(() => false);
+        journaliserConnexion(request, connu ? identifiant : null, 'bloque');
+      }
       return reply
         .code(429)
         .header('Retry-After', String(verdict.retryAfter))
@@ -88,7 +105,7 @@ export function authRoutes(
     );
     if (!row || !valide) {
       limiteur.echec(ip, identifiant);
-      journaliserConnexion(request, identifiant, 'echec');
+      journaliserConnexion(request, row ? identifiant : null, 'echec');
       return reply.code(401).send({ erreur: 'Identifiants invalides' });
     }
     limiteur.succes(ip, identifiant);
@@ -135,6 +152,10 @@ export function authRoutes(
     );
     if (!rows[0] || !(await verifier(rows[0].mot_de_passe_hash, actuel))) {
       limiteur.echec(ip, cle);
+      request.log.warn(
+        { evenement: 'changement_mot_de_passe', utilisateur: moi.id, ip, resultat: 'echec' },
+        'changement de mot de passe',
+      );
       return reply.code(400).send({ erreur: 'Mot de passe actuel incorrect' });
     }
     if (nouveau === actuel) {
@@ -160,6 +181,10 @@ export function authRoutes(
       client.release();
     }
     oublierOrigine(request, sessionsOrigine);
+    request.log.info(
+      { evenement: 'changement_mot_de_passe', utilisateur: moi.id, ip, resultat: 'succes' },
+      'changement de mot de passe',
+    );
     return reply.code(204).send();
   });
 

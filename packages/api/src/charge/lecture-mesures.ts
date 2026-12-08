@@ -5,7 +5,7 @@
 import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { lireParentsActivites } from '../planning/arbre-wbs.js';
-import { lireOtpActivites, lireOtpProjets } from '../planning/otp.js';
+import { lireOtpActivitesProjets, lireOtpProjets } from '../planning/otp.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
 import { lireTauxRessources, resoudreTaux } from '../planning/taux.js';
@@ -185,11 +185,10 @@ export async function etendreChargeFine(
     [idsActivites],
   );
   const activitesParId = new Map(lignesActivites.map((a) => [a.id, a]));
+  // Héritage de l'OTP de tous les projets en une fois (SEC-46, D-412 (2)).
   const otpActivites = new Map<number, string | null>();
-  for (const id of idsProjets) {
-    for (const [element, herite] of await lireOtpActivites(db, acteur, id)) {
-      otpActivites.set(element, herite.otp_effectif);
-    }
+  for (const [element, herite] of await lireOtpActivitesProjets(db, acteur, idsProjets)) {
+    otpActivites.set(element, herite.otp_effectif);
   }
 
   const parents = await lireParentsActivites(db, idsActivites);

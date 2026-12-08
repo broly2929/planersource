@@ -1,4 +1,6 @@
 import {
+  estCouleurHexa,
+  fondsSelection,
   ROLES_FONDS_CENTRE,
   TAUX_CENTRE,
   texteSur,
@@ -30,17 +32,28 @@ export function couleursAppliquees(c: Couleurs | null, choix: ChoixMode): Couleu
 /** Variables à poser pour un jeu de couleurs ; objet vide pour null. */
 export function variablesCouleurs(c: Couleurs | null): Record<string, string> {
   if (!c) return {};
+  // SEC-103, SEC-106 : une zone invalide rend le jeu entier inutilisable (rien posé) ; une teinte invalide est ignorée.
+  if (!ZONES_COULEUR.every((z) => estCouleurHexa(c[z]))) return {};
   const texteAccent = texteSur(c.accent);
   // Survol de l'accent : éloigné du texte calculé, pour garder le contraste du texte (blanc : plus foncé).
   const versNoir = texteAccent === TEXTE_BLANC;
   // Teinte du centre (param-4, D-386) : quatre fonds dérivés, même méthode que `accent-bg` ; absente : rien de posé.
-  const centre: Record<string, string> = c.teinte_centre
+  const centre: Record<string, string> = estCouleurHexa(c.teinte_centre)
     ? Object.fromEntries(
         ROLES_FONDS_CENTRE.map((r) => [
           `--color-${r}`,
           `color-mix(in srgb, ${c.teinte_centre} ${TAUX_CENTRE[r] * 100}%, white)`,
         ]),
       )
+    : {};
+  // Sélection et survol sous une teinte (D-409, BKL-D18) : valeurs `#RRGGBB` du moteur ; sans teinte, rien de plus.
+  const sel = fondsSelection(c);
+  const selection: Record<string, string> = sel
+    ? {
+        '--color-accent-bg': sel.selection,
+        ...(sel.survol ? { '--color-survol': sel.survol } : {}),
+        ...(sel.bordureSelection ? { '--trait-selection': '2px' } : {}),
+      }
     : {};
   return {
     ...centre,
@@ -58,15 +71,29 @@ export function variablesCouleurs(c: Couleurs | null): Record<string, string> {
     '--color-barre-gantt': c.barres_gantt,
     '--color-barre-gantt-fond': `color-mix(in srgb, ${c.barres_gantt} 20%, white)`,
     '--color-ligne-groupe': c.lignes_groupe,
+    ...selection,
   };
 }
 
-const NOMS_VARIABLES = Object.keys(
-  variablesCouleurs({
-    ...(Object.fromEntries(ZONES_COULEUR.map((z) => [z, TEXTE_BLANC])) as Couleurs),
-    teinte_centre: TEXTE_BLANC,
-  }),
-);
+const NOMS_VARIABLES = [
+  ...Object.keys(
+    variablesCouleurs({
+      ...(Object.fromEntries(ZONES_COULEUR.map((z) => [z, TEXTE_BLANC])) as Couleurs),
+      teinte_centre: TEXTE_BLANC,
+    }),
+  ),
+  '--color-survol',
+  '--trait-selection',
+];
+
+/**
+ * Valeurs admises par `setProperty` : `#RRGGBB` ou le `color-mix` calculé sur un `#RRGGBB` (SEC-103) ; épaisseur du
+ * liseré de sélection : `2px` seulement (D-409).
+ */
+const VALEUR_POSABLE =
+  /^(#[0-9A-Fa-f]{6}|color-mix\(in srgb, #[0-9A-Fa-f]{6} \d+(\.\d+)?%, (white|black)\))$/;
+const valeurPosable = (nom: string, valeur: string): boolean =>
+  nom === '--trait-selection' ? valeur === '2px' : VALEUR_POSABLE.test(valeur);
 
 interface Racine {
   style: {
@@ -87,6 +114,7 @@ export function poserCouleurs(
   for (const nom of NOMS_VARIABLES) racine.style.removeProperty(nom);
   if (mode === 'sombre') return;
   for (const [nom, valeur] of Object.entries(variablesCouleurs(c))) {
+    if (!valeurPosable(nom, valeur)) continue; // SEC-103 : défense en profondeur
     racine.style.setProperty(nom, valeur);
   }
 }

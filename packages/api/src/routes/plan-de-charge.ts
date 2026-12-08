@@ -13,6 +13,7 @@ import { roleVoitMontants } from '../droits/montants.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { enteteFichier } from '../export/nom-fichier.js';
 
 const DEBUT = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -170,7 +171,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
       );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="arrete-${id}-${nomPeriode(p)}.csv"`)
+        .header('Content-Disposition', enteteFichier(`arrete-${id}-${nomPeriode(p)}.csv`))
         .send(produireCsv(entetes, lignes));
     }
     const jour = jourDuServeur();
@@ -197,7 +198,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     );
     return reply
       .header('Content-Type', 'text/csv; charset=utf-8')
-      .header('Content-Disposition', `attachment; filename="pilotage-${nomPeriode(p)}.csv"`)
+      .header('Content-Disposition', enteteFichier(`pilotage-${nomPeriode(p)}.csv`))
       .send(produireCsv(entetes, lignes));
   });
 }

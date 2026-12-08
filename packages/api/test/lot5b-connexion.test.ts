@@ -165,11 +165,12 @@ describe('Connexion : temps constant et limitation (D-140 (2), (3))', () => {
       expect((await depuis('5.6.7.8', MOT_DE_PASSE)).statusCode).toBe(429);
     });
 
-    it('AUTH-15 : loadConfig lit TRUST_PROXY', () => {
+    it('AUTH-15-r1 : loadConfig lit TRUST_PROXY (1 = un saut, D-410 (4))', () => {
       const base = { DATABASE_URL: 'postgres://x/y', SESSION_SECRET: 'secret' };
       const lire = (env: Record<string, string>) =>
-        (loadConfig({ ...base, ...env }) as unknown as { trustProxy?: boolean }).trustProxy;
-      expect(lire({ TRUST_PROXY: '1' })).toBe(true);
+        (loadConfig({ ...base, ...env }) as unknown as { trustProxy?: boolean | number })
+          .trustProxy;
+      expect(lire({ TRUST_PROXY: '1' })).toBe(1);
       expect(lire({})).toBe(false);
       expect(lire({ TRUST_PROXY: '0' })).toBe(false);
       expect(lire({ TRUST_PROXY: 'oui' })).toBe(false);

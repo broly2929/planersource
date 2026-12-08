@@ -438,4 +438,25 @@ describe('Couleurs (SPEC §8 point 6)', () => {
     const { rows } = await ctx.pool.query('SELECT couleurs FROM parametres');
     expect(rows[0].couleurs).toEqual(BLEU_NUIT);
   });
+
+  // Lot selection-teinte (D-409) : la validation ne change pas ; non-régression, aucun rouge possible.
+  it('CLR-34 : thèmes avec teinte, « PlanerSource » avec #DADADA et couleurs de la démo (null) : toujours acceptés', async () => {
+    const { adm } = await creerActeurs(ctx);
+    const jeux = [
+      { ...BLEU_NUIT, teinte_centre: TEINTE_BLEU },
+      { ...VERT, teinte_centre: TEINTE_VERT },
+      { ...PLANERSOURCE, teinte_centre: '#DADADA' },
+      BLEU_NUIT,
+      VERT,
+    ];
+    for (const couleurs of jeux) {
+      const r = await patcher(ctx, adm, { couleurs });
+      expect(r.statusCode, JSON.stringify(couleurs)).toBe(200);
+      expect((await lire(ctx, adm)).json().couleurs).toEqual(couleurs);
+    }
+    // Jeu de démonstration : aucune couleur choisie (null).
+    const n = await patcher(ctx, adm, { couleurs: null });
+    expect(n.statusCode).toBe(200);
+    expect((await lire(ctx, adm)).json().couleurs).toBeNull();
+  });
 });

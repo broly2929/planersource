@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export interface Config {
   databaseUrl: string;
   port: number;
@@ -5,8 +7,11 @@ export interface Config {
   nodeEnv: string;
   /** Cookie de session « secure » (D-139 (2)) : COOKIE_SECURE « 1 » ou « 0 » ; absent → selon nodeEnv. */
   cookieSecure?: boolean;
-  /** Derrière un reverse proxy (D-140 (3)) : TRUST_PROXY « 1 » → l'IP vient de X-Forwarded-For. */
-  trustProxy?: boolean;
+  /**
+   * Frontal de confiance (D-140 (3), D-410 (4)) : TRUST_PROXY = nombre de sauts (« 1 » : l'adresse est la dernière
+   * de X-Forwarded-For, ajoutée par le frontal), ou adresse(s) / réseau(x) du frontal ; faux sinon.
+   */
+  trustProxy?: boolean | number | string;
   /** Niveau du journal (SEC-6, D-371) : LOG_LEVEL, `info` par défaut ; absent (tests) : journal silencieux. */
   logLevel?: string;
 }
@@ -16,6 +21,23 @@ export const NIVEAUX_JOURNAL = ['fatal', 'error', 'warn', 'info', 'debug', 'trac
 
 const niveauValide = (v: string | undefined): v is string =>
   v !== undefined && NIVEAUX_JOURNAL.includes(v);
+
+/** Adresse IP ou réseau CIDR (`10.0.0.0/8`). */
+function adresseOuReseau(v: string): boolean {
+  const [adresse, prefixe, ...reste] = v.split('/');
+  if (reste.length > 0 || adresse === undefined || isIP(adresse) === 0) return false;
+  if (prefixe === undefined) return true;
+  const max = isIP(adresse) === 4 ? 32 : 128;
+  return /^\d+$/.test(prefixe) && Number(prefixe) <= max;
+}
+
+/** TRUST_PROXY : entier > 0 (sauts), liste d'adresses ou de réseaux séparés par des virgules, sinon faux. */
+export function lireTrustProxy(valeur: string | undefined): boolean | number | string {
+  const v = valeur?.trim() ?? '';
+  if (/^\d+$/.test(v)) return Number(v) > 0 ? Number(v) : false;
+  const elements = v.split(',').map((e) => e.trim());
+  return v !== '' && elements.every(adresseOuReseau) ? elements.join(',') : false;
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL;
@@ -27,7 +49,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: Number(env.PORT ?? 8080),
     sessionSecret,
     nodeEnv: env.NODE_ENV ?? 'development',
-    trustProxy: env.TRUST_PROXY === '1',
+    trustProxy: lireTrustProxy(env.TRUST_PROXY),
     logLevel: niveauValide(env.LOG_LEVEL) ? env.LOG_LEVEL : 'info',
     ...(env.COOKIE_SECURE === '1' || env.COOKIE_SECURE === '0'
       ? { cookieSecure: env.COOKIE_SECURE === '1' }

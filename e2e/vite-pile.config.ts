@@ -12,6 +12,18 @@ export default defineConfig((env) =>
   mergeConfig(configurerBase(env), {
     root: fileURLToPath(new URL('../packages/web/', import.meta.url)),
     define: { __CONTROLES__: 'true' },
+    // Proxy de `vite preview` (D-410 (3)) : l'en-tête `Host` d'origine est gardé (`changeOrigin` faux), comme un frontal
+    // qui transmet `Host $http_host`. Le raccourci chaîne de Vite le remplace par celui de l'API, ce qui ferait
+    // refuser (403) toute écriture sans `Sec-Fetch-Site` (requêtes rejouées par `route.fetch`, outils) par le
+    // contrôle d'origine (SEC-9).
+    preview: {
+      proxy: {
+        '/api': {
+          target: process.env.VITE_API_URL ?? '',
+          changeOrigin: false,
+        },
+      },
+    },
     build: {
       outDir: fileURLToPath(new URL('./.piles/dist', import.meta.url)),
       emptyOutDir: true,

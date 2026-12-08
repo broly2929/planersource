@@ -1,5 +1,5 @@
 import type { Db } from '../db/erreurs.js';
-import { lirePlanning } from './elements.js';
+import { lireWbsProjets } from './arbre-wbs.js';
 
 /** Mes tâches (lot 6b, D-148 (3), (10)) : lecture seule des assignations ouvertes d'un utilisateur. */
 export interface MaTache {
@@ -80,13 +80,10 @@ export async function lireLignesRetenues(
           SELECT 1 FROM ancetres JOIN activite ac ON ac.id = ancetres.id WHERE ac.close)`,
     [utilisateurId],
   );
-  // Numéro WBS et rang dans l'ordre WBS, par projet (même calcul que le planning).
-  const wbs = new Map<number, Map<number, { wbs: string; ordre: number }>>();
-  for (const projetId of new Set(rows.map((r) => r.projet_id))) {
-    const planning = await lirePlanning(db, projetId, false);
-    wbs.set(projetId, new Map(planning.map((l, i) => [l.id, { wbs: l.wbs, ordre: i }])));
-  }
-  const info: InfoWbs = (r) => wbs.get(r.projet_id)!.get(r.activite_id)!;
+  // Numéro WBS et rang dans l'ordre WBS des seuls projets des lignes, en une requête (même calcul que le
+  // planning ; SEC-46, D-412 (2)).
+  const wbs = await lireWbsProjets(db, [...new Set(rows.map((r) => r.projet_id))]);
+  const info: InfoWbs = (r) => wbs.get(r.activite_id)!;
   return { rows, info };
 }
 

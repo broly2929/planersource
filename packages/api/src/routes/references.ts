@@ -18,6 +18,7 @@ import { exporterEcarts } from '../ecarts/export.js';
 import { identifiant } from '../planning/identifiant.js';
 import { accesProjet, type Acteur } from '../planning/projets.js';
 import { requireAdmin, requireNonRessource } from './acces.js';
+import { enteteFichier } from '../export/nom-fichier.js';
 
 const INTERDIT = { erreur: 'Interdit' };
 const INTROUVABLE = { erreur: 'Projet introuvable' };
@@ -135,12 +136,11 @@ export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void 
     async (request, reply) => {
       const r = await lireEcarts({ user: request.user!, query: request.query });
       if ('statut' in r) return reply.code(r.statut).send(r.corps);
-      // Le code du projet est un nom de fichier : caractères hors [A-Za-z0-9._-] remplacés par « _ ».
-      const code = r.code.replace(/[^A-Za-z0-9._-]/g, '_');
-      const nom = `ecarts-${code}-${r.version.cree_le.slice(0, 10)}.csv`;
+      // Le code du projet est un nom de fichier : assaini, forme étendue en plus (SEC-11, D-407).
+      const nom = `ecarts-${r.code}-${r.version.cree_le.slice(0, 10)}.csv`;
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="${nom}"`)
+        .header('Content-Disposition', enteteFichier(nom))
         .send(exporterEcarts(r.ecarts));
     },
   );

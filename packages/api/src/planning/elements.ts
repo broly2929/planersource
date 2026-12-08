@@ -2,6 +2,7 @@ import type { Db } from '../db/erreurs.js';
 import { decocherChargeDepuisTaux } from './assignations.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
 import { enregistrer, verrouiller } from './historique.js';
+import { verrouillerGraphe } from './verrou-graphe.js';
 import { champsActivite, champsJalon, lireVendu } from './vendu.js';
 
 export interface Activite {
@@ -203,6 +204,9 @@ async function insererElement(
   const freres = await nombreDeFreres(db, projetId, parentId, null);
   const position = Math.min(Math.max(rang ?? freres + 1, 1), freres + 1);
   await faireDeLaPlace(db, projetId, parentId, position, null);
+  // Sous un parent, le déclencheur `element_controles` prend le verrou du graphe : pris ici d'abord, au même
+  // moment, avec un délai (SEC-41, D-412 (4)).
+  if (parentId !== null) await verrouillerGraphe(db);
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO element (projet_id, type, parent_id, rang, nom) VALUES ($1, $2, $3, $4, $5)
      RETURNING id`,

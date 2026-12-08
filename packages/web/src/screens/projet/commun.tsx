@@ -74,8 +74,14 @@ export function texteRefusCode(err: ApiError, cible: 'projet' | 'element'): stri
   }
 }
 
+/** Refus 503 du verrou de planification (D-412 (0), (4)) : affiché tel quel à la place des autres refus. */
+export const CALCUL_EN_COURS = 'Calcul en cours, réessayez';
+const calculEnCours = (err: unknown): boolean =>
+  err instanceof ApiError && err.status === 503 && err.erreur === CALCUL_EN_COURS;
+
 /** Texte de l'alerte d'un geste refusé (D-088 (6), D-094 (6)). */
 export function texteRefusGeste(err: unknown): string {
+  if (calculEnCours(err)) return CALCUL_EN_COURS;
   if (err instanceof ApiError) {
     if (err.status === 400) return 'Modification refusée : dates invalides.';
     if (err.status === 422) {
@@ -113,6 +119,7 @@ export function messageErreur(
   conflit?: Conflit,
   cible?: 'projet' | 'element',
 ): string {
+  if (calculEnCours(err)) return CALCUL_EN_COURS;
   if (err instanceof ApiError) {
     if (err.status === 400) return 'Données invalides : vérifiez les champs.';
     if (err.status === 403) return 'Vous n’avez pas le droit d’effectuer cette action.';

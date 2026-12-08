@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { enregistrerArrete } from '../arretes/photo.js';
 import { exporterArrete, listerArretes, lireArrete, supprimerArrete } from '../arretes/lecture.js';
-import { enInstantane } from '../db/transaction.js';
+import { enInstantane, ErreurVerrouOccupe } from '../db/transaction.js';
 import { produireCsv } from '../export/csv.js';
 import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin } from './acces.js';
@@ -11,11 +11,17 @@ import { requireMontants } from '../droits/montants.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { lireParametresPlan } from './plan-de-charge.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { enteteFichier } from '../export/nom-fichier.js';
 
 const INVALIDE = { erreur: 'Données invalides' };
 const INTROUVABLE = { erreur: 'Introuvable' };
 
-const corps = z.strictObject({ nom: z.string().trim().min(1).max(100), date_arrete: z.string() });
+// Aucun caractère de contrôle dans un nom (SEC-68, D-410 (5)) : le NUL fait refuser l'écriture par PostgreSQL (500).
+const SANS_CONTROLE = /^[^\u0000-\u001f\u007f-\u009f]*$/;
+const corps = z.strictObject({
+  nom: z.string().trim().min(1).max(100).regex(SANS_CONTROLE),
+  date_arrete: z.string(),
+});
 
 /** Date réelle AAAA-MM-JJ, année de 2000 à 2099. */
 function dateReelle(brut: string): boolean {
@@ -27,9 +33,22 @@ function dateReelle(brut: string): boolean {
   return d.getUTCFullYear() === a && d.getUTCMonth() === mois - 1 && d.getUTCDate() === j;
 }
 
+/**
+ * Bilans en cours au plus, par instance (SEC-116, D-412 (5)) : un qui calcule et deux qui attendent le verrou, soit
+ * 3 connexions sur les 10 du pool ; les 7 autres restent aux autres routes.
+ */
+export const MAX_BILANS_EN_COURS = 3;
+
 /** `/api/arretes` (SPEC §12.7 points 11 et 12, D-341) : enregistrer, lister, lire, supprimer, exporter. */
-export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+export function arretesRoutes(
+  app: FastifyInstance,
+  { pool, aujourdhui, delaiVerrouCalcul = 10000 }: AppDeps,
+): void {
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
+  // Bilans en cours (calcul ou attente du verrou), par instance : chacun garde une connexion du pool (SEC-116).
+  let bilansEnCours = 0;
+
+  // `Cache-Control: no-store` : posé par le hook global de /api (SEC-70, SEC-118, D-413 (3)).
 
   app.post('/api/arretes', { preHandler: requireMontants }, async (request, reply) => {
     const body = corps.safeParse(request.body);
@@ -38,17 +57,33 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
     if (date > jourDuServeur()) {
       return reply.code(422).send({ erreur: "Date d'arrêté future", code: 'date_future' });
     }
-    // Monnaie de l'instance lue en mémoire (D-376), écrite avec le bilan.
-    const { monnaie } = await app.parametres.lire();
-    const r = await enregistrerArrete(pool, request.user!, nom, date, monnaie);
+    // Au plus `MAX_BILANS_EN_COURS` bilans prennent une connexion (un calcule, les autres attendent le verrou) ;
+    // au-delà, 503 immédiat, sans connexion : le pool n'est jamais épuisé par des bilans (SEC-116, D-412 (5)).
+    if (bilansEnCours >= MAX_BILANS_EN_COURS) {
+      return reply.code(503).header('Retry-After', '5').send({ erreur: 'Service occupé' });
+    }
+    bilansEnCours += 1;
+    let r;
+    try {
+      // Monnaie de l'instance lue en mémoire (D-376), écrite avec le bilan.
+      const { monnaie } = await app.parametres.lire();
+      r = await enregistrerArrete(pool, request.user!, nom, date, monnaie, delaiVerrouCalcul);
+    } catch (err) {
+      // Verrou des arrêtés tenu trop longtemps : 503 ; la connexion d'attente est détruite par `transactionSerialisee` (SEC-67, D-410 (5), SEC-116).
+      if (err instanceof ErreurVerrouOccupe) {
+        return reply.code(503).header('Retry-After', '5').send({ erreur: 'Service occupé' });
+      }
+      throw err;
+    } finally {
+      bilansEnCours -= 1;
+    }
     if ('code' in r) {
-      return reply
-        .code(422)
-        .send(
-          r.code === 'nom_existant'
-            ? { erreur: 'Nom déjà utilisé', code: 'nom_existant' }
-            : { erreur: 'Aucun projet', code: 'aucun_projet' },
-        );
+      const refus = {
+        nom_existant: { erreur: 'Nom déjà utilisé', code: 'nom_existant' },
+        aucun_projet: { erreur: 'Aucun projet', code: 'aucun_projet' },
+        plafond_arretes: { erreur: 'Trop de bilans', code: 'plafond_arretes' },
+      } as const;
+      return reply.code(422).send(refus[r.code]);
     }
     return reply.code(201).send(r.resume);
   });
@@ -94,7 +129,7 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
       if (!e) return reply.code(404).send(INTROUVABLE);
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="arrete-${e.date}-${id}.csv"`)
+        .header('Content-Disposition', enteteFichier(`arrete-${e.date}-${id}.csv`))
         .send(produireCsv(e.entetes, e.lignes));
     },
   );

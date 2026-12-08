@@ -19,7 +19,7 @@ describe('HTTP en clair (SEC-4, D-371)', () => {
     expect(avertissementsConfiguration({ COOKIE_SECURE: '0' })).toEqual([]);
   });
 
-  it('HTC-2 : .env.production.example garde ses valeurs (commentaires seuls modifiables)', () => {
+  it('HTC-2-r1 : .env.production.example garde ses valeurs (commentaires seuls modifiables)', () => {
     const valeurs = readFileSync(MODELE, 'utf8')
       .split('\n')
       .filter((l) => /^[A-Z_]+=/.test(l));
@@ -30,7 +30,7 @@ describe('HTTP en clair (SEC-4, D-371)', () => {
       'SESSION_SECRET=changez-moi-au-moins-32-caracteres-aleatoires',
       'PORT=8080',
       'COOKIE_SECURE=0',
-      'TRUST_PROXY=0',
+      'TRUST_PROXY=1',
     ]);
   });
 });

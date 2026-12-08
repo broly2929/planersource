@@ -229,6 +229,37 @@ describe('Logo (SPEC §8 point 3)', () => {
     expect((await autreType(adm, 'clair')).statusCode).toBe(415);
   });
 
+  it('LGO-14 : administrateur qui doit changer son mot de passe : 403 « Changement de mot de passe requis » avant la lecture du corps (600 000 octets, ou type refusé) ; base inchangée', async () => {
+    const { adm } = await creerActeurs(ctx);
+    await envoyerLogo(ctx, adm, 'clair', png(300));
+    await ctx.pool.query('UPDATE utilisateur SET doit_changer_mot_de_passe = true WHERE id = $1', [
+      adm.id,
+    ]);
+    const gros = Buffer.alloc(600_000, 1);
+    for (const variante of ['clair', 'sombre'] as const) {
+      const r = await refusParametres(
+        ctx,
+        403,
+        () => envoyerLogo(ctx, adm, variante, gros),
+        `${variante} 600 000 octets`,
+      );
+      expect(r.json()).toEqual({ erreur: 'Changement de mot de passe requis' });
+      const r415 = await refusParametres(
+        ctx,
+        403,
+        () =>
+          ctx.app.inject({
+            method: 'PUT',
+            url: `/api/parametres/logo/${variante}`,
+            headers: { 'content-type': 'image/png', cookie: adm.cookie },
+            payload: 'pas du binaire',
+          }),
+        `${variante} 415`,
+      );
+      expect(r415.json()).toEqual({ erreur: 'Changement de mot de passe requis' });
+    }
+  });
+
   it('LGO-10 : historique du logo : version seulement, jamais le fichier ; renvoi identique non historisé', async () => {
     const { adm } = await creerActeurs(ctx);
     const a = png(300, 1);

@@ -72,6 +72,11 @@
   --color-barre-gantt: #1d4ed8;
   --color-barre-gantt-fond: #dbeafe;
   --color-ligne-groupe: #ffffff;
+  /*
+   * Survol des lignes (D-409) : `surface-alt` par défaut (même valeur, clair et sombre) ; sous une teinte trop pâle,
+   * `couleurs.ts` pose le fond de survol calculé par le moteur (`fondsSelection`).
+   */
+  --color-survol: var(--color-surface-alt);
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
@@ -104,6 +109,8 @@
 :root {
   /* Fond d'une ligne sans ressource (D-316, docs/ui.md) : un peu plus foncé que le blanc, distinct de gray-50 et gray-100. */
   --fond-sans-ressource: #eef0f3;
+  /* Épaisseur du liseré d'accent de la ligne sélectionnée (D-409) : 2px posé par `couleurs.ts` dans le cas de repli. */
+  --trait-selection: 1px;
 }
 
 @layer base {

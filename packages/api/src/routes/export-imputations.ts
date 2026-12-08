@@ -3,6 +3,7 @@ import { exporterImputations } from '../export/imputations.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { lireFiltreEquipe } from './plan-de-charge.js';
+import { enteteFichier } from '../export/nom-fichier.js';
 
 const JOUR = /^(\d{4})-(\d{2})-(\d{2})$/;
 const JOURS_MAX = 366;
@@ -44,7 +45,7 @@ export function exportImputationsRoutes(app: FastifyInstance, { pool }: AppDeps)
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header(
           'Content-Disposition',
-          `attachment; filename="imputations-${du as string}-${au as string}.csv"`,
+          enteteFichier(`imputations-${du as string}-${au as string}.csv`),
         )
         .send(corps);
     },

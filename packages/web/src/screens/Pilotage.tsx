@@ -31,6 +31,7 @@ import {
   lirePeriode,
   peutDecalerPeriode,
   periodeValide,
+  saisirMois,
 } from '../plan-de-charge/periode';
 import { stockageNavigateur } from '../plan-de-charge/vue';
 import { navigate, Redirect, useSearch } from '../router';
@@ -196,12 +197,25 @@ function Contenu({
     });
   };
   // Mois de départ (12, 24, 36 mois, Bilan à date) : N gardé, `fin` suit `debut`.
-  const changerDebut = (v: string) => {
-    if (parametresPlan(new URLSearchParams({ debut: v }), '').corrige) return;
-    if (fin === undefined) return aller({ debut: v });
+  const changerDebut = (v: string): boolean => {
+    if (parametresPlan(new URLSearchParams({ debut: v }), '').corrige) return false;
+    if (fin === undefined) {
+      aller({ debut: v });
+      return true;
+    }
     const nouvelleFin = decalerMois(fin, indiceMois(v) - indiceMois(debut));
-    if (nouvelleFin > '2099-12' || nouvelleFin < '2000-01') return;
+    if (nouvelleFin > '2099-12' || nouvelleFin < '2000-01') return false;
     aller({ debut: v, fin: nouvelleFin });
+    return true;
+  };
+  // Brouillon de la case « Mois de départ » (D-405) : gardé tant que la saisie n'est pas un mois complet applicable ;
+  // sortie de la case : retour au mois appliqué, sans message ni requête.
+  const [brouillonDebut, setBrouillonDebut] = useState<string | null>(null);
+  useEffect(() => setBrouillonDebut(null), [debut]);
+  const saisirDebut = (valeur: string) => {
+    const s = saisirMois(valeur);
+    if (s.appliquer !== null && changerDebut(s.appliquer)) setBrouillonDebut(null);
+    else setBrouillonDebut(valeur);
   };
   const periodeInvalide = brouillon !== null && !periodeValide(brouillon.de, brouillon.a);
 
@@ -297,8 +311,9 @@ function Contenu({
               type="month"
               min="2000-01"
               max="2099-12"
-              value={debut}
-              onChange={(e) => changerDebut(e.target.value)}
+              value={brouillonDebut ?? debut}
+              onChange={(e) => saisirDebut(e.target.value)}
+              onBlur={() => setBrouillonDebut(null)}
             />
           )}
           {onglet === 'charge' && (

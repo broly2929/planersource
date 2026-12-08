@@ -103,6 +103,16 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     equipe_id: developpement.id,
   });
 
+  // Taux journaliers fixes (D-408, même mécanisme que le jeu BL, D-351) : un taux ouvert par ressource, différent
+  // pour chacune, à une date d'effet antérieure à toute charge de la démonstration.
+  for (const [u, montant] of [
+    [aliceU, 620],
+    [bobU, 580],
+    [chefbU, 700],
+  ] as const) {
+    await admin.creer(`/api/utilisateurs/${u.id}/taux`, { debut: j(-365), montant });
+  }
+
   const chefa = await Session.ouvrir(app, 'chefa');
   const chefb = await Session.ouvrir(app, 'chefb');
 
@@ -256,11 +266,15 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     chef_id: chefbU.id,
   });
   await chefb.creer(`/api/projets/${s.id}/affectations`, { ressource_id: aliceU.id });
-  for (const [nom, charge] of [
-    ['Préparation', 2],
-    ['Déploiement', 3],
+  // Charge vendue de S (D-408) : Préparation vendue 3 pour 2 assignés (marge +1), Déploiement vendue 4 pour 3 (marge +1).
+  for (const [nom, charge, vendue] of [
+    ['Préparation', 2, 3],
+    ['Déploiement', 3, 4],
   ] as const) {
-    const a = await chefb.creer(`/api/projets/${s.id}/activites`, { nom });
+    const a = await chefb.creer(`/api/projets/${s.id}/activites`, {
+      nom,
+      charge_vendue: vendue,
+    });
     await chefb.creer(`/api/activites/${a.id}/assignations`, {
       ressource_id: aliceU.id,
       charge_assignee: charge,
@@ -274,7 +288,11 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     date_debut: lundi,
   });
   await chefa.creer(`/api/projets/${q.id}/affectations`, { ressource_id: bobU.id });
-  const qa = await chefa.creer(`/api/projets/${q.id}/activites`, { nom: 'Accueil des clients' });
+  const qa = await chefa.creer(`/api/projets/${q.id}/activites`, {
+    nom: 'Accueil des clients',
+    // D-408 : vendue 1 pour 2 assignés (marge −1).
+    charge_vendue: 1,
+  });
   await chefa.creer(`/api/activites/${qa.id}/assignations`, {
     ressource_id: bobU.id,
     charge_assignee: 2,
@@ -287,7 +305,11 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     nom: 'Projet clos',
     date_debut: lundi,
   });
-  const ca = await chefa.creer(`/api/projets/${c.id}/activites`, { nom: 'Archivage' });
+  const ca = await chefa.creer(`/api/projets/${c.id}/activites`, {
+    nom: 'Archivage',
+    // D-408 : vendue 1, rien d'assigné (marge +1).
+    charge_vendue: 1,
+  });
   await chefa.envoyer('PATCH', `/api/activites/${ca.id}`, { close: true }, 200);
   await chefa.envoyer('PATCH', `/api/projets/${c.id}`, { clos: true }, 200);
 

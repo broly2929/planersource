@@ -1,5 +1,6 @@
 // Journal de l'API (SEC-6, D-371) : Pino, intégré à Fastify (aucune dépendance ajoutée).
 import type { FastifyError, FastifyLoggerOptions, FastifyReply, FastifyRequest } from 'fastify';
+import { CALCUL_EN_COURS, ErreurCalculEnCours } from './planning/verrou-graphe.js';
 
 /** Destination du journal : tout flux qui reçoit les lignes JSON. */
 export interface FluxJournal {
@@ -59,11 +60,17 @@ export function optionsJournal(
 }
 
 /**
- * Gestionnaire d'erreurs (SEC-6) : une erreur 5xx est journalisée (pile comprise) et répond
+ * Gestionnaire d'erreurs (SEC-6) : verrou du graphe occupé : 503 « Calcul en cours, réessayez » (D-412 (4)) ; une
+ * autre erreur 5xx est journalisée (pile comprise) et répond
  * 500 { erreur: 'Erreur interne' } ; une erreur 4xx est rendue au gestionnaire par défaut de Fastify,
  * qui la renvoie exactement comme avant.
  */
 export function gererErreur(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+  // Verrou du graphe de planification non obtenu dans le délai (SEC-41, D-412 (4)) : 503, journalisé en avertissement.
+  if (error instanceof ErreurCalculEnCours) {
+    request.log.warn({ req: request }, 'verrou du graphe occupé');
+    return reply.code(503).header('Retry-After', '5').send({ erreur: CALCUL_EN_COURS });
+  }
   const code = error.statusCode ?? (error as { status?: number }).status;
   if (code !== undefined && code >= 400 && code < 500) throw error;
   request.log.error({ err: error, req: request }, 'erreur interne');

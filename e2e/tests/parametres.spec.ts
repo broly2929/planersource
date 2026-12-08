@@ -1,3 +1,4 @@
+// Révision E2E-964-r1 (D-405, D-031, D-271) : « Rétablir le logo PlanerSource » devient « Rétablir l'organisation par défaut ».
 // Lot param-1 (D-376 ; SPEC §8 « Paramètres (param, D-374) » points 1 à 5 et 8 ; CLAUDE.md « Parcours IHM ») :
 // E2E-962 à E2E-970. Chaque rubrique est remplie à l'écran ; l'effet est vérifié dans l'écran consommateur (titre de
 // l'onglet, écran de connexion, barre latérale, libellés et montants, bandeau vu par un autre rôle).
@@ -154,7 +155,7 @@ test('E2E-963-r1 : organisation par l’écran : nom saisi (compteur) → titre 
   await expect(page).toHaveTitle('PlanerSource');
 });
 
-test('E2E-964 : logo par l’écran : envoi, aperçu, barre latérale et connexion, retrait de la sombre, rétablissement', async ({
+test('E2E-964-r1 : logo par l’écran : envoi, aperçu, barre latérale et connexion, retrait de la sombre, rétablissement', async ({
   page,
   browser,
   request,
@@ -209,16 +210,16 @@ test('E2E-964 : logo par l’écran : envoi, aperçu, barre latérale et connexi
   await o.getByRole('button', { name: 'Retirer la variante sombre' }).click();
   await expect(o.getByRole('img', { name: 'Aperçu du logo (fond foncé)' })).toHaveCount(0);
   expect(((await parametresApi(request)) as { logo: { sombre: unknown } }).logo.sombre).toBeNull();
-  // Rétablir le logo PlanerSource : confirmation, Annuler puis confirmer.
-  await o.getByRole('button', { name: 'Rétablir le logo PlanerSource' }).click();
-  const confirmation = page.getByRole('dialog', { name: 'Rétablir le logo PlanerSource ?' });
+  // Rétablir l'organisation par défaut (D-405) : confirmation, Annuler puis confirmer.
+  await o.getByRole('button', { name: "Rétablir l'organisation par défaut" }).click();
+  const confirmation = page.getByRole('dialog', { name: "Rétablir l'organisation par défaut ?" });
   await confirmation.getByRole('button', { name: 'Annuler' }).click();
   expect(
     ((await parametresApi(request)) as { logo: { clair: unknown } }).logo.clair,
   ).not.toBeNull();
-  await o.getByRole('button', { name: 'Rétablir le logo PlanerSource' }).click();
+  await o.getByRole('button', { name: "Rétablir l'organisation par défaut" }).click();
   await page
-    .getByRole('dialog', { name: 'Rétablir le logo PlanerSource ?' })
+    .getByRole('dialog', { name: "Rétablir l'organisation par défaut ?" })
     .getByRole('button', { name: 'Rétablir', exact: true })
     .click();
   await expect(o.getByRole('img', { name: 'Aperçu du logo (fond clair)' })).not.toHaveAttribute(
@@ -475,4 +476,76 @@ test('E2E-970 : parcours complet, base « administrateur seul », tout à l’é
   } finally {
     await autre.close();
   }
+});
+
+// Voie rapide D-405 : « Rétablir l'organisation par défaut » (SPEC §8 point 3).
+async function poserNomEtLogo(page: Page, nom: string): Promise<Locator> {
+  const o = rubrique(page, 'Organisation');
+  await o.getByLabel("Nom de l'organisation").fill(nom);
+  await o.getByLabel('Logo (fond clair)').setInputFiles({
+    name: 'clair.png',
+    mimeType: 'image/png',
+    buffer: PNG_1X1,
+  });
+  await enregistrer(page, 'Organisation');
+  return o;
+}
+
+test('E2E-1009 : Organisation par l’écran : nom et logo posés, « Rétablir l’organisation par défaut » confirmé : nom vide, logo PlanerSource, titre « PlanerSource », base relue', async ({
+  page,
+  request,
+}) => {
+  await loginAsAdmin(page);
+  await ouvrirParametres(page);
+  const o = rubrique(page, 'Organisation');
+  const retablir = o.getByRole('button', { name: "Rétablir l'organisation par défaut" });
+  // Rien à rétablir : bouton présent, désactivé.
+  await expect(retablir).toBeDisabled();
+  await poserNomEtLogo(page, 'Acme E2E');
+  await expect(page).toHaveTitle('Acme E2E · PlanerSource');
+  const posee = (await parametresApi(request)) as { logo: { clair: string } };
+  await expect(page.getByRole('complementary').getByRole('img').first()).toHaveAttribute(
+    'src',
+    posee.logo.clair,
+  );
+  await expect(retablir).toBeEnabled();
+  await retablir.click();
+  const confirmation = page.getByRole('dialog', { name: "Rétablir l'organisation par défaut ?" });
+  await expect(
+    confirmation.getByText('Le nom de l’organisation sera effacé et le logo PlanerSource rétabli.'),
+  ).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Rétablir', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  // Sans recharger : rubrique, barre latérale, titre de l'onglet.
+  await expect(o.getByLabel("Nom de l'organisation")).toHaveValue('');
+  await expect(page).toHaveTitle('PlanerSource');
+  await expect(page.getByRole('complementary').getByRole('img').first()).not.toHaveAttribute(
+    'src',
+    posee.logo.clair,
+  );
+  await expect(retablir).toBeDisabled();
+  const lu = (await parametresApi(request)) as {
+    nom_organisation: unknown;
+    logo: { clair: unknown; sombre: unknown };
+  };
+  expect(lu.nom_organisation).toBeNull();
+  expect(lu.logo).toEqual({ clair: null, sombre: null });
+});
+
+test('E2E-1010 : « Rétablir l’organisation par défaut » : Annuler laisse le nom et le logo en base', async ({
+  page,
+  request,
+}) => {
+  await loginAsAdmin(page);
+  await ouvrirParametres(page);
+  const o = await poserNomEtLogo(page, 'Acme Annule');
+  const avant = await parametresApi(request);
+  await o.getByRole('button', { name: "Rétablir l'organisation par défaut" }).click();
+  const confirmation = page.getByRole('dialog', { name: "Rétablir l'organisation par défaut ?" });
+  await confirmation.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  expect(await parametresApi(request)).toEqual(avant);
+  expect(avant.nom_organisation).toBe('Acme Annule');
+  expect((avant.logo as { clair: unknown }).clair).not.toBeNull();
+  await expect(page).toHaveTitle('Acme Annule · PlanerSource');
 });

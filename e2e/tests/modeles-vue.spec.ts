@@ -792,3 +792,40 @@ for (const largeur of [1440, 1024]) {
     await sansDefilement();
   });
 }
+
+// Voie rapide D-405 : trois commandes d'une vue choisie en icônes seules (SPEC §12.7 point 23).
+test('E2E-1008 : vue choisie : trois boutons à icône sans texte, infobulle et nom accessible, zone de 24 px au moins (1440 et 1024 px)', async ({
+  page,
+  request,
+}) => {
+  await monde(request, '1008');
+  await creerVue(request, 'Vue I');
+  await loginAsAdmin(page);
+  for (const largeur of [1440, 1024]) {
+    await page.setViewportSize({ width: largeur, height: 900 });
+    await page.goto(ADRESSE);
+    await expect(table(page)).toBeVisible();
+    await choisir(page, 'Vue I');
+    for (const nom of [
+      'Renommer la vue Vue I',
+      'Mettre à jour la vue Vue I',
+      'Supprimer la vue Vue I',
+    ]) {
+      const b = bouton(page, nom);
+      await expect(b).toBeVisible();
+      await expect(b).toHaveAttribute('title', nom);
+      expect(((await b.textContent()) ?? '').trim()).toBe('');
+      const zone = await b.boundingBox();
+      expect(zone!.width).toBeGreaterThanOrEqual(24);
+      expect(zone!.height).toBeGreaterThanOrEqual(24);
+      // Même hauteur que « Enregistrer la vue ».
+      const ref = await bouton(page, 'Enregistrer la vue').boundingBox();
+      expect(zone!.height).toBe(ref!.height);
+    }
+    // Focus clavier : le bouton reçoit le focus et garde son nom.
+    await bouton(page, 'Renommer la vue Vue I').focus();
+    await expect(bouton(page, 'Renommer la vue Vue I')).toBeFocused();
+    await expect(page.getByText('(modifiée)', { exact: true })).toHaveCount(0);
+    await expect(bouton(page, 'Enregistrer la vue')).toHaveText('Enregistrer la vue');
+  }
+});

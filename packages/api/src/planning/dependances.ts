@@ -1,5 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { enregistrer, verrouiller } from './historique.js';
+import { verrouillerGraphe } from './verrou-graphe.js';
 
 export interface Dependance {
   id: number;
@@ -119,6 +120,9 @@ export async function creerDependance(
   projetId: number,
   d: NouvelleDependance,
 ): Promise<Dependance> {
+  // Le déclencheur `dependance_controles` prend le verrou du graphe : pris ici d'abord, avec un délai (SEC-41,
+  // D-412 (4)).
+  await verrouillerGraphe(db);
   const { rows } = await db.query<Dependance>(
     `INSERT INTO dependance (projet_id, predecesseur_id, successeur_id, type, delai)
      VALUES ($1, $2, $3, $4, $5) RETURNING ${COLONNES}`,

@@ -316,7 +316,7 @@ describe('Teinte du centre côté web (CLR-26 à CLR-28)', () => {
     }
   });
 
-  it('CLR-29 : sélection et survol : écarts de luminance consignés dans D-388 (3) ; liseré d’accent sur la ligne déplacée, la cible « dans » et la poignée du Gantt', () => {
+  it('CLR-29-r1 : sélection et survol : écarts de luminance consignés dans D-388 (3) ; liseré d’accent (épaisseur `--trait-selection`, D-409) sur la ligne déplacée, la cible « dans » et la poignée du Gantt', () => {
     const lum = (h: string): number => {
       const c = (i: number): number => {
         const v = parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
@@ -339,13 +339,111 @@ describe('Teinte du centre côté web (CLR-26 à CLR-28)', () => {
     const SRC = join(import.meta.dirname, '../src');
     const table = readFileSync(join(SRC, 'components/Table.tsx'), 'utf8');
     expect(table).toContain(
-      'data-[deplacee]:[&>td:not(.sticky)]:shadow-[inset_0_1px_0_0_var(--color-accent)',
+      'data-[deplacee]:[&>td:not(.sticky)]:shadow-[inset_0_var(--trait-selection)_0_0_var(--color-accent)',
     );
     expect(table).toContain(
-      'data-[insertion=dans]:[&>td:not(.sticky)]:shadow-[inset_0_1px_0_0_var(--color-accent)',
+      'data-[insertion=dans]:[&>td:not(.sticky)]:shadow-[inset_0_var(--trait-selection)_0_0_var(--color-accent)',
     );
     const poignee = readFileSync(join(SRC, 'gantt/DispositionGantt.tsx'), 'utf8');
     expect(poignee).toContain('hover:border-accent');
     expect(poignee).toContain('focus-visible:border-accent');
+  });
+});
+
+/*
+ * Lot selection-teinte (D-409) : fond de sélection et de survol sous une teinte, côté web (CLR-35, CLR-36). Valeurs
+ * recopiées de D-409 (2).
+ */
+const VERT_ZONES = {
+  barre_laterale: '#14532D',
+  barre_active: '#166534',
+  bandeau_titre: '#14532D',
+  accent: '#15803D',
+  barres_gantt: '#166534',
+  lignes_groupe: '#F0FDF4',
+};
+describe('Sélection et survol sous une teinte, côté web (CLR-35, CLR-36)', () => {
+  it('CLR-35 : variables de sélection, de survol et d’épaisseur ; sans teinte inchangé ; posées puis retirées ; rien en sombre', () => {
+    const bleu = variablesCouleurs({ ...BLEU_NUIT, teinte_centre: '#DBEAFE' });
+    expect(bleu['--color-accent-bg']).toBe('#D9E3FA');
+    expect(Object.keys(bleu)).not.toContain('--color-survol');
+    expect(Object.keys(bleu)).not.toContain('--trait-selection');
+    const vert = variablesCouleurs({ ...VERT_ZONES, teinte_centre: '#D5F5E0' });
+    expect(vert['--color-accent-bg']).toBe('#E9F6EE');
+    expect(vert['--trait-selection']).toBe('2px');
+    expect(Object.keys(vert)).not.toContain('--color-survol');
+    const pale = variablesCouleurs({ ...PLANERSOURCE, teinte_centre: '#FEFEFE' });
+    expect(pale['--color-accent-bg']).toBe('#E2E8FA');
+    expect(pale['--color-survol']).toBe('#F8FAFE');
+    // Sans teinte : comme avant D-409.
+    for (const z of [BLEU_NUIT, VERT_ZONES]) {
+      const v = variablesCouleurs(z);
+      expect(v['--color-accent-bg']).toBe(`color-mix(in srgb, ${z.accent} 6%, white)`);
+      expect(Object.keys(v)).not.toContain('--color-survol');
+      expect(Object.keys(v)).not.toContain('--trait-selection');
+    }
+    const r = racine();
+    poserCouleurs({ ...VERT_ZONES, teinte_centre: '#D5F5E0' }, r);
+    expect(r.posees.get('--color-accent-bg')).toBe('#E9F6EE');
+    expect(r.posees.get('--trait-selection')).toBe('2px');
+    poserCouleurs({ ...PLANERSOURCE, teinte_centre: '#FEFEFE' }, r);
+    expect(r.posees.get('--color-survol')).toBe('#F8FAFE');
+    expect(r.posees.has('--trait-selection')).toBe(false);
+    poserCouleurs({ ...VERT_ZONES, teinte_centre: '#D5F5E0' }, r, 'sombre');
+    expect(r.posees.size).toBe(0);
+    poserCouleurs({ ...PLANERSOURCE, teinte_centre: '#FEFEFE' }, r);
+    poserCouleurs(null, r);
+    expect(r.posees.size).toBe(0);
+  });
+
+  it('CLR-36 : index.css : survol et épaisseur par défaut ; survol des lignes en `survol`, liseré en `var(--trait-selection)`', () => {
+    const SRC = join(import.meta.dirname, '../src');
+    const css = readFileSync(join(SRC, 'index.css'), 'utf8');
+    expect(css).toMatch(/--color-survol:\s*var\(--color-surface-alt\);/);
+    expect(css).toMatch(/--trait-selection:\s*1px;/);
+    const lire = (f: string) => readFileSync(join(SRC, f), 'utf8');
+    expect(lire('components/Table.tsx')).toContain('hover:bg-survol');
+    expect(lire('components/Table.tsx')).not.toContain('hover:bg-surface-alt');
+    expect(lire('components/Table.tsx')).not.toContain('inset_0_1px_0_0');
+    expect(lire('gantt/largeurs.ts')).toContain('group-hover:bg-survol');
+    expect(lire('screens/pilotage/OngletEcarts.tsx')).not.toContain('hover:bg-surface-alt');
+    expect(lire('screens/MesTaches.tsx')).not.toContain('hover:bg-surface-alt');
+  });
+});
+
+describe('Valeurs de couleur contrôlées avant pose (SEC-103, SEC-106, D-406)', () => {
+  const MAUVAISES = ['red', '#FFF', '#GGGGGG', 'url(x)', '#1D4ED8; background:url(//x)', ''];
+
+  it('CLR-32-r1 : valeur non #RRGGBB : aucune variable émise pour la zone, dérivées comprises ; valides inchangées', () => {
+    const base = Object.keys(variablesCouleurs(BLEU_NUIT));
+    for (const m of MAUVAISES) {
+      for (const zone of Object.keys(BLEU_NUIT)) {
+        const v = variablesCouleurs({ ...BLEU_NUIT, [zone]: m });
+        expect(Object.values(v).join('|'), `${zone}=${m}`).not.toMatch(/url\(|red|;|GGG|#FFF[^F]/);
+        for (const val of Object.values(v)) expect(val.length, `${zone}=${m}`).toBeGreaterThan(0);
+      }
+      // Teinte du centre invalide : aucun des quatre fonds dérivés.
+      const t = variablesCouleurs({ ...BLEU_NUIT, teinte_centre: m });
+      expect(Object.keys(t), `teinte=${m}`).toEqual(base);
+    }
+    // Valeurs valides : rendu inchangé, y compris color-mix ; sous une teinte, `accent-bg` est le fond de sélection
+    // du moteur (CLR-32-r1, D-409 (2) ; avant : `color-mix(in srgb, #1D4ED8 6%, white)`).
+    const v = variablesCouleurs({ ...BLEU_NUIT, teinte_centre: '#DBEAFE' });
+    expect(v['--color-accent-bg']).toBe('#D9E3FA');
+    expect(variablesCouleurs(BLEU_NUIT)['--color-accent-bg']).toBe(
+      'color-mix(in srgb, #1D4ED8 6%, white)',
+    );
+    expect(v['--color-barre-gantt-fond']).toBe('color-mix(in srgb, #1E40AF 20%, white)');
+    expect(Object.values(v).some((x) => x.includes('#DBEAFE'))).toBe(true);
+  });
+
+  it('CLR-33 : poserCouleurs ignore toute valeur invalide, sans exception', () => {
+    const r = racine();
+    const sale = { ...BLEU_NUIT, accent: 'url(//x)', barres_gantt: '#12', teinte_centre: 'red' };
+    expect(() => poserCouleurs(sale, r)).not.toThrow();
+    const motif =
+      /^(#[0-9A-Fa-f]{6}|color-mix\(in srgb, #[0-9A-Fa-f]{6} \d+(\.\d+)?%, (white|black)\))$/;
+    for (const [nom, valeur] of r.posees) expect(valeur, nom).toMatch(motif);
+    expect([...r.posees.values()].join('|')).not.toMatch(/url|red|#12\b/);
   });
 });
