@@ -108,6 +108,7 @@ import { DialogueCopie } from './DialogueCopie';
 import { FormulaireNom } from './PlanningProjet';
 import { texteRefusCreationLien, texteRefusDeplacement, texteRefusGeste, useListe } from './commun';
 import { Confirmation } from '../../components/Confirmation';
+import { useLibelles } from '../../libelles';
 
 interface DonneesGantt {
   projet: { id: number; date_debut: string; peut_ecrire: boolean; totaux?: TotauxProjet };
@@ -222,6 +223,8 @@ const colonnes = (
   finances: boolean,
   /** Ouvre « Modifier l'assignation » depuis la colonne Ressources ; null : texte avec infobulle (D-238 (4)). */
   modifierAssignation: ((element: ElementGantt, assignation: AssignationGantt) => void) | null,
+  /** Libellé renommable de la colonne `otp` (« Code d'imputation » par défaut, D-400). */
+  titreCodeImputation: string,
 ): ColonneGantt[] => {
   const nomMax = client ? CLASSE_NOM_MAX_CLIENT : CLASSE_NOM_MAX;
   return resserrer(client, [
@@ -321,7 +324,7 @@ const colonnes = (
     },
     {
       id: 'otp',
-      titre: 'OTP',
+      titre: titreCodeImputation,
       cellule: (l) =>
         l.genre === 'element' && l.element.type === 'activite'
           ? (l.element.otp_effectif ?? VIDE)
@@ -759,6 +762,7 @@ export function GanttProjet({
   }, []);
 
   const leader = useEstLeader();
+  const libelles = useLibelles();
   const disposition = useDispositionGantt('projet', {
     vendu: etat.statut === 'ok' && etat.donnees.projet.peut_ecrire && !leader,
   });
@@ -1000,6 +1004,7 @@ export function GanttProjet({
                       });
                     }
                   : null,
+                libelles.code_imputation,
               ),
             )}
             attributsLigne={attributsLigne}

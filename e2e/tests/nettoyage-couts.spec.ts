@@ -12,7 +12,7 @@ import { loginAsAdmin } from './helpers.js';
 test.beforeEach(remettreAdminSeul6b);
 test.afterEach(remettreAdminSeul6b);
 
-const champOtp = (d: Locator) => d.getByLabel('OTP', { exact: true });
+const champOtp = (d: Locator) => d.getByLabel("Code d'imputation", { exact: true });
 const ouvrirModification = (page: import('@playwright/test').Page) =>
   page.getByRole('button', { name: 'Modifier le projet' }).click();
 
@@ -21,7 +21,7 @@ async function patcher(request: APIRequestContext, chemin: string, corps: Record
   expect(r.ok(), `PATCH ${chemin} : ${r.status()} ${await r.text()}`).toBeTruthy();
 }
 
-test('E2E-641 : « Modifier le projet » : l’aide d’héritage de l’OTP suit « Projet parent » avant l’enregistrement', async ({
+test('E2E-641-r1 : « Modifier le projet » : l’aide d’héritage de l’OTP suit « Projet parent » avant l’enregistrement', async ({
   page,
   request,
 }) => {

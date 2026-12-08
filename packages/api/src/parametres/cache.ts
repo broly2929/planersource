@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { MONNAIE_DEFAUT, type Couleurs } from '@planersource/engine';
+import {
+  libellesEffectifs,
+  MONNAIE_DEFAUT,
+  type Couleurs,
+  type Libelles,
+  type LibellesPropres,
+} from '@planersource/engine';
 import type pg from 'pg';
 
 /**
@@ -27,7 +33,12 @@ export interface EtatParametres {
   logo: { clair: Logo | null; sombre: Logo | null };
   /** Couleurs par zone (point 6) ; null = défaut (rendu actuel). */
   couleurs: Couleurs | null;
+  /** Libellés propres (point 10) : seuls ceux qui ne sont pas le défaut ; null = les trois défauts. */
+  libelles: LibellesPropres | null;
 }
+
+/** Les trois libellés effectifs de l'état (défauts pour les absents). */
+export const libellesDeEtat = (e: EtatParametres): Libelles => libellesEffectifs(e.libelles);
 
 export const ETAT_DEFAUT: EtatParametres = {
   nom_organisation: null,
@@ -36,6 +47,7 @@ export const ETAT_DEFAUT: EtatParametres = {
   bandeau_fin: null,
   logo: { clair: null, sombre: null },
   couleurs: null,
+  libelles: null,
 };
 
 interface Ligne {
@@ -50,11 +62,12 @@ interface Ligne {
   logo_sombre_type: TypeImage | null;
   logo_sombre_version: string | null;
   couleurs: Couleurs | null;
+  libelles: LibellesPropres | null;
 }
 
 export const COLONNES_PARAMETRES = `nom_organisation, monnaie::text AS monnaie, bandeau_texte,
   to_char(bandeau_fin, 'YYYY-MM-DD') AS bandeau_fin, logo_clair, logo_clair_type, logo_clair_version,
-  logo_sombre, logo_sombre_type, logo_sombre_version, couleurs`;
+  logo_sombre, logo_sombre_type, logo_sombre_version, couleurs, libelles`;
 
 export function etatDeLigne(l: Ligne): EtatParametres {
   return {
@@ -73,6 +86,7 @@ export function etatDeLigne(l: Ligne): EtatParametres {
           : null,
     },
     couleurs: l.couleurs,
+    libelles: l.libelles,
   };
 }
 

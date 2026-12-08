@@ -75,7 +75,7 @@ test('E2E-5-r1 : l’administrateur crée un calendrier avec un jour férié', a
   await expect(page.getByRole('row', { name: /2027-05-01.*Fête du travail/ })).toBeVisible();
 });
 
-test('E2E-6-r1 : l’administrateur crée un projet (code, chef, début)', async ({
+test('E2E-6-r2 : l’administrateur crée un projet (code, chef, début)', async ({
   page,
   request,
 }) => {
@@ -86,7 +86,7 @@ test('E2E-6-r1 : l’administrateur crée un projet (code, chef, début)', async
   await expect(page.getByRole('heading', { name: 'Projets', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('E2E-6');
+  await dialog.getByLabel('Code', { exact: true }).fill('E2E-6');
   await dialog.getByLabel('Nom').fill('Projet E2E6');
   await dialog.getByLabel('Chef de projet').selectOption({ label: 'Chef E2E6' });
   await dialog.getByLabel('Pas avant le').fill('2027-01-04');

@@ -360,7 +360,7 @@ test('E2E-109-r10 ordre de tabulation : zoom, « Calculer », « Tout déplier �
   ]);
 });
 
-test('E2E-110-r4 parcours complet à l’écran jusqu’au calcul lancé depuis l’Accueil (D-318)', async ({
+test('E2E-110-r5 parcours complet à l’écran jusqu’au calcul lancé depuis l’Accueil (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);

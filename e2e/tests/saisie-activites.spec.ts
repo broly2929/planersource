@@ -735,7 +735,7 @@ test('E2E-604-r2 : activité parente : mode et dates validées absents et non en
 
 // ---------------------------------------------------------------- parcours complet, captures
 
-test('E2E-605-r1 : parcours complet à l’écran (administrateur seul) : sous-activité par le champ « Activité parente », puis dépendance par le dialogue', async ({
+test('E2E-605-r2 : parcours complet à l’écran (administrateur seul) : sous-activité par le champ « Activité parente », puis dépendance par le dialogue', async ({
   page,
 }) => {
   await loginAsAdmin(page);

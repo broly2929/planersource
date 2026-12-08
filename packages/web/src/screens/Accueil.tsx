@@ -71,6 +71,7 @@ import {
   type ActiviteDetail,
   type JalonDetail,
 } from './projet/FormulairesEdition';
+import { useLibelles } from '../libelles';
 
 /** Dialogue de modification ouvert depuis le tableau (D-127 (6)). */
 type Edition =
@@ -160,6 +161,7 @@ function GanttGlobal() {
   const initiales = lireInitialesAccueil(recherche.get('initiales'));
   const [largeurSvg, zoneSvg] = useLargeur();
   const disposition = useDispositionGantt('accueil', { vendu: !useEstLeader() });
+  const mots = useLibelles();
   // Calcul global (D-318 points 5 et 7) : bouton et mention selon le rôle.
   const { etat: auth } = useAuth();
   const calculPermis = peutCalculer(auth.statut === 'connecte' ? auth.user.role : undefined);
@@ -371,7 +373,7 @@ function GanttGlobal() {
     },
     {
       id: 'otp',
-      titre: 'OTP',
+      titre: mots.code_imputation,
       cellule: valeurElement((e) => (e.type === 'activite' ? (e.otp_effectif ?? VIDE) : '')),
     },
     {

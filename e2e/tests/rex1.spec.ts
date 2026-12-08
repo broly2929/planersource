@@ -108,7 +108,7 @@ async function creerProjet(page: Page, code: string, nom: string, chef = NOM_ADM
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill(code);
+  await dialog.getByLabel('Code', { exact: true }).fill(code);
   await dialog.getByLabel('Nom').fill(nom);
   await dialog.getByLabel('Chef de projet').selectOption({ label: chef });
   await dialog.getByLabel('Pas avant le').fill('2027-01-04');
@@ -133,7 +133,7 @@ async function pageNeuve(browser: Browser): Promise<Page> {
   return contexte.newPage();
 }
 
-test('E2E-46-r2 parcours complet à l’écran, base avec l’administrateur seul', async ({ page }) => {
+test('E2E-46-r3 parcours complet à l’écran, base avec l’administrateur seul', async ({ page }) => {
   await remettreAdminSeul();
   await loginAsAdmin(page);
 
@@ -332,7 +332,7 @@ test('E2E-53-r1 nouveau mot de passe : vide = inchangé, saisi = nouveau mot de 
   expect(await connecte(ancien), 'ancien mot de passe après changement').toBe(false);
 });
 
-test('E2E-54-r1 fiche projet : code, date et clos modifiés, relus après rechargement', async ({
+test('E2E-54-r2 fiche projet : code, date et clos modifiés, relus après rechargement', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -340,7 +340,7 @@ test('E2E-54-r1 fiche projet : code, date et clos modifiés, relus après rechar
   await page.getByRole('link', { name: 'Projet R1-54' }).click();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('R1-54B');
+  await dialog.getByLabel('Code', { exact: true }).fill('R1-54B');
   await dialog.getByLabel('Pas avant le').fill('2027-02-01');
   // Révision D-289 : le champ « Priorité » n'est plus à l'écran.
   await dialog.getByRole('checkbox', { name: 'Clos' }).check();
@@ -356,7 +356,7 @@ test('E2E-54-r1 fiche projet : code, date et clos modifiés, relus après rechar
   await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Clos' })).toBeChecked();
 });
 
-test('E2E-55 fiche projet : code déjà utilisé, refus affiché, rien de modifié', async ({
+test('E2E-55-r1 fiche projet : code déjà utilisé, refus affiché, rien de modifié', async ({
   page,
   request,
 }) => {
@@ -368,7 +368,7 @@ test('E2E-55 fiche projet : code déjà utilisé, refus affiché, rien de modifi
   await page.getByRole('link', { name: 'Projet R1-55', exact: true }).click();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('R1-55B');
+  await dialog.getByLabel('Code', { exact: true }).fill('R1-55B');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog.getByRole('alert')).toHaveText(CODE_UTILISE);
   await expect(dialog).toBeVisible();
@@ -377,14 +377,14 @@ test('E2E-55 fiche projet : code déjà utilisé, refus affiché, rien de modifi
   await expect(page.getByRole('row', { name: /R1-55A.*Projet R1-55/ })).toBeVisible();
 });
 
-test('E2E-56 liste Projets : « Modifier <nom> » modifie nom et code sans passer par la fiche', async ({
+test('E2E-56-r1 liste Projets : « Modifier <nom> » modifie nom et code sans passer par la fiche', async ({
   page,
 }) => {
   await loginAsAdmin(page);
   await creerProjet(page, 'R1-56', 'Projet R1-56');
   await page.getByRole('button', { name: 'Modifier Projet R1-56' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('R1-56B');
+  await dialog.getByLabel('Code', { exact: true }).fill('R1-56B');
   await dialog.getByLabel('Nom').fill('Projet R1-56 renommé');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
@@ -392,7 +392,7 @@ test('E2E-56 liste Projets : « Modifier <nom> » modifie nom et code sans passe
   await expect(page).toHaveURL(/\/projets$/);
 });
 
-test('E2E-57-r1 liste Modèles : « Modifier <nom> » pour l’administrateur, rien pour un chef de projet', async ({
+test('E2E-57-r2 liste Modèles : « Modifier <nom> » pour l’administrateur, rien pour un chef de projet', async ({
   page,
   browser,
   request,
@@ -403,7 +403,7 @@ test('E2E-57-r1 liste Modèles : « Modifier <nom> » pour l’administrateur, r
   await ouvrirModeles(page);
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   const creation = page.getByRole('dialog');
-  await creation.getByLabel('Code').fill('R1-57');
+  await creation.getByLabel('Code', { exact: true }).fill('R1-57');
   await creation.getByLabel('Nom').fill('Modèle R1-57');
   await creation.getByLabel('Date de début').fill('2027-01-04');
   await creation.getByRole('button', { name: 'Créer' }).click();
@@ -411,7 +411,7 @@ test('E2E-57-r1 liste Modèles : « Modifier <nom> » pour l’administrateur, r
 
   await page.getByRole('button', { name: 'Modifier Modèle R1-57' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('R1-57B');
+  await dialog.getByLabel('Code', { exact: true }).fill('R1-57B');
   await dialog.getByLabel('Nom').fill('Modèle R1-57 renommé');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
@@ -426,7 +426,7 @@ test('E2E-57-r1 liste Modèles : « Modifier <nom> » pour l’administrateur, r
   await chef.context().close();
 });
 
-test('E2E-58 chef de projet sur son projet : pas de champ « Chef de projet »', async ({
+test('E2E-58-r1 chef de projet sur son projet : pas de champ « Chef de projet »', async ({
   page,
   browser,
   request,
@@ -438,7 +438,7 @@ test('E2E-58 chef de projet sur son projet : pas de champ « Chef de projet »',
   await allerA(chef, 'Projets');
   await chef.getByRole('button', { name: 'Nouveau projet' }).click();
   const creation = chef.getByRole('dialog');
-  await creation.getByLabel('Code').fill('R1-58');
+  await creation.getByLabel('Code', { exact: true }).fill('R1-58');
   await creation.getByLabel('Nom').fill('Projet R1-58');
   await creation.getByLabel('Pas avant le').fill('2027-01-04');
   await creation.getByRole('button', { name: 'Créer' }).click();
@@ -447,7 +447,7 @@ test('E2E-58 chef de projet sur son projet : pas de champ « Chef de projet »',
   await chef.getByRole('button', { name: 'Modifier le projet' }).click();
   const dialogChef = chef.getByRole('dialog');
   // Le dialogue complet existe (champ Code) mais sans chef de projet.
-  await expect(dialogChef.getByLabel('Code')).toBeVisible();
+  await expect(dialogChef.getByLabel('Code', { exact: true })).toBeVisible();
   await expect(dialogChef.getByLabel('Chef de projet')).toHaveCount(0);
   await chef.context().close();
 

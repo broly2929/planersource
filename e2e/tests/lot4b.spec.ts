@@ -695,7 +695,7 @@ test('E2E-243 : changement de semaine avec des modifications : confirmation ; «
   expect(f.feuille.id).toBeNull();
 });
 
-test('E2E-244-r9 : parcours complet à l’écran : saisie, soumission, validation par le chef, dévalidation puis nouvelle validation, lecture seule ; avancement dans le Gantt du projet', async ({
+test('E2E-244-r10 : parcours complet à l’écran : saisie, soumission, validation par le chef, dévalidation puis nouvelle validation, lecture seule ; avancement dans le Gantt du projet', async ({
   page,
 }) => {
   await colonnesCompletes(page);
@@ -723,7 +723,7 @@ test('E2E-244-r9 : parcours complet à l’écran : saisie, soumission, validati
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('4B-244');
+  await projet.getByLabel('Code', { exact: true }).fill('4B-244');
   await projet.getByLabel('Nom').fill('Projet 4B-244');
   await projet.getByLabel('Chef de projet').selectOption({ label: 'Chef 4B-244' });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

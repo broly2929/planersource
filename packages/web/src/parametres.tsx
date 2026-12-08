@@ -8,7 +8,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { MONNAIE_DEFAUT, type Couleurs } from '@planersource/engine';
+import {
+  LIBELLES_DEFAUT,
+  MONNAIE_DEFAUT,
+  type Couleurs,
+  type Libelles,
+} from '@planersource/engine';
 import { api } from './api';
 import { couleursAppliquees, poserCouleurs } from './couleurs';
 import { useMode } from './modeContexte';
@@ -22,6 +27,8 @@ export interface ParametresPublics {
   logo: { clair: string | null; sombre: string | null };
   /** Couleurs par zone (point 6) ; null = défaut (rendu actuel). */
   couleurs: Couleurs | null;
+  /** Libellés renommables effectifs (point 10, D-400) : les trois clés, toujours présentes. */
+  libelles: Libelles;
 }
 
 const DEFAUT: ParametresPublics = {
@@ -30,6 +37,7 @@ const DEFAUT: ParametresPublics = {
   bandeau: null,
   logo: { clair: null, sombre: null },
   couleurs: null,
+  libelles: LIBELLES_DEFAUT,
 };
 
 interface Valeur {

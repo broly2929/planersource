@@ -9,7 +9,7 @@ const BOM = '﻿';
 const EXEMPLE =
   BOM +
   [
-    'WBS;Activité;OTP;Charge assignée;Charge réelle;Reste;Coût planifié;Coût imputé;Coût réel;Taux manquant',
+    "WBS;Activité;Code d'imputation;Charge assignée;Charge réelle;Reste;Coût planifié;Coût imputé;Coût réel;Taux manquant",
     '1;P;OTP-A;7;0;7;3000;0;3000;oui',
     '1.1;F1;OTP-A;5;0;5;3000;0;3000;non',
     '1.2;F2;OTP-A;2;0;2;0;0;0;oui',
@@ -21,7 +21,7 @@ const EXEMPLE =
 describe('Lot couts-2 : export des coûts (SPEC §12.4)', () => {
   const ctx = useTestApp(() => JOUR);
 
-  it("CEX-1 : l'administrateur reçoit l'exemple de §12.4, mot pour mot", async () => {
+  it("CEX-1-r1 : l'administrateur reçoit l'exemple de §12.4, mot pour mot", async () => {
     const m = await creerMondeCouts(ctx);
     const res = await appel(ctx, m.admin).get(`/api/projets/${m.projet.id}/couts/export`);
     expect(res.statusCode, res.body).toBe(200);

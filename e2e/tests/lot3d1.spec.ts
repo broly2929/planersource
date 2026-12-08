@@ -219,7 +219,7 @@ test('E2E-130 : parcours IHM : initiales saisies à l’écran Utilisateurs, vis
   await expect(texteDe(page, a.id)).toHaveText('RP');
 });
 
-test('E2E-131-r2 : extension du parcours complet : initiales « RC » saisies à l’écran, case cochée, texte rattaché à « Tâche »', async ({
+test('E2E-131-r3 : extension du parcours complet : initiales « RC » saisies à l’écran, case cochée, texte rattaché à « Tâche »', async ({
   page,
 }) => {
   await loginAsAdmin(page);

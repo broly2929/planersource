@@ -410,7 +410,7 @@ test('E2E-975-r1 : accent et lignes de groupe choisis à l’écran : bouton, ca
   expect(await css(parent, 'fill')).toBe('rgb(29, 78, 216)');
 });
 
-test('E2E-976 : parcours complet, base « administrateur seul », tout à l’écran : couleurs (thème « Bleu nuit »), ressource, projet, puis effets vus par cette ressource', async ({
+test('E2E-976-r1 : parcours complet, base « administrateur seul », tout à l’écran : couleurs (thème « Bleu nuit »), ressource, projet, puis effets vus par cette ressource', async ({
   page,
   browser,
 }) => {

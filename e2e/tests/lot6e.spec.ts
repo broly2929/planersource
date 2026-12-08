@@ -316,7 +316,7 @@ test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans re
   ]);
 });
 
-test('E2E-382-r4 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran ; Accueil : choix de la ressource, sa barre, retour à « Tous les projets »', async ({
+test('E2E-382-r5 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran ; Accueil : choix de la ressource, sa barre, retour à « Tous les projets »', async ({
   page,
   request,
 }) => {
@@ -357,7 +357,7 @@ test('E2E-382-r4 : parcours complet à l’écran (administrateur seul) : entit�
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('6E');
+  await projet.getByLabel('Code', { exact: true }).fill('6E');
   await projet.getByLabel('Nom').fill('Projet 6E');
   await projet.getByLabel('Chef de projet').selectOption({ label: CHEF });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

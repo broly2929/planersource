@@ -279,7 +279,7 @@ test('E2E-705 : administrateur : le leader dans la liste « Chef de projet » de
   expect(((await lu.json()) as { chef_id: number }).chef_id).toBe(m.leader.id);
 });
 
-test('E2E-706 : parcours complet à l’écran (administrateur seul) : leader créé à l’écran, il modifie l’activité d’un projet dont il n’est pas chef ; ni Vendu, ni Marge, ni Coûts', async ({
+test('E2E-706-r1 : parcours complet à l’écran (administrateur seul) : leader créé à l’écran, il modifie l’activité d’un projet dont il n’est pas chef ; ni Vendu, ni Marge, ni Coûts', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -287,7 +287,7 @@ test('E2E-706 : parcours complet à l’écran (administrateur seul) : leader cr
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('PAR706');
+  await projet.getByLabel('Code', { exact: true }).fill('PAR706');
   await projet.getByLabel('Nom').fill('Projet 706');
   await projet.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

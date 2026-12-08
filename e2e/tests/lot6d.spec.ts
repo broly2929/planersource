@@ -418,7 +418,7 @@ for (const largeur of [1440, 1024]) {
   });
 }
 
-test('E2E-376-r7 : parcours complet à l’écran (administrateur seul) : équipe, ressource et chef créés à l’écran, assignation ; Plan de charge filtré sur l’équipe, ligne de la ressource, dépliage du projet et vue « Détail par activité »', async ({
+test('E2E-376-r8 : parcours complet à l’écran (administrateur seul) : équipe, ressource et chef créés à l’écran, assignation ; Plan de charge filtré sur l’équipe, ligne de la ressource, dépliage du projet et vue « Détail par activité »', async ({
   page,
   request,
 }) => {
@@ -459,7 +459,7 @@ test('E2E-376-r7 : parcours complet à l’écran (administrateur seul) : équip
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('6D');
+  await projet.getByLabel('Code', { exact: true }).fill('6D');
   await projet.getByLabel('Nom').fill('Projet 6D');
   await projet.getByLabel('Chef de projet').selectOption({ label: CHEF });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

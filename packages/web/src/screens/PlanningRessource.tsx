@@ -36,6 +36,7 @@ import { useLargeur } from '../gantt/useLargeur';
 import { libellesProjets } from '../projets/libelle';
 import { Link, usePath, useSearch } from '../router';
 import { useListe } from './projet/commun';
+import { useLibelles } from '../libelles';
 
 interface Planning {
   ressource: { id: number; nom: string; actif: boolean };
@@ -73,6 +74,7 @@ export function PlanningRessource({ id }: { id: number }) {
   const [aujourdhui] = useMemo(() => [dateLocale(new Date())], []);
   const [largeurSvg, zoneSvg] = useLargeur();
   const disposition = useDispositionGantt('ressource', { vendu: false });
+  const mots = useLibelles();
   const lignes = etat.statut === 'ok' ? etat.donnees.lignes : [];
   const libelles = libellesProjets(
     lignes.flatMap((l) =>
@@ -167,7 +169,7 @@ export function PlanningRessource({ id }: { id: number }) {
       { id: 'fin', titre: 'Fin', cellule: (l) => formaterDate(l.fin_planifiee) },
       { id: 'assigne', titre: 'Assigné', cellule: (l) => formaterNombre(l.charge_assignee) },
       { id: 'reel', titre: 'Réel', cellule: (l) => formaterNombre(l.charge_reelle) },
-      { id: 'reste', titre: 'Reste', cellule: (l) => formaterNombre(l.reste_a_faire) },
+      { id: 'reste', titre: mots.reste, cellule: (l) => formaterNombre(l.reste_a_faire) },
       {
         id: 'drapeaux',
         titre: 'Drapeaux',

@@ -105,7 +105,7 @@ async function cellule(zone: Locator, nom: string, colonne: string): Promise<Loc
   return ligne.getByRole('cell').nth(i);
 }
 
-test('E2E-629-r1 : Gantt d’un projet, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6', async ({
+test('E2E-629-r2 : Gantt d’un projet, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6', async ({
   page,
   request,
 }) => {
@@ -114,10 +114,12 @@ test('E2E-629-r1 : Gantt d’un projet, colonnes « OTP », « Coût planifié �
   await connecterAvec(page, m.emailChef);
   await ouvrirGantt(page, m.projet.id);
   const z = tableauGantt(page);
-  await expect(z.getByRole('columnheader', { name: 'OTP', exact: true })).toHaveCount(0);
-  await cocher(page, ['OTP', 'Coût planifié', 'Coût à terminaison']);
+  await expect(z.getByRole('columnheader', { name: "Code d'imputation", exact: true })).toHaveCount(
+    0,
+  );
+  await cocher(page, ["Code d'imputation", 'Coût planifié', 'Coût à terminaison']);
   for (const nom of ['P', 'F1', 'F2']) {
-    await expect(await cellule(z, nom, 'OTP')).toHaveText('OTP-A');
+    await expect(await cellule(z, nom, "Code d'imputation")).toHaveText('OTP-A');
   }
   await expect(await cellule(z, 'F1', 'Coût planifié')).toHaveText(euro(3000));
   await expect(await cellule(z, 'F1', 'Coût à terminaison')).toHaveText(euro(3000));
@@ -127,7 +129,7 @@ test('E2E-629-r1 : Gantt d’un projet, colonnes « OTP », « Coût planifié �
   await expect(await cellule(z, 'P', 'Coût à terminaison')).toContainText(euro(3000));
 });
 
-test('E2E-630-r1 : Accueil, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6 sur les activités, lignes de projet vides', async ({
+test('E2E-630-r2 : Accueil, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6 sur les activités, lignes de projet vides', async ({
   page,
   request,
 }) => {
@@ -137,15 +139,15 @@ test('E2E-630-r1 : Accueil, colonnes « OTP », « Coût planifié » et « Coû
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
   await expect(tableauAccueil(page).getByText('F1', { exact: true })).toBeVisible();
-  await cocher(page, ['OTP', 'Coût planifié', 'Coût à terminaison']);
+  await cocher(page, ["Code d'imputation", 'Coût planifié', 'Coût à terminaison']);
   const z = tableauAccueil(page);
-  await expect(await cellule(z, 'F1', 'OTP')).toHaveText('OTP-A');
+  await expect(await cellule(z, 'F1', "Code d'imputation")).toHaveText('OTP-A');
   await expect(await cellule(z, 'F1', 'Coût planifié')).toHaveText(euro(3000));
   await expect(await cellule(z, 'F1', 'Coût à terminaison')).toHaveText(euro(3000));
   await expect(await cellule(z, 'F2', 'Coût planifié')).toContainText(`0,00${NBSP}€`);
   await expect(await cellule(z, 'P', 'Coût à terminaison')).toContainText(euro(3000));
   // ligne de projet : vide, comme Vendu et Marge (D-212 (4))
-  await expect(await cellule(z, `Projet E2E630`, 'OTP')).toHaveText('');
+  await expect(await cellule(z, `Projet E2E630`, "Code d'imputation")).toHaveText('');
   await expect(await cellule(z, `Projet E2E630`, 'Coût planifié')).toHaveText('');
   await expect(await cellule(z, `Projet E2E630`, 'Coût à terminaison')).toHaveText('');
 });
@@ -182,7 +184,7 @@ test('E2E-632-r1 : région « Totaux du projet » : coûts planifié et réel de
 });
 
 const EXEMPLE = [
-  'WBS;Activité;OTP;Charge assignée;Charge réelle;Reste;Coût planifié;Coût imputé;Coût réel;Taux manquant',
+  "WBS;Activité;Code d'imputation;Charge assignée;Charge réelle;Reste;Coût planifié;Coût imputé;Coût réel;Taux manquant",
   '1;P;OTP-A;7;0;7;3000;0;3000;oui',
   '1.1;F1;OTP-A;5;0;5;3000;0;3000;non',
   '1.2;F2;OTP-A;2;0;2;0;0;0;oui',
@@ -199,7 +201,7 @@ async function telecharger(page: Page): Promise<{ nom: string; contenu: string }
   return { nom: d.suggestedFilename(), contenu: readFileSync((await d.path())!, 'utf8') };
 }
 
-test('E2E-633 : « Exporter les coûts » télécharge le fichier de l’exemple de §12.4 ; rien n’est modifié', async ({
+test('E2E-633-r1 : « Exporter les coûts » télécharge le fichier de l’exemple de §12.4 ; rien n’est modifié', async ({
   page,
   request,
 }) => {
@@ -213,7 +215,7 @@ test('E2E-633 : « Exporter les coûts » télécharge le fichier de l’exemple
   expect(await (await request.get(`/api/projets/${m.projet.id}/gantt`)).text()).toBe(avant);
 });
 
-test('E2E-634-r2 : chef de projet en lecture seule : « OTP » au menu, ni « Coût planifié » ni « Coût à terminaison », ni export, ni coûts dans les totaux', async ({
+test('E2E-634-r3 : chef de projet en lecture seule : « OTP » au menu, ni « Coût planifié » ni « Coût à terminaison », ni export, ni coûts dans les totaux', async ({
   page,
   request,
 }) => {
@@ -231,23 +233,25 @@ test('E2E-634-r2 : chef de projet en lecture seule : « OTP » au menu, ni « Co
   await ouvrirGantt(page, m.projet.id);
   await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
   const menu = page.getByRole('menu');
-  await expect(menu.getByRole('menuitemcheckbox', { name: 'OTP', exact: true })).toBeVisible();
+  await expect(
+    menu.getByRole('menuitemcheckbox', { name: "Code d'imputation", exact: true }),
+  ).toBeVisible();
   await expect(
     menu.getByRole('menuitemcheckbox', { name: 'Coût planifié', exact: true }),
   ).toHaveCount(0);
   await expect(
     menu.getByRole('menuitemcheckbox', { name: 'Coût à terminaison', exact: true }),
   ).toHaveCount(0);
-  await menu.getByRole('menuitemcheckbox', { name: 'OTP', exact: true }).click();
+  await menu.getByRole('menuitemcheckbox', { name: "Code d'imputation", exact: true }).click();
   await page.keyboard.press('Escape');
-  await expect(await cellule(tableauGantt(page), 'F1', 'OTP')).toHaveText('OTP-A');
+  await expect(await cellule(tableauGantt(page), 'F1', "Code d'imputation")).toHaveText('OTP-A');
   await expect(page.getByRole('link', { name: 'Exporter les coûts' })).toHaveCount(0);
   await expect(regionTotaux(page)).toHaveCount(0);
   expect(corpsLus.length).toBeGreaterThanOrEqual(1);
   for (const c of corpsLus) expect(c).not.toMatch(/cout_|taux_manquant/);
 });
 
-test('E2E-635-r2 : parcours complet à l’écran, base « administrateur seul » : taux, projet avec OTP, affectation, activité assignée, colonnes de coût, export', async ({
+test('E2E-635-r3 : parcours complet à l’écran, base « administrateur seul » : taux, projet avec OTP, affectation, activité assignée, colonnes de coût, export', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -266,11 +270,11 @@ test('E2E-635-r2 : parcours complet à l’écran, base « administrateur seul �
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const n = page.getByRole('dialog');
-  await n.getByLabel('Code').fill('P635');
+  await n.getByLabel('Code', { exact: true }).fill('P635');
   await n.getByLabel('Nom').fill('Projet 635');
   await n.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await n.getByLabel('Pas avant le').fill('2027-01-04');
-  await n.getByLabel('OTP', { exact: true }).fill('FIN-635');
+  await n.getByLabel("Code d'imputation", { exact: true }).fill('FIN-635');
   await n.getByRole('button', { name: 'Créer' }).click();
   await page.getByRole('link', { name: 'Projet 635' }).click();
 
@@ -296,9 +300,9 @@ test('E2E-635-r2 : parcours complet à l’écran, base « administrateur seul �
 
   await page.getByRole('tab', { name: 'Gantt' }).click();
   await page.locator('svg[data-zoom]').waitFor();
-  await cocher(page, ['OTP', 'Coût planifié', 'Coût à terminaison']);
+  await cocher(page, ["Code d'imputation", 'Coût planifié', 'Coût à terminaison']);
   const z = tableauGantt(page);
-  await expect(await cellule(z, 'Étude 635', 'OTP')).toHaveText('FIN-635');
+  await expect(await cellule(z, 'Étude 635', "Code d'imputation")).toHaveText('FIN-635');
   await expect(await cellule(z, 'Étude 635', 'Coût planifié')).toHaveText(euro(2400));
   await expect(await cellule(z, 'Étude 635', 'Coût à terminaison')).toHaveText(euro(2400));
   await expect(regionTotaux(page)).toContainText(
@@ -309,7 +313,7 @@ test('E2E-635-r2 : parcours complet à l’écran, base « administrateur seul �
   expect(contenu).toBe(
     '﻿' +
       [
-        'WBS;Activité;OTP;Charge assignée;Charge réelle;Reste;Coût planifié;Coût imputé;Coût réel;Taux manquant',
+        "WBS;Activité;Code d'imputation;Charge assignée;Charge réelle;Reste;Coût planifié;Coût imputé;Coût réel;Taux manquant",
         '1;Étude 635;FIN-635;4;0;4;2400;0;2400;non',
         'Total;;;4;0;4;2400;0;2400;non',
       ]

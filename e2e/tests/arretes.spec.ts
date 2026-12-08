@@ -192,7 +192,7 @@ test('E2E-910-r1 : chef de projet : onglet présent, arrêté de l’administrat
   await expect(page).toHaveURL(/onglet=charge/);
 });
 
-test('E2E-911-r1 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adresses, fichiers téléchargés, vendu en Coût', async ({
+test('E2E-911-r3 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adresses, fichiers téléchargés, vendu en Coût', async ({
   page,
   request,
 }) => {
@@ -208,11 +208,11 @@ test('E2E-911-r1 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adr
   const texte = await readFile((await t1.path())!, 'utf8');
   const l = texte.slice(1, -2).split('\r\n');
   expect(l[0]).toBe(
-    'Projet;OTP;Activité;Ressource;Mois;Réalisé (j);Dont non validé (j);Reste (j);Terminaison (j);Réalisé (€);Dont non validé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé',
+    "Projet;Code d'imputation;Activité;Ressource;Mois;Réalisé (j);Reste (j);Terminaison (j);Réalisé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé",
   );
   expect(
     l[1]!.startsWith(
-      `TA1-${s} · Projet un ${s};;1 Analyse ${s};Alice ${s};01/2027;0;0;2;2;0;0;1200;1200;;;non;non`,
+      `TA1-${s} · Projet un ${s};;1 Analyse ${s};Alice ${s};01/2027;0;2;2;0;1200;1200;;;non;non`,
     ),
   ).toBe(true);
   expect(l).toHaveLength(5);
@@ -266,7 +266,7 @@ test('E2E-912-r1 : suppression par l’administrateur avec confirmation ; le plu
   expect(await reste.json()).toEqual([]);
 });
 
-test('E2E-913-r1 : région « Arrêté » focalisable, pas de défilement horizontal à 1440 ni à 1024 px, badge « planning non recalculé » avec texte', async ({
+test('E2E-913-r2 : région « Arrêté » focalisable, pas de défilement horizontal à 1440 ni à 1024 px, badge « planning non recalculé » avec texte', async ({
   page,
   request,
 }) => {
@@ -292,7 +292,7 @@ test('E2E-913-r1 : région « Arrêté » focalisable, pas de défilement horizo
   await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
   for (const nom of [
     'Code',
-    'OTP',
+    "Code d'imputation",
     'Chef de projet',
     'Début planifié (projet)',
     'Fin planifiée (projet)',

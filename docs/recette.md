@@ -962,6 +962,8 @@ Couvert par AGT-1 à AGT-5, AGL-1 à AGL-6, E2E-731 à E2E-736, E2E-719-r1, E2E-
 
 ## Recette corrections-1 (D-283, D-284)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Couvert par COR-1 à COR-9, E2E-737, E2E-723-r2 et les révisions du lot. Base de démonstration (`npm run demo`, mots de passe de la section « Comptes »). À jouer par le porteur ; verdicts vides.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
@@ -973,6 +975,8 @@ Couvert par COR-1 à COR-9, E2E-737, E2E-723-r2 et les révisions du lot. Base d
 | COR-R5 | alice | Feuille de temps : saisir 1 j sur un jour d'absence en journée | Case désactivée « Absence (Congé) » ; aucune imputation enregistrée | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
 
 ## Recette lisibilite (D-285, D-286)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Couvert par LIS-1 à LIS-6, E2E-738 à E2E-743 et les révisions du lot. Base de démonstration (`npm run demo`, mots de passe de la section « Comptes »). À jouer par le porteur ; verdicts vides.
 
@@ -986,6 +990,8 @@ Couvert par LIS-1 à LIS-6, E2E-738 à E2E-743 et les révisions du lot. Base de
 
 ## Recette ordre-projets-1 (D-287, D-288)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Couvert par ORD-1 à ORD-6, ORP-1 à ORP-11, TRI-1-r1 et PROJ-3-r1. Pas d'écran de glisser dans ce lot (ordre-projets-2) : l'ordre se change en ligne de commande. Base de démonstration (`npm run demo`, puis `npm run dev:demo` ; la migration 023 est appliquée au démarrage). Dans un second terminal, ouvrir une session : `curl -s -c /tmp/ps.txt -H 'content-type: application/json' -d '{"identifiant":"admin","mot_de_passe":"<mot de passe>"}' localhost:3000/api/auth/login`. À jouer par le porteur ; verdicts vides.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
@@ -997,6 +1003,8 @@ Couvert par ORD-1 à ORD-6, ORP-1 à ORP-11, TRI-1-r1 et PROJ-3-r1. Pas d'écran
 | OP-R5 | admin | Gantt de A : « Modifier » une activité, Priorité 400 ; Accueil, « Calculer » | L'activité de priorité 400 passe devant les activités de B malgré le rang de A ; la priorité du projet (dialogue du projet) n'a plus d'effet | | non jouée à la publication de 1.4.0 (D-291), ni à celle de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) |
 
 ## Recette ordre-projets-2 (D-289, D-290)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Couvert par ORP-12, ORP-13, ORE-1 à ORE-6, E2E-744 à E2E-748, ORD-2-r1. Écran de l'ordre des projets (Accueil, Projets). Base de démonstration (`npm run demo`, puis `npm run dev:demo`), sauf OR2-R5 sur la base du porteur.
 
@@ -1010,6 +1018,8 @@ Couvert par ORP-12, ORP-13, ORE-1 à ORE-6, E2E-744 à E2E-748, ORD-2-r1. Écran
 
 
 ## Recette imputation-future-1 (D-292, D-293)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1025,6 +1035,8 @@ Couvert par CT-17 à CT-20, IFU-1 à IFU-8, IFW-1, E2E-242-r1. API seulement : l
 
 ## Recette imputation-future-2 (D-294, D-295)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par CT-21, CT-22, IFW-2 à IFW-7, E2E-749 à E2E-755. Écran Feuille de temps (Imputations) ; compte ressource sauf mention ; date du jour = date réelle.
@@ -1039,6 +1051,8 @@ Couvert par CT-21, CT-22, IFW-2 à IFW-7, E2E-749 à E2E-755. Écran Feuille de 
 
 ## Recette etale-2 (D-297, D-298)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par ETAL-1 à ETAL-13 (moteur), ETA-1 à ETA-15 (API). Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R) ; L = lundi de la semaine où le jeu a été créé. Jeu : « Accompagnement » (mode ETAL, alice 1 j à 20 %) entre les jalons fixes « Mise en service » (vendredi L+4) et « Revue finale » (vendredi L+25). Écran inchangé au lot etale-2 : la colonne Mode affiche le code brut « ETAL », le dialogue d'activité ne connaît pas ce mode (constats pour etale-3, D-298) ; ne pas enregistrer le dialogue « Modifier l'activité » d'« Accompagnement ».
@@ -1051,6 +1065,8 @@ Couvert par ETAL-1 à ETAL-13 (moteur), ETA-1 à ETA-15 (API). Base `npm run dem
 | ET2-R4 | chefa | Supprimer « Accompagnement », puis le jalon « Revue finale » | Les deux suppressions réussissent | | |
 
 ## Recette etale-3 (D-299, D-300)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1066,6 +1082,8 @@ Couvert par ETW-1 à ETW-11, E2E-756 à E2E-763. Base `npm run demo` puis `npm r
 
 ## Recette etale-4 (D-301)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Couvert par ETA-15-r2, ETW-12 à ETW-14, E2E-764, E2E-765. Base `npm run demo` puis `npm run dev:demo` ; compte chefa (chef de DEMO-R) ; L = lundi de la semaine où le jeu a été créé. Jeu : « Mise en service » au jeudi L+17, « Revue finale » au vendredi L+25.
@@ -1079,6 +1097,8 @@ Couvert par ETA-15-r2, ETW-12 à ETW-14, E2E-764, E2E-765. Base `npm run demo` p
 
 ## Recette dep-projets-2 (D-304)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Non-régression des dépendances internes après le passage aux dépendances entre projets (moteur, API, migration 025) ; aucun écran nouveau (les liens entre projets se testent à l'écran au lot dep-projets-3). Couvert par DEPX-1 à DEPX-9, DEPX-E1 à DEPX-E6, DPA-1 à DPA-24, LIEN-13-r1, GANTT-1-r7. Base `npm run demo` puis `npm run dev:demo` (la migration 025 s'applique sans perte) ; comptes chefa (chef de DEMO-R) et admin.
@@ -1091,6 +1111,8 @@ Non-régression des dépendances internes après le passage aux dépendances ent
 | DP2-R4 | admin | Projets : « Copier » DEMO-R avec les sous-projets, nouveau code ; ouvrir le Gantt de la copie, « Calculer » | Copie créée ; les six liens de DP2-R1 présents dans la copie, mêmes types ; calcul sans erreur ; DEMO-R inchangé | | |
 
 ## Recette dep-projets-3 (D-305)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1107,6 +1129,8 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette taille-affichage (D-306)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Affichage réduit (équivalent d'un zoom navigateur à 80 %) : texte 11, 12 et 16 px, lignes du Gantt de 26 px, barre de 13 px. Couvert par TAF-1 à TAF-3, E2E-779 à E2E-785 ; captures `e2e/captures/taille-affichage-*`.
@@ -1121,6 +1145,8 @@ Affichage réduit (équivalent d'un zoom navigateur à 80 %) : texte 11, 12 et 1
 
 ## Recette hygiene-tests (D-307)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Lot de tests et d'outillage : un seul changement visible, aucun écran modifié. Couvert par E2E-786, E2E-787 (écrans) ; les autres tests ne touchent pas l'application.
@@ -1132,6 +1158,8 @@ Lot de tests et d'outillage : un seul changement visible, aucun écran modifié.
 | HT-R3 | admin | Se déconnecter, puis se connecter normalement (identifiant et mot de passe) | Connexion acceptée, arrivée sur l'Accueil | | |
 
 ## Recette couverture-ecrans (D-308)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1147,6 +1175,8 @@ Un seul changement visible : les colonnes affichées du Gantt sont propres à ch
 
 ## Recette focus-dialogues (D-309)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
@@ -1159,6 +1189,8 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette feuille-1024 (D-310)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
@@ -1170,6 +1202,8 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 | FT-R5 | admin | Saisir une valeur sans enregistrer, puis « Choisir… » | Confirmation « Abandonner les modifications ? » ; « Annuler » garde la ressource et la saisie ; « Abandonner » rétablit l'état initial | | |
 
 ## Recette dep-robustesse (D-311)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1185,6 +1219,8 @@ Base de démonstration (`npm run dev:demo`), lundi de la démo L.
 
 ## Recette surcharge-accueil (D-312)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Base de démonstration (`npm run dev:demo`), lundi de la démo L.
@@ -1199,6 +1235,8 @@ Base de démonstration (`npm run dev:demo`), lundi de la démo L.
 
 ## Recette priorites (D-313)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 Base de démonstration (`npm run dev:demo`). L'activité « Accompagnement » de DEMO-R est à la priorité 100, posée à la création ; toutes les autres sont à 500.
@@ -1212,6 +1250,8 @@ Base de démonstration (`npm run dev:demo`). L'activité « Accompagnement » de
 | PR-R5 | admin | Onglet « Priorités », cliquer sur le nom d'une activité | Le Gantt du projet s'ouvre (`/projets/<id>?onglet=gantt`, onglet « Gantt » actif) | | |
 
 ## Recette mes-taches (D-314)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1231,6 +1271,8 @@ Aucun geste dans l'application : corrections de tests (E2E-577-r2, E2E-361-r2) e
 
 ## Recette rex-accueil (D-316)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
@@ -1244,6 +1286,8 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 
 ## Recette plan-de-charge-detail (D-317)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
 | N° | Compte | Geste | Résultat attendu | Verdict | Remarque |
@@ -1255,6 +1299,8 @@ Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni 
 | PD-R5 | leader métier | Pilotage : choisir « Détail par activité », déplier jusqu'à l'activité, exporter | Pas d'onglet « Coûts » ; aucun montant (€) à l'écran ni dans le fichier | | |
 
 ## Recette calcul-global (D-318)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.5.0 (D-319), ni à celle de 1.5.1 (D-321), ni à celle de 1.6.0 (D-328), ni à celle de 1.7.0 (D-347) : à jouer après la mise en production, verdicts à reporter ci-dessous.
 
@@ -1269,6 +1315,8 @@ Jeu de démonstration (`npm run demo`, puis `npm run dev:demo`). Comptes : admin
 | CG-R5 | chefb | Ouvrir le Gantt de DEMO-R (chefb n'en est pas le chef : « Lecture seule ») ; « Calculer » | Bouton « Calculer » visible, « Copier » absent ; le calcul est accepté (« Planning calculé. »), la mention porte le nom de chefb | | |
 
 ## Recette gris-direct (D-320)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 À jouer sur le jeu de démonstration (`npm run demo`, `npm run dev:demo`).
 
@@ -1383,6 +1431,8 @@ Sans objet : aucune modification visible (deux lectures d'API, fonctions pures e
 
 ## Recette arretes-2 (D-339)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
 
 1. Pilotage, onglet « Plan de charge » : la bascule « Afficher » (Charge | Coût, Coût réservé aux droits de coût) change les valeurs sans recharger ; l'adresse porte `affichage=cout`. Il n'y a plus d'onglet « Coûts » ni de liste « Vue ».
@@ -1394,6 +1444,8 @@ Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en produ
 7. (D-340) Charge, « Par ressource », « Exporter CSV » : dans le fichier, une ligne « Écart » suit chaque ligne « Disponible » (disponible − charge du mois, négatif si surcharge) ; l'écran n'a pas cette ligne ; en Coût ou « Par projet », le fichier n'en a pas.
 
 ## Recette arretes-3 (D-341)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
 
@@ -1407,6 +1459,8 @@ Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en produ
 
 ## Recette rex-imputations (D-342)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
 
 1. Se connecter comme ressource, Imputations, Feuille de temps : l'en-tête est « Planifié (semaine) » (plus « Assigné ») ; la valeur est le travail que le dernier calcul a planifié cette semaine pour la ligne, « 0 » s'il n'y en a pas. Changer de semaine : la valeur suit.
@@ -1417,6 +1471,8 @@ Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en produ
 6. Recréer une absence d'une journée, ouvrir la Feuille de temps de la semaine : la case de ce jour est désactivée, infobulle « Absence (<motif>) ».
 
 ## Recette rex-chemins (D-343)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en production.
 
@@ -1429,6 +1485,8 @@ Non jouée à la publication de 1.7.0 (D-347) : à jouer après la mise en produ
 
 ## Recette demo-bl (D-351)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Préparation : `npm run demo:bl`, puis `npm run dev:demo:bl` ; se connecter en `admin` / `admin` (autres comptes : `chef1`, `chef2`, `leader`, mot de passe `<identifiant>-demonstration`).
 
 1. Projet BL1, onglet Gantt : trois activités Système, Logiciel, Validation de 5 sous-activités chacune (Validation de BL1 : 4, « Essais unitaires » supprimée) ; Système 90 %, Logiciel 69,2 %, Validation 10 % ; « Revue système » à 50 % ; les quatre premières sous-activités de Système sont closes ; fin du projet six mois après aujourd'hui ; aucun badge « Retard » ni « Surcharge », aucun lien rouge.
@@ -1439,6 +1497,8 @@ Préparation : `npm run demo:bl`, puis `npm run dev:demo:bl` ; se connecter en `
 6. Connecté en `leader` : mêmes projets en lecture ; aucun montant ni colonne de coût.
 
 ## Recette aide-pilotage (D-352)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Préparation : `npm run demo:bl`, puis `npm run dev:demo:bl` ; se connecter en `admin` / `admin` (leader : `leader` / `leader-demonstration`).
 
@@ -1451,6 +1511,8 @@ Préparation : `npm run demo:bl`, puis `npm run dev:demo:bl` ; se connecter en `
 
 ## Recette vues-1 (D-354)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Sans objet pour l'écran : le lot n'ajoute aucun écran (la liste « Vue » et les gestes arrivent avec vues-2). Gestes par l'API seulement (jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin` ; `curl -b` avec le cookie de session, ou l'onglet Réseau du navigateur) :
 
 1. `POST /api/modeles-vue` avec `{ "nom": "Ma vue", "affichage": "charge", "regroupement": "ressource", "colonnes": [] }` : 201, un objet de clés `id, nom, affichage, regroupement, colonnes, equipe, cree_le, modifie_le`, `equipe` null. Le même appel avec `"nom": "MA VUE"` : 422 « Nom déjà utilisé ».
@@ -1460,6 +1522,8 @@ Sans objet pour l'écran : le lot n'ajoute aucun écran (la liste « Vue » et l
 5. Supprimer un utilisateur (écran Utilisateurs) qui a un modèle : son modèle disparaît ; ceux des autres comptes restent.
 
 ## Recette vues-2 (D-355)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, écran Pilotage, onglet « Plan de charge » :
 
@@ -1472,6 +1536,8 @@ Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, écran P
 
 ## Recette periode-1 (D-357)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Sans objet pour l'écran : le lot n'ajoute aucun écran (la liste « Période » arrive avec periode-2). Gestes par l'API seulement (jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin` ; `curl -b` avec le cookie de session) :
 
 1. `GET /api/charge?debut=2026-09&fin=2029-08` : 200, `mois` de 36 entrées de `2026-09` à `2029-08` ; sans `fin`, 12 entrées ; `fin=2029-09` (37 mois), `fin=2026-08` ou `fin=` : 400 « Données invalides ».
@@ -1481,6 +1547,8 @@ Sans objet pour l'écran : le lot n'ajoute aucun écran (la liste « Période »
 5. `GET /api/arretes/<id>/export?fin=2028-08` : même fichier que sans `fin`.
 
 ## Recette periode-2 (D-358)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, Pilotage, onglet « Plan de charge » :
 
@@ -1493,6 +1561,8 @@ Jeu `npm run demo:bl` puis `npm run dev:demo:bl`, connecté en `admin`, Pilotage
 
 ## Recette dette-3a (D-360)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 1. Ouvrir le Pilotage, « Plan de charge », avec un réseau lent : la liste « Vue » et « Enregistrer la vue » sont grisées un court instant, puis actives ; un modèle de vue rattaché à une équipe, choisi ensuite, garde son équipe.
 2. Onglet « Bilan à date », choisir un arrêté dont le premier mois de charge est postérieur au mois de départ (mois de départ un mois avant le premier mois) : dans la ligne « Disponible » de ce mois, « — » ; les mois suivants gardent leur valeur.
 3. Même réglage, « Exporter CSV » avec les colonnes « Disponible » et « Écart » : champ vide pour ce mois dans les lignes « Disponible » et « Écart » et dans les deux colonnes ; les mois figés sont inchangés.
@@ -1503,6 +1573,8 @@ Sans objet : aucun effet visible dans l'application (retrait de modules de lectu
 
 ## Recette accueil-client (D-370)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 1. Jeu de démonstration (`npm run demo`, `npm run dev:demo`), connecté en administrateur : Accueil, projet DEMO-R déplié. Le jalon à date client antérieure à sa date planifiée a un losange en contour de couleur d'alerte à gauche du jalon, un écart « +N j » à droite et le badge « Client » dans la colonne Drapeaux (colonne cochée dans « Colonnes »).
 2. Survoler le badge : infobulle « Engagement client dépassé ». Le nom accessible du jalon (lecteur d'écran ou inspecteur) donne la date client et l'écart.
 3. Ouvrir le jalon (clic sur son nom), choisir une date client postérieure à la date du jalon, enregistrer : sur l'Accueil, le losange passe à droite du jalon, devient neutre, l'écart est « −N j », le badge « Client » disparaît.
@@ -1512,6 +1584,8 @@ Sans objet : aucun effet visible dans l'application (retrait de modules de lectu
 
 ## Recette securite-3 (D-371)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 1. Installation Docker de test (`.env` du modèle, `NODE_ENV=production` par l'image) : `docker compose up -d --build`, puis `docker compose logs app` : l'avertissement « COOKIE_SECURE=0 en production : mots de passe et cookie de session circulent en clair… » figure avant le démarrage. Avec `COOKIE_SECURE=1` et `docker compose up -d` : plus d'avertissement.
 2. Se connecter avec un mauvais mot de passe, puis avec le bon : `docker compose logs app | grep '"evenement":"connexion"'` montre deux lignes (identifiant saisi, adresse IP, `"resultat":"echec"` puis `"succes"`), sans le mot de passe ; aucun cookie de session en clair dans le journal (en-têtes absents depuis D-372). Six échecs de suite : une ligne `"resultat":"bloque"`.
 3. Erreur 500 générique : sur une base de test, `docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE FUNCTION f() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'essai'; END \$\$ LANGUAGE plpgsql; CREATE TRIGGER t BEFORE INSERT ON session FOR EACH ROW EXECUTE FUNCTION f()"`, puis se connecter : le navigateur reçoit `500 {"erreur":"Erreur interne"}` (outils de développement, onglet Réseau), sans « essai » ; le journal contient la ligne `"msg":"erreur interne"` avec « essai » et la pile. Retirer ensuite : `DROP TRIGGER t ON session; DROP FUNCTION f()`.
@@ -1520,6 +1594,8 @@ Sans objet : aucun effet visible dans l'application (retrait de modules de lectu
 
 ## Recette securite-3b (D-372)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 1. Installation neuve, mot de passe de gestionnaire : dans un dossier neuf, `.env` du modèle avec `POSTGRES_PASSWORD` généré par le gestionnaire de mots de passe (avec `@`, `:`, `/`, `#`, `$`, espace et une apostrophe), écrit entre apostrophes simples, apostrophe interne précédée de `\` (docs/installation.md section 2). `docker compose config | grep -A1 PGPASSWORD` montre la valeur exacte ; `docker compose up -d --build` : `db` `healthy`, `app` `Up`, connexion `admin` / `admin` dans le navigateur.
 2. Même installation, `docker compose config | grep DATABASE_URL` : `postgres://planersource@db:5432/planersource`, sans mot de passe ; `docker compose logs app | grep -c '<un morceau du mot de passe>'` : 0.
 3. Journal : une page chargée, `docker compose logs app | grep '"incoming request"' | tail -1` : méthode, URL, adresse IP, aucune clé `headers` ni cookie.
@@ -1527,6 +1603,8 @@ Sans objet : aucun effet visible dans l'application (retrait de modules de lectu
 5. Avec le rôle d'application, mot de passe aussi difficile (installation neuve, section 11) : le contrôle de l'étape 6 de la section 11 affiche `POSTGRES_APP_USER`.
 
 ## Recette fuseau (D-375)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Prérequis : `TZ=Europe/Paris` dans `.env` (ou `TZ=Europe/Paris npm run dev`), application lancée ; horloge système réglée à 0 h 30 heure de Paris (ou, pour le navigateur, l'outil de développement « Capteurs » : fuseau Europe/Paris).
 1. Gantt d'un projet calculé : le trait « aujourd'hui » est à la date du jour de Paris, pas à la veille.
@@ -1538,6 +1616,8 @@ Prérequis : `TZ=Europe/Paris` dans `.env` (ou `TZ=Europe/Paris npm run dev`), a
 
 ## Recette param-1 (D-376)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; un second navigateur (ou fenêtre privée) pour les autres rôles et l'écran de connexion.
 1. Menu : l'entrée « Paramètres » suit « Utilisateurs » ; un chef de projet ou une ressource ne la voit pas, et `/parametres` le renvoie vers « / ». Rubrique « Organisation » : saisir un nom, « Enregistrer » : « Paramètres enregistrés. », l'onglet du navigateur devient « <nom> · PlanerSource », la barre latérale et l'écran de connexion (fenêtre privée) montrent le nom ; le vider rétablit « PlanerSource ».
 2. Logo : envoyer un PNG, JPEG ou WebP (500 Ko au plus) dans « Logo (fond clair) » : l'aperçu, la barre latérale et l'écran de connexion l'affichent ; un SVG ou un fichier trop lourd est refusé avec le message de la rubrique, sans rien changer ; « Retirer la variante sombre », puis « Rétablir le logo PlanerSource » (confirmation) : le logo PlanerSource revient.
@@ -1547,6 +1627,8 @@ Prérequis : application lancée (`npm run dev:demo`), connexion en administrate
 6. Favicon : l'onglet affiche le symbole PlanerSource (jamais le logo envoyé). `LOGO-NOTICE.md` est à la racine du dépôt, et le README y renvoie.
 
 ## Recette param-2 (D-378)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; un second navigateur (ou fenêtre privée) pour un autre rôle et l'écran de connexion.
 1. Rubrique « Couleurs » (Paramètres) : six champs (texte `#RRGGBB` et sélecteur liés) ; modifier « Barre latérale » : l'aperçu change aussitôt, l'application ne change pas ; cliquer le thème « Vert » : les six champs et l'aperçu passent au vert, rien n'est enregistré ; « Enregistrer » : « Paramètres enregistrés. », la barre latérale, le bandeau de titre, le bouton principal et le logo (variante sombre) passent au vert sans rechargement ; un autre rôle les voit après rechargement.
@@ -1560,6 +1642,8 @@ Prérequis : application lancée (`npm run dev:demo`), connexion en administrate
 
 ## Recette param-3 (D-382)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; un second navigateur (ou fenêtre privée) pour un autre rôle et l'écran de connexion.
 1. Barre latérale, en bas, au-dessus de la version : groupe « Mode d'affichage » avec « Clair » et « Sombre » (« Clair » enfoncé au premier lancement, quel que soit le réglage du poste ; modifié par D-383). Cliquer « Sombre » : toute l'application passe en fond foncé et texte clair (barre latérale, bandeau de titre, tableaux, boutons, dialogues) ; « Clair » rend l'apparence d'avant, à l'identique.
 2. Recharger la page en « Sombre » : aucun éclair blanc au chargement ; le choix est gardé. Fermer et rouvrir le navigateur : même choix. Se déconnecter : l'écran de connexion est aussi en sombre et porte la même commande.
@@ -1569,6 +1653,8 @@ Prérequis : application lancée (`npm run dev:demo`), connexion en administrate
 6. Se connecter avec un compte de rôle ressource : la commande est dans sa barre latérale (Mes tâches) et le mode choisi s'applique.
 
 ## Recette param-4 (D-388)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur, mode « Clair » ; Paramètres, rubrique « Couleurs ».
 1. Champ « Teinte du centre » : saisir `#DBEAFE` (ou choisir au sélecteur) : l'aperçu montre aussitôt un fond de page, un cadre et un en-tête de tableau teintés ; rien n'est enregistré avant « Enregistrer ». Enregistrer : le fond de page, les cadres et les en-têtes de tableaux de l'Accueil, du Gantt d'un projet et du Pilotage prennent la teinte ; les textes et les états gardent leurs couleurs.
@@ -1580,12 +1666,16 @@ Prérequis : application lancée (`npm run dev:demo`), connexion en administrate
 
 ## Recette journal-nombres (D-391)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 1. `npm run suite-complete -- --lister journal-nombres` : sous la ligne `fin`, « nombres : vitest : réussis 2244, échoués 0, ignorés 0, total 2244 ; e2e : réussis 1020, échoués 0, ignorés 0, total 1020 ».
 2. `npm run suite-complete -- --lister param-4` : sous chaque ligne `fin`, « nombres : vitest : inconnu ; e2e : inconnu » (ancienne entrée, inchangée).
 3. `git diff 7119a0d -- docs/journal-suites.jsonl` : seules deux lignes ajoutées à la fin, aucune ligne existante modifiée.
 4. CLAUDE.md, après la puce D-389 : puce « Chiffres cités (D-390 …) ».
 
 ## Recette param-5 (D-393)
+
+Verdict : validée par le porteur le 2026-12-06 (D-398).
 
 Prérequis : application lancée (`npm run dev:demo`), connexion en administrateur ; Paramètres, rubrique « Couleurs » : enregistrer le thème « Vert ».
 1. Bas de la barre latérale : trois boutons à icône (soleil, lune, palette) ; survoler chacun affiche son nom (« Clair (couleurs PlanerSource) », « Sombre », « Couleurs de l’organisation ») ; la palette est sélectionnée par défaut et la barre latérale est verte.
@@ -1597,7 +1687,47 @@ Prérequis : application lancée (`npm run dev:demo`), connexion en administrate
 
 ## Recette droits-matrice (D-395)
 
+Verdict : validée par le porteur le 2026-12-06 (D-398).
+
 Prérequis : application lancée sur la démonstration (`npm run demo` puis `npm run dev:demo`) ; la démo n'a aucun taux, tout montant vaut 0,00 € (BKL-D20, D-394). Comptes : `chefb` (mot de passe `chefb-demonstration`), chef du seul sous-projet DEMO-S ; `chefa` (`chefa-demonstration`), chef de DEMO-R (dont DEMO-S) et de DEMO-Q.
 1. Se connecter en `chefb`, Pilotage, onglet « Plan de charge », « Afficher » : « Coût », « Regroupement » : « Par ressource », « Tout déplier » : seule Alice a une ligne (Sous-projet de démonstration) ; ni Bob ni Chef B (une ressource sans aucune charge sur la période garderait sa ligne, D-395 (5) (iv)), dont toute la charge est sur DEMO-R ou DEMO-Q. « Exporter CSV » : le fichier n'a pas non plus de ligne Bob ni Chef B. Passer « Afficher » sur « Charge » : Bob et Chef B reviennent, en jours, avec leurs projets (lecture élargie, D-265). En Coût « Par projet » : seul « Sous-projet de démonstration » et la ligne « Total ».
 2. Se déconnecter, se connecter en `chefa` : Pilotage, Coût, « Par ressource », « Tout déplier » : les ressources des trois projets ont leur ligne, comme avant le lot (chefa voit les montants de DEMO-R, DEMO-S et DEMO-Q).
 3. Se connecter en administrateur (`admin`) : Utilisateurs, « Nouvel utilisateur », rôle « Leader métier » (identifiant libre, mot de passe choisi). Se connecter avec ce compte : Pilotage sans bascule « Afficher » (mode Charge seul), aucun « € » dans le tableau ; `/pilotage?affichage=cout` reste en Charge ; pas d'onglet « Bilan à date ».
+(modifié par D-400 : depuis D-399, le leader métier voit la bascule « Afficher » avec Charge et Réalisé / Reste, sans Coût)
+
+## Recette realise-reste (D-399)
+
+Prérequis : application lancée sur le jeu nominal BL (`npm run demo:bl` puis `npm run dev:demo:bl`) ; comptes `admin` (mot de passe `admin`) et `leader` (`leader-demonstration`) ; un tableur (LibreOffice Calc, Excel) pour le geste 4.
+1. Administrateur, Pilotage, onglet « Plan de charge » : la bascule « Afficher » propose « Charge », « Réalisé / Reste », « Coût », dans cet ordre. Choisir « Réalisé / Reste », « Par ressource », période « 36 mois », « Tout déplier » : chaque mois a un en-tête « MM/AAAA » sur deux sous-colonnes « Réalisé » et « Reste » ; aucune ligne « Disponible » ; le tableau reste fluide, seule la zone du tableau défile en horizontal.
+2. Même écran, une ressource dépliée : les mois passés n'ont que du « Réalisé », le mois en cours les deux, les mois à venir que du « Reste » ; une case nulle est vide ; le survol d'une case donne « Réalisé X j » ou « Reste Y j ». Repasser en « Charge » : la case d'un mois égale la somme de ses deux sous-colonnes.
+3. Onglet « Bilan à date », choisir un des deux bilans du jeu BL, bascule « Réalisé / Reste » : les valeurs sont celles figées à la date du bilan (le « Reste » du bilan comprend ce qui a été consommé depuis, il peut donc différer du tableau en direct). Saisir une imputation dans la Feuille de temps pour une date postérieure à la date du bilan, revenir sur le bilan : aucune case n'a changé ; le tableau en direct, lui, la montre.
+4. « Exporter CSV » en « Réalisé / Reste », puis ouvrir le fichier dans un tableur (séparateur point-virgule, UTF-8) : deux colonnes par mois « MM/AAAA Réalisé » et « MM/AAAA Reste », aucune ligne « Disponible » ni « Écart » ; l'addition des deux colonnes d'un mois redonne le mois du même export en « Charge ». Même geste sur le bilan (« Exporter CSV » de l'onglet « Bilan à date »).
+5. Se connecter en `leader` : la bascule propose « Charge » et « Réalisé / Reste », pas « Coût » ; aucun « € » dans le tableau ; `?affichage=cout` dans l'adresse revient en « Charge ».
+6. Administrateur : en « Réalisé / Reste », « Enregistrer la vue » (nom au choix), recharger la page, choisir cette vue dans la liste « Vue » : le mode « Réalisé / Reste » est rétabli.
+
+## Recette libelles (D-400)
+
+Prérequis : application lancée sur le jeu nominal BL (`npm run demo:bl` puis `npm run dev:demo:bl`) ; compte `admin` (mot de passe `admin`) ; un tableur (LibreOffice Calc, Excel) pour le geste 4.
+1. Administrateur, « Paramètres », rubrique « Libellés » : trois champs « Réalisé », « Reste », « Code d'imputation », chacun avec « Défaut : … » et un bouton « Rétablir le défaut de … » ; « Enregistrer » est grisé tant que rien n'est modifié. Ouvrir « Modifier le projet » d'un projet : le champ s'appelle « Code d'imputation » (et non plus « OTP »).
+2. Saisir « Actual » dans « Réalisé » et « ETC » dans « Reste », « Enregistrer » : « Paramètres enregistrés. ». Puis saisir « reste » (minuscules) dans « Réalisé » : message « Deux libellés identiques : choisissez des libellés distincts. », rien n'est enregistré ; vider un champ : « Un libellé ne peut pas être vide. ».
+3. Pilotage, onglet « Plan de charge » : la bascule « Afficher » propose « Charge », « Actual / ETC », « Coût » ; choisir « Actual / ETC » : sous chaque mois, les deux colonnes « Actual » et « ETC » ; menu « Colonnes » : « Actual à date » et « ETC à faire » ; le survol d'une case garde « Réalisé X j » (texte d'aide inchangé).
+4. Cocher « Code d'imputation » dans le menu « Colonnes », « Exporter CSV », ouvrir le fichier dans le tableur : les en-têtes de colonnes de la première ligne sont « Code d'imputation », « Actual à date », « ETC à faire », puis « MM/AAAA Actual » et « MM/AAAA ETC » pour chaque mois ; renommer « Code d'imputation » en « OTP » dans Paramètres, exporter de nouveau : l'en-tête devient « OTP ». Onglet « Bilan à date » : l'export d'un bilan existant porte aussi les libellés du moment (« Actual (j) », « ETC (j) »).
+5. « Rétablir le défaut de Réalisé », « … de Reste », « … de Code d'imputation », « Enregistrer » : le Pilotage, le menu « Colonnes » et l'export reprennent « Réalisé », « Reste », « Code d'imputation ». Se connecter avec un autre compte (chef de projet) : les libellés en vigueur sont les mêmes ; la rubrique « Libellés » reste absente du menu.
+
+## Recette libelles-2 (D-401)
+
+Prérequis : application lancée (`npm run dev:demo:bl`), compte `admin` (mot de passe `admin`) ; migration 037 appliquée au démarrage.
+1. Administrateur, « Paramètres », rubrique « Libellés » : dans « Réalisé », saisir « Act », insérer un espace de largeur nulle (sous Linux, `Ctrl+Maj+U`, `200b`, `Entrée` ; ou coller le résultat de `printf 'Act​ual' | xclip -selection clipboard`), puis « ual » (le champ affiche « Actual », sans rien de visible de plus), « Enregistrer » : un message d'erreur rouge s'affiche, rien n'est enregistré ; recharger la page : « Réalisé » vaut toujours son ancienne valeur. Même résultat avec une marque de direction (U+202E).
+2. Saisir « Réalisé ’26 » (apostrophe typographique, accent) dans « Réalisé », « Enregistrer » : « Paramètres enregistrés. » ; le Pilotage en mode « Réalisé ’26 / Reste » et l'export CSV portent ce libellé tel quel.
+3. « Rétablir le défaut de Réalisé », « Enregistrer » : retour à « Réalisé » partout.
+Résultat attendu : un libellé avec caractère invisible est refusé avec un message ; un libellé accentué ou à apostrophe typographique est accepté.
+
+## Recette bilan-libelles (D-402)
+
+Prérequis : application lancée sur le jeu nominal BL (`npm run demo:bl` puis `npm run dev:demo:bl`) ; comptes `admin` (mot de passe `admin`) et `alice` (`alice-demonstration`) ; un tableur (LibreOffice Calc, Excel) pour le geste 4. Les recettes realise-reste, libelles et libelles-2 sont à jouer avant celle-ci.
+1. `alice`, « Imputations », saisir une imputation sur un jour de la semaine, « Enregistrer », « Soumettre » (feuille soumise, pas encore validée par un administrateur). `admin`, Pilotage, onglet « Plan de charge », cocher « Réalisé à date » dans le menu « Colonnes » : la case de la ressource n'affiche que le nombre (par exemple « 1 »), jamais « (dont non validé : … ) ». Onglet « Bilan à date », enregistrer un bilan à la date du jour puis le choisir : même constat.
+2. « Exporter CSV » du Plan de charge, puis de l'onglet « Bilan à date », et ouvrir les fichiers dans le tableur : après « Réalisé à date » vient directement « Reste à faire » (si coché) ou le premier mois, plus aucune colonne « Dont non validé ». (modifié par D-403 : l'export propre du bilan n'a plus non plus ces colonnes, geste 6.)
+3. « Paramètres », rubrique « Libellés » : quatre champs, le quatrième « Terminaison » avec « Défaut : Terminaison » et « Rétablir le défaut de Terminaison ». Saisir « EAC », « Enregistrer » (« Paramètres enregistrés. ») ; saisir « reste » (minuscules) dans « Terminaison » : « Deux libellés identiques : choisissez des libellés distincts. », rien n'est enregistré.
+4. Pilotage, menu « Colonnes » : « EAC » et « Écart à EAC (j) » remplacent « Terminaison » et « Écart à terminaison (j) » ; les cocher, « Exporter CSV », ouvrir le fichier dans le tableur : en-têtes « EAC » et « Écart à EAC (j) ». Onglet « Bilan à date » : l'export du bilan porte « EAC (j) », « EAC (€) » et « Écart à EAC (j) ».
+5. « Rétablir le défaut de Terminaison », « Enregistrer » : le menu « Colonnes » et les exports reprennent « Terminaison » et « Écart à terminaison (j) ». Le Gantt du projet garde « Coût à terminaison » (phrase longue, inchangée).
+6. (D-403) Onglet « Bilan à date », « Exporter le bilan (CSV) » (export propre du bilan, pas « Exporter CSV »), ouvrir le fichier dans le tableur : 15 colonnes, de « Projet » à « Planning non recalculé », plus aucune colonne « Dont non validé » (ni en jours ni en euros) ; « Réalisé », « Reste » et « Terminaison » ont les mêmes valeurs qu'avant.

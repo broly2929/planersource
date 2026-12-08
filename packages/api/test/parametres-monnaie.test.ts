@@ -12,7 +12,7 @@ import { useTestApp } from './helpers.js';
 import { lecturesParametres, patcher, publique } from './parametres-helpers.js';
 
 const ENTETE_EUR =
-  'Projet;OTP;Activité;Ressource;Mois;Réalisé (j);Dont non validé (j);Reste (j);Terminaison (j);Réalisé (€);Dont non validé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé';
+  "Projet;Code d'imputation;Activité;Ressource;Mois;Réalisé (j);Reste (j);Terminaison (j);Réalisé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé";
 
 describe('Monnaie des bilans (SPEC §8 point 4)', () => {
   const ctx = useTestApp(() => J_FEVRIER);
@@ -49,7 +49,7 @@ describe('Monnaie des bilans (SPEC §8 point 4)', () => {
     ).toBe('GBP');
   });
 
-  it('MON-8 : export du bilan : en-têtes avec le symbole du bilan, pas celui de l’instance ; EUR identique à l’octet', async () => {
+  it('MON-8-r2 : export du bilan : en-têtes avec le symbole du bilan, pas celui de l’instance ; EUR identique à l’octet', async () => {
     const m = await monde();
     const eur = await enregistrer(ctx, m.adm, 'Bilan EUR');
     const exportEur = (await appel(ctx, m.adm).get(`/api/arretes/${eur.id}/export`)).body;

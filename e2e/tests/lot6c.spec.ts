@@ -66,7 +66,7 @@ async function monde(request: APIRequestContext, suffixe: string, vendue: number
   return { ...m, tache };
 }
 
-test('E2E-358-r8 : parcours complet à l’écran (administrateur seul) : charge vendue et date client saisies à l’écran, vérifiées dans le Gantt (colonnes, Totaux, marqueur client)', async ({
+test('E2E-358-r9 : parcours complet à l’écran (administrateur seul) : charge vendue et date client saisies à l’écran, vérifiées dans le Gantt (colonnes, Totaux, marqueur client)', async ({
   page,
   request,
 }) => {
@@ -94,7 +94,7 @@ test('E2E-358-r8 : parcours complet à l’écran (administrateur seul) : charge
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('6C');
+  await projet.getByLabel('Code', { exact: true }).fill('6C');
   await projet.getByLabel('Nom').fill('Projet 6C');
   await projet.getByLabel('Chef de projet').selectOption({ label: CHEF });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

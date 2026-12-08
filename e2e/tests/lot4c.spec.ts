@@ -579,7 +579,7 @@ async function parcoursJusquaSoumission(page: Page): Promise<void> {
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('4C');
+  await projet.getByLabel('Code', { exact: true }).fill('4C');
   await projet.getByLabel('Nom').fill('Projet 4C');
   await projet.getByLabel('Chef de projet').selectOption({ label: CHEF });
   await projet.getByLabel('Pas avant le').fill('2026-01-05');
@@ -617,7 +617,7 @@ async function parcoursJusquaSoumission(page: Page): Promise<void> {
   await expect(page).toHaveURL('/connexion');
 }
 
-test('E2E-317-r2 : parcours complet à l’écran : saisie, soumission, validation par le chef, lecture seule chez la ressource', async ({
+test('E2E-317-r3 : parcours complet à l’écran : saisie, soumission, validation par le chef, lecture seule chez la ressource', async ({
   page,
 }) => {
   await parcoursJusquaSoumission(page);
@@ -645,7 +645,7 @@ test('E2E-317-r2 : parcours complet à l’écran : saisie, soumission, validati
   await expect(bouton(page, 'Soumettre')).toHaveCount(0);
 });
 
-test('E2E-318-r2 : parcours complet à l’écran avec rejet : commentaire visible, saisie de nouveau possible', async ({
+test('E2E-318-r3 : parcours complet à l’écran avec rejet : commentaire visible, saisie de nouveau possible', async ({
   page,
 }) => {
   await parcoursJusquaSoumission(page);

@@ -217,7 +217,7 @@ test('E2E-448-r2 : zone de texte (Rejeter) : commentaire saisi puis Échap : con
   );
 });
 
-test('E2E-449-r1 : « Nouveau projet », annuaire retardé : geste pendant le chargement, fin, Échap : aucune confirmation', async ({
+test('E2E-449-r2 : « Nouveau projet », annuaire retardé : geste pendant le chargement, fin, Échap : aucune confirmation', async ({
   page,
   request,
 }) => {
@@ -234,7 +234,7 @@ test('E2E-449-r1 : « Nouveau projet », annuaire retardé : geste pendant le ch
   const dialogue = dialogueNomme(page, 'Nouveau projet');
   await expect(dialogue).toBeVisible();
   // Geste dans le formulaire pendant le chargement de l'annuaire (la liste Chef de projet n'a pas ses options).
-  await dialogue.getByLabel('Code').click();
+  await dialogue.getByLabel('Code', { exact: true }).click();
   await expect(dialogue.getByRole('option', { name: 'Chef P 4B' })).toHaveCount(0);
   liberer();
   await expect(dialogue.getByRole('option', { name: 'Chef P 4B' })).toHaveCount(1);
@@ -244,12 +244,12 @@ test('E2E-449-r1 : « Nouveau projet », annuaire retardé : geste pendant le ch
 
   // Contrôle positif : une saisie après le chargement est détectée.
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
-  await saisirParGeste(dialogue.getByLabel('Code'), 'G-449');
+  await saisirParGeste(dialogue.getByLabel('Code', { exact: true }), 'G-449');
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeVisible();
 });
 
-test('E2E-450-r1 : « Modifier le projet », projet retardé : geste pendant le chargement, fin, Échap : aucune confirmation', async ({
+test('E2E-450-r2 : « Modifier le projet », projet retardé : geste pendant le chargement, fin, Échap : aucune confirmation', async ({
   page,
   request,
 }) => {
@@ -269,7 +269,7 @@ test('E2E-450-r1 : « Modifier le projet », projet retardé : geste pendant le 
   // Geste pendant le chargement : ignoré (aucun formulaire).
   await dialogue.getByText('Chargement du projet…').click();
   liberer();
-  await expect(dialogue.getByLabel('Code')).toBeVisible();
+  await expect(dialogue.getByLabel('Code', { exact: true })).toBeVisible();
   await expect(dialogue.getByRole('option', { name: 'Chef P 4B' })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(dialogue).toHaveCount(0);

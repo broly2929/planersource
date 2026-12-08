@@ -26,7 +26,7 @@ const nom = z
 
 /** Contenu d'un modèle (point 19) : tout identifiant du catalogue, sans doublon, liste éventuellement vide. */
 const contenu = {
-  affichage: z.enum(['charge', 'cout']),
+  affichage: z.enum(['charge', 'cout', 'realise-reste']),
   regroupement: z.enum(['ressource', 'projet']),
   colonnes: z
     .array(z.string())

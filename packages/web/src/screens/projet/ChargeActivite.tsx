@@ -23,6 +23,7 @@ import { texteChargeAssignee } from '../../champsActivite';
 import { motifResteCalcule } from '../../resteActivite';
 import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
+import { useLibelles } from '../../libelles';
 
 /** Assignation d'une activité, telle que la liste `GET /api/projets/:id/assignations`. */
 export interface AssignationActivite {
@@ -131,6 +132,7 @@ const jours = (n: number | undefined): string => (n === undefined ? '—' : text
 
 /** Liste des assignations et bouton « Assigner une ressource », dans l'onglet « Charge » (activité feuille). */
 export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
+  const libelles = useLibelles();
   const { lignes, nomActivite, nomRessource } = ctl;
   return (
     <section className="flex flex-col gap-2">
@@ -143,7 +145,11 @@ export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
           { titre: 'Taux', cellule: (a) => `${a.taux} %`, ...NUMERIQUE },
           { titre: 'Charge assignée', cellule: (a) => jours(a.charge_assignee), ...NUMERIQUE },
           { titre: 'Réel', cellule: (a) => jours(a.charge_reelle), ...NUMERIQUE },
-          { titre: 'Reste à faire', cellule: (a) => jours(a.reste_a_faire), ...NUMERIQUE },
+          {
+            titre: `${libelles.reste} à faire`,
+            cellule: (a) => jours(a.reste_a_faire),
+            ...NUMERIQUE,
+          },
           {
             titre: 'Actions',
             classeEntete: 'w-24',

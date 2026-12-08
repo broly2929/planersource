@@ -10,6 +10,7 @@ import {
   type Affichage,
 } from '../../../../api/src/charge/tableau';
 import { libelleMenuColonne } from '../../plan-de-charge/periode';
+import { useLibelles } from '../../libelles';
 
 const ITEM =
   'flex h-8 cursor-default items-center gap-2 rounded-ui whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte data-[disabled]:text-texte-desactive';
@@ -48,7 +49,7 @@ export function MenuColonnesPilotage({
     setCible(null);
   }, [cible]);
 
-  const proposees = colonnesProposees(affichage, finances);
+  const proposees = colonnesProposees(affichage, finances, useLibelles());
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild ref={bouton}>

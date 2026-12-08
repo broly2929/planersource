@@ -260,7 +260,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     });
   });
 
-  it('TRS-11 : export du pilotage (TRS-M) : fichier exact', async () => {
+  it('TRS-11-r1 : export du pilotage (TRS-M) : fichier exact', async () => {
     const m = await mondePilotage(ctx);
     // Export du tableau de Pilotage en Coût, par projet, avec les colonnes OTP et Total de la période (D-361).
     const res = await appel(ctx, m.admin).get(
@@ -268,7 +268,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     );
     expect(res.statusCode, res.body).toBe(200);
     const attendu = [
-      'Projet;Activité;Ressource;OTP;Total de la période;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
+      "Projet;Activité;Ressource;Code d'imputation;Total de la période;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027",
       'PT · Projet T;;;;2000;1000;600;400;0;0;0;0;0;0;0;0;0',
       'PT · Projet T;1 A1;;;1200;600;600;0;0;0;0;0;0;0;0;0;0',
       'PT · Projet T;1 A1;Alice;;1200;600;600;0;0;0;0;0;0;0;0;0;0',

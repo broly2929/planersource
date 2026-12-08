@@ -6,10 +6,16 @@
  * lignes, chacune arrondie au centime (D-339 (0)).
  */
 
-import { formaterMonnaie } from '@planersource/engine';
+import {
+  formaterMonnaie,
+  libelleDerive,
+  LIBELLES_DEFAUT,
+  type Libelles,
+} from '@planersource/engine';
 import type { Parent } from './chemin.js';
 
-export type Affichage = 'charge' | 'cout';
+/** Mode du tableau : `realise-reste` (D-399, §12.7 point 41) : jours, deux cases par mois (réalisé, reste). */
+export type Affichage = 'charge' | 'cout' | 'realise-reste';
 export type Regroupement = 'ressource' | 'projet';
 export type Champ = string | number | null;
 
@@ -61,6 +67,20 @@ export interface EntreeCharge {
     reste: number;
     terminaison: number;
   }[];
+  /**
+   * Mode « Réalisé / Reste » (§12.7 point 41 h) : réalisé et reste de chaque paire et de chaque mois non nul, en jours.
+   * Absent : les cases du mode sont vides (`reel` et `planifie` ne séparent pas le réalisé du reste).
+   */
+  mois_jours?:
+    | {
+        ressource_id: number;
+        projet_id: number;
+        element_id: number;
+        mois: string;
+        realise: number;
+        reste: number;
+      }[]
+    | undefined;
 }
 
 /** Réponse de `GET /api/charge/couts` (§12.7 point 5), clés utilisées. */
@@ -148,6 +168,8 @@ export interface LigneTableau {
   projet_id: number | null;
   element_id: number | null;
   mois: CelluleMois[];
+  /** Mode « Réalisé / Reste » : cellules « Reste » (`mois` porte alors les cellules « Réalisé ») ; absent sinon. */
+  moisReste?: CelluleMois[] | undefined;
   mesure: Mesure | null;
   /** Les trois niveaux du fichier d'export (point 9), « Ressource;Projet;Activité » ou « Projet;Activité;Ressource ». */
   export: [string, string, string];
@@ -303,6 +325,7 @@ function ajouter(c: Cumul, p: Paire): void {
 export function construireTableau(e: EntreeTableau): Tableau {
   const { affichage, regroupement, charge } = e;
   const cout = affichage === 'cout';
+  const rr = affichage === 'realise-reste';
   const n = charge.mois.length;
   const indexMois = new Map(charge.mois.map((m, i) => [m, i]));
   const unite = (v: number): number => v / 100;
@@ -339,6 +362,16 @@ export function construireTableau(e: EntreeTableau): Tableau {
   }
   for (const [cle, p] of [...paires]) {
     if (p.jours.every((v) => v === 0)) paires.delete(cle);
+  }
+  // Mode « Réalisé / Reste » : réalisé et reste de chaque mois, en centièmes de jour (§12.7 point 41 h).
+  if (rr) {
+    for (const x of charge.mois_jours ?? []) {
+      const p = paires.get(cleP(x.ressource_id, x.element_id));
+      const i = indexMois.get(x.mois);
+      if (!p || i === undefined) continue;
+      p.realiseM[i]! += centi(x.realise);
+      p.resteM[i]! += centi(x.reste);
+    }
   }
   // Ressources qui ont une charge non nulle dans les mois affichés, toutes paires comprises (D-395).
   const avecCharge = new Set(
@@ -460,6 +493,28 @@ export function construireTableau(e: EntreeTableau): Tableau {
       };
     });
 
+  /** Cellules du mode « Réalisé / Reste » : 1 décimale, vide si nul, `title` à 2 décimales (§12.7 point 41 b). */
+  const cellulesRR = (valeurs: number[], mot: 'Réalisé' | 'Reste'): CelluleMois[] =>
+    valeurs.map((v) => {
+      const valeur = unite(v);
+      return {
+        valeur,
+        texte: v === 0 ? '' : formaterCharge1(valeur),
+        incomplet: false,
+        titre: v === 0 ? null : `${mot} ${formaterJours(valeur)} j`,
+        alerte: false,
+      };
+    });
+  /** Pose les cellules de mois d'une ligne : une série par mode, deux séries en « Réalisé / Reste ». */
+  const poserMois = (l: LigneTableau, c: Cumul, ctx: Parameters<typeof cellules>[1]): void => {
+    if (rr) {
+      l.mois = cellulesRR(c.realiseM, 'Réalisé');
+      l.moisReste = cellulesRR(c.resteM, 'Reste');
+    } else {
+      l.mois = cellules(c, ctx);
+    }
+  };
+
   const mesureDe = (c: Cumul, vendu: number | null, ecart: number | null): Mesure => ({
     total: unite(c.val.reduce((s, v) => s + v, 0)),
     realise: unite(c.mesure.realise),
@@ -569,7 +624,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     l.nonRecalcule = p.non_recalcule === true;
     l.titre = p.code;
     l.projet_id = id;
-    l.mois = cellules(c, {});
+    poserMois(l, c, {});
     l.mesure = mesureDe(c, v ? unite(v.vendu) : null, v ? unite(v.ecart) : null);
     l.export = exp;
     l.projet = {
@@ -597,7 +652,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     l.titre = projets.get(a.projet_id)?.code ?? null;
     l.projet_id = a.projet_id;
     l.element_id = el;
-    l.mois = cellules(c, {});
+    poserMois(l, c, {});
     l.mesure = mesureDe(c, v ? unite(v.vendu) : null, v ? unite(v.ecart) : null);
     l.export = exp;
     l.activite = { wbs: a.wbs, otp: a.otp_effectif, debut: a.debut_planifie, fin: a.fin_planifiee };
@@ -619,7 +674,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     const ecart = c.jours.map((j, i) => d[i]! - j);
     const sans = sansFige(id);
     l.ressource_id = id;
-    l.mois = cellules(c, complete ? { ressource: { ecart, dispo: d, sans } } : {});
+    poserMois(l, c, complete ? { ressource: { ecart, dispo: d, sans } } : {});
     l.mesure = mesureDe(c, null, null);
     l.export = exp;
     l.sansDisponible = sansFige(id);
@@ -655,7 +710,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
       const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
       const cr = `r:${rid}`;
       lier(ligneRessource(cr, null, 0, rid, mes, [nomR, '', ''], true));
-      if (!cout) {
+      if (!cout && !rr) {
         const d = dispo.get(rid) ?? Array.from({ length: n }, () => 0);
         const l = base(`d:${rid}`, 'disponible', null, 0, 'Disponible');
         l.ressource_id = rid;
@@ -720,7 +775,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     const c = cumulVide(n);
     for (const p of toutes) ajouter(c, p);
     const t = base('total', 'total', null, 0, 'Total');
-    t.mois = cellules(c, {});
+    poserMois(t, c, {});
     t.mesure = mesureDe(c, null, null);
     t.export = ['Total', '', ''];
     total = t;
@@ -765,13 +820,15 @@ export interface ColonneDef {
   euros: boolean;
   /** Charge vendue : à qui voit les finances seulement. */
   financier: boolean;
+  /** Gabarit des colonnes dont le libellé suit un libellé renommable (D-400) : `{realise}`, `{reste}`, `{code_imputation}`, `{terminaison}`. */
+  gabarit?: string;
 }
 
 const def = (
   id: string,
   libelle: string,
   niveau: ColonneDef['niveau'],
-  options: { euros?: boolean; financier?: boolean; menu?: string } = {},
+  options: { euros?: boolean; financier?: boolean; menu?: string; gabarit?: string } = {},
 ): ColonneDef => ({
   id,
   libelle,
@@ -779,6 +836,7 @@ const def = (
   niveau,
   euros: options.euros === true,
   financier: options.financier === true,
+  ...(options.gabarit === undefined ? {} : { gabarit: options.gabarit }),
 });
 
 export const CATALOGUE: ColonneDef[] = [
@@ -787,28 +845,49 @@ export const CATALOGUE: ColonneDef[] = [
   def('ressource.disponible', 'Disponible (12 mois)', 'ressource'),
   def('ressource.ecart', 'Écart (12 mois)', 'ressource'),
   def('projet.code', 'Code', 'projet'),
-  def('projet.otp', 'OTP', 'projet'),
+  def('projet.otp', "Code d'imputation", 'projet', { gabarit: '{code_imputation}' }),
   def('projet.chef', 'Chef de projet', 'projet'),
   def('projet.debut', 'Début planifié', 'projet', { menu: 'Début planifié (projet)' }),
   def('projet.fin', 'Fin planifiée', 'projet', { menu: 'Fin planifiée (projet)' }),
   def('projet.clos', 'Clos', 'projet'),
   def('activite.wbs', 'WBS', 'activite'),
-  def('activite.otp', 'OTP effectif', 'activite'),
+  def('activite.otp', "Code d'imputation effectif", 'activite', {
+    gabarit: '{code_imputation} effectif',
+  }),
   def('activite.debut', 'Début planifié', 'activite', { menu: 'Début planifié (activité)' }),
   def('activite.fin', 'Fin planifiée', 'activite', { menu: 'Fin planifiée (activité)' }),
   def('mesure.total', 'Total de la période', 'mesure'),
-  def('mesure.realise', 'Réalisé à date', 'mesure'),
-  def('mesure.reste', 'Reste à faire', 'mesure'),
-  def('mesure.terminaison', 'Terminaison', 'mesure'),
+  def('mesure.realise', 'Réalisé à date', 'mesure', { gabarit: '{realise} à date' }),
+  def('mesure.reste', 'Reste à faire', 'mesure', { gabarit: '{reste} à faire' }),
+  def('mesure.terminaison', 'Terminaison', 'mesure', { gabarit: '{terminaison}' }),
   def('mesure.vendu', 'Vendu (j)', 'mesure', { financier: true }),
-  def('mesure.ecart_terminaison', 'Écart à terminaison (j)', 'mesure', { financier: true }),
+  def('mesure.ecart_terminaison', 'Écart à terminaison (j)', 'mesure', {
+    financier: true,
+    gabarit: 'Écart à {terminaison_milieu} (j)',
+  }),
 ];
 
 const PAR_ID = new Map(CATALOGUE.map((c) => [c.id, c]));
 
 /** Colonnes proposées : en euros en mode Coût seulement, charge vendue à qui voit les finances seulement. */
-export function colonnesProposees(affichage: Affichage, finances: boolean): ColonneDef[] {
-  return CATALOGUE.filter((c) => (affichage === 'cout' || !c.euros) && (finances || !c.financier));
+export function colonnesProposees(
+  affichage: Affichage,
+  finances: boolean,
+  libelles: Libelles = LIBELLES_DEFAUT,
+): ColonneDef[] {
+  return catalogueAvec(libelles).filter(
+    (c) => (affichage === 'cout' || !c.euros) && (finances || !c.financier),
+  );
+}
+
+/** Catalogue dont les libellés dérivés suivent les libellés renommables (D-400) ; les autres colonnes sont inchangées. */
+export function catalogueAvec(libelles: Libelles): ColonneDef[] {
+  if (libelles === LIBELLES_DEFAUT) return CATALOGUE;
+  return CATALOGUE.map((c) => {
+    if (c.gabarit === undefined) return c;
+    const libelle = libelleDerive(c.gabarit, libelles);
+    return { ...c, libelle, libelleMenu: libelle };
+  });
 }
 
 /** Défaut par regroupement (point 8) : affichage d'aujourd'hui. */
@@ -844,14 +923,14 @@ export function deplacerColonne(choix: string[], id: string, sens: -1 | 1): stri
   return suite;
 }
 
-/** Colonnes d'un export (`colonnes` de la requête) : connues, sans doublon, ni euros en Charge, ni vendu en Charge. */
+/** Colonnes d'un export (`colonnes` de la requête) : connues, sans doublon, ni euros hors Coût, ni vendu hors Coût. */
 export function colonnesExportValides(ids: string[], affichage: Affichage): boolean {
   const vus = new Set<string>();
   for (const id of ids) {
     const c = PAR_ID.get(id);
     if (!c || vus.has(id)) return false;
     vus.add(id);
-    if (affichage === 'charge' && (c.euros || c.financier)) return false;
+    if (affichage !== 'cout' && (c.euros || c.financier)) return false;
   }
   return true;
 }
@@ -864,7 +943,7 @@ export interface CelluleColonne {
   alerte: boolean;
   /** Marque « incomplet » (taux manquant) : colonnes en euros du mode Coût. */
   incomplet: boolean;
-  /** Valeurs du fichier : une, ou deux pour « Réalisé à date » (réalisé, dont non validé) ; null : champ vide. */
+  /** Valeur du fichier (une par colonne, D-402) ; null : champ vide. */
   csv: Champ[];
 }
 
@@ -947,15 +1026,12 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
     case 'mesure.realise':
       return m
         ? {
-            texte:
-              m.realise_non_valide > 0
-                ? `${f(m.realise)} (dont non validé : ${f(m.realise_non_valide)})`
-                : f(m.realise),
+            texte: f(m.realise),
             alerte: false,
             incomplet: cout && m.incomplet,
-            csv: [m.realise, m.realise_non_valide],
+            csv: [m.realise],
           }
-        : { ...sansObjet(), csv: [null, null] };
+        : sansObjet();
     case 'mesure.reste':
       return m
         ? { texte: f(m.reste), alerte: false, incomplet: cout && m.incomplet, csv: [m.reste] }
@@ -996,29 +1072,42 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
  * Libellé d'une colonne pour une période de `n` mois (§12.7 point 34) : « Disponible (N mois) » et « Écart (N mois) » ;
  * les autres libellés ne changent pas.
  */
-export function libelleColonne(id: string, n = 12): string {
+export function libelleColonne(id: string, n = 12, libelles: Libelles = LIBELLES_DEFAUT): string {
   if (id === 'ressource.disponible') return `Disponible (${n} mois)`;
   if (id === 'ressource.ecart') return `Écart (${n} mois)`;
-  return PAR_ID.get(id)?.libelle ?? id;
+  const c = PAR_ID.get(id);
+  if (!c) return id;
+  return c.gabarit === undefined ? c.libelle : libelleDerive(c.gabarit, libelles);
 }
 
-/** En-têtes du fichier pour une colonne : « Réalisé à date » est suivi de « Dont non validé ». */
-export const entetesColonne = (id: string, n = 12): string[] =>
-  id === 'mesure.realise' ? ['Réalisé à date', 'Dont non validé'] : [libelleColonne(id, n)];
+/** En-têtes du fichier pour une colonne : un seul, le non validé n'étant plus exporté dans ce tableau (D-402). */
+export const entetesColonne = (
+  id: string,
+  n = 12,
+  libelles: Libelles = LIBELLES_DEFAUT,
+): string[] => [libelleColonne(id, n, libelles)];
 
 /** En-têtes et lignes du fichier : une ligne par ligne du tableau tout déplié, dans l'ordre de l'écran. */
 export function lignesExport(
   t: Tableau,
   colonnes: string[],
+  libelles: Libelles = LIBELLES_DEFAUT,
 ): { entetes: string[]; lignes: Champ[][] } {
   const niveaux =
     t.regroupement === 'ressource'
       ? ['Ressource', 'Projet', 'Activité']
       : ['Projet', 'Activité', 'Ressource'];
+  const rr = t.affichage === 'realise-reste';
   const entetes = [
     ...niveaux,
-    ...colonnes.flatMap((id) => entetesColonne(id, t.mois.length)),
-    ...t.mois.map(mmaaaa),
+    ...colonnes.flatMap((id) => entetesColonne(id, t.mois.length, libelles)),
+    // « Réalisé / Reste » : deux colonnes par mois, « MM/AAAA Réalisé » puis « MM/AAAA Reste » (§12.7 point 41 e).
+    ...(rr
+      ? t.mois.flatMap((m) => [
+          `${mmaaaa(m)} ${libelles.realise}`,
+          `${mmaaaa(m)} ${libelles.reste}`,
+        ])
+      : t.mois.map(mmaaaa)),
   ];
   const ligneDe = (l: LigneTableau, valeurs: Champ[]): Champ[] => [
     ...l.export,
@@ -1030,9 +1119,11 @@ export function lignesExport(
     lignes.push(
       ligneDe(
         l,
-        l.mois.map((m, k) =>
-          l.niveau === 'disponible' && l.sansDisponible?.[k] === true ? null : m.valeur,
-        ),
+        rr
+          ? l.mois.flatMap((m, k) => [m.valeur, l.moisReste?.[k]?.valeur ?? 0])
+          : l.mois.map((m, k) =>
+              l.niveau === 'disponible' && l.sansDisponible?.[k] === true ? null : m.valeur,
+            ),
       ),
     );
     if (l.niveau !== 'disponible') return;

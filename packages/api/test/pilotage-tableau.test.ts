@@ -24,6 +24,7 @@ import {
   COLONNES_DEFAUT,
   construireTableau,
   deplacerColonne,
+  entetesColonne,
   lignesExport,
   lignesVisibles,
   normaliserColonnes,
@@ -379,7 +380,7 @@ describe('Tableau unique : « Par ressource » (SPEC §12.7 points 6 à 8)', () 
 });
 
 describe('Tableau unique : « Par projet » (SPEC §12.7 points 6, 7 et 3)', () => {
-  it('ARG-3 : Charge : tri, sous-projet en ligne propre, libellés, mesures et total (ARX-1)', () => {
+  it('ARG-3-r1 : Charge : tri, sous-projet en ligne propre, libellés, mesures et total (ARX-1)', () => {
     const t = tableau('charge', 'projet', { sous: true });
     const racines = t.lignes.filter((l) => l.parent === null);
     expect(racines.map((l) => l.libelle)).toEqual(['Sous-projet', 'Projet test', 'Projet Q']);
@@ -399,12 +400,12 @@ describe('Tableau unique : « Par projet » (SPEC §12.7 points 6, 7 et 3)', () 
     const a1 = trouver(t, 'activite', '1 Conception');
     expect(a1.enfants.map((c) => t.lignes.find((x) => x.cle === c)!.libelle)).toEqual(['Alice']);
     expect(trouver(t, 'activite', '2 Réalisation').enfants).toHaveLength(1);
-    expect(celluleColonne(t, pt, 'mesure.realise').texte).toBe('4 (dont non validé : 1)');
+    expect(celluleColonne(t, pt, 'mesure.realise').texte).toBe('4');
     expect(celluleColonne(t, pt, 'mesure.reste').texte).toBe('4,5');
     expect(celluleColonne(t, pt, 'mesure.terminaison').texte).toBe('8,5');
     expect(
       celluleColonne(t, trouver(t, 'ressource', 'Alice', a1.cle), 'mesure.realise').texte,
-    ).toBe('2 (dont non validé : 1)');
+    ).toBe('2');
     // Total = somme des lignes de projet.
     expect(t.total?.libelle).toBe('Total');
     expect(valeurs(t.total!)).toEqual(complet(3, 3.5, 2, 5, 0, 0, 1));
@@ -577,20 +578,20 @@ describe('Tableau unique : replis, catalogue, choix de colonnes (SPEC §12.7 poi
     ]);
   });
 
-  it('ARG-6 : catalogue du point 8, colonnes proposées, défauts', () => {
+  it('ARG-6-r1 : catalogue du point 8, colonnes proposées, défauts', () => {
     const attendu: [string, string][] = [
       ['ressource.equipe', 'Équipe'],
       ['ressource.taux', 'Taux du jour'],
       ['ressource.disponible', 'Disponible (12 mois)'],
       ['ressource.ecart', 'Écart (12 mois)'],
       ['projet.code', 'Code'],
-      ['projet.otp', 'OTP'],
+      ['projet.otp', "Code d'imputation"],
       ['projet.chef', 'Chef de projet'],
       ['projet.debut', 'Début planifié'],
       ['projet.fin', 'Fin planifiée'],
       ['projet.clos', 'Clos'],
       ['activite.wbs', 'WBS'],
-      ['activite.otp', 'OTP effectif'],
+      ['activite.otp', "Code d'imputation effectif"],
       ['activite.debut', 'Début planifié'],
       ['activite.fin', 'Fin planifiée'],
       ['mesure.total', 'Total de la période'],
@@ -650,18 +651,18 @@ describe('Tableau unique : replis, catalogue, choix de colonnes (SPEC §12.7 poi
     expect(peutDeplacer(c, 'mesure.total', 1)).toBe(false);
   });
 
-  it('ARG-8 : valeurs de colonnes : réalisé à date (ARC-4), sans objet, clos, dates, alerte', () => {
+  it('ARG-8-r1 : valeurs de colonnes : réalisé à date (ARC-4), sans objet, clos, dates, alerte', () => {
     const t = tableau('charge', 'projet', { lecture: '2027-02-20' });
     const a1 = trouver(t, 'activite', '1 Conception');
     const alice = trouver(t, 'ressource', 'Alice', a1.cle);
-    expect(celluleColonne(t, alice, 'mesure.realise').texte).toBe('3 (dont non validé : 2)');
+    expect(celluleColonne(t, alice, 'mesure.realise').texte).toBe('3');
     expect(celluleColonne(t, alice, 'mesure.reste').texte).toBe('1,5');
     expect(celluleColonne(t, alice, 'mesure.terminaison').texte).toBe('4,5');
-    expect(celluleColonne(t, alice, 'mesure.realise').csv).toEqual([3, 2]);
+    expect(celluleColonne(t, alice, 'mesure.realise').csv).toEqual([3]);
     // Sans non validé : valeur seule.
     const a2 = trouver(t, 'activite', '2 Réalisation');
     expect(celluleColonne(t, a2, 'mesure.realise').texte).toBe('2');
-    expect(celluleColonne(t, a2, 'mesure.realise').csv).toEqual([2, 0]);
+    expect(celluleColonne(t, a2, 'mesure.realise').csv).toEqual([2]);
     // Niveaux : « — » hors niveau.
     const pt = trouver(t, 'projet', 'Projet test');
     expect(celluleColonne(t, pt, 'projet.code').texte).toBe('PT');
@@ -703,10 +704,33 @@ describe('Tableau unique : replis, catalogue, choix de colonnes (SPEC §12.7 poi
     });
     const ac = trouver(tc, 'activite', '1 Conception');
     const al = trouver(tc, 'ressource', 'Alice', ac.cle);
-    expect(celluleColonne(tc, al, 'mesure.realise').texte).toBe(
-      `${e0(1400)} (dont non validé : ${euros(800)})`,
-    );
+    expect(celluleColonne(tc, al, 'mesure.realise').texte).toBe(e0(1400));
     expect(celluleColonne(tc, al, 'mesure.reste').texte).toBe(euros(900));
+  });
+
+  it('SNV-3-r1 : cellule « Réalisé à date » : valeur seule, sans « (dont non validé : Y) », en jours et en euros ; la donnée `realise_non_valide` reste dans la mesure ; un seul en-tête d’export (D-402)', () => {
+    const t = tableau('charge', 'projet', { lecture: '2027-02-20' });
+    const a1 = trouver(t, 'activite', '1 Conception');
+    const alice = trouver(t, 'ressource', 'Alice', a1.cle);
+    expect(alice.mesure?.realise_non_valide).toBe(2);
+    expect(celluleColonne(t, alice, 'mesure.realise').texte).toBe('3');
+    expect(celluleColonne(t, alice, 'mesure.realise').csv).toEqual([3]);
+    expect(entetesColonne('mesure.realise')).toEqual(['Réalisé à date']);
+
+    const k = couts();
+    k.date_lecture = '2027-02-20';
+    k.mesures[0] = { ...k.mesures[0]!, realise: 1400, realise_non_valide: 800, reste: 900 };
+    const tc = construireTableau({
+      affichage: 'cout',
+      regroupement: 'projet',
+      charge: charge('2027-02-20') as EntreeTableau['charge'],
+      couts: k as EntreeTableau['couts'],
+      equipes: [],
+      finances: true,
+    });
+    const al = trouver(tc, 'ressource', 'Alice', trouver(tc, 'activite', '1 Conception').cle);
+    expect(celluleColonne(tc, al, 'mesure.realise').texte).toBe(e0(1400));
+    expect(celluleColonne(tc, al, 'mesure.realise').csv).toEqual([1400]);
   });
 
   it('ARG-9 : arrondi : un montant agrégé est la somme des montants de ses lignes arrondies (D-339 (0))', () => {
@@ -813,7 +837,7 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
   };
   const SANS_BOM = (s: string) => s.replace(/^﻿/, '');
 
-  it('ARG-10 : ARX-2 (Coût, Par projet, vendu et écart), ARX-1 sans arrêté (Charge), Par ressource avec Disponible', () => {
+  it('ARG-10-r1 : ARX-2 (Coût, Par projet, vendu et écart), ARX-1 sans arrêté (Charge), Par ressource avec Disponible', () => {
     const cout = csv(tableau('cout', 'projet'), ['mesure.vendu', 'mesure.ecart_terminaison']);
     expect(SANS_BOM(cout).split('\r\n')).toEqual([
       'Projet;Activité;Ressource;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
@@ -835,15 +859,15 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
       'mesure.terminaison',
     ]);
     expect(SANS_BOM(charge1).split('\r\n')).toEqual([
-      'Projet;Activité;Ressource;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
-      'PT · Projet test;;;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
-      'PT · Projet test;1 Conception;;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
-      'PT · Projet test;1 Conception;Alice;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
-      'PT · Projet test;2 Réalisation;;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
-      'PT · Projet test;2 Réalisation;dave;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
-      'Q · Projet Q;;;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
-      'Q · Projet Q;1 Support;;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
-      'Q · Projet Q;1 Support;Erin;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+      'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
+      'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
+      'PT · Projet test;1 Conception;;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
+      'PT · Projet test;1 Conception;Alice;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
+      'PT · Projet test;2 Réalisation;;2;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
+      'PT · Projet test;2 Réalisation;dave;2;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
+      'Q · Projet Q;;;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+      'Q · Projet Q;1 Support;;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+      'Q · Projet Q;1 Support;Erin;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
       '',
     ]);
 
@@ -860,7 +884,7 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
     ]);
   });
 
-  it("ARG-14 : colonnes de ressource et de projet dans l'ordre demandé ; Coût : taux du jour", () => {
+  it("ARG-14-r1 : colonnes de ressource et de projet dans l'ordre demandé ; Coût : taux du jour", () => {
     const a = lignesExport(tableau('charge', 'projet'), [
       'projet.otp',
       'projet.code',
@@ -870,7 +894,7 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
       'Projet',
       'Activité',
       'Ressource',
-      'OTP',
+      "Code d'imputation",
       'Code',
       'Total de la période',
     ]);

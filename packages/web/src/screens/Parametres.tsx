@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { MONNAIES, type Couleurs } from '@planersource/engine';
+import { MONNAIES, type Couleurs, type Libelles } from '@planersource/engine';
 import { api } from '../api';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
@@ -12,6 +12,7 @@ import { Select } from '../components/Select';
 import logoClair from '../assets/logo/logo-clair.png';
 import { useParametres } from '../parametres';
 import { CouleursRubrique } from './ParametresCouleurs';
+import { LibellesRubrique } from './ParametresLibelles';
 import { MSG_FORMAT, MSG_LOURD, Rubrique, texteRefus, type Retour } from './RubriqueParametres';
 
 // Écran « Paramètres » (SPEC §8 « Paramètres (param, D-374) » points 1 à 5, lot param-1, D-376) : administrateur seul.
@@ -25,6 +26,7 @@ interface ParametresAdmin {
   bandeau_fin: string | null;
   logo: { clair: string | null; sombre: string | null };
   couleurs: Couleurs | null;
+  libelles: Libelles;
 }
 
 const NOMS_MONNAIES: Record<string, string> = {
@@ -426,6 +428,7 @@ export function Parametres() {
   const surMonnaie = useRef(suivre('monnaie')).current;
   const surBandeau = useRef(suivre('bandeau')).current;
   const surCouleurs = useRef(suivre('couleurs')).current;
+  const surLibelles = useRef(suivre('libelles')).current;
 
   return (
     <Layout titre="Paramètres">
@@ -455,6 +458,11 @@ export function Parametres() {
             courant={courant.couleurs}
             surChangement={surChangement}
             surModifie={surCouleurs}
+          />
+          <LibellesRubrique
+            courant={courant.libelles}
+            surChangement={surChangement}
+            surModifie={surLibelles}
           />
         </div>
       )}

@@ -293,7 +293,7 @@ test('E2E-344-r1 : refus 422 « Équipe inconnue » en modification et en créat
   expect(avant).not.toEqual(apresSuppression);
 });
 
-test('E2E-345-r3 : parcours complet à l’écran avec une équipe, de l’administrateur seul à l’assignation', async ({
+test('E2E-345-r4 : parcours complet à l’écran avec une équipe, de l’administrateur seul à l’assignation', async ({
   page,
 }) => {
   const RESSOURCE = 'Ressource 6A';
@@ -324,7 +324,7 @@ test('E2E-345-r3 : parcours complet à l’écran avec une équipe, de l’admin
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('6A');
+  await projet.getByLabel('Code', { exact: true }).fill('6A');
   await projet.getByLabel('Nom').fill('Projet 6A');
   await projet.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

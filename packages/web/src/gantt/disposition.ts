@@ -1,3 +1,4 @@
+import { LIBELLES_DEFAUT, type Libelles } from '@planersource/engine';
 import {
   COLONNE_MIN,
   COLONNE_NOM_MIN,
@@ -58,7 +59,7 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('vendu', 'Vendu', false, true),
     choix('marge', 'Marge', false, true),
     choix('avancement', 'Avancement', false),
-    choix('otp', 'OTP', false),
+    choix('otp', "Code d'imputation", false),
     choix('cout_planifie', 'Coût planifié', false, true),
     choix('cout_reel', 'Coût à terminaison', false, true),
     choix('notes', 'Notes', false),
@@ -75,7 +76,7 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     // D-268 : retirées du menu de l'Accueil quand l'utilisateur ne voit pas les finances (leader métier).
     choix('vendu', 'Vendu', false, true),
     choix('marge', 'Marge', false, true),
-    choix('otp', 'OTP', false),
+    choix('otp', "Code d'imputation", false),
     choix('cout_planifie', 'Coût planifié', false, true),
     choix('cout_reel', 'Coût à terminaison', false, true),
     choix('notes', 'Notes', false),
@@ -92,6 +93,24 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('drapeaux', 'Drapeaux', false),
   ],
 };
+
+/**
+ * Colonnes d'une vue dont les titres « Code d'imputation » (`otp`) et « Reste » (`reste`) suivent les libellés
+ * renommables (SPEC §8 point 10 c, D-400) ; identifiants, ordre et autres titres inchangés.
+ */
+export function colonnesGantt(
+  vue: VueGantt,
+  libelles: Libelles = LIBELLES_DEFAUT,
+): DefinitionColonne[] {
+  if (libelles === LIBELLES_DEFAUT) return COLONNES_GANTT[vue];
+  return COLONNES_GANTT[vue].map((c) =>
+    c.id === 'otp'
+      ? { ...c, titre: libelles.code_imputation }
+      : c.id === 'reste'
+        ? { ...c, titre: libelles.reste }
+        : c,
+  );
+}
 
 /** Largeur par défaut de colonnes à contenu variable (D-238 (7)) ; absente : largeur naturelle. */
 export const LARGEUR_DEFAUT_COLONNE: Record<string, number> = { ressources: 96 };
@@ -119,8 +138,10 @@ export function colonnesAffichees(
 export function colonnesDuMenu(
   vue: VueGantt,
   disponibles: Disponibles,
+  libelles: Libelles = LIBELLES_DEFAUT,
 ): { id: string; titre: string }[] {
-  return definitions(vue, disponibles)
+  return colonnesGantt(vue, libelles)
+    .filter((c) => !c.vendu || disponibles.vendu)
     .filter((c) => !c.toujours)
     .map(({ id, titre }) => ({ id, titre }));
 }

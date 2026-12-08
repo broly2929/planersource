@@ -158,7 +158,7 @@ test('E2E-745 : chef de projet : ni poignée ni bouton, même ordre affiché que
   await contexte.close();
 });
 
-test('E2E-746 : dialogues de projet sans « Priorité » ; création et modification par l’écran, priorité inchangée en base', async ({
+test('E2E-746-r1 : dialogues de projet sans « Priorité » ; création et modification par l’écran, priorité inchangée en base', async ({
   page,
   request,
 }) => {
@@ -171,16 +171,16 @@ test('E2E-746 : dialogues de projet sans « Priorité » ; création et modifica
 
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const creation = page.getByRole('dialog');
-  await expect(creation.getByLabel('Code')).toBeVisible();
+  await expect(creation.getByLabel('Code', { exact: true })).toBeVisible();
   await expect(creation.getByLabel(/Priorité/)).toHaveCount(0);
-  await creation.getByLabel('Code').fill('OC746');
+  await creation.getByLabel('Code', { exact: true }).fill('OC746');
   await creation.getByLabel('Nom').fill('Gamma 746');
   await creation.getByRole('button', { name: 'Créer' }).click();
   await expect(t.getByRole('link', { name: 'Gamma 746', exact: true })).toBeVisible();
 
   await t.getByRole('button', { name: `Modifier ${m.alpha}`, exact: true }).click();
   const modif = page.getByRole('dialog');
-  await expect(modif.getByLabel('Code')).toBeVisible();
+  await expect(modif.getByLabel('Code', { exact: true })).toBeVisible();
   await expect(modif.getByLabel(/Priorité/)).toHaveCount(0);
   await modif.getByLabel('Nom').fill('Alpha 746 bis');
   await modif.getByRole('button', { name: 'Enregistrer' }).click();

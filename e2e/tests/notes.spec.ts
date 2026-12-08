@@ -238,7 +238,7 @@ test('E2E-710 : ressource assignée : « Mes tâches » sans note ni colonne de 
   }
 });
 
-test('E2E-711-r1 : parcours complet (administrateur seul) : projet, ressource, chef et leader créés à l’écran ; le chef saisit une note, la colonne « Notes » l’affiche ; le leader la modifie ; la ressource ne la voit pas', async ({
+test('E2E-711-r2 : parcours complet (administrateur seul) : projet, ressource, chef et leader créés à l’écran ; le chef saisit une note, la colonne « Notes » l’affiche ; le leader la modifie ; la ressource ne la voit pas', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -263,7 +263,7 @@ test('E2E-711-r1 : parcours complet (administrateur seul) : projet, ressource, c
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('PNO711');
+  await projet.getByLabel('Code', { exact: true }).fill('PNO711');
   await projet.getByLabel('Nom').fill('Projet 711');
   await projet.getByLabel('Chef de projet').selectOption({ label: 'Cora Chef' });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

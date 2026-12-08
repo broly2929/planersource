@@ -36,7 +36,7 @@ async function pageConnectee(browser: Browser, email: string): Promise<Page> {
   return p;
 }
 
-test('E2E-59-r2 parcours complet à l’écran : de l’administrateur seul au planning calculé', async ({
+test('E2E-59-r3 parcours complet à l’écran : de l’administrateur seul au planning calculé', async ({
   page,
 }) => {
   await loginAsAdmin(page);

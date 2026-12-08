@@ -64,7 +64,7 @@ describe('Export du tableau : GET /api/pilotage/export (SPEC §12.7 point 9)', (
     );
   });
 
-  it('ARX-3 : Charge, Par projet, réalisé, reste et terminaison : le fichier de ARX-1 (valeurs de la SPEC)', async () => {
+  it('ARX-3-r1 : Charge, Par projet, réalisé, reste et terminaison : le fichier de ARX-1 (valeurs de la SPEC)', async () => {
     const m = await monde();
     const res = await sansEffet(ctx, 200, () =>
       get(m.adm, `${REQUETE}&colonnes=mesure.realise,mesure.reste,mesure.terminaison`),
@@ -72,15 +72,15 @@ describe('Export du tableau : GET /api/pilotage/export (SPEC §12.7 point 9)', (
     expect(res.headers['content-disposition']).toBe('attachment; filename="pilotage-2027-01.csv"');
     expect(res.body).toBe(
       fichier([
-        `Projet;Activité;Ressource;Réalisé à date;Dont non validé;Reste à faire;Terminaison;${MOIS}`,
-        'PT · Projet test;;;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
-        'PT · Projet test;1 Conception;;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
-        'PT · Projet test;1 Conception;Alice;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
-        'PT · Projet test;2 Réalisation;;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
-        'PT · Projet test;2 Réalisation;Dave;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
-        'Q · Projet Q;;;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
-        'Q · Projet Q;1 Support;;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
-        'Q · Projet Q;1 Support;Erin;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+        `Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;${MOIS}`,
+        'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
+        'PT · Projet test;1 Conception;;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
+        'PT · Projet test;1 Conception;Alice;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
+        'PT · Projet test;2 Réalisation;;2;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
+        'PT · Projet test;2 Réalisation;Dave;2;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
+        'Q · Projet Q;;;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+        'Q · Projet Q;1 Support;;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+        'Q · Projet Q;1 Support;Erin;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
       ]),
     );
   });
@@ -224,7 +224,7 @@ describe('Export du tableau : GET /api/pilotage/export (SPEC §12.7 point 9)', (
     expect(l.body).toContain('Q · Projet Q;1 Support;Erin;');
   });
 
-  it('ARX-7 : colonnes : ordre demandé, taux du jour en Coût, OTP, WBS, équipe ; vide ou absent : aucune', async () => {
+  it('ARX-7-r1 : colonnes : ordre demandé, taux du jour en Coût, OTP, WBS, équipe ; vide ou absent : aucune', async () => {
     const m = await monde();
     const r = await sansEffet(ctx, 200, () =>
       get(
@@ -233,7 +233,9 @@ describe('Export du tableau : GET /api/pilotage/export (SPEC §12.7 point 9)', (
       ),
     );
     const l = r.body.replace(BOM, '').split('\r\n');
-    expect(l[0]).toBe(`Ressource;Projet;Activité;Taux du jour;Équipe;WBS;OTP;${MOIS}`);
+    expect(l[0]).toBe(
+      `Ressource;Projet;Activité;Taux du jour;Équipe;WBS;Code d'imputation;${MOIS}`,
+    );
     expect(l[1]).toBe('Alice;;;400;Dev;;;600;1000;700;0;0;0;0;0;0;0;0;0');
     expect(l).toContain('Erin;;;;;;;0;0;0;0;0;0;0;0;0;0;0;0');
     expect(l).toContain('Alice;PT · Projet test;1 Conception;;;1;;600;1000;700;0;0;0;0;0;0;0;0;0');

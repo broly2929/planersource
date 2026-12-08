@@ -324,7 +324,7 @@ test('E2E-871 : assignation sans réel : reste mis à 0, charge liée 0, enregis
   expect(await enBase(s.id)).toEqual({ charge: '0.00', reel: '0.00', reste: '0.00' });
 });
 
-test('E2E-870 : parcours complet, base « administrateur seul » : ressource, projet, affectation, activité, assignation, imputation, reste saisi, « Activité finie » ; en-tête et Mes tâches', async ({
+test('E2E-870-r1 : parcours complet, base « administrateur seul » : ressource, projet, affectation, activité, assignation, imputation, reste saisi, « Activité finie » ; en-tête et Mes tâches', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 870';
@@ -343,7 +343,7 @@ test('E2E-870 : parcours complet, base « administrateur seul » : ressource, pr
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P870');
+  await np.getByLabel('Code', { exact: true }).fill('P870');
   await np.getByLabel('Nom').fill('Projet 870');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByRole('button', { name: 'Créer' }).click();

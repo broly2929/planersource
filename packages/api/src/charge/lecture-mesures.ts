@@ -140,6 +140,8 @@ export type ChargeFineEtendue = Omit<ChargeFine, 'projets' | 'activites'> & {
   })[];
   date_lecture: string;
   mesures: (Paire & MesureJours)[];
+  /** Réalisé et reste de chaque paire et de chaque mois de la période (mode « Réalisé / Reste », point 41 h). */
+  mois_jours?: (Paire & { mois: string; realise: number; reste: number })[];
 };
 
 /** `GET /api/charge?mesures=oui` (point 4) : clés ajoutées à la réponse des données fines. */
@@ -148,6 +150,7 @@ export async function etendreChargeFine(
   acteur: Acteur,
   fines: ChargeFine,
   lecture: string,
+  options: { moisJours?: boolean } = {},
 ): Promise<ChargeFineEtendue> {
   const idsProjets = fines.projets.map((p) => p.projet_id);
   const idsActivites = fines.activites.map((a) => a.element_id);
@@ -226,6 +229,19 @@ export async function etendreChargeFine(
       ...p,
       ...mesurerPaire({ jours: jours.get(cle(p))!, lecture, mois: [] }).vie,
     })),
+    // Mode « Réalisé / Reste » (D-399, point 41 h) : par paire et par mois de la période, les mois non nuls seulement.
+    ...(options.moisJours === true
+      ? {
+          mois_jours: paires.flatMap((p) =>
+            mesurerPaire({ jours: jours.get(cle(p))!, lecture, mois: fines.mois }).mois.flatMap(
+              (m) =>
+                m.realise === 0 && m.reste === 0
+                  ? []
+                  : [{ ...p, mois: m.mois, realise: m.realise, reste: m.reste }],
+            ),
+          ),
+        }
+      : {}),
   };
 }
 

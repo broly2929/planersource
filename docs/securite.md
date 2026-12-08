@@ -828,3 +828,43 @@ Commit audité : 77978d2 (branche travail). Périmètre : `git diff d9c2c5a..HEA
 - **Défauts `finances = false`** (`planning/elements.ts` `lirePlanning`, `planning/vendu.ts` `vueActivite`) : tous les appelants de `vueActivite` et l'appel de `lirePlanning` des routes passent la valeur ; les appelants par défaut (`export/imputations.ts:88`, `planning/copie.ts:70`, `planning/mes-taches.ts:86`, `planning/priorites.ts:110`) passaient `peutEcrire = false`, donc `finances` valait déjà faux. Défaut fermé : plus sûr.
 - **Point 4 (masquage en Coût « Par ressource »)** : `avecCharge` (`packages/api/src/charge/tableau.ts:344`) est calculé sur `charge.lignes`, issues de `lireChargeFine` pour le même utilisateur, que le mode Charge et `GET /api/charge` lui donnent déjà en jours sur tous les projets (D-265 point 1) ; le masquage (ligne 654) ne fait que retirer une ligne. Aucune information nouvelle pour le chef ; leader métier refusé en Coût (403), rôle ressource refusé (403). Branche arrêté : lignes déjà filtrées par `projetsAMontants` pour un arrêté d'autrui.
 - **Compte administrateur par défaut** : `git diff d9c2c5a..HEAD -- packages/api/src/auth` ne touche que `auth/user.ts` (suppression de `roleVoitFinances`) ; `auth/dev-admin.ts`, les migrations et les scripts sont inchangés (dernier commit sur `dev-admin.ts` : 029a2f9).
+
+## Lot libelles (D-400), 2026-12-07
+
+Passe @securite sur `git diff fd96e07..HEAD` (API, migration 036, moteur, web), lecture seule. Bloquant : aucun.
+- **À ratifier, LIB-S1 (basse)** : la contrainte `parametres_libelles_forme` (`036_libelles.sql`) contrôle objet, clés connues, valeurs textes non vides ; longueur 1 à 40, CR, LF et unicité ne sont tenus que par l'API (`engine/src/libelles.ts` `normaliserLibelle`, `verifierLibelles`). Seul le rôle d'administration de la base peut contourner ; NUL refusé par jsonb. Conservé tel quel (choix à ratifier, D-400).
+- **À ratifier, LIB-S2 (basse)** : `normaliserLibelle` accepte les caractères de contrôle Unicode invisibles (U+200B, U+202E). Écriture réservée à l'administration, rendu en texte React. Conservé tel quel (choix à ratifier, D-400).
+- **Conforme** : validation zod stricte (clés, types, `null`), fusion sous `FOR UPDATE`, refus 422 sans écriture ni historique ni invalidation du cache, ordre 401, 403, 400, 422 ; noms de colonnes de l'`UPDATE` issus des clés du `strictObject`, valeurs paramétrées ; migration non destructive ; lecture publique : trois textes courts, `no-cache` et ETag ; en-têtes CSV tous passés par `produireCsv` (préfixe `'` devant `= + - @`) ; aucun `dangerouslySetInnerHTML` ; écriture et lecture administrateur sous `requireAdmin`.
+
+## Lot libelles-2 (D-401), 2026-12-07
+
+Passe @securite sur `git diff c4cdecf..HEAD` (`engine/src/libelles.ts`, migration 037, tests libelles-2), lecture seule. Bloquant : aucun.
+- **Conforme** : la migration 037 est transactionnelle (`db/migrate.ts`, BEGIN/ROLLBACK par fichier) et non destructive (vérification préalable, aucun UPDATE ni DELETE ; échec = rien d'écrit, LIB-15). La contrainte `parametres_libelles_valeurs` (jsonpath `like_regex`) compte en caractères Unicode comme l'API, laisse passer NULL, n'a aucun motif à retour arrière ; coût nul (table à une ligne). Aucune régression.
+- **LIB-S1 : partiellement corrigé (D-401, 037)** : longueur 40 et CR/LF tenus en base ; le reste reste à l'API (SEC-111).
+- **LIB-S2 : partiellement corrigé (D-401)** : Cc et Cf refusés ; trous restants dans SEC-109.
+
+### SEC-109 — Libellés : invisibles et séparateurs hors Cc/Cf (basse, gardée par le porteur, D-402)
+- **Preuve** : `packages/engine/src/libelles.ts` (`/[\p{Cc}\p{Cf}]/u`).
+- **Risque** : U+2028 et U+2029 (Zl, Zp), espaces exotiques (Zs) au milieu, remplisseurs U+3164, U+115F, U+1160, U+FFA0, U+2800 (un libellé fait de ces seuls caractères passe), sélecteurs de variation Mn, marques combinantes empilées. Demi-codet isolé (Cs) : probable 500 au lieu d'un refus (non exécuté, à vérifier). Pas d'exécution de code : rendu React échappé, CSV par `produireCsv`.
+- **Correction proposée** : refuser aussi Zl, Zp, Cs, Co, Cn, les remplisseurs et les Zs autres que U+0020 ; exiger un caractère visible ; limiter les marques consécutives ; tests par catégorie et pour `\ud800`. Effort S.
+
+### SEC-110 — Unicité des libellés contournable par apparence (basse, gardée par le porteur, D-402)
+- **Preuve** : `engine/src/libelles.ts` (`verifierLibelles`, `toLowerCase()` seul).
+- **Risque** : lettre latine contre cyrillique, composé contre décomposé, espace contre U+00A0 : deux libellés identiques à l'œil passent.
+- **Correction proposée** : comparer sur `normalize('NFKC').toLowerCase()`, espaces réduits. Effort XS.
+
+### SEC-111 — Contrainte de base plus faible que l'API (basse, informative, gardée par le porteur, D-402)
+- **Preuve** : `037_libelles_valeurs.sql` (longueur, CR, LF) contre `libelles.ts` (Cc, Cf, rognage).
+- **Risque** : seul un accès direct à la base ou une sauvegarde modifiée peut poser des valeurs entourées d'espaces ou invisibles ; risque résiduel faible.
+- **Correction proposée** : à ratifier tel quel ; sinon migration 038 avec vérification préalable. Effort S.
+
+## Passe 2026-12-07 : lot bilan-libelles (D-402), commits e82d94f et fa288a7
+
+Sans constat (prochain numéro libre : SEC-112).
+- Libellé `terminaison` : mêmes contrôles que les trois autres libellés. Schéma strict, 1 à 40 points de code, ni Cc ni Cf, doublons refusés sans la casse sous verrou (422, rien d'écrit). Preuve : packages/api/src/routes/parametres.ts:80-85, 248-255 ; packages/engine/src/libelles.ts:59-70.
+- Gabarits : `libelleDerive` fait un seul passage de remplacement, aucune réévaluation d'un libellé contenant `{reste}`, `{terminaison}` ou `{terminaison_milieu}` (packages/engine/src/libelles.ts:37-46).
+- En-têtes CSV : apostrophe contre l'injection de formule, guillemets pour « ; » et guillemet (packages/api/src/export/csv.ts:24-28). Non tracé : le chemin `lignesExport` vers `csv()` (relu par @reviewer).
+- Migration 038 : ajout seulement, contrôle préalable des données existantes, contraintes de 036 et 037 conservées.
+- Retrait du « non validé » du tableau : un champ de moins dans l'export, aucune fuite de droits ni de montants ; `realise_non_valide` reste renvoyé par l'API.
+- Export du bilan : seuls les en-têtes changent (packages/api/src/arretes/lecture.ts:342-351).
+- Dépendances : aucune modification (non vérifié par commande).

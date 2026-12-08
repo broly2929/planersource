@@ -1,10 +1,11 @@
+// Révisions -r2 (D-399, D-271) : E2E-902 passe de -r1 à -r2 (flèches : Charge, Réalisé / Reste, Coût) et E2E-907 passe de -r1 à -r2 (le leader métier voit la bascule, sans « Coût »).
 // Lot arretes-2 (D-339 ; SPEC §12.7 points 6 à 10 et 14) : E2E-902 à E2E-908. Tableau unique de Pilotage : bascule
-// « Afficher : Charge | Coût », liste « Regroupement », menu « Colonnes », « Exporter CSV », adresses, largeur.
+// « Afficher : Charge | Réalisé / Reste | Coût » (Réalisé / Reste depuis D-399), liste « Regroupement », menu « Colonnes », « Exporter CSV », adresses, largeur.
 // Base « administrateur seul » avant et après chaque test, données posées par l'API, calcul depuis D0 = 04/01/2027.
 // Monde : Alice (taux 600) : « Analyse » 2 j sur TB1 ; Bob (taux 400) : « Étude » 1 j sur TB1 (OTP-TB1) et « Recette » 2 j
 // sur TB2. Janvier 2027 : TB1 = 3 j (1 200 € + 400 €), TB2 = 2 j (800 €).
 // Contrat des écrans (phase verte) :
-//   - bascule `radiogroup` « Afficher » (radios « Charge » et « Coût ») ; liste « Regroupement » (« Par ressource »,
+//   - bascule `radiogroup` « Afficher » (radios « Charge », « Réalisé / Reste » et « Coût ») ; liste « Regroupement » (« Par ressource »,
 //     « Par projet ») ; bouton « Colonnes » (menu : `menuitemcheckbox` par colonne, `menuitem` « Monter <colonne> » et
 //     « Descendre <colonne> », « Rétablir l'affichage par défaut ») ; lien « Exporter CSV » ;
 //   - table « Plan de charge » dans la région « Plan de charge » ; boutons « Déplier <projet> » et
@@ -95,7 +96,7 @@ async function monde(request: APIRequestContext, s: string) {
   return { api, chef, alice, bob, p1, p2 };
 }
 
-test('E2E-902-r1 : bascule « Afficher » : Charge par défaut, flèches du clavier, Coût en euros avec title, adresse, ligne « Disponible » en Charge seulement', async ({
+test('E2E-902-r2 : bascule « Afficher » : Charge par défaut, flèches du clavier (Charge, Réalisé / Reste, Coût), Coût en euros avec title, adresse, ligne « Disponible » en Charge seulement', async ({
   page,
   request,
 }) => {
@@ -107,6 +108,7 @@ test('E2E-902-r1 : bascule « Afficher » : Charge par défaut, flèches du clav
   await expect(page).toHaveURL(/affichage=charge&regroupement=ressource/);
   const charge = bascule(page).getByRole('radio', { name: 'Charge', exact: true });
   const cout = bascule(page).getByRole('radio', { name: 'Coût', exact: true });
+  const realiseReste = bascule(page).getByRole('radio', { name: 'Réalisé / Reste', exact: true });
   await expect(charge).toBeChecked();
   const alice = ligne(page, `Alice ${s}`).first();
   await expect(cellules(alice).nth(1)).toHaveText('2');
@@ -118,6 +120,8 @@ test('E2E-902-r1 : bascule « Afficher » : Charge par défaut, flèches du clav
   await expect(boutonColonnes(page)).toBeFocused();
 
   await charge.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(realiseReste).toBeChecked();
   await page.keyboard.press('ArrowRight');
   await expect(cout).toBeChecked();
   await expect(page).toHaveURL(/affichage=cout/);
@@ -135,6 +139,8 @@ test('E2E-902-r1 : bascule « Afficher » : Charge par défaut, flèches du clav
   await expect(cellules(alice).nth(1)).toHaveText(`${euros(600)} (propre)`);
 
   await cout.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(realiseReste).toBeChecked();
   await page.keyboard.press('ArrowLeft');
   await expect(charge).toBeChecked();
   await expect(page).toHaveURL(/affichage=charge/);
@@ -188,7 +194,7 @@ test('E2E-903 : « Par projet » : projets triés, OTP en texte secondaire, dép
   await expect(lignes(page)).toHaveCount(3);
 });
 
-test('E2E-904 : menu « Colonnes » : ajouter l’OTP, le monter puis le descendre, focus, rétablir l’affichage par défaut', async ({
+test('E2E-904-r1 : menu « Colonnes » : ajouter l’OTP, le monter puis le descendre, focus, rétablir l’affichage par défaut', async ({
   page,
   request,
 }) => {
@@ -200,27 +206,45 @@ test('E2E-904 : menu « Colonnes » : ajouter l’OTP, le monter puis le descend
   await expect(table(page)).toBeVisible();
   await boutonColonnes(page).click();
   await expect(caseColonne(page, 'Total de la période')).toBeChecked();
-  await expect(caseColonne(page, 'OTP')).not.toBeChecked();
+  await expect(caseColonne(page, "Code d'imputation")).not.toBeChecked();
   await expect(caseColonne(page, 'Début planifié (projet)')).toHaveCount(1);
   await expect(caseColonne(page, 'Début planifié (activité)')).toHaveCount(1);
   await expect(caseColonne(page, 'Taux du jour')).toHaveCount(0);
-  await caseColonne(page, 'OTP').click();
-  await expect(caseColonne(page, 'OTP')).toBeChecked();
-  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', 'OTP']);
+  await caseColonne(page, "Code d'imputation").click();
+  await expect(caseColonne(page, "Code d'imputation")).toBeChecked();
+  expect((await entetes(page)).slice(0, 3)).toEqual([
+    'Projet',
+    'Total de la période',
+    "Code d'imputation",
+  ]);
   await expect(cellules(ligne(page, `Projet un ${s}`).first()).nth(2)).toHaveText('OTP-TB1');
   await expect(cellules(ligne(page, `Projet deux ${s}`).first()).nth(2)).toHaveText('—');
 
   // Bornes : « Monter Total » et « Descendre OTP » désactivés.
   await expect(action(page, 'Monter Total de la période')).toHaveAttribute('aria-disabled', 'true');
-  await expect(action(page, 'Descendre OTP')).toHaveAttribute('aria-disabled', 'true');
-  await action(page, 'Monter OTP').click();
-  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'OTP', 'Total de la période']);
+  await expect(action(page, "Descendre Code d'imputation")).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await action(page, "Monter Code d'imputation").click();
+  expect((await entetes(page)).slice(0, 3)).toEqual([
+    'Projet',
+    "Code d'imputation",
+    'Total de la période',
+  ]);
   // « Monter OTP » est devenu inactif : le focus passe à « Descendre OTP » de la même entrée.
-  await expect(action(page, 'Descendre OTP')).toBeFocused();
-  await action(page, 'Descendre OTP').click();
-  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', 'OTP']);
-  await expect(action(page, 'Descendre OTP')).toHaveAttribute('aria-disabled', 'true');
-  await expect(action(page, 'Monter OTP')).toBeFocused();
+  await expect(action(page, "Descendre Code d'imputation")).toBeFocused();
+  await action(page, "Descendre Code d'imputation").click();
+  expect((await entetes(page)).slice(0, 3)).toEqual([
+    'Projet',
+    'Total de la période',
+    "Code d'imputation",
+  ]);
+  await expect(action(page, "Descendre Code d'imputation")).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await expect(action(page, "Monter Code d'imputation")).toBeFocused();
 
   await page.keyboard.press('Escape');
   await expect(boutonColonnes(page)).toBeFocused();
@@ -230,7 +254,7 @@ test('E2E-904 : menu « Colonnes » : ajouter l’OTP, le monter puis le descend
   expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', '01/2027']);
 });
 
-test('E2E-905 : le choix de colonnes est gardé par compte et par regroupement, après déconnexion et reconnexion', async ({
+test('E2E-905-r1 : le choix de colonnes est gardé par compte et par regroupement, après déconnexion et reconnexion', async ({
   page,
   request,
 }) => {
@@ -240,7 +264,7 @@ test('E2E-905 : le choix de colonnes est gardé par compte et par regroupement, 
   await page.goto(ADRESSE);
   await regroupement(page).selectOption({ label: 'Par projet' });
   await boutonColonnes(page).click();
-  await caseColonne(page, 'OTP').click();
+  await caseColonne(page, "Code d'imputation").click();
   await page.keyboard.press('Escape');
   await regroupement(page).selectOption({ label: 'Par ressource' });
   await boutonColonnes(page).click();
@@ -252,7 +276,11 @@ test('E2E-905 : le choix de colonnes est gardé par compte et par regroupement, 
   await loginAsAdmin(page);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(table(page)).toBeVisible();
-  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', 'OTP']);
+  expect((await entetes(page)).slice(0, 3)).toEqual([
+    'Projet',
+    'Total de la période',
+    "Code d'imputation",
+  ]);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=ressource`);
   await expect(table(page)).toBeVisible();
   expect((await entetes(page)).slice(0, 2)).toEqual(['Ressource', 'Équipe']);
@@ -314,7 +342,7 @@ test('E2E-906-r1 : « Exporter CSV » porte la bascule, le regroupement et les c
     .toEqual(['Projet', 'Total de la période']);
 });
 
-test('E2E-907-r1 : anciennes adresses : onglet=couts devient charge + Coût, `vue` retiré, valeurs inconnues corrigées ; leader métier : pas de bascule', async ({
+test('E2E-907-r2 : anciennes adresses : onglet=couts devient charge + Coût, `vue` retiré, valeurs inconnues corrigées ; leader métier : bascule sans Coût', async ({
   page,
   request,
 }) => {
@@ -343,7 +371,7 @@ test('E2E-907-r1 : anciennes adresses : onglet=couts devient charge + Coût, `vu
   await page.goto('/pilotage?onglet=couts&debut=2027-01');
   await expect(page).toHaveURL(/affichage=charge&regroupement=ressource$/);
   await expect(table(page)).toBeVisible();
-  await expect(bascule(page)).toHaveCount(0);
+  await expect(bascule(page).locator('label')).toHaveText(['Charge', 'Réalisé / Reste']);
   await page.goto('/pilotage?onglet=charge&debut=2027-01&affichage=cout');
   await expect(page).toHaveURL(/affichage=charge/);
   await expect(page.getByRole('tab', { name: 'Coûts' })).toHaveCount(0);

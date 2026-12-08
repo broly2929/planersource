@@ -258,7 +258,7 @@ test('E2E-386-r3 : chef de projet : projets nommés sans « Autres projets » (D
   }
 });
 
-test('E2E-387-r7 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran, imputation saisie, exports du plan de charge et des imputations', async ({
+test('E2E-387-r8 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran, imputation saisie, exports du plan de charge et des imputations', async ({
   page,
 }) => {
   const RESSOURCE = 'Ressource 6F';
@@ -299,7 +299,7 @@ test('E2E-387-r7 : parcours complet à l’écran (administrateur seul) : entit�
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('6F');
+  await projet.getByLabel('Code', { exact: true }).fill('6F');
   await projet.getByLabel('Nom').fill('Projet 6F');
   await projet.getByLabel('Chef de projet').selectOption({ label: CHEF });
   await projet.getByLabel('Pas avant le').fill('2026-01-05');

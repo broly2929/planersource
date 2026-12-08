@@ -415,7 +415,7 @@ test('E2E-762-r1 : refus 422 `borne_invalide` affiché dans le dialogue avec le 
   expect([x.borne_apres_id, x.borne_avant_id]).toEqual([m.apres.id, m.avant.id]);
 });
 
-test('E2E-763-r1 : parcours complet, base avec le seul administrateur : ressource, projet, jalons, activité étalée, assignation en charge depuis le taux, calcul, Gantt', async ({
+test('E2E-763-r2 : parcours complet, base avec le seul administrateur : ressource, projet, jalons, activité étalée, assignation en charge depuis le taux, calcul, Gantt', async ({
   page,
 }) => {
   await colonnesCompletes(page);

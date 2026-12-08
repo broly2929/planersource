@@ -61,7 +61,7 @@ async function prioriteEnBase(activiteId: number): Promise<number> {
 
 const lecture = (d: Locator, cle: string) => d.locator(`[data-lecture="${cle}"]`);
 
-test('E2E-858 : trois onglets dans l’ordre, « Général » ouvert, flèches du clavier, champs de « Général » seuls', async ({
+test('E2E-858-r1 : trois onglets dans l’ordre, « Général » ouvert, flèches du clavier, champs de « Général » seuls', async ({
   page,
   request,
 }) => {
@@ -73,7 +73,7 @@ test('E2E-858 : trois onglets dans l’ordre, « Général » ouvert, flèches d
   await expect(d.getByRole('tab')).toHaveText(['Général', 'Planification', 'Charge']);
   await expect(onglet(d, 'Général')).toHaveAttribute('aria-selected', 'true');
   await expect(onglet(d, 'Planification')).toHaveAttribute('aria-selected', 'false');
-  for (const libelle of ['Nom', 'Notes', 'Activité parente', 'OTP']) {
+  for (const libelle of ['Nom', 'Notes', 'Activité parente', "Code d'imputation"]) {
     await expect(d.getByLabel(libelle, { exact: true })).toBeVisible();
   }
   await expect(d.getByRole('checkbox', { name: 'Close', exact: true })).toBeVisible();

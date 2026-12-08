@@ -1,4 +1,5 @@
 // Adresse du tableau de Pilotage (SPEC §12.7 points 9 et 10, D-339). Aucune dépendance au DOM.
+import { libelleDerive, LIBELLES_DEFAUT, type Libelles } from '@planersource/engine';
 import type { Affichage, Regroupement } from '../../../api/src/charge/tableau';
 import { parametresPlan, type FiltreEquipe } from './logique';
 import { lirePeriode } from './periode';
@@ -41,8 +42,10 @@ export function parametresPilotage(
   const arrete = onglet === 'arretes' && idLu !== null && idLu <= 2147483647 ? idLu : null;
   if (idBrut !== null && arrete === null) corrige = true;
   if (arrete !== null && String(arrete) !== idBrut) corrige = true;
-  const demandeCout = search.get('affichage') === 'cout' || brut === 'couts';
-  const affichage: Affichage = demandeCout && peutCout ? 'cout' : 'charge';
+  const demande = search.get('affichage');
+  const demandeCout = demande === 'cout' || brut === 'couts';
+  const affichage: Affichage =
+    demande === 'realise-reste' ? 'realise-reste' : demandeCout && peutCout ? 'cout' : 'charge';
   const attendu = search.get('affichage');
   if (attendu !== affichage || (brut === 'couts' && attendu === null)) corrige = true;
   const r = search.get('regroupement');
@@ -89,4 +92,16 @@ export function adresseExportTableau(p: {
   const arrete = p.arrete === undefined ? '' : `&arrete=${p.arrete}`;
   const fin = p.fin ? `&fin=${p.fin}` : '';
   return `/api/pilotage/export?debut=${p.debut}${fin}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${liste}${arrete}`;
+}
+
+/** Options de la bascule « Afficher » (§12.7 points 6 et 41 a) : « Coût » seulement avec le droit aux finances. */
+export function optionsAffichage(
+  peutCout: boolean,
+  libelles: Libelles = LIBELLES_DEFAUT,
+): { value: Affichage; label: string }[] {
+  return [
+    { value: 'charge', label: 'Charge' },
+    { value: 'realise-reste', label: libelleDerive('{realise} / {reste}', libelles) },
+    ...(peutCout ? [{ value: 'cout' as const, label: 'Coût' }] : []),
+  ];
 }

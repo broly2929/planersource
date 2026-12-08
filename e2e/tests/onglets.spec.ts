@@ -52,7 +52,7 @@ async function pageDe(browser: Browser, email: string): Promise<Page> {
   return page;
 }
 
-test('E2E-666 : onglets Projets et Modèles, menu sans « Modèles » ni « Validation », création et lecture', async ({
+test('E2E-666-r1 : onglets Projets et Modèles, menu sans « Modèles » ni « Validation », création et lecture', async ({
   page,
   browser,
   request,
@@ -74,7 +74,7 @@ test('E2E-666 : onglets Projets et Modèles, menu sans « Modèles » ni « Vali
   // Création à l'écran, dans l'onglet Modèles ; effet dans la liste.
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('M-666');
+  await dialog.getByLabel('Code', { exact: true }).fill('M-666');
   await dialog.getByLabel('Nom').fill('Modèle 666');
   await dialog.getByLabel('Date de début').fill('2027-01-04');
   await dialog.getByRole('button', { name: 'Créer', exact: true }).click();

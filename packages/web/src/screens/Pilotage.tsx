@@ -13,6 +13,7 @@ import { aujourdhuiLocal } from '../imputations/logique';
 import {
   adressePilotage,
   adresseExportTableau,
+  optionsAffichage,
   parametresPilotage,
   type ParametresPilotage,
 } from '../plan-de-charge/adresse';
@@ -44,11 +45,8 @@ import { ETAT_AIDE_FERME, reduireAide } from './pilotage/aide-logique';
 import { OngletEcarts } from './pilotage/OngletEcarts';
 import { BarreArretes } from './pilotage/OngletArretes';
 import type { ResumeArrete } from '../../../api/src/charge/arrete-entrees';
-import {
-  colonnesProposees,
-  type Affichage,
-  type Regroupement,
-} from '../../../api/src/charge/tableau';
+import { colonnesProposees, type Regroupement } from '../../../api/src/charge/tableau';
+import { useLibelles } from '../libelles';
 
 const indiceMois = (m: string): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
 const valeurEquipe = (e: FiltreEquipe): string => (e === 'toutes' ? '' : String(e));
@@ -84,11 +82,6 @@ export function Pilotage() {
     </Layout>
   );
 }
-
-const BASCULE: { value: Affichage; label: string }[] = [
-  { value: 'charge', label: 'Charge' },
-  { value: 'cout', label: 'Coût' },
-];
 
 function Contenu({
   utilisateurId,
@@ -165,7 +158,8 @@ function Contenu({
       .finally(() => setEquipesLues(true));
   }, []);
 
-  const proposees = new Set(colonnesProposees(affichage, peutCout).map((c) => c.id));
+  const libelles = useLibelles();
+  const proposees = new Set(colonnesProposees(affichage, peutCout, libelles).map((c) => c.id));
   const affichees = choix[regroupement].filter((id) => proposees.has(id));
   const aller = (suite: Partial<ParametresPilotage>) =>
     navigate(adressePilotage({ ...p, ...suite }));
@@ -338,35 +332,33 @@ function Contenu({
             Mois suivant
             <ChevronRight aria-hidden className="size-4" />
           </Button>
-          {peutCout && (
-            <div className="flex flex-col gap-1">
-              <span id="libelle-affichage" className="font-semibold text-texte-fort">
-                Afficher
-              </span>
-              <div
-                role="radiogroup"
-                aria-labelledby="libelle-affichage"
-                className="inline-flex h-8 overflow-hidden rounded-ui border border-bordure-forte bg-surface focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent"
-              >
-                {BASCULE.map((o) => (
-                  <label
-                    key={o.value}
-                    className={`relative flex cursor-pointer items-center px-3 select-none ${affichage === o.value ? 'bg-accent text-texte-inverse' : 'text-texte hover:bg-surface-entete'}`}
-                  >
-                    <input
-                      type="radio"
-                      name="affichage"
-                      value={o.value}
-                      checked={affichage === o.value}
-                      onChange={() => aller({ affichage: o.value })}
-                      className="absolute inset-0 cursor-pointer opacity-0"
-                    />
-                    {o.label}
-                  </label>
-                ))}
-              </div>
+          <div className="flex flex-col gap-1">
+            <span id="libelle-affichage" className="font-semibold text-texte-fort">
+              Afficher
+            </span>
+            <div
+              role="radiogroup"
+              aria-labelledby="libelle-affichage"
+              className="inline-flex h-8 overflow-hidden rounded-ui border border-bordure-forte bg-surface focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent"
+            >
+              {optionsAffichage(peutCout, libelles).map((o) => (
+                <label
+                  key={o.value}
+                  className={`relative flex cursor-pointer items-center px-3 select-none ${affichage === o.value ? 'bg-accent text-texte-inverse' : 'text-texte hover:bg-surface-entete'}`}
+                >
+                  <input
+                    type="radio"
+                    name="affichage"
+                    value={o.value}
+                    checked={affichage === o.value}
+                    onChange={() => aller({ affichage: o.value })}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                  />
+                  {o.label}
+                </label>
+              ))}
             </div>
-          )}
+          </div>
           <Select
             label="Regroupement"
             value={regroupement}

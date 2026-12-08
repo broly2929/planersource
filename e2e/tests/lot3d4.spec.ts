@@ -460,7 +460,7 @@ test('E2E-169-r1 : GET des activités en échec à l’ouverture du dialogue : a
   await expect(alertes(page)).toHaveCount(0);
 });
 
-test('E2E-170-r4 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
+test('E2E-170-r5 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);

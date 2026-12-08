@@ -189,7 +189,7 @@ test('E2E-114-r1 rouvrir un sous-projet sous un parent clos : « Le projet paren
   await expect(caseCochee(relu, 'Clos')).toBeChecked();
 });
 
-test('E2E-115-r1 « Nouveau projet » sous un parent clos : « Le projet parent est clos. », rien de créé', async ({
+test('E2E-115-r2 « Nouveau projet » sous un parent clos : « Le projet parent est clos. », rien de créé', async ({
   page,
   request,
 }) => {
@@ -201,7 +201,7 @@ test('E2E-115-r1 « Nouveau projet » sous un parent clos : « Le projet parent 
   await allerA(page, 'Projets');
   const dialog = await ouvrir(page, 'Nouveau projet');
   await attendreAnnuaire(dialog);
-  await dialog.getByLabel('Code').fill('N115');
+  await dialog.getByLabel('Code', { exact: true }).fill('N115');
   await dialog.getByLabel('Nom').fill('Nouveau 115');
   await dialog.getByLabel('Projet parent').click();
   await dialog.getByLabel('Projet parent').selectOption({ label: 'P115 — Parent 115' });
@@ -369,7 +369,7 @@ test('E2E-122 « Monter » un jalon sous une activité close : alerte, ordre inc
   expect(await nomsPlanning(page)).toEqual(['Activité A122', 'Activité B122', 'Jalon J122']);
 });
 
-test('E2E-123-r3 parcours complet à l’écran : calcul depuis l’Accueil, clôture des activités puis du projet, projet absent de l’Accueil', async ({
+test('E2E-123-r4 parcours complet à l’écran : calcul depuis l’Accueil, clôture des activités puis du projet, projet absent de l’Accueil', async ({
   page,
 }) => {
   await loginAsAdmin(page);

@@ -1,3 +1,4 @@
+// Révision E2E-947-r1 (D-399, D-271) : le leader métier voit la bascule « Afficher » (Charge, Réalisé / Reste), sans « Coût ».
 // Révision -r3 (D-271) : E2E-945 attendait un tableau de bilan en 02/2027 (l'arrêté n'a pas de ressource ce mois).
 // Révisions -r2 (D-271) : E2E-944 (lecture des colonnes avant la fin du rechargement), E2E-948 (arrêts de tabulation d'un champ month).
 // Lot periode-2 (D-358 ; SPEC §12.7 points 14, 22 et 32 à 37) : E2E-940 à E2E-950. Liste « Période » du Pilotage.
@@ -99,7 +100,7 @@ async function monde(request: APIRequestContext, s: string) {
   return { api, equipe, chef, alice, bob, p1, p2 };
 }
 
-test('E2E-940 : parcours complet, base « administrateur seul », tout à l’écran, puis liste « Période » : 12 mois sans le projet, 24 mois (24 colonnes, adresse, total), retour à 12, 36 mois', async ({
+test('E2E-940-r1 : parcours complet, base « administrateur seul », tout à l’écran, puis liste « Période » : 12 mois sans le projet, 24 mois (24 colonnes, adresse, total), retour à 12, 36 mois', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 940';
@@ -117,7 +118,7 @@ test('E2E-940 : parcours complet, base « administrateur seul », tout à l’é
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P940');
+  await np.getByLabel('Code', { exact: true }).fill('P940');
   await np.getByLabel('Nom').fill('Projet 940');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2028-02-01');
@@ -364,7 +365,7 @@ test('E2E-946 : modèle de vue appliqué : période inchangée ; un changement d
   await expect(page).toHaveURL(/fin=2029-12/);
 });
 
-test('E2E-947 : leader métier : liste « Période » présente, 24 mois, mode Charge', async ({
+test('E2E-947-r1 : leader métier : liste « Période » présente, 24 mois, mode Charge', async ({
   page,
   request,
 }) => {
@@ -373,7 +374,10 @@ test('E2E-947 : leader métier : liste « Période » présente, 24 mois, mode C
   await connecterAvec(page, 'leader-947@pe.test');
   await page.goto(ADRESSE);
   await expect(table(page)).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Afficher' })).toHaveCount(0);
+  await expect(page.getByRole('radiogroup', { name: 'Afficher' }).locator('label')).toHaveText([
+    'Charge',
+    'Réalisé / Reste',
+  ]);
   await periode(page).selectOption({ label: '24 mois' });
   await expect(page).toHaveURL(/fin=2028-12/);
   await expect.poll(async () => (await moisEntetes(page)).length).toBe(24);

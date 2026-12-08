@@ -203,7 +203,7 @@ test('E2E-352-r2 : chef de projet ressource : « Mes tâches » en tête, Accuei
   await expect(nav(page).getByRole('link', { name: 'Mes tâches', exact: true })).toHaveCount(0);
 });
 
-test('E2E-353-r4 : parcours complet à l’écran : l’administrateur crée ressource, chef et projet ; le chef affecte et assigne ; la ressource voit sa tâche dans Mes tâches', async ({
+test('E2E-353-r5 : parcours complet à l’écran : l’administrateur crée ressource, chef et projet ; le chef affecte et assigne ; la ressource voit sa tâche dans Mes tâches', async ({
   page,
 }) => {
   const RESSOURCE = 'Ressource 6B';
@@ -229,7 +229,7 @@ test('E2E-353-r4 : parcours complet à l’écran : l’administrateur crée res
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const projet = page.getByRole('dialog');
-  await projet.getByLabel('Code').fill('6B');
+  await projet.getByLabel('Code', { exact: true }).fill('6B');
   await projet.getByLabel('Nom').fill('Projet 6B');
   await projet.getByLabel('Chef de projet').selectOption({ label: CHEF });
   await projet.getByLabel('Pas avant le').fill('2027-01-04');

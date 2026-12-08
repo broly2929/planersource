@@ -17,6 +17,7 @@ import { Check, Columns3 } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
 import type { Colonne } from '../components/Table';
+import { useLibelles } from '../libelles';
 import {
   avecColonne,
   avecLargeur,
@@ -146,6 +147,7 @@ export type EtatDisposition = ReturnType<typeof useDispositionGantt>;
 /** Bouton « Colonnes » et son menu à cases à cocher (D-212 (4), D-216 (2)) ; le menu reste ouvert au cochage. */
 export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
   const bouton = useRef<HTMLButtonElement | null>(null);
+  const libelles = useLibelles();
   // Non modal : le tableau reste lisible (et accessible) pendant les cochages ; le focus revient toujours au
   // bouton à la fermeture, y compris après un clic hors du menu (D-216 (2)).
   return (
@@ -166,7 +168,7 @@ export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
           }}
           className="z-50 min-w-56 rounded-ui border border-bordure bg-surface p-1 text-normal text-texte-fort shadow-ui"
         >
-          {colonnesDuMenu(etat.vue, etat.disponibles).map((c) => (
+          {colonnesDuMenu(etat.vue, etat.disponibles, libelles).map((c) => (
             <Menu.CheckboxItem
               key={c.id}
               checked={etat.affichees.includes(c.id)}

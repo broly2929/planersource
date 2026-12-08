@@ -114,7 +114,7 @@ test('E2E-841-r1 : « Par ressource » : déplier la ressource puis le projet, l
   await expect(ligne(page, `1 Analyse ${s}`)).toHaveCount(0);
 });
 
-test('E2E-842-r1 : colonnes choisies gardées après rechargement et reconnexion, propres à chaque compte ; valeur inconnue : défaut ; adresse sans colonnes', async ({
+test('E2E-842-r2 : colonnes choisies gardées après rechargement et reconnexion, propres à chaque compte ; valeur inconnue : défaut ; adresse sans colonnes', async ({
   page,
   request,
 }) => {
@@ -124,20 +124,20 @@ test('E2E-842-r1 : colonnes choisies gardées après rechargement et reconnexion
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(tableau(page)).toBeVisible();
   await boutonColonnes(page).click();
-  await caseColonne(page, 'OTP').click();
+  await caseColonne(page, "Code d'imputation").click();
   await page.keyboard.press('Escape');
-  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText('OTP');
+  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText("Code d'imputation");
   expect(new URL(page.url()).searchParams.has('colonnes')).toBe(false);
   await page.reload();
   await expect(tableau(page)).toBeVisible();
-  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText('OTP');
+  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText("Code d'imputation");
 
   // Déconnexion, reconnexion : choix gardé.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByLabel('Identifiant')).toBeVisible();
   await loginAsAdmin(page);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
-  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText('OTP');
+  await expect(tableau(page).getByRole('columnheader').nth(2)).toHaveText("Code d'imputation");
 
   // Autre compte, même navigateur : colonnes par défaut.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
@@ -150,9 +150,9 @@ test('E2E-842-r1 : colonnes choisies gardées après rechargement et reconnexion
       .map((t) => t.trim())
       .slice(1, 2),
   ).toEqual(['Total de la période']);
-  await expect(tableau(page).getByRole('columnheader', { name: 'OTP', exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    tableau(page).getByRole('columnheader', { name: "Code d'imputation", exact: true }),
+  ).toHaveCount(0);
 
   // Valeur inconnue dans le stockage : défaut, aucune erreur.
   const erreurs: string[] = [];

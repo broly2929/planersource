@@ -1,3 +1,4 @@
+import type { Libelles } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
 import { lireGantt } from '../planning/gantt.js';
 import type { Acteur, Projet } from '../planning/projets.js';
@@ -5,13 +6,14 @@ import { produireCsv, type Champ } from './csv.js';
 
 /** Export CSV des coûts d'un projet (SPEC §12.4 point 3, D-229) : lecture seule, jamais la charge vendue. */
 
-const ENTETES = [
+/** En-têtes : « Code d'imputation » et « Reste » suivent les libellés en vigueur au moment de l'export (D-400). */
+const entetes = (l: Libelles): string[] => [
   'WBS',
   'Activité',
-  'OTP',
+  l.code_imputation,
   'Charge assignée',
   'Charge réelle',
-  'Reste',
+  l.reste,
   'Coût planifié',
   'Coût imputé',
   'Coût réel',
@@ -25,6 +27,7 @@ export async function exporterCouts(
   user: Acteur,
   projet: Projet,
   jour: string,
+  libelles: Libelles,
 ): Promise<string> {
   const g = await lireGantt(db, user, projet, true, jour);
   const activites = g.elements.filter((e) => e.type === 'activite');
@@ -56,5 +59,5 @@ export async function exporterCouts(
     totaux.cout_reel as number,
     ouiNon(totaux.taux_manquant),
   ]);
-  return produireCsv(ENTETES, lignes);
+  return produireCsv(entetes(libelles), lignes);
 }

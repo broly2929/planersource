@@ -80,7 +80,7 @@ test('E2E-14 : l’administrateur copie un projet depuis la liste, options par d
   await page.getByRole('button', { name: 'Copier Projet E2E14', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Nom')).toHaveValue('Copie de Projet E2E14');
-  await expect(dialog.getByLabel('Code')).toHaveValue('');
+  await expect(dialog.getByLabel('Code', { exact: true })).toHaveValue('');
   await expect(dialog.getByLabel('Date de début')).toHaveValue('2027-01-04');
   await expect(dialog.getByRole('checkbox', { name: 'Inclure les sous-projets' })).toBeChecked();
   await expect(
@@ -89,7 +89,7 @@ test('E2E-14 : l’administrateur copie un projet depuis la liste, options par d
   await expect(
     dialog.getByRole('checkbox', { name: 'Enregistrer comme modèle' }),
   ).not.toBeChecked();
-  await dialog.getByLabel('Code').fill('C-E2E14');
+  await dialog.getByLabel('Code', { exact: true }).fill('C-E2E14');
   await dialog.getByRole('button', { name: 'Copier', exact: true }).click();
 
   await expect(
@@ -113,7 +113,7 @@ test('E2E-15-r1 : un chef crée un projet depuis un modèle', async ({ page, req
     .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('checkbox', { name: 'Enregistrer comme modèle' })).toHaveCount(0);
-  await dialog.getByLabel('Code').fill('P-E2E15');
+  await dialog.getByLabel('Code', { exact: true }).fill('P-E2E15');
   await dialog.getByLabel('Nom').fill('Projet E2E15');
   await dialog.getByRole('button', { name: 'Créer', exact: true }).click();
 
@@ -139,7 +139,7 @@ test('E2E-16-r1 : « Enregistrer comme modèle » (administrateur seul)', async 
   await page.getByRole('link', { name: 'Projets' }).click();
   await page.getByRole('button', { name: 'Copier Projet E2E16', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('M-E2E16');
+  await dialog.getByLabel('Code', { exact: true }).fill('M-E2E16');
   await dialog.getByRole('checkbox', { name: 'Enregistrer comme modèle' }).check();
   await dialog.getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(
@@ -454,7 +454,7 @@ test('E2E-23-r2 : lecture seule — un chef affecté au projet d’un autre chef
   await contexte.close();
 });
 
-test('E2E-24-r2 : code déjà utilisé dans la copie et dans « Nouveau modèle »', async ({
+test('E2E-24-r3 : code déjà utilisé dans la copie et dans « Nouveau modèle »', async ({
   page,
   request,
 }) => {
@@ -467,7 +467,7 @@ test('E2E-24-r2 : code déjà utilisé dans la copie et dans « Nouveau modèle 
   await page.getByRole('link', { name: 'Projets' }).click();
   await page.getByRole('button', { name: 'Copier Projet E2E24', exact: true }).click();
   let dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('P-E2E24');
+  await dialog.getByLabel('Code', { exact: true }).fill('P-E2E24');
   await dialog.getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(dialog.getByText('Ce code est déjà utilisé.')).toBeVisible();
   await expect(dialog).toBeVisible();
@@ -478,7 +478,7 @@ test('E2E-24-r2 : code déjà utilisé dans la copie et dans « Nouveau modèle 
   await ouvrirModeles(page);
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('M-E2E24');
+  await dialog.getByLabel('Code', { exact: true }).fill('M-E2E24');
   await dialog.getByLabel('Nom').fill('Autre modèle E2E24');
   await dialog.getByLabel('Date de début').fill('2027-01-04');
   await dialog.getByRole('button', { name: 'Créer', exact: true }).click();

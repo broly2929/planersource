@@ -55,7 +55,7 @@ const MENUS: Record<Vue, string[]> = {
     'Vendu',
     'Marge',
     'Avancement',
-    'OTP',
+    "Code d'imputation",
     'Coût planifié',
     'Coût à terminaison',
     'Notes',
@@ -70,7 +70,7 @@ const MENUS: Record<Vue, string[]> = {
     'Réel',
     'Vendu',
     'Marge',
-    'OTP',
+    "Code d'imputation",
     'Coût planifié',
     'Coût à terminaison',
     'Notes',
@@ -230,8 +230,8 @@ function suivreErreurs(p: Page): string[] {
 }
 
 const numeros: Record<Vue, Record<'a' | 'b' | 'c' | 'd' | 'e', string>> = {
-  projet: { a: 'E2E-540-r7', b: 'E2E-543-r1', c: 'E2E-546-r4', d: 'E2E-549-r3', e: 'E2E-552-r4' },
-  accueil: { a: 'E2E-541-r8', b: 'E2E-544-r2', c: 'E2E-547-r5', d: 'E2E-550-r4', e: 'E2E-553-r5' },
+  projet: { a: 'E2E-540-r8', b: 'E2E-543-r1', c: 'E2E-546-r4', d: 'E2E-549-r3', e: 'E2E-552-r5' },
+  accueil: { a: 'E2E-541-r9', b: 'E2E-544-r2', c: 'E2E-547-r5', d: 'E2E-550-r4', e: 'E2E-553-r6' },
   ressource: {
     a: 'E2E-542-r5',
     b: 'E2E-545-r1',
@@ -590,7 +590,7 @@ for (const v of VUES) {
   });
 }
 
-test('E2E-555-r5 : Gantt d’un projet, chef qui lit sans écrire : menu sans Vendu ni Marge', async ({
+test('E2E-555-r6 : Gantt d’un projet, chef qui lit sans écrire : menu sans Vendu ni Marge', async ({
   page,
   request,
 }) => {
@@ -613,7 +613,7 @@ test('E2E-555-r5 : Gantt d’un projet, chef qui lit sans écrire : menu sans Ve
     'Ressources',
     'Charge',
     'Avancement',
-    'OTP',
+    "Code d'imputation",
     'Notes',
     'Drapeaux',
   ]);

@@ -298,9 +298,9 @@ test('E2E-612 : onglet Affectations, colonne « Taux du jour » (horloge figée)
 });
 
 /** Champ « OTP » d'un dialogue et son aide. */
-const champOtp = (d: Locator) => d.getByLabel('OTP', { exact: true });
+const champOtp = (d: Locator) => d.getByLabel("Code d'imputation", { exact: true });
 
-test('E2E-613 : OTP propre d’un projet saisi à la création puis modifié ; 50 caractères au plus ; vidé = null', async ({
+test('E2E-613-r1 : OTP propre d’un projet saisi à la création puis modifié ; 50 caractères au plus ; vidé = null', async ({
   page,
   request,
 }) => {
@@ -309,7 +309,7 @@ test('E2E-613 : OTP propre d’un projet saisi à la création puis modifié ; 5
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const n = page.getByRole('dialog');
-  await n.getByLabel('Code').fill('O613');
+  await n.getByLabel('Code', { exact: true }).fill('O613');
   await n.getByLabel('Nom').fill('Projet O613');
   await n.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await n.getByLabel('Pas avant le').fill('2027-01-04');
@@ -360,7 +360,7 @@ async function modifierActivite(page: Page, nom: string): Promise<Locator> {
   return d;
 }
 
-test('E2E-614 : OTP hérité : aide du projet, aide de l’activité parente, aide à la création', async ({
+test('E2E-614-r1 : OTP hérité : aide du projet, aide de l’activité parente, aide à la création', async ({
   page,
   request,
 }) => {
@@ -387,7 +387,7 @@ test('E2E-614 : OTP hérité : aide du projet, aide de l’activité parente, ai
   await expect(n.getByText('Hérité de 1 Conception : A-614')).toBeVisible();
 });
 
-test('E2E-615 : OTP propre qui prime : saisi sur l’activité héritière, aide absente, sous-activité héritière', async ({
+test('E2E-615-r1 : OTP propre qui prime : saisi sur l’activité héritière, aide absente, sous-activité héritière', async ({
   page,
   request,
 }) => {
@@ -413,7 +413,7 @@ test('E2E-615 : OTP propre qui prime : saisi sur l’activité héritière, aide
   await expect(d.getByText('Hérité de 1 Conception : PROPRE-615')).toBeVisible();
 });
 
-test('E2E-616-r1 : chef d’un sous-projet seulement : parent lisible (D-265), aide « Hérité de <code du parent> »', async ({
+test('E2E-616-r2 : chef d’un sous-projet seulement : parent lisible (D-265), aide « Hérité de <code du parent> »', async ({
   page,
   request,
 }) => {
@@ -432,7 +432,7 @@ test('E2E-616-r1 : chef d’un sous-projet seulement : parent lisible (D-265), a
   await expect(m.getByText('Hérité de SECRET-616 : FIN-616')).toBeVisible();
 });
 
-test('E2E-617 : copie de projet par l’écran : OTP propre du projet et d’une activité copié', async ({
+test('E2E-617-r1 : copie de projet par l’écran : OTP propre du projet et d’une activité copié', async ({
   page,
   request,
 }) => {
@@ -442,7 +442,7 @@ test('E2E-617 : copie de projet par l’écran : OTP propre du projet et d’une
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Copier Projet O617', exact: true }).click();
   const c = page.getByRole('dialog');
-  await c.getByLabel('Code').fill('C617');
+  await c.getByLabel('Code', { exact: true }).fill('C617');
   await c.getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Copie de Projet O617', level: 1 })).toBeVisible();
   const copie = (await lire<(Otp & { id: number; code: string })[]>(request, '/api/projets')).find(
@@ -461,7 +461,7 @@ test('E2E-617 : copie de projet par l’écran : OTP propre du projet et d’une
   await expect(champOtp(d)).toHaveValue('A-617');
 });
 
-test('E2E-618 : parcours complet à l’écran : taux d’une ressource, OTP d’un projet, Taux du jour et aide d’héritage', async ({
+test('E2E-618-r1 : parcours complet à l’écran : taux d’une ressource, OTP d’un projet, Taux du jour et aide d’héritage', async ({
   page,
 }) => {
   await page.clock.setFixedTime(J06);
@@ -476,7 +476,7 @@ test('E2E-618 : parcours complet à l’écran : taux d’une ressource, OTP d�
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const n = page.getByRole('dialog');
-  await n.getByLabel('Code').fill('P618');
+  await n.getByLabel('Code', { exact: true }).fill('P618');
   await n.getByLabel('Nom').fill('Projet 618');
   await n.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await n.getByLabel('Pas avant le').fill('2027-01-04');
@@ -509,7 +509,7 @@ test('E2E-618 : parcours complet à l’écran : taux d’une ressource, OTP d�
   await expect(m.getByText('Hérité de P618 : FIN-618')).toBeVisible();
 });
 
-test('E2E-619-r1 : OTP d’un modèle saisi par l’écran Modèles ; « Créer un projet depuis » : OTP copié', async ({
+test('E2E-619-r2 : OTP d’un modèle saisi par l’écran Modèles ; « Créer un projet depuis » : OTP copié', async ({
   page,
   request,
 }) => {
@@ -530,7 +530,7 @@ test('E2E-619-r1 : OTP d’un modèle saisi par l’écran Modèles ; « Créer 
     .getByRole('button', { name: 'Créer un projet depuis Modèle 619', exact: true })
     .click();
   const c = page.getByRole('dialog');
-  await c.getByLabel('Code').fill('P619');
+  await c.getByLabel('Code', { exact: true }).fill('P619');
   await c.getByLabel('Nom').fill('Projet 619');
   await c.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Projet 619', level: 1 })).toBeVisible();
@@ -569,7 +569,7 @@ test('E2E-620 : captures (section des taux, Taux du jour, aide d’héritage) à
   }
 });
 
-test('E2E-621-r1 : « Nouveau modèle » avec un OTP saisi à l’écran : OTP relu par l’API et dans « Modifier le projet »', async ({
+test('E2E-621-r2 : « Nouveau modèle » avec un OTP saisi à l’écran : OTP relu par l’API et dans « Modifier le projet »', async ({
   page,
   request,
 }) => {
@@ -578,7 +578,7 @@ test('E2E-621-r1 : « Nouveau modèle » avec un OTP saisi à l’écran : OTP r
   await ouvrirModeles(page);
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   const n = page.getByRole('dialog');
-  await n.getByLabel('Code').fill('MOD-621');
+  await n.getByLabel('Code', { exact: true }).fill('MOD-621');
   await n.getByLabel('Nom').fill('Modèle 621');
   await expect(champOtp(n)).toHaveAttribute('maxlength', '50');
   await champOtp(n).fill(' M-621 ');
@@ -591,7 +591,7 @@ test('E2E-621-r1 : « Nouveau modèle » avec un OTP saisi à l’écran : OTP r
   await expect(champOtp(m)).toHaveValue('M-621');
 });
 
-test('E2E-622 : « Nouvelle activité » avec un OTP saisi à l’écran : relu par l’API, aide d’héritage de sa sous-activité', async ({
+test('E2E-622-r1 : « Nouvelle activité » avec un OTP saisi à l’écran : relu par l’API, aide d’héritage de sa sous-activité', async ({
   page,
   request,
 }) => {

@@ -8,6 +8,7 @@ import { produireCsv } from '../export/csv.js';
 import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin } from './acces.js';
 import { requireMontants } from '../droits/montants.js';
+import { libellesDeEtat } from '../parametres/cache.js';
 import { lireParametresPlan } from './plan-de-charge.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 
@@ -88,7 +89,8 @@ export function arretesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDep
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null) return reply.code(404).send(INTROUVABLE);
-      const e = await enInstantane(pool, (db) => exporterArrete(db, request.user!, id));
+      const libelles = libellesDeEtat(await app.parametres.lire());
+      const e = await enInstantane(pool, (db) => exporterArrete(db, request.user!, id, libelles));
       if (!e) return reply.code(404).send(INTROUVABLE);
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')

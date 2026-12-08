@@ -258,7 +258,7 @@ test('E2E-988-r2 : « Rétablir les couleurs par défaut » remet la teinte à n
   await verifierCentre(page, m.projet.id, DEFAUT);
 });
 
-test('E2E-989-r1 : parcours complet, base « administrateur seul », tout à l’écran : teinte (thème « Bleu nuit »), ressource, projet, puis effets vus par cette ressource', async ({
+test('E2E-989-r2 : parcours complet, base « administrateur seul », tout à l’écran : teinte (thème « Bleu nuit »), ressource, projet, puis effets vus par cette ressource', async ({
   page,
   browser,
 }) => {

@@ -1,6 +1,18 @@
 export type * from './types.js';
 export { calculer, ErreurMoteur } from './calculer.js';
 export {
+  CLES_LIBELLES,
+  libelleDerive,
+  LIBELLES_DEFAUT,
+  libellesEffectifs,
+  LONGUEUR_MAX_LIBELLE,
+  normaliserLibelle,
+  verifierLibelles,
+  type CleLibelle,
+  type Libelles,
+  type LibellesPropres,
+} from './libelles.js';
+export {
   estMonnaie,
   formaterMonnaie,
   MONNAIE_DEFAUT,

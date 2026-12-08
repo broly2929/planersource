@@ -18,8 +18,9 @@ import {
   clesDepliables,
   construireTableau,
   lignesVisibles,
-  CATALOGUE,
+  catalogueAvec,
   type Affichage,
+  type CelluleMois,
   type EntreeCharge,
   type EntreeCouts,
   type LigneTableau,
@@ -27,6 +28,7 @@ import {
 } from '../../../../api/src/charge/tableau';
 import { libelleMenuColonne } from '../../plan-de-charge/periode';
 import { usePublierTout, type CommandeTout } from './tout-deplier';
+import { useLibelles } from '../../libelles';
 
 type Etat =
   | { statut: 'chargement' }
@@ -54,7 +56,6 @@ const NIVEAU_COLONNE: Record<string, 'texte' | 'nombre'> = {
   'activite.debut': 'texte',
   'activite.fin': 'texte',
 };
-const DEF_COLONNE = new Map(CATALOGUE.map((c) => [c.id, c]));
 
 const FOND = ['bg-surface', 'bg-surface-alt', 'bg-surface'];
 
@@ -100,6 +101,8 @@ export function TableauPilotage({
   const [etat, setEtat] = useState<Etat>({ statut: 'chargement' });
   const [deplies, setDeplies] = useState<Set<string>>(new Set());
   const cout = affichage === 'cout';
+  const libelles = useLibelles();
+  const realiseReste = affichage === 'realise-reste';
 
   useEffect(() => {
     let courant = true;
@@ -130,7 +133,9 @@ export function TableauPilotage({
       };
     }
     const lectures: [Promise<EntreeCharge>, Promise<EntreeCouts | null>] = [
-      api<EntreeCharge>(`/api/charge?debut=${debut}${periode}${filtre}&mesures=oui`),
+      api<EntreeCharge>(
+        `/api/charge?debut=${debut}${periode}${filtre}&mesures=oui${realiseReste ? '&realise_reste=oui' : ''}`,
+      ),
       cout
         ? api<EntreeCouts>(`/api/charge/couts?debut=${debut}${periode}${filtre}`)
         : Promise.resolve(null),
@@ -141,11 +146,15 @@ export function TableauPilotage({
     return () => {
       courant = false;
     };
-  }, [debut, fin, equipe, cout, arrete]);
+  }, [debut, fin, equipe, cout, realiseReste, arrete]);
 
   // Changement de bascule ou de regroupement : replis remis à zéro.
   useEffect(() => setDeplies(new Set()), [affichage, regroupement]);
 
+  const defColonnes = useMemo(
+    () => new Map(catalogueAvec(libelles).map((c) => [c.id, c])),
+    [libelles],
+  );
   const tableau = useMemo(
     () =>
       etat.statut === 'ok'
@@ -211,7 +220,7 @@ export function TableauPilotage({
   // Chemin des parents (D-343) : lignes grises avant la première activité qui en dépend ; aucune sur un arrêté.
   const visibles = cheminsPilotage(lignesVisibles(tableau, deplies), (id) => parents.get(id));
   const libelleEntete = (id: string): string => {
-    const d = DEF_COLONNE.get(id);
+    const d = defColonnes.get(id);
     return d ? libelleMenuColonne(d, tableau.mois.length) : id;
   };
   const titreLibelle = regroupement === 'ressource' ? 'Ressource' : 'Projet';
@@ -220,6 +229,19 @@ export function TableauPilotage({
     const parent = l.parent === null ? null : parCle.get(l.parent);
     return parent && l.niveau !== 'ressource' ? `${l.libelle} de ${parent.libelle}` : l.libelle;
   };
+
+  /** Case d'un mois : en « Réalisé / Reste », deux cases (Réalisé, Reste) par mois (§12.7 point 41 b). */
+  const caseMois = (m: CelluleMois | undefined, cle: string, bord = '') => (
+    <td
+      key={cle}
+      title={m?.titre ?? undefined}
+      className={`px-2 py-1 text-right whitespace-nowrap tabular-nums ${bord} ${m?.alerte ? 'font-semibold text-flag' : ''}`}
+    >
+      {m?.texte}
+      {m?.alerte && <span className="sr-only">, surcharge</span>}
+      {m?.incomplet && <MarqueIncomplet />}
+    </td>
+  );
 
   const ligneTableau = (l: LigneTableau) => {
     const disponible = l.niveau === 'disponible';
@@ -294,17 +316,14 @@ export function TableauPilotage({
             </td>
           );
         })}
-        {l.mois.map((m, i) => (
-          <td
-            key={tableau.mois[i]}
-            title={m.titre ?? undefined}
-            className={`px-2 py-1 text-right whitespace-nowrap tabular-nums ${m.alerte ? 'font-semibold text-flag' : ''}`}
-          >
-            {m.texte}
-            {m.alerte && <span className="sr-only">, surcharge</span>}
-            {m.incomplet && <MarqueIncomplet />}
-          </td>
-        ))}
+        {l.mois.flatMap((m, i) =>
+          realiseReste
+            ? [
+                caseMois(m, `${tableau.mois[i]}-r`, 'border-l border-bordure'),
+                caseMois(l.moisReste?.[i], `${tableau.mois[i]}-e`),
+              ]
+            : [caseMois(m, tableau.mois[i]!)],
+        )}
       </tr>
     );
   };
@@ -326,7 +345,10 @@ export function TableauPilotage({
         >
           {c.chemin.libelle}
         </th>
-        {[...colonnes, ...tableau.mois].map((id) => (
+        {[
+          ...colonnes,
+          ...tableau.mois.flatMap((m) => (realiseReste ? [`${m}-r`, `${m}-e`] : [m])),
+        ].map((id) => (
           <td key={id} className="bg-(--fond-sans-ressource) px-2 py-1" />
         ))}
       </tr>
@@ -346,6 +368,7 @@ export function TableauPilotage({
           <tr>
             <th
               scope="col"
+              rowSpan={realiseReste ? 2 : 1}
               className="sticky left-0 z-10 min-w-48 border-r border-b border-bordure bg-surface-entete px-3 py-2 font-semibold whitespace-nowrap"
             >
               {titreLibelle}
@@ -354,6 +377,7 @@ export function TableauPilotage({
               <th
                 key={id}
                 scope="col"
+                rowSpan={realiseReste ? 2 : 1}
                 className={`border-b border-bordure px-2 py-2 font-semibold whitespace-nowrap ${NIVEAU_COLONNE[id] === 'texte' ? 'text-left' : 'text-right'}`}
               >
                 {libelleEntete(id)}
@@ -362,13 +386,34 @@ export function TableauPilotage({
             {tableau.mois.map((m) => (
               <th
                 key={m}
-                scope="col"
-                className="min-w-16 border-b border-bordure px-2 py-2 text-right font-semibold whitespace-nowrap"
+                scope={realiseReste ? 'colgroup' : 'col'}
+                colSpan={realiseReste ? 2 : 1}
+                className={`${realiseReste ? 'border-l' : 'min-w-16'} border-b border-bordure px-2 py-2 ${realiseReste ? 'text-center' : 'text-right'} font-semibold whitespace-nowrap`}
               >
                 {`${m.slice(5, 7)}/${m.slice(0, 4)}`}
               </th>
             ))}
           </tr>
+          {realiseReste && (
+            <tr>
+              {tableau.mois.flatMap((m) => [
+                <th
+                  key={`${m}-r`}
+                  scope="col"
+                  className="min-w-12 border-b border-l border-bordure px-2 py-1 text-right font-semibold whitespace-nowrap"
+                >
+                  {libelles.realise}
+                </th>,
+                <th
+                  key={`${m}-e`}
+                  scope="col"
+                  className="min-w-12 border-b border-bordure px-2 py-1 text-right font-semibold whitespace-nowrap"
+                >
+                  {libelles.reste}
+                </th>,
+              ])}
+            </tr>
+          )}
         </thead>
         <tbody className="[&>tr:last-child>*]:border-b-0">
           {visibles.map((l) =>

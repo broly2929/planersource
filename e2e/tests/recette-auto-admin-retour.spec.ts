@@ -112,7 +112,7 @@ test('E2E-510-r1 : ligne 174 : « Nouvel utilisateur » : identifiant déjà uti
   expect(apres).toBe(avant);
 });
 
-test('E2E-511 : ligne 176 : « Modifier le projet » ouvert puis fermé sans toucher : aucune confirmation ; nom changé puis fermé : confirmation', async ({
+test('E2E-511-r1 : ligne 176 : « Modifier le projet » ouvert puis fermé sans toucher : aucune confirmation ; nom changé puis fermé : confirmation', async ({
   page,
   request,
 }) => {
@@ -121,13 +121,13 @@ test('E2E-511 : ligne 176 : « Modifier le projet » ouvert puis fermé sans tou
   await page.goto(`/projets/${m.p.id}`);
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
   const dialogue = dialogueNomme(page, 'Modifier le projet');
-  await expect(dialogue.getByLabel('Code')).toBeVisible();
+  await expect(dialogue.getByLabel('Code', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialogue).toHaveCount(0);
   await expect(confirmation(page)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
-  await expect(dialogue.getByLabel('Code')).toBeVisible();
+  await expect(dialogue.getByLabel('Code', { exact: true })).toBeVisible();
   await saisirParGeste(dialogue.getByLabel('Nom'), 'Projet P4B modifié');
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeVisible();

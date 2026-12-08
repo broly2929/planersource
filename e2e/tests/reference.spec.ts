@@ -380,7 +380,7 @@ async function calculerAEcran(page: Page, adresseProjet: string): Promise<void> 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
 }
 
-test('E2E-878-r1 : parcours complet, base « administrateur seul », tout à l’écran : référence, reste, calcul, écarts ; pas de défilement horizontal', async ({
+test('E2E-878-r2 : parcours complet, base « administrateur seul », tout à l’écran : référence, reste, calcul, écarts ; pas de défilement horizontal', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 878';
@@ -398,7 +398,7 @@ test('E2E-878-r1 : parcours complet, base « administrateur seul », tout à l�
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P878');
+  await np.getByLabel('Code', { exact: true }).fill('P878');
   await np.getByLabel('Nom').fill('Projet 878');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2027-01-04');

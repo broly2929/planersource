@@ -136,7 +136,7 @@ async function fermerSansModification(page: Page, dialogue: Locator): Promise<vo
   await expect(confirmation(page)).toHaveCount(0);
 }
 
-test('E2E-459-r1 : boutons « Annuler » propres aux formulaires : confirmation si modifié, fermeture directe sinon', async ({
+test('E2E-459-r2 : boutons « Annuler » propres aux formulaires : confirmation si modifié, fermeture directe sinon', async ({
   page,
   request,
   playwright,
@@ -180,7 +180,7 @@ test('E2E-459-r1 : boutons « Annuler » propres aux formulaires : confirmation 
   await expect(
     projet.getByLabel('Chef de projet').getByRole('option', { name: 'Admin E2E' }),
   ).toHaveCount(1);
-  await saisirParGeste(projet.getByLabel('Code'), 'G-459');
+  await saisirParGeste(projet.getByLabel('Code', { exact: true }), 'G-459');
   await projet.getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(confirmation(page)).toBeVisible();
   await quitter(page).click();

@@ -4,7 +4,12 @@
  * d'autrui les seules lignes des projets où il a `peut_ecrire` à la lecture (projet supprimé : invisible pour lui).
  */
 import type { Db } from '../db/erreurs.js';
-import { symboleMonnaie } from '@planersource/engine';
+import {
+  LIBELLES_DEFAUT,
+  libelleDerive,
+  symboleMonnaie,
+  type Libelles,
+} from '@planersource/engine';
 import type { LectureArrete, ResumeArrete } from '../charge/arrete-entrees.js';
 import { formaterMois, type Champ } from '../export/csv.js';
 import { MAX_ID } from '../planning/identifiant.js';
@@ -272,6 +277,7 @@ export async function exporterArrete(
   db: Db,
   acteur: Acteur,
   id: number,
+  libelles: Libelles = LIBELLES_DEFAUT,
 ): Promise<{ date: string; entetes: string[]; lignes: Champ[][] } | null> {
   const c = await chargerVisible(db, acteur, id);
   if (!c) return null;
@@ -312,11 +318,9 @@ export async function exporterArrete(
       ressources.get(l.ressource_id)!.nom,
       formaterMois(l.mois),
       l.realise,
-      l.realise_non_valide,
       l.reste,
       l.charge,
       l.realise_cout,
-      l.realise_non_valide_cout,
       l.reste_cout,
       somme([l.realise_cout, l.reste_cout]),
       vendu,
@@ -329,20 +333,18 @@ export async function exporterArrete(
     date: c.resume.date_arrete,
     entetes: [
       'Projet',
-      'OTP',
+      libelles.code_imputation,
       'Activité',
       'Ressource',
       'Mois',
-      'Réalisé (j)',
-      'Dont non validé (j)',
-      'Reste (j)',
-      'Terminaison (j)',
-      `Réalisé (${symbole})`,
-      `Dont non validé (${symbole})`,
-      `Reste (${symbole})`,
-      `Terminaison (${symbole})`,
+      `${libelles.realise} (j)`,
+      `${libelles.reste} (j)`,
+      `${libelles.terminaison} (j)`,
+      `${libelles.realise} (${symbole})`,
+      `${libelles.reste} (${symbole})`,
+      `${libelles.terminaison} (${symbole})`,
       'Vendu (j)',
-      'Écart à terminaison (j)',
+      libelleDerive('Écart à {terminaison_milieu} (j)', libelles),
       'Taux manquant',
       'Planning non recalculé',
     ],

@@ -1,3 +1,4 @@
+// Révision E2E-998-r1 (D-399, D-271) : le leader métier voit la bascule « Afficher » (Charge, Réalisé / Reste), sans « Coût ».
 // Lot droits-matrice (D-395) : lignes à 0,00 € trompeuses du Pilotage (BKL-D20). E2E-997, E2E-998 (docs/tests.md,
 // section « Lot droits-matrice (D-395) »). Règle : SPEC §12.7 point 6 (modifié par D-395) : en mode Coût, une ressource
 // ou un projet sans aucune paire visible pour l'utilisateur n'a pas de ligne ; mode Charge inchangé.
@@ -126,7 +127,7 @@ test('E2E-997 : chef B, Pilotage : en Coût « Par ressource », aucune ligne Bo
   ]);
 });
 
-test('E2E-998 : administrateur, Coût « Par ressource » : lignes Alice et Bob avec montants ; leader métier : bascule absente, aucun « € »', async ({
+test('E2E-998-r1 : administrateur, Coût « Par ressource » : lignes Alice et Bob avec montants ; leader métier : bascule sans Coût, aucun « € »', async ({
   page,
   request,
 }) => {
@@ -146,7 +147,7 @@ test('E2E-998 : administrateur, Coût « Par ressource » : lignes Alice et Bob 
   await connecterAvec(page, 'l@dmx.test');
   await page.goto(`${PILOTAGE}&affichage=cout`);
   await expect(tablePilotage(page)).toBeVisible();
-  await expect(bascule(page)).toHaveCount(0);
+  await expect(bascule(page).locator('label')).toHaveText(['Charge', 'Réalisé / Reste']);
   await toutDeplier(page).click();
   expect(await ordrePilotage(page)).toEqual([
     'Alice',

@@ -85,7 +85,8 @@ export interface LectureArrete {
 }
 
 /**
- * Entrées du tableau : réalisé → `reel`, reste → `planifie` (la charge du mois est leur somme, point 1) ; date de
+ * Entrées du tableau : réalisé → `reel`, reste → `planifie` (la charge du mois est leur somme, point 1) ; `mois_jours`
+ * porte la même séparation pour le mode « Réalisé / Reste » (D-399) ; date de
  * lecture = date d'arrêté ; taux du jour = taux résolu à la date d'arrêté ; montants en euros.
  */
 export function entreesDepuisArrete(l: LectureArrete): {
@@ -120,6 +121,15 @@ export function entreesDepuisArrete(l: LectureArrete): {
       realise_non_valide: m.realise_non_valide,
       reste: m.reste,
       terminaison: m.terminaison,
+    })),
+    // Mode « Réalisé / Reste » (§12.7 point 41 d) : `realise` et `reste` figés des lignes, jamais recalculés.
+    mois_jours: l.lignes.map((x) => ({
+      ressource_id: x.ressource_id,
+      projet_id: x.projet_id,
+      element_id: x.element_id,
+      mois: x.mois,
+      realise: x.realise,
+      reste: x.reste,
     })),
   };
   const couts: EntreeCouts = {

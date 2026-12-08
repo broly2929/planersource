@@ -330,7 +330,7 @@ function ouvreApres(n: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-test('E2E-723-r2 : parcours complet à l’écran, base « administrateur seul » : ressource, projet, affectation, activité, absence, calcul, planning de la ressource grisé', async ({
+test('E2E-723-r3 : parcours complet à l’écran, base « administrateur seul » : ressource, projet, affectation, activité, absence, calcul, planning de la ressource grisé', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 723';
@@ -350,7 +350,7 @@ test('E2E-723-r2 : parcours complet à l’écran, base « administrateur seul �
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P723');
+  await np.getByLabel('Code', { exact: true }).fill('P723');
   await np.getByLabel('Nom').fill('Projet 723');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByRole('button', { name: 'Créer' }).click();

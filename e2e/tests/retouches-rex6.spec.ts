@@ -389,7 +389,7 @@ const ENTETES_ACCUEIL = [
   'Drapeaux',
 ];
 
-test('E2E-569-r5 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
+test('E2E-569-r6 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
   page,
   request,
 }) => {
@@ -407,7 +407,7 @@ test('E2E-569-r5 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début
   ).map((t) => t.trim());
   expect(elements).toEqual([
     ...ENTETES_ACCUEIL.slice(1, -1),
-    'OTP',
+    "Code d'imputation",
     'Coût planifié',
     'Coût à terminaison',
     'Notes',

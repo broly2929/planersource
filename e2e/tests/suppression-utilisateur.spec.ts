@@ -47,7 +47,7 @@ async function supprimerAvecConfirmation(page: Page, nom: string) {
   return { d, c };
 }
 
-test('E2E-879 : parcours complet, base « administrateur seul », tout à l’écran : utilisateur, projet, affectation, activité, assignation, imputation, activité finie ; suppression avec confirmation ; absent des listes, « (supprimé) » dans le plan de charge', async ({
+test('E2E-879-r1 : parcours complet, base « administrateur seul », tout à l’écran : utilisateur, projet, affectation, activité, assignation, imputation, activité finie ; suppression avec confirmation ; absent des listes, « (supprimé) » dans le plan de charge', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 879';
@@ -66,7 +66,7 @@ test('E2E-879 : parcours complet, base « administrateur seul », tout à l’é
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P879');
+  await np.getByLabel('Code', { exact: true }).fill('P879');
   await np.getByLabel('Nom').fill('Projet 879');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByRole('button', { name: 'Créer' }).click();

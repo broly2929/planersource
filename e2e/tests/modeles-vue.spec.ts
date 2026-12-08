@@ -1,3 +1,4 @@
+// Révision E2E-935-r1 (D-399, D-271) : le leader métier voit la bascule « Afficher » (Charge, Réalisé / Reste), sans « Coût ».
 // Lot vues-2 (D-355 ; SPEC §12.7 points 14, 22, 23 et 25) : E2E-929 à E2E-939. Modèles de vue du Pilotage, onglet
 // « Plan de charge ». Base « administrateur seul » avant et après chaque test ; données du tableau posées par l'API ;
 // les modèles de vue sont créés par l'écran (E2E-929, E2E-930, E2E-933), ou préparés par l'API quand le test porte sur
@@ -143,7 +144,7 @@ async function monde(request: APIRequestContext, s: string) {
   return { api, equipe, chef, alice, bob, p1 };
 }
 
-test('E2E-929 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul, puis une vue du Pilotage enregistrée par le dialogue et choisie après rechargement', async ({
+test('E2E-929-r1 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul, puis une vue du Pilotage enregistrée par le dialogue et choisie après rechargement', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 929';
@@ -161,7 +162,7 @@ test('E2E-929 : parcours complet, base « administrateur seul », tout à l’é
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P929');
+  await np.getByLabel('Code', { exact: true }).fill('P929');
   await np.getByLabel('Nom').fill('Projet 929');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2027-01-04');
@@ -197,7 +198,7 @@ test('E2E-929 : parcours complet, base « administrateur seul », tout à l’é
   await expect(choisie(page)).toHaveText(AUCUNE);
   await regroupement(page).selectOption({ label: 'Par projet' });
   await boutonColonnes(page).click();
-  await caseColonne(page, 'OTP').click();
+  await caseColonne(page, "Code d'imputation").click();
   await page.keyboard.press('Escape');
   await bouton(page, 'Enregistrer la vue').click();
   const dialogue = page.getByRole('dialog', { name: 'Enregistrer la vue' });
@@ -216,12 +217,12 @@ test('E2E-929 : parcours complet, base « administrateur seul », tout à l’é
   await choisir(page, 'Vue 929');
   await expect(page).toHaveURL(/regroupement=projet/);
   await expect(regroupement(page)).toHaveValue('projet');
-  await entetesDebut(page, table(page), ['Projet', 'Total de la période', 'OTP']);
+  await entetesDebut(page, table(page), ['Projet', 'Total de la période', "Code d'imputation"]);
   await expect(table(page).locator('tbody tr').filter({ hasText: 'Projet 929' })).toHaveCount(1);
   await expect(modifiee(page)).toHaveCount(0);
 });
 
-test('E2E-930 : enregistrer par l’écran un état Coût, « Par projet », équipe et colonnes ; base relue ; choix du modèle depuis une adresse neuve : adresse, tableau, équipe, colonnes', async ({
+test('E2E-930-r1 : enregistrer par l’écran un état Coût, « Par projet », équipe et colonnes ; base relue ; choix du modèle depuis une adresse neuve : adresse, tableau, équipe, colonnes', async ({
   page,
   request,
 }) => {
@@ -234,7 +235,7 @@ test('E2E-930 : enregistrer par l’écran un état Coût, « Par projet », éq
   await regroupement(page).selectOption({ label: 'Par projet' });
   await equipeListe(page).selectOption({ label: `Dev ${s}` });
   await boutonColonnes(page).click();
-  await caseColonne(page, 'OTP').click();
+  await caseColonne(page, "Code d'imputation").click();
   await page.keyboard.press('Escape');
 
   await bouton(page, 'Enregistrer la vue').click();
@@ -283,12 +284,12 @@ test('E2E-930 : enregistrer par l’écran un état Coût, « Par projet », éq
   await expect(page.getByRole('radio', { name: 'Coût', exact: true })).toBeChecked();
   await expect(regroupement(page)).toHaveValue('projet');
   await expect(equipeListe(page)).toHaveValue(String(m.equipe));
-  await entetesDebut(page, table(page), ['Projet', 'Total de la période', 'OTP']);
+  await entetesDebut(page, table(page), ['Projet', 'Total de la période', "Code d'imputation"]);
   await expect(table(page).locator('tbody tr').first()).toContainText(`Projet un ${s}`);
   await expect(modifiee(page)).toHaveCount(0);
 });
 
-test('E2E-931 : « (modifiée) » après un changement, rattaché à la liste ; pas pour le mois ; retiré par « Mettre à jour » et par le choix d’un autre modèle ou de « — Aucune — »', async ({
+test('E2E-931-r1 : « (modifiée) » après un changement, rattaché à la liste ; pas pour le mois ; retiré par « Mettre à jour » et par le choix d’un autre modèle ou de « — Aucune — »', async ({
   page,
   request,
 }) => {
@@ -342,7 +343,7 @@ test('E2E-931 : « (modifiée) » après un changement, rattaché à la liste ; 
   await expect(equipeListe(page)).toHaveValue('');
 
   await boutonColonnes(page).click();
-  await caseColonne(page, 'OTP').click();
+  await caseColonne(page, "Code d'imputation").click();
   await page.keyboard.press('Escape');
   await expect(modifiee(page)).toBeVisible();
   const entetesAvant = await entetes(page);
@@ -352,7 +353,7 @@ test('E2E-931 : « (modifiée) » après un changement, rattaché à la liste ; 
     await expect(page.getByRole('button', { name: new RegExp(`^${nom}`) })).toHaveCount(0);
   }
   expect(await entetes(page)).toEqual(entetesAvant);
-  expect(entetesAvant).toContain('OTP');
+  expect(entetesAvant).toContain("Code d'imputation");
 
   // « Rétablir l'affichage par défaut » compte comme une modification.
   await creerVue(request, 'Vue C', { regroupement: 'projet', colonnes: ['projet.otp'] });
@@ -594,7 +595,7 @@ test('E2E-934 : échec de lecture de la liste (message, liste réduite, tableau 
   expect(await vuesEnBase()).toEqual(avant);
 });
 
-test('E2E-935 : leader métier : modèle en Coût (préparé en son nom) choisi → Charge, sans message ni « (modifiée) », le modèle reste choisi', async ({
+test('E2E-935-r1 : leader métier : modèle en Coût (préparé en son nom) choisi → Charge, sans message ni « (modifiée) », le modèle reste choisi', async ({
   page,
   request,
 }) => {
@@ -615,7 +616,10 @@ test('E2E-935 : leader métier : modèle en Coût (préparé en son nom) choisi 
   expect(r.status(), await r.text()).toBe(201);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=ressource`);
   await expect(table(page)).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Afficher' })).toHaveCount(0);
+  await expect(page.getByRole('radiogroup', { name: 'Afficher' }).locator('label')).toHaveText([
+    'Charge',
+    'Réalisé / Reste',
+  ]);
   await choisir(page, 'Vue coût');
   await expect(page).toHaveURL(/affichage=charge&regroupement=projet/);
   await expect(page).toHaveURL(new RegExp(`equipe=${m.equipe}`));
@@ -653,7 +657,7 @@ test('E2E-936 : neutralisations : équipe disparue → « Toutes » ; colonne en
   await entetesDebut(page, table(page), ['Ressource', 'Taux du jour', 'Équipe']);
 });
 
-test('E2E-937 : colonnes partagées avec le Bilan à date ; liste « Vue » absente de cet onglet ; rechargement et retour sur l’onglet : « — Aucune — » ; ancienne clé ignorée', async ({
+test('E2E-937-r1 : colonnes partagées avec le Bilan à date ; liste « Vue » absente de cet onglet ; rechargement et retour sur l’onglet : « — Aucune — » ; ancienne clé ignorée', async ({
   page,
   request,
 }) => {
@@ -674,7 +678,7 @@ test('E2E-937 : colonnes partagées avec le Bilan à date ; liste « Vue » abse
   await expect(choisie(page)).toHaveText(AUCUNE);
   await entetesDebut(page, table(page), ['Ressource', '01/2027']);
   await choisir(page, 'Vue 937');
-  await entetesDebut(page, table(page), ['Projet', 'Total de la période', 'OTP']);
+  await entetesDebut(page, table(page), ['Projet', 'Total de la période', "Code d'imputation"]);
 
   await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
   await expect(page).toHaveURL(/onglet=arretes/);
@@ -682,7 +686,7 @@ test('E2E-937 : colonnes partagées avec le Bilan à date ; liste « Vue » abse
   await entetesDebut(page, page.getByRole('table', { name: 'Bilan', exact: true }), [
     'Projet',
     'Total de la période',
-    'OTP',
+    "Code d'imputation",
   ]);
   await expect(page.getByLabel('Vue', { exact: true })).toHaveCount(0);
   await expect(bouton(page, 'Enregistrer la vue')).toHaveCount(0);

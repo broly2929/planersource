@@ -42,7 +42,7 @@ async function supprimerUtilisateurParEcran(page: Page, nom: string) {
   await expect(page.getByRole('button', { name: `Modifier ${nom}`, exact: true })).toHaveCount(0);
 }
 
-test('E2E-883 : par l’écran, le chef d’un modèle est remplacé (« Modifier <modèle> », champ « Chef de projet »), puis l’ancien chef est supprimé', async ({
+test('E2E-883-r1 : par l’écran, le chef d’un modèle est remplacé (« Modifier <modèle> », champ « Chef de projet »), puis l’ancien chef est supprimé', async ({
   page,
 }) => {
   const ANCIEN = 'Admin 883';
@@ -56,7 +56,7 @@ test('E2E-883 : par l’écran, le chef d’un modèle est remplacé (« Modifie
   await ouvrirModeles(page);
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   const n = page.getByRole('dialog');
-  await n.getByLabel('Code').fill('M883');
+  await n.getByLabel('Code', { exact: true }).fill('M883');
   await n.getByLabel('Nom').fill('Modèle 883');
   await n.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(

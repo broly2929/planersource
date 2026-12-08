@@ -566,7 +566,7 @@ test('E2E-179-r9 : liens et connecteurs hors tabulation, ordre de tabulation de 
   expect(await horsLiens()).toBe(true);
 });
 
-test('E2E-180-r4 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
+test('E2E-180-r5 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);

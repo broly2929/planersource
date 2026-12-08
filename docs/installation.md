@@ -333,6 +333,15 @@ En cas d'échec : restaurer la sauvegarde avec la version précédente (`git che
 - Pilotage en Coût : plus de ligne à 0,00 € pour une ressource dont toute la charge est sur des projets hors de la portée du chef.
 - Matrice des droits inscrite dans la SPEC (documentation).
 
+### Notes de mise à jour 1.13.0 (D-398 à D-403, D-404)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`). Quatre migrations, appliquées au démarrage, non destructives : 035 à 038 ; les données existantes sont gardées. Aucun geste manuel requis.
+- La migration 037 s'arrête sans rien réécrire si un libellé existant dépasse 40 caractères ou contient un retour à la ligne (erreur explicite, transaction annulée) : corriger la valeur dans `parametres.libelles`, puis relancer.
+- Validation des recettes en attente (D-398).
+- Pilotage, Bilan à date et exports : mode « Réalisé / Reste » (D-399).
+- Écran « Paramètres », rubrique « Libellés » : l'administrateur renomme « Réalisé », « Reste », « Code d'imputation » et « Terminaison » ; « OTP » s'affiche « Code d'imputation » (D-400, D-402) ; contrôles des libellés renforcés (D-401).
+- « Non validé » retiré des tableaux « Plan de charge » et « Bilan à date » et de leurs exports, y compris l'export du bilan (D-402, D-403) ; la donnée est gardée.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant saisi, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).

@@ -15,6 +15,7 @@ import {
   type LigneFeuille,
   type Saisie,
 } from './logique';
+import { useLibelles } from '../libelles';
 
 export const nomLigne = (l: LigneFeuille) => `${l.wbs} ${l.activite_nom}`;
 
@@ -51,6 +52,7 @@ export function TableauFeuille({
   absences?: Map<string, Motif> | undefined;
   modifier: (id: number, jour: string, texte: string) => void;
 }) {
+  const libelles = useLibelles();
   const totaux = useMemo(() => totauxJours(saisie, jours), [saisie, jours]);
   const vue = { lignes, jours };
   // chemin des parents (D-342 point 6) : chaque projet et chaque parent n'apparaît qu'une fois
@@ -103,7 +105,7 @@ export function TableauFeuille({
               );
             })}
             <th scope="col" className="border-b border-bordure px-1 py-2 text-right font-semibold">
-              Reste à faire
+              {`${libelles.reste} à faire`}
             </th>
           </tr>
         </thead>

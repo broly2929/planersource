@@ -10,6 +10,7 @@ import { produireCsv } from '../export/csv.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { AppDeps } from '../app.js';
 import { roleVoitMontants } from '../droits/montants.js';
+import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 
@@ -72,7 +73,7 @@ type Requete = { Querystring: { debut?: unknown; equipe?: unknown; fin?: unknown
 export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
 
-  app.get<Requete & { Querystring: { mesures?: unknown } }>(
+  app.get<Requete & { Querystring: { mesures?: unknown; realise_reste?: unknown } }>(
     '/api/charge',
     { preHandler: requireUser },
     async (request, reply) => {
@@ -80,12 +81,20 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
       const p = lireParametresPlan(user.role, request.query);
       if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
       // Paramètre `mesures` (§12.7 point 4) : absent ou « oui », sinon 400, contrôlé avec les autres paramètres.
-      const { mesures } = request.query;
-      if (mesures !== undefined && mesures !== 'oui') {
+      // Paramètre `realise_reste` (point 41 h, D-399) : même contrôle ; `oui` ajoute `mois_jours` à la réponse de `mesures=oui`.
+      const { mesures, realise_reste: realiseReste } = request.query;
+      if (
+        (mesures !== undefined && mesures !== 'oui') ||
+        (realiseReste !== undefined && realiseReste !== 'oui')
+      ) {
         return reply.code(400).send({ erreur: 'Données invalides' });
       }
       const fines = await lireChargeFine(pool, user, p);
-      return mesures === 'oui' ? etendreChargeFine(pool, user, fines, jourDuServeur()) : fines;
+      return mesures === 'oui' || realiseReste === 'oui'
+        ? etendreChargeFine(pool, user, fines, jourDuServeur(), {
+            moisJours: realiseReste === 'oui',
+          })
+        : fines;
     },
   );
 
@@ -121,7 +130,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     if ('erreur' in p) return reply.code(p.statut).send({ erreur: p.erreur });
     const ids = colonnes === undefined || colonnes === '' ? [] : String(colonnes).split(',');
     if (
-      (affichage !== 'charge' && affichage !== 'cout') ||
+      (affichage !== 'charge' && affichage !== 'cout' && affichage !== 'realise-reste') ||
       (regroupement !== 'ressource' && regroupement !== 'projet') ||
       (colonnes !== undefined && typeof colonnes !== 'string') ||
       !colonnesExportValides(ids, affichage)
@@ -154,7 +163,11 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
         // Un mois sans disponible figé reste vide, jamais recalculé (§12.7 point 30, D-360).
         disponiblesFiges: true,
       });
-      const { entetes, lignes } = lignesExport(tableau, ids);
+      const { entetes, lignes } = lignesExport(
+        tableau,
+        ids,
+        libellesDeEtat(await app.parametres.lire()),
+      );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header('Content-Disposition', `attachment; filename="arrete-${id}-${nomPeriode(p)}.csv"`)
@@ -162,7 +175,9 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     }
     const jour = jourDuServeur();
     const fines = await lireChargeFine(pool, user, p);
-    const charge = await etendreChargeFine(pool, user, fines, jour);
+    const charge = await etendreChargeFine(pool, user, fines, jour, {
+      moisJours: affichage === 'realise-reste',
+    });
     const couts = affichage === 'cout' ? await lireCoutsFins(pool, user, fines, jour) : null;
     const { rows: equipes } = await pool.query<{ id: number; nom: string }>(
       'SELECT id, nom FROM equipe',
@@ -175,7 +190,11 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
       equipes,
       finances: affichage === 'cout',
     });
-    const { entetes, lignes } = lignesExport(tableau, ids);
+    const { entetes, lignes } = lignesExport(
+      tableau,
+      ids,
+      libellesDeEtat(await app.parametres.lire()),
+    );
     return reply
       .header('Content-Type', 'text/csv; charset=utf-8')
       .header('Content-Disposition', `attachment; filename="pilotage-${nomPeriode(p)}.csv"`)

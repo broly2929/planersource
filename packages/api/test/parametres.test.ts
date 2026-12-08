@@ -14,7 +14,7 @@ import {
 describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () => {
   const ctx = useTestApp(() => '2027-02-15');
 
-  it('PRM-1 : route publique sans session : clés exactes (défauts), en-têtes, n’écrit rien', async () => {
+  it('PRM-1-r2 : route publique sans session : clés exactes (défauts), en-têtes, n’écrit rien', async () => {
     const avant = await ctx.pool.query('SELECT count(*)::int AS n FROM historique');
     const r = await publique(ctx);
     expect(r.statusCode).toBe(200);
@@ -24,6 +24,12 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
       bandeau: null,
       logo: { clair: null, sombre: null },
       couleurs: null,
+      libelles: {
+        realise: 'Réalisé',
+        reste: 'Reste',
+        code_imputation: "Code d'imputation",
+        terminaison: 'Terminaison',
+      },
     });
     expect(r.headers['cache-control']).toBe('no-cache');
     expect(r.headers['etag']).toMatch(/^("|W\/").+/);
@@ -44,7 +50,7 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
     expect(r3.headers['etag']).not.toBe(etag);
   });
 
-  it('PRM-3 : GET /api/parametres : 401, 403, clés exactes de l’administrateur', async () => {
+  it('PRM-3-r2 : GET /api/parametres : 401, 403, clés exactes de l’administrateur', async () => {
     const { adm, chef, res } = await creerActeurs(ctx);
     expect((await lire(ctx)).statusCode).toBe(401);
     for (const qui of [chef, res]) {
@@ -61,10 +67,16 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
       bandeau_fin: null,
       logo: { clair: null, sombre: null },
       couleurs: null,
+      libelles: {
+        realise: 'Réalisé',
+        reste: 'Reste',
+        code_imputation: "Code d'imputation",
+        terminaison: 'Terminaison',
+      },
     });
   });
 
-  it('PRM-4 : PATCH d’un sous-ensemble : réponse de la forme du GET, public à jour', async () => {
+  it('PRM-4-r2 : PATCH d’un sous-ensemble : réponse de la forme du GET, public à jour', async () => {
     const { adm } = await creerActeurs(ctx);
     const r = await patcher(ctx, adm, { nom_organisation: 'Acme', monnaie: 'USD' });
     expect(r.statusCode).toBe(200);
@@ -75,6 +87,12 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
       bandeau_fin: null,
       logo: { clair: null, sombre: null },
       couleurs: null,
+      libelles: {
+        realise: 'Réalisé',
+        reste: 'Reste',
+        code_imputation: "Code d'imputation",
+        terminaison: 'Terminaison',
+      },
     });
     expect((await lire(ctx, adm)).json()).toEqual(r.json());
     expect((await publique(ctx)).json()).toMatchObject({

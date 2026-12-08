@@ -494,7 +494,7 @@ async function celluleGantt(zone: Locator, nom: string, colonne: string): Promis
   return ligne.getByRole('cell').nth(i);
 }
 
-test('E2E-694 : parcours complet à l’écran, base « administrateur seul » : équipe, taux d’équipe, ressource, projet, affectation, « (équipe) », taux propre, Coût planifié du Gantt', async ({
+test('E2E-694-r1 : parcours complet à l’écran, base « administrateur seul » : équipe, taux d’équipe, ressource, projet, affectation, « (équipe) », taux propre, Coût planifié du Gantt', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 694';
@@ -529,7 +529,7 @@ test('E2E-694 : parcours complet à l’écran, base « administrateur seul » :
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P694');
+  await np.getByLabel('Code', { exact: true }).fill('P694');
   await np.getByLabel('Nom').fill('Projet 694');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2027-01-04');

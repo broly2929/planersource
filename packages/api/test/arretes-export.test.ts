@@ -17,16 +17,16 @@ const MOIS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '
   ';',
 );
 const ENTETE =
-  'Projet;OTP;Activité;Ressource;Mois;Réalisé (j);Dont non validé (j);Reste (j);Terminaison (j);Réalisé (€);Dont non validé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé';
+  "Projet;Code d'imputation;Activité;Ressource;Mois;Réalisé (j);Reste (j);Terminaison (j);Réalisé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé";
 const LIGNES_PT = [
-  'PT · Projet test;OTP-T;1 Conception;Alice;01/2027;1;0;0;1;600;0;0;600;6;1,5;non;non',
-  'PT · Projet test;OTP-T;1 Conception;Alice;02/2027;1;1;1,5;2,5;400;400;600;1000;6;1,5;non;non',
-  'PT · Projet test;OTP-T;1 Conception;Alice;03/2027;0;0;1;1;0;0;700;700;6;1,5;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;01/2027;2;0;0;2;800;0;0;800;3;-1;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;03/2027;0;0;1;1;0;0;400;400;3;-1;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;07/2027;0;0;1;1;0;0;0;0;3;-1;oui;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;01/2027;1;0;1;600;0;600;6;1,5;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;02/2027;1;1,5;2,5;400;600;1000;6;1,5;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;03/2027;0;1;1;0;700;700;6;1,5;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;01/2027;2;0;2;800;0;800;3;-1;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;03/2027;0;1;1;0;400;400;3;-1;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;07/2027;0;1;1;0;0;0;3;-1;oui;non',
 ];
-const LIGNE_Q = 'Q · Projet Q;;1 Support;Erin;02/2027;1;0;0;1;0;0;0;0;;;non;non';
+const LIGNE_Q = 'Q · Projet Q;;1 Support;Erin;02/2027;1;0;1;0;0;0;;;non;non';
 
 describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 points 9 et 12)", () => {
   const ctx = useTestApp(() => J_FEVRIER);
@@ -36,7 +36,7 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
   const tableau = (qui: Acteur | undefined, requete: string) =>
     appel(ctx, qui).get(`/api/pilotage/export${requete}`);
 
-  it("ARE-1 : export de l'arrêté de ARC-1 par Adm : le fichier de la SPEC", async () => {
+  it("ARE-1-r2 : export de l'arrêté de ARC-1 par Adm : le fichier de la SPEC", async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const r = await sansEffet(ctx, 200, () => exporter(m.adm, a.id));
@@ -47,14 +47,14 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
     expect(r.body).toBe(fichier([ENTETE, ...LIGNES_PT, LIGNE_Q]));
   });
 
-  it("ARE-2 : même arrêté par C : l'en-tête et les six lignes de PT", async () => {
+  it("ARE-2-r2 : même arrêté par C : l'en-tête et les six lignes de PT", async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const r = await sansEffet(ctx, 200, () => exporter(m.c, a.id));
     expect(r.body).toBe(fichier([ENTETE, ...LIGNES_PT]));
   });
 
-  it('ARE-3 : refus : 401 ; 403 (leader métier, rôle ressource) ; 404 (inconnu, mal formé, invisible) ; base inchangée', async () => {
+  it('ARE-3-r2 : refus : 401 ; 403 (leader métier, rôle ressource) ; 404 (inconnu, mal formé, invisible) ; base inchangée', async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     await sansEffet(ctx, 401, () => exporter(undefined, a.id));
@@ -70,7 +70,7 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
     expect(h.body).toBe(fichier([ENTETE, LIGNE_Q]));
   });
 
-  it('ARE-4 : tri (projets par code sans casse, puis activités WBS, ressources par nom, mois) ; vendu vide sans charge vendue ; booléens oui/non ; planning non recalculé', async () => {
+  it('ARE-4-r1 : tri (projets par code sans casse, puis activités WBS, ressources par nom, mois) ; vendu vide sans charge vendue ; booléens oui/non ; planning non recalculé', async () => {
     const m = await monde();
     await appel(ctx, m.adm).patch(`/api/activites/${m.a1.id}`, { nom: 'Conception 2' });
     const a = await enregistrer(ctx, m.adm);
@@ -79,7 +79,7 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
     expect(lignes[1]!.endsWith(';non;oui')).toBe(true);
     expect(lignes[4]!.endsWith(';non;oui')).toBe(true);
     expect(lignes[7]).toBe(LIGNE_Q);
-    expect(lignes[7]!.split(';').slice(13, 15)).toEqual(['', '']);
+    expect(lignes[7]!.split(';').slice(11, 13)).toEqual(['', '']);
   });
 
   it('ARC-6 : arrêté « Par ressource », Charge, colonnes disponible et écart : valeurs de la SPEC', async () => {
@@ -156,7 +156,7 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
     expect(lignes.find((l) => l.startsWith('Q'))!.endsWith(';non')).toBe(true);
   });
 
-  it("ARX-1 : export du tableau de l'arrêté, Charge, Par projet, réalisé, reste, terminaison : fichier de la SPEC", async () => {
+  it("ARX-1-r1 : export du tableau de l'arrêté, Charge, Par projet, réalisé, reste, terminaison : fichier de la SPEC", async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const r = await sansEffet(ctx, 200, () =>
@@ -170,15 +170,15 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
     );
     expect(r.body).toBe(
       fichier([
-        `Projet;Activité;Ressource;Réalisé à date;Dont non validé;Reste à faire;Terminaison;${MOIS}`,
-        'PT · Projet test;;;4;1;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
-        'PT · Projet test;1 Conception;;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
-        'PT · Projet test;1 Conception;Alice;2;1;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
-        'PT · Projet test;2 Réalisation;;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
-        'PT · Projet test;2 Réalisation;Dave;2;0;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
-        'Q · Projet Q;;;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
-        'Q · Projet Q;1 Support;;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
-        'Q · Projet Q;1 Support;Erin;1;0;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+        `Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;${MOIS}`,
+        'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
+        'PT · Projet test;1 Conception;;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
+        'PT · Projet test;1 Conception;Alice;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
+        'PT · Projet test;2 Réalisation;;2;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
+        'PT · Projet test;2 Réalisation;Dave;2;2;4;2;0;1;0;0;0;1;0;0;0;0;0',
+        'Q · Projet Q;;;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+        'Q · Projet Q;1 Support;;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
+        'Q · Projet Q;1 Support;Erin;1;0;1;0;1;0;0;0;0;0;0;0;0;0;0',
       ]),
     );
   });

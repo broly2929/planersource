@@ -1,10 +1,16 @@
 import { createHash } from 'node:crypto';
 import {
+  CLES_LIBELLES,
   estCouleursParDefaut,
+  LIBELLES_DEFAUT,
+  libellesEffectifs,
   MONNAIES,
+  normaliserLibelle,
   normaliserCouleurs,
   verifierCouleurs,
+  verifierLibelles,
   type Couleurs,
+  type LibellesPropres,
 } from '@planersource/engine';
 import type { FastifyError, FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -17,6 +23,7 @@ import {
   adresseLogo,
   COLONNES_PARAMETRES,
   etatDeLigne,
+  libellesDeEtat,
   typeParSignature,
   versionLogo,
   type EtatParametres,
@@ -64,6 +71,36 @@ const couleurs = z
     return normaliserCouleurs(teinte ? { ...zones, teinte_centre: teinte } : zones);
   })
   .nullable();
+// Libellés renommables (point 10) : texte sans CR, LF ni NUL, rogné, 1 à 40 points de code ; `null` rétablit le défaut.
+const libelle = z
+  .string()
+  .transform((s) => normaliserLibelle(s))
+  .refine((s): s is string => s !== null);
+const libelles = z
+  .strictObject({
+    realise: libelle.nullable().optional(),
+    reste: libelle.nullable().optional(),
+    code_imputation: libelle.nullable().optional(),
+    terminaison: libelle.nullable().optional(),
+  })
+  .nullable();
+
+/** Libellés propres après un `PATCH` : fusion clé par clé ; un libellé égal à son défaut est rangé comme absent. */
+function fusionnerLibelles(
+  avant: LibellesPropres | null,
+  demande: NonNullable<z.infer<typeof libelles>> | null,
+): LibellesPropres | null {
+  if (demande === null) return null;
+  const propres: LibellesPropres = { ...avant };
+  for (const cle of CLES_LIBELLES) {
+    const v: string | null | undefined = demande[cle];
+    if (v === undefined) continue;
+    if (v === null || v === LIBELLES_DEFAUT[cle]) delete propres[cle];
+    else propres[cle] = v;
+  }
+  return Object.keys(propres).length === 0 ? null : propres;
+}
+
 const modification = z
   .strictObject({
     nom_organisation: nomOrganisation,
@@ -71,6 +108,7 @@ const modification = z
     bandeau_texte: bandeauTexte,
     bandeau_fin: z.iso.date().nullable(),
     couleurs,
+    libelles,
   })
   .partial()
   .refine((o) => Object.values(o).some((v) => v !== undefined));
@@ -87,6 +125,7 @@ function corpsAdmin(e: EtatParametres) {
       sombre: adresseLogo('sombre', e.logo.sombre),
     },
     couleurs: e.couleurs,
+    libelles: libellesDeEtat(e),
   };
 }
 
@@ -102,6 +141,7 @@ function corpsPublic(e: EtatParametres, jour: string) {
       sombre: adresseLogo('sombre', e.logo.sombre),
     },
     couleurs: e.couleurs,
+    libelles: libellesDeEtat(e),
   };
 }
 
@@ -116,6 +156,7 @@ function pourHistorique(e: EtatParametres) {
     logo_clair: e.logo.clair?.version ?? null,
     logo_sombre: e.logo.sombre?.version ?? null,
     couleurs: e.couleurs,
+    libelles: e.libelles,
   };
 }
 
@@ -204,7 +245,14 @@ export function parametresRoutes(
         }
       }
     }
-    const r = await ecrire<never>(request.user!.id, async (_avant, db) => {
+    const r = await ecrire<'libelles_doublon'>(request.user!.id, async (avant, db) => {
+      // Libellés : fusion avec les libellés propres lus sous verrou ; deux libellés effectifs égaux sans la casse :
+      // refus 422, rien n'est écrit (transaction annulée, cache intact).
+      if (d.libelles !== undefined) {
+        const propres = fusionnerLibelles(avant.libelles, d.libelles);
+        if (verifierLibelles(libellesEffectifs(propres))) return 'libelles_doublon';
+        (d as { libelles?: LibellesPropres | null }).libelles = propres;
+      }
       const champs = Object.entries(d).filter(([, v]) => v !== undefined);
       const affectations = champs.map(([cle], i) => `${cle} = $${i + 1}`).join(', ');
       await db.query(
@@ -213,6 +261,9 @@ export function parametresRoutes(
       );
       return null;
     });
+    if ('refus' in r) {
+      return reply.code(422).send({ erreur: 'Libellés en double', code: 'libelles_doublon' });
+    }
     return 'etat' in r ? corpsAdmin(r.etat) : reply.code(400).send(INVALIDE);
   });
 

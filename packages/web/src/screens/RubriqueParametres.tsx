@@ -20,6 +20,9 @@ export function texteRefus(err: unknown): string {
     if (err.status === 422 && err.code?.startsWith('contraste_')) {
       return messageRefusContraste(err.code, err.zone);
     }
+    if (err.status === 422 && err.code === 'libelles_doublon') {
+      return 'Deux libellés identiques : choisissez des libellés distincts.';
+    }
     if (err.status === 400) return 'Valeur refusée : vérifiez les champs de cette rubrique.';
   }
   return MSG_ECHEC;

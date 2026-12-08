@@ -8,6 +8,8 @@ import { Notification } from '../components/Notification';
 import { stockageNavigateur } from '../gantt/disposition';
 import { formaterDate, formaterNombre } from '../gantt/libelles';
 import { ecrireReplis, grouperParProjet, lireReplis } from './mesTaches';
+import { useLibelles } from '../libelles';
+import type { Libelles } from '@planersource/engine';
 
 /** Ligne de GET /api/mes-taches (lot 6b, D-148 (3)). */
 interface MaTache {
@@ -24,13 +26,15 @@ interface MaTache {
 type Etat = { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'ok'; taches: MaTache[] };
 
 /** Colonnes (D-314 (b) : la colonne Projet est retirée, le projet est porté par l'en-tête de groupe). */
-const COLONNES: { titre: string; cellule: (t: MaTache) => ReactNode }[] = [
+const colonnesDe = (
+  libelles: Libelles,
+): { titre: string; cellule: (t: MaTache) => ReactNode }[] => [
   { titre: 'Activité', cellule: (t) => t.activite.nom },
   { titre: 'Début', cellule: (t) => formaterDate(t.debut_planifie) },
   { titre: 'Fin', cellule: (t) => formaterDate(t.fin_planifiee) },
   { titre: 'Assigné', cellule: (t) => formaterNombre(t.charge_assignee) },
   { titre: 'Réel', cellule: (t) => formaterNombre(t.charge_reelle) },
-  { titre: 'Reste', cellule: (t) => formaterNombre(t.reste_a_faire) },
+  { titre: libelles.reste, cellule: (t) => formaterNombre(t.reste_a_faire) },
 ];
 
 /**
@@ -46,6 +50,7 @@ function TableauGroupe({
   utilisateurId: number | string | undefined;
 }) {
   const groupes = grouperParProjet(taches);
+  const COLONNES = colonnesDe(useLibelles());
   const prefixe = useId();
   const [replis, setReplis] = useState<Set<string>>(() =>
     utilisateurId === undefined

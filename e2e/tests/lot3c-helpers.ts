@@ -84,7 +84,7 @@ export async function creerProjetParEcran(page: Page, code: string, nom: string)
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill(code);
+  await dialog.getByLabel('Code', { exact: true }).fill(code);
   await dialog.getByLabel('Nom').fill(nom);
   await dialog.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await dialog.getByLabel('Pas avant le').fill('2027-01-04');

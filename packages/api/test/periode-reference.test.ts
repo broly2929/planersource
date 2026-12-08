@@ -20,7 +20,38 @@ type Releve = Record<string, { statut: number; entetes: Record<string, string>; 
 const CLE_SANS_FIGE =
   'adm /api/pilotage/export?debut=2026-12&affichage=charge&regroupement=ressource&colonnes=ressource.disponible,ressource.ecart&arrete=1';
 
-const normaliser = (corps: string): string => corps.replace(/"cree_le":"[^"]*"/g, '"cree_le":"X"');
+// Révision PEX-5-r3 (D-400, D-271) : le libellé par défaut affiché de « OTP » devient « Code d'imputation » (SPEC §8
+// point 10 a) ; dans les fichiers CSV obtenus, l'en-tête est ramené à « OTP » avant la comparaison, le fichier de
+// référence `periode-avant.json` est inchangé.
+// Révision PEX-5-r4 (D-402, D-271) : le fichier du tableau n'a plus de colonne « Dont non validé » (SPEC §12.7 point 9) ;
+// dans le fichier de référence `periode-avant.json`, inchangé, cette colonne est retirée de l'export du tableau avant la
+// comparaison.
+// Révision PEX-5-r5 (D-403, D-271) : l'export dédié du bilan, `/api/arretes/:id/export`, n'a plus non plus ses colonnes
+// « Dont non validé (j) » et « Dont non validé (€) » (décision du porteur du 2026-12-07) : elles sont retirées de la
+// référence, en mémoire, avant comparaison, comme pour l'export du tableau ; le JSON est inchangé.
+const sansNonValide = (corps: unknown): unknown => {
+  if (typeof corps !== 'string') return corps;
+  const lignes = corps.split('\r\n');
+  const retirees = new Set(
+    (lignes[0] ?? '')
+      .replace(/^\uFEFF/, '')
+      .split(';')
+      .flatMap((h, i) => (h.startsWith('Dont non validé') ? [i] : [])),
+  );
+  if (retirees.size === 0) return corps;
+  return lignes
+    .map((l) =>
+      l
+        .split(';')
+        .filter((_, i) => !retirees.has(i))
+        .join(';'),
+    )
+    .join('\r\n');
+};
+const normaliser = (corps: string): string =>
+  corps
+    .replace(/"cree_le":"[^"]*"/g, '"cree_le":"X"')
+    .replace(/Code d'imputation( effectif)?/g, 'OTP$1');
 
 async function relever(
   ctx: TestCtx,
@@ -131,7 +162,12 @@ describe('Non-régression sans `fin` (SPEC §12.7 points 28 et 31 ; D-357)', () 
       if (k === CLE_SANS_FIGE) continue;
       const o = obtenu[k] as { corps?: unknown } | undefined;
       const lu = o && typeof o === 'object' ? { ...o, corps: sansMonnaie(o.corps) } : o;
-      expect(lu, k).toEqual(avant[k]);
+      const ref = avant[k] as { corps?: unknown } | undefined;
+      const attendu =
+        famille === 'csv' && (k.includes('/api/pilotage/export') || k.includes('/export')) && ref
+          ? { ...ref, corps: sansNonValide(ref.corps) }
+          : ref;
+      expect(lu, k).toEqual(attendu);
     }
   }
 
@@ -141,7 +177,7 @@ describe('Non-régression sans `fin` (SPEC §12.7 points 28 et 31 ; D-357)', () 
 
   // Révision PEX-5-r2 (D-395, D-271) : dans `periode-avant.json`, la ligne « Erin » (paires sur Q seul) est retirée des
   // exports du chef C en Coût « Par ressource » (sans `arrete`), masquage du lot droits-matrice ; cette attente seulement.
-  it('PEX-5-r2 : sans `fin`, les fichiers CSV de l’export (Charge, Coût, ressource, projet, colonnes, arrêté) sont ceux d’avant le lot', async () => {
+  it('PEX-5-r5 : sans `fin`, les fichiers CSV de l’export (Charge, Coût, ressource, projet, colonnes, arrêté) sont ceux d’avant le lot', async () => {
     await comparer('csv');
   });
 });

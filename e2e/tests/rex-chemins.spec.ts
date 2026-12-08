@@ -1,3 +1,4 @@
+// Révision E2E-922-r1 (D-399, D-271) : le leader métier voit la bascule « Afficher » (Charge, Réalisé / Reste), sans « Coût ».
 // Lot rex-chemins (D-343 ; SPEC §7, section « Chemin des parents : Accueil et Pilotage (rex-chemins, D-343) »,
 // points 1 et 2) : E2E-919 à E2E-923 (CRA-2, CRA-3, CRP-2 à CRP-7). Base « administrateur seul » avant et après chaque
 // test. Jeu de la SPEC : Alpha (CH1) : Phase > Étude, Maquette ; Lot > Sous-lot > Test ; sous-projet Beta (CH2) :
@@ -358,7 +359,7 @@ test('E2E-921-r1 : Pilotage, mode Coût (CRP-5) et arrêté enregistré à l’�
   ).toEqual(PAR_PROJET.filter((l) => !['1 Phase', '2 Lot', '2.1 Sous-lot'].includes(l)));
 });
 
-test('E2E-922 : droits : chef de projet de Beta seul en Coût, leader métier en Charge (CRP-7)', async ({
+test('E2E-922-r1 : droits : chef de projet de Beta seul en Coût, leader métier en Charge (CRP-7)', async ({
   page,
   request,
 }) => {
@@ -375,14 +376,14 @@ test('E2E-922 : droits : chef de projet de Beta seul en Coût, leader métier en
   await connecterAvec(page, 'l@chm.test');
   await page.goto(PILOTAGE);
   await expect(tablePilotage(page)).toBeVisible();
-  await expect(bascule(page)).toHaveCount(0);
+  await expect(bascule(page).locator('label')).toHaveText(['Charge', 'Réalisé / Reste']);
   await toutDeplier(page).click();
   expect(await ordrePilotage(page)).toEqual(PAR_RESSOURCE);
   await expect(cheminsPilotage(page)).toHaveCount(3);
   await expect(tablePilotage(page)).not.toContainText('€');
 });
 
-test('E2E-923 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité parente et sous-activité, assignation, calcul ; chemin dans l’Accueil puis dans Pilotage', async ({
+test('E2E-923-r1 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité parente et sous-activité, assignation, calcul ; chemin dans l’Accueil puis dans Pilotage', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 923';
@@ -400,7 +401,7 @@ test('E2E-923 : parcours complet, base « administrateur seul », tout à l’é
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P923');
+  await np.getByLabel('Code', { exact: true }).fill('P923');
   await np.getByLabel('Nom').fill('Projet 923');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2027-01-04');

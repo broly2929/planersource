@@ -265,7 +265,7 @@ test('E2E-982-r1 : couleurs choisies (« Vert ») ignorées en sombre, reprises 
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-sombre/);
 });
 
-test('E2E-983-r1 : parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, création à l’écran, Gantt, Pilotage, Imputations en sombre puis en clair', async ({
+test('E2E-983-r2 : parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, création à l’écran, Gantt, Pilotage, Imputations en sombre puis en clair', async ({
   page,
   request,
 }) => {

@@ -270,7 +270,7 @@ test('E2E-917 : ressource, onglet Absences : grille réduite à sa ligne, créat
   expect(restantes.rows.map((r) => r.r)).toEqual([bob.id]);
 });
 
-test('E2E-918 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul ; Feuille de temps de la ressource (Planifié, chemin) et absence créée dans la grille', async ({
+test('E2E-918-r1 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul ; Feuille de temps de la ressource (Planifié, chemin) et absence créée dans la grille', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 918';
@@ -288,7 +288,7 @@ test('E2E-918 : parcours complet, base « administrateur seul », tout à l’é
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P918');
+  await np.getByLabel('Code', { exact: true }).fill('P918');
   await np.getByLabel('Nom').fill('Projet 918');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2027-01-04');

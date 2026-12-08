@@ -45,7 +45,7 @@ const MENUS: Record<Vue, string[]> = {
     'Vendu',
     'Marge',
     'Avancement',
-    'OTP',
+    "Code d'imputation",
     'Coût planifié',
     'Coût à terminaison',
     'Notes',
@@ -60,7 +60,7 @@ const MENUS: Record<Vue, string[]> = {
     'Réel',
     'Vendu',
     'Marge',
-    'OTP',
+    "Code d'imputation",
     'Coût planifié',
     'Coût à terminaison',
     'Notes',
@@ -126,7 +126,7 @@ async function basculer(page: Page, titres: string[]) {
   await expect(menu(page)).toHaveCount(0);
 }
 
-test('E2E-623-r4 : colonnes par défaut des trois vues, sans stockage ; autres colonnes décochées au menu', async ({
+test('E2E-623-r5 : colonnes par défaut des trois vues, sans stockage ; autres colonnes décochées au menu', async ({
   page,
   request,
 }) => {

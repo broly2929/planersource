@@ -24,7 +24,7 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
   const exporter = (qui: Acteur | undefined, requete: string) =>
     appel(ctx, qui).get(`/api/pilotage/export${requete}`);
 
-  it('PEX-1 : export de l’arrêté de ARX-1 avec `fin=2027-07` : `arrete-<id>-2027-01-2027-07.csv`, CRLF, BOM, fichier de la SPEC', async () => {
+  it('PEX-1-r1 : export de l’arrêté de ARX-1 avec `fin=2027-07` : `arrete-<id>-2027-01-2027-07.csv`, CRLF, BOM, fichier de la SPEC', async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const r = await sansEffet(ctx, 200, () =>
@@ -40,20 +40,20 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
     expect(r.body.startsWith(BOM)).toBe(true);
     expect(r.body).toBe(
       fichier([
-        'Projet;Activité;Ressource;Réalisé à date;Dont non validé;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027',
-        'PT · Projet test;;;4;1;4,5;8,5;3;2,5;2;0;0;0;1',
-        'PT · Projet test;1 Conception;;2;1;2,5;4,5;1;2,5;1;0;0;0;0',
-        'PT · Projet test;1 Conception;Alice;2;1;2,5;4,5;1;2,5;1;0;0;0;0',
-        'PT · Projet test;2 Réalisation;;2;0;2;4;2;0;1;0;0;0;1',
-        'PT · Projet test;2 Réalisation;Dave;2;0;2;4;2;0;1;0;0;0;1',
-        'Q · Projet Q;;;1;0;0;1;0;1;0;0;0;0;0',
-        'Q · Projet Q;1 Support;;1;0;0;1;0;1;0;0;0;0;0',
-        'Q · Projet Q;1 Support;Erin;1;0;0;1;0;1;0;0;0;0;0',
+        'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027',
+        'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1',
+        'PT · Projet test;1 Conception;;2;2,5;4,5;1;2,5;1;0;0;0;0',
+        'PT · Projet test;1 Conception;Alice;2;2,5;4,5;1;2,5;1;0;0;0;0',
+        'PT · Projet test;2 Réalisation;;2;2;4;2;0;1;0;0;0;1',
+        'PT · Projet test;2 Réalisation;Dave;2;2;4;2;0;1;0;0;0;1',
+        'Q · Projet Q;;;1;0;1;0;1;0;0;0;0;0',
+        'Q · Projet Q;1 Support;;1;0;1;0;1;0;0;0;0;0',
+        'Q · Projet Q;1 Support;Erin;1;0;1;0;1;0;0;0;0;0',
       ]),
     );
   });
 
-  it('PEX-2 : tableau en direct, période sans charge (04/2027 à 06/2027) : `pilotage-2027-04-2027-06.csv`, en-tête seul', async () => {
+  it('PEX-2-r1 : tableau en direct, période sans charge (04/2027 à 06/2027) : `pilotage-2027-04-2027-06.csv`, en-tête seul', async () => {
     const m = await monde();
     const r = await sansEffet(ctx, 200, () =>
       exporter(
@@ -66,7 +66,7 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
     );
     expect(r.body).toBe(
       fichier([
-        'Projet;Activité;Ressource;Réalisé à date;Dont non validé;Reste à faire;Terminaison;04/2027;05/2027;06/2027',
+        'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;04/2027;05/2027;06/2027',
       ]),
     );
   });

@@ -473,7 +473,7 @@ test('E2E-777 : copie d’un projet portant un lien vers un autre projet : notif
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Copier Projet amont', exact: true }).click();
   let c = page.getByRole('dialog');
-  await c.getByLabel('Code').fill('PDP-A2');
+  await c.getByLabel('Code', { exact: true }).fill('PDP-A2');
   await c.getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Copie de Projet amont', level: 1 }),
@@ -486,14 +486,14 @@ test('E2E-777 : copie d’un projet portant un lien vers un autre projet : notif
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Copier Projet seul', exact: true }).click();
   c = page.getByRole('dialog');
-  await c.getByLabel('Code').fill('PDP-R2');
+  await c.getByLabel('Code', { exact: true }).fill('PDP-R2');
   await c.getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Copie de Projet seul', level: 1 })).toBeVisible();
   await expect(page.getByText('lien(s) vers un autre projet')).toHaveCount(0);
   void r;
 });
 
-test('E2E-778-r1 : parcours complet, base « administrateur seul » : deux projets, lien depuis « Prédécesseurs », calcul, repère « Après »', async ({
+test('E2E-778-r2 : parcours complet, base « administrateur seul » : deux projets, lien depuis « Prédécesseurs », calcul, repère « Après »', async ({
   page,
 }) => {
   await loginAsAdmin(page);

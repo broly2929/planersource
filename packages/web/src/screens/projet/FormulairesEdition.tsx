@@ -59,6 +59,7 @@ import {
   lierReste,
   texteRefusReste,
 } from '../../resteActivite';
+import { useLibelles } from '../../libelles';
 
 export interface ActiviteDetail {
   id: number;
@@ -615,6 +616,7 @@ function useVueActivite(projetId: number, initiale: ActiviteDetail) {
 
 /** En-tête en lecture seule du dialogue d'activité (D-323) : dates planifiées, charges et état. */
 function ResumeActivite({ vue }: { vue: ActiviteDetail }) {
+  const libelles = useLibelles();
   return (
     <div
       role="group"
@@ -639,7 +641,7 @@ function ResumeActivite({ vue }: { vue: ActiviteDetail }) {
         </ValeurLecture>
       )}
       {vue.reste_a_faire !== undefined && (
-        <ValeurLecture entete libelle="Reste à faire" cle="reste-a-faire">
+        <ValeurLecture entete libelle={`${libelles.reste} à faire`} cle="reste-a-faire">
           {texteChargeAssignee(vue.reste_a_faire)}
         </ValeurLecture>
       )}
@@ -751,6 +753,7 @@ export function FormulaireModifAssignation({
   const [charge, setCharge] = useState(String(chargeInitiale));
   const [taux, setTaux] = useState(String(tauxInitial));
   const [depuisTaux, setDepuisTaux] = useState(depuisTauxInitial);
+  const libelles = useLibelles();
   const [reste, setReste] = useState(resteInfo ? String(resteInfo.reste) : '');
   const [dernier, setDernier] = useState<'charge' | 'reste'>('charge');
   const motif = resteInfo ? (depuisTaux ? MOTIF_RESTE_TAUX : resteInfo.motif) : null;
@@ -807,7 +810,7 @@ export function FormulaireModifAssignation({
             {texteChargeAssignee(resteInfo.reel)}
           </ValeurLecture>
           <Field
-            label="Reste à faire (j)"
+            label={`${libelles.reste} à faire (j)`}
             type="number"
             min="0"
             step="0.01"

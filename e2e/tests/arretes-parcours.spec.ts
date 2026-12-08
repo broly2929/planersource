@@ -21,7 +21,7 @@ async function calculerAEcran(page: Page, adresseProjet: string): Promise<void> 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
 }
 
-test('E2E-914-r1 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul, puis arrêté enregistré et relu', async ({
+test('E2E-914-r2 : parcours complet, base « administrateur seul », tout à l’écran : ressource, projet, activité, assignation, calcul, puis arrêté enregistré et relu', async ({
   page,
 }) => {
   const RESSOURCE = 'Zoé 914';
@@ -39,7 +39,7 @@ test('E2E-914-r1 : parcours complet, base « administrateur seul », tout à l�
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const np = page.getByRole('dialog');
-  await np.getByLabel('Code').fill('P914');
+  await np.getByLabel('Code', { exact: true }).fill('P914');
   await np.getByLabel('Nom').fill('Projet 914');
   await np.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await np.getByLabel('Pas avant le').fill('2027-01-04');

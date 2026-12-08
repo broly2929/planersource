@@ -14,7 +14,7 @@ import { connecterAvec, ouvrirModeles, preparer } from './lot1-helpers.js';
  * Un modèle n'apparaît pas dans l'écran « Projets ».
  */
 
-test('E2E-12-r1 : l’administrateur crée un modèle, le voit dans « Modèles » et pas dans « Projets », y crée une activité', async ({
+test('E2E-12-r2 : l’administrateur crée un modèle, le voit dans « Modèles » et pas dans « Projets », y crée une activité', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -22,7 +22,7 @@ test('E2E-12-r1 : l’administrateur crée un modèle, le voit dans « Modèles 
   await expect(page.getByRole('heading', { name: 'Modèles', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill('MOD-E2E12');
+  await dialog.getByLabel('Code', { exact: true }).fill('MOD-E2E12');
   await dialog.getByLabel('Nom').fill('Modèle E2E12');
   await dialog.getByLabel('Date de début').fill('2027-01-04');
   await dialog.getByRole('button', { name: 'Créer' }).click();

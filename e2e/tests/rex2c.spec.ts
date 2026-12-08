@@ -97,7 +97,7 @@ async function creerParEcran(
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Code').fill(code);
+  await dialog.getByLabel('Code', { exact: true }).fill(code);
   await dialog.getByLabel('Nom').fill(nom);
   if (parent) await dialog.getByLabel('Projet parent').selectOption({ label: parent });
   await dialog.getByRole('button', { name: 'Créer' }).click();
@@ -117,7 +117,7 @@ async function ouvrirModification(page: Page, nom: string): Promise<Locator> {
   return dialog;
 }
 
-test('E2E-79 parcours à l’écran : A, B (parent A), C (parent B) créés par l’écran, arbre replié puis déplié', async ({
+test('E2E-79-r1 parcours à l’écran : A, B (parent A), C (parent B) créés par l’écran, arbre replié puis déplié', async ({
   page,
 }) => {
   await loginAsAdmin(page);

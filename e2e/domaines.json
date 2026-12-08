@@ -44,7 +44,8 @@
     "rex5.spec.ts",
     "securite-2.spec.ts",
     "suppression-utilisateur.spec.ts",
-    "taux-2.spec.ts"
+    "taux-2.spec.ts",
+    "libelles.spec.ts"
   ],
   "projets": [
     "charge-lisible.spec.ts",
@@ -199,7 +200,8 @@
     "retouches-rex6.spec.ts",
     "securite-2.spec.ts",
     "sortie.spec.ts",
-    "version.spec.ts"
+    "version.spec.ts",
+    "sans-non-valide.spec.ts"
   ],
   "validation": [
     "absences-grille.spec.ts",
@@ -267,10 +269,13 @@
     "pilotage-tableau.spec.ts",
     "pilotage-tout-deplier.spec.ts",
     "plan-de-charge-detail.spec.ts",
+    "realise-reste.spec.ts",
     "recette-auto-admin.spec.ts",
     "reference.spec.ts",
     "rex-chemins.spec.ts",
-    "vue-equipes.spec.ts"
+    "vue-equipes.spec.ts",
+    "libelles.spec.ts",
+    "sans-non-valide.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",

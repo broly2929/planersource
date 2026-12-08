@@ -482,7 +482,7 @@ test('E2E-663-r1 : mois sans charge : « Aucun coût sur la période. » ; régi
   }
 });
 
-test('E2E-664 : Gantt d’un projet : « Exporter les coûts » au bout de « Totaux du projet », absent de la barre d’outils et sans peut_ecrire', async ({
+test('E2E-664-r1 : Gantt d’un projet : « Exporter les coûts » au bout de « Totaux du projet », absent de la barre d’outils et sans peut_ecrire', async ({
   page,
   request,
 }) => {
@@ -503,7 +503,9 @@ test('E2E-664 : Gantt d’un projet : « Exporter les coûts » au bout de « To
   expect(dernier).toBe('Exporter les coûts');
   const [d] = await Promise.all([page.waitForEvent('download'), lien.click()]);
   expect(d.suggestedFilename()).toMatch(/^couts-PIL2-\d{4}-\d{2}-\d{2}\.csv$/);
-  expect(readFileSync((await d.path())!, 'utf8').startsWith('﻿WBS;Activité;OTP;')).toBe(true);
+  expect(
+    readFileSync((await d.path())!, 'utf8').startsWith("﻿WBS;Activité;Code d'imputation;"),
+  ).toBe(true);
 
   await page.context().clearCookies();
   await connecterAvec(page, lecteur);
@@ -512,7 +514,7 @@ test('E2E-664 : Gantt d’un projet : « Exporter les coûts » au bout de « To
   await expect(page.getByRole('link', { name: 'Exporter les coûts' })).toHaveCount(0);
 });
 
-test('E2E-665-r2 : parcours complet à l’écran (administrateur seul) : taux, projet avec OTP, assignation, puis Pilotage → Afficher Coût, Par projet', async ({
+test('E2E-665-r3 : parcours complet à l’écran (administrateur seul) : taux, projet avec OTP, assignation, puis Pilotage → Afficher Coût, Par projet', async ({
   page,
   request,
 }) => {
@@ -532,11 +534,11 @@ test('E2E-665-r2 : parcours complet à l’écran (administrateur seul) : taux, 
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const n = page.getByRole('dialog');
-  await n.getByLabel('Code').fill('P665');
+  await n.getByLabel('Code', { exact: true }).fill('P665');
   await n.getByLabel('Nom').fill('Projet 665');
   await n.getByLabel('Chef de projet').selectOption({ label: NOM_ADMIN });
   await n.getByLabel('Pas avant le').fill('2027-01-04');
-  await n.getByLabel('OTP', { exact: true }).fill('FIN-665');
+  await n.getByLabel("Code d'imputation", { exact: true }).fill('FIN-665');
   await n.getByRole('button', { name: 'Créer' }).click();
   await page.getByRole('link', { name: 'Projet 665' }).click();
 

@@ -74,7 +74,7 @@ async function cellule(page: Page, ligne: string, colonne: string) {
     .nth(i);
 }
 
-test('E2E-75 « Nouveau projet » : « Pas avant le » prérempli à la date du jour, chef « Moi (par défaut) », création avec code et nom seuls', async ({
+test('E2E-75-r1 « Nouveau projet » : « Pas avant le » prérempli à la date du jour, chef « Moi (par défaut) », création avec code et nom seuls', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -86,7 +86,7 @@ test('E2E-75 « Nouveau projet » : « Pas avant le » prérempli à la date du 
   const chef = dialog.getByLabel('Chef de projet');
   await expect(chef.locator('option:checked')).toHaveText('Moi (par défaut)');
 
-  await dialog.getByLabel('Code').fill('R2B-75');
+  await dialog.getByLabel('Code', { exact: true }).fill('R2B-75');
   await dialog.getByLabel('Nom').fill('Projet R2B-75');
   await dialog.getByRole('button', { name: 'Créer' }).click();
   await expect(dialog).toBeHidden();
@@ -191,5 +191,5 @@ test('E2E-78-r1 écran Modèles : « Créer un projet depuis <nom> » affiche «
   await expect(bouton).toHaveText('Créer un projet');
   await bouton.click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog').getByLabel('Code')).toBeVisible();
+  await expect(page.getByRole('dialog').getByLabel('Code', { exact: true })).toBeVisible();
 });

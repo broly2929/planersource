@@ -802,7 +802,7 @@ test('E2E-206-r1 : copie faite à l’écran depuis le Gantt (chef) : POST de co
   const base = await etatBase(request, m.projet.id);
   await boutonCopier(page).click();
   const d = page.getByRole('dialog', { name: 'Copier Projet E2E206', exact: true });
-  await d.getByLabel('Code').fill('C-206');
+  await d.getByLabel('Code', { exact: true }).fill('C-206');
   await d.getByRole('button', { name: 'Copier', exact: true }).click();
 
   await expect.poll(() => r.copies.length).toBe(1);
@@ -846,7 +846,7 @@ test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (admini
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
   await boutonCopier(page).click();
   const d = page.getByRole('dialog', { name: 'Copier Projet E2E207', exact: true });
-  await d.getByLabel('Code').fill('M-207');
+  await d.getByLabel('Code', { exact: true }).fill('M-207');
   await d.getByRole('checkbox', { name: 'Enregistrer comme modèle' }).check();
   await d.getByRole('button', { name: 'Copier', exact: true }).click();
 
@@ -872,7 +872,7 @@ test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (admini
   await expect(page.getByRole('row', { name: /Copie de Projet E2E207/ })).toBeVisible();
 });
 
-test('E2E-208-r4 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
+test('E2E-208-r5 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -1046,7 +1046,7 @@ test('E2E-208-r4 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
   await boutonCopier(page).click();
   const copie = page.getByRole('dialog', { name: 'Copier Projet 3F-208', exact: true });
   await expect(copie).toBeVisible();
-  await copie.getByLabel('Code').fill('3F-208C');
+  await copie.getByLabel('Code', { exact: true }).fill('3F-208C');
   await copie.getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Copie de Projet 3F-208', level: 1 }),
