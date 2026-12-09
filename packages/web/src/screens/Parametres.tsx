@@ -15,6 +15,14 @@ import { useParametres } from '../parametres';
 import { CouleursRubrique } from './ParametresCouleurs';
 import { LibellesRubrique } from './ParametresLibelles';
 import { MSG_FORMAT, MSG_LOURD, Rubrique, texteRefus, type Retour } from './RubriqueParametres';
+import { aujourdhuiLocal } from '../imputations/logique';
+import { moisDe } from '../plan-de-charge/logique';
+import {
+  exerciceContenant,
+  libelleExercice,
+  libelleFin,
+  NOMS_MOIS,
+} from '../plan-de-charge/exercice';
 
 // Écran « Paramètres » (SPEC §8 « Paramètres (param, D-374) » points 1 à 5, lot param-1, D-376) : administrateur seul.
 // Quatre rubriques en formulaires indépendants (« Couleurs » : param-2, ParametresCouleurs.tsx) ; un enregistrement
@@ -28,6 +36,7 @@ interface ParametresAdmin {
   logo: { clair: string | null; sombre: string | null };
   couleurs: Couleurs | null;
   libelles: Libelles;
+  exercice_debut: number;
 }
 
 const NOMS_MONNAIES: Record<string, string> = {
@@ -327,6 +336,65 @@ function MonnaieRubrique({
   );
 }
 
+/**
+ * Rubrique « Exercice fiscal » (SPEC §8 point 11 d, D-416) : séparée de « Organisation », que « Rétablir l'organisation
+ * par défaut » ne touche pas. Fin et libellé de l'exercice en cours calculés en direct, sans enregistrement.
+ */
+function ExerciceRubrique({
+  courant,
+  surChangement,
+  surModifie,
+}: {
+  courant: ParametresAdmin;
+  surChangement: () => Promise<void>;
+  surModifie: (m: boolean) => void;
+}) {
+  const [debut, setDebut] = useState(courant.exercice_debut);
+  const [retour, setRetour] = useState<Retour>(null);
+  const [enCours, setEnCours] = useState(false);
+  const modifie = debut !== courant.exercice_debut;
+  useEffect(() => surModifie(modifie), [modifie, surModifie]);
+  const moisCourant = moisDe(aujourdhuiLocal());
+  const enregistrer = async () => {
+    setRetour(null);
+    setEnCours(true);
+    try {
+      await api('/api/parametres', { method: 'PATCH', body: { exercice_debut: debut } });
+      await surChangement();
+      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+    } catch (err) {
+      setRetour({ type: 'erreur', texte: texteRefus(err) });
+    } finally {
+      setEnCours(false);
+    }
+  };
+  return (
+    <Rubrique
+      titre="Exercice fiscal"
+      retour={retour}
+      enCours={enCours}
+      onSoumettre={() => void enregistrer()}
+      inactif={!modifie}
+    >
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+        <Select
+          label="Début de l'exercice"
+          value={String(debut)}
+          onChange={(e) => {
+            setDebut(Number(e.target.value));
+            setRetour(null);
+          }}
+          options={NOMS_MOIS.map((nom, i) => ({ value: String(i + 1), label: nom }))}
+        />
+        <p className="flex h-8 items-center text-texte">{libelleFin(debut)}</p>
+      </div>
+      <p className="text-petit text-texte-aide">
+        {`Exercice en cours : ${libelleExercice(exerciceContenant(moisCourant, debut), debut)}`}
+      </p>
+    </Rubrique>
+  );
+}
+
 function BandeauRubrique({
   courant,
   surChangement,
@@ -440,6 +508,7 @@ export function Parametres() {
   };
   const surOrganisation = useRef(suivre('organisation')).current;
   const surMonnaie = useRef(suivre('monnaie')).current;
+  const surExercice = useRef(suivre('exercice')).current;
   const surBandeau = useRef(suivre('bandeau')).current;
   const surCouleurs = useRef(suivre('couleurs')).current;
   const surLibelles = useRef(suivre('libelles')).current;
@@ -462,6 +531,11 @@ export function Parametres() {
             courant={courant}
             surChangement={surChangement}
             surModifie={surMonnaie}
+          />
+          <ExerciceRubrique
+            courant={courant}
+            surChangement={surChangement}
+            surModifie={surExercice}
           />
           <BandeauRubrique
             courant={courant}

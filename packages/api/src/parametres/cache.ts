@@ -35,6 +35,8 @@ export interface EtatParametres {
   couleurs: Couleurs | null;
   /** Libellés propres (point 10) : seuls ceux qui ne sont pas le défaut ; null = les trois défauts. */
   libelles: LibellesPropres | null;
+  /** Mois de début de l'exercice fiscal (point 11), 1 (janvier) à 12. */
+  exercice_debut: number;
 }
 
 /** Les trois libellés effectifs de l'état (défauts pour les absents). */
@@ -48,6 +50,7 @@ export const ETAT_DEFAUT: EtatParametres = {
   logo: { clair: null, sombre: null },
   couleurs: null,
   libelles: null,
+  exercice_debut: 1,
 };
 
 interface Ligne {
@@ -63,11 +66,12 @@ interface Ligne {
   logo_sombre_version: string | null;
   couleurs: Couleurs | null;
   libelles: LibellesPropres | null;
+  exercice_debut: number;
 }
 
 export const COLONNES_PARAMETRES = `nom_organisation, monnaie::text AS monnaie, bandeau_texte,
   to_char(bandeau_fin, 'YYYY-MM-DD') AS bandeau_fin, logo_clair, logo_clair_type, logo_clair_version,
-  logo_sombre, logo_sombre_type, logo_sombre_version, couleurs, libelles`;
+  logo_sombre, logo_sombre_type, logo_sombre_version, couleurs, libelles, exercice_debut`;
 
 export function etatDeLigne(l: Ligne): EtatParametres {
   return {
@@ -87,6 +91,7 @@ export function etatDeLigne(l: Ligne): EtatParametres {
     },
     couleurs: l.couleurs,
     libelles: l.libelles,
+    exercice_debut: l.exercice_debut,
   };
 }
 

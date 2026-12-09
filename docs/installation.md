@@ -412,6 +412,19 @@ docker compose config | grep -A3 'ports:'
 - Lot rapidite-1 (D-412) : calculs et requêtes plus rapides, sans geste manuel ; 503 « Calcul en cours, réessayez » si le verrou de planification reste occupé plus de 5 s.
 - Port publié, `Host` seul, `no-store` (securite-6, D-413) : voir « Notes de mise à jour de la version qui contient le lot securite-6 » ci-dessus.
 
+Notes de mise à jour de la version qui contient le lot exercice-fiscal (D-416) :
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`). Deux migrations, appliquées au démarrage, sans perte de données : 041 (début de l'exercice fiscal dans les paramètres, janvier par défaut) et 042 (période des vues enregistrées, vide pour les vues existantes).
+- Après la mise à jour : si l'exercice fiscal de l'organisation ne commence pas en janvier, l'administrateur règle « Début de l'exercice » dans Paramètres, rubrique « Exercice fiscal », puis « Enregistrer ». Les bilans enregistrés et les vues existantes ne changent pas ; les autres personnes connectées voient le nouveau début au prochain chargement de l'application.
+
+### Notes de mise à jour 1.15.0 (D-415, D-416, D-417)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Trois migrations, appliquées au démarrage, non destructives, aucun geste manuel avant la mise à jour : 040 (regroupement « Par équipe » des vues enregistrées), 041 (début de l'exercice fiscal), 042 (période des vues enregistrées).
+- Après la mise à jour : régler « Début de l'exercice » dans Paramètres, rubrique « Exercice fiscal » (janvier par défaut ; aucun changement d'affichage tant qu'il n'est pas réglé).
+- Nouveautés : regroupement « Par équipe » dans Pilotage ; période « Exercice » dans Pilotage et dans le Bilan à date ; vues enregistrées en « Exercice ».
+- Rappel : le passage de `PORT` décrit dans les notes 1.14.0 (`PORT=8080`) s'applique encore à qui met à jour depuis une version antérieure à 1.14.0.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant d'un compte connu tronqué à 64 caractères, ou « identifiant inconnu » quand aucun compte ne correspond, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), changements de mot de passe (`"evenement":"changement_mot_de_passe"` : utilisateur, adresse IP, résultat `succes` ou `echec` ; réinitialisation par un administrateur : auteur et compte visé, résultat `reinitialisation` ; jamais la valeur), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).

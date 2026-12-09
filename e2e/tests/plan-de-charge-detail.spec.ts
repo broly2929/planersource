@@ -59,7 +59,7 @@ async function monde(request: APIRequestContext, s: string) {
   return { api, chef, alice, p1, p2 };
 }
 
-test('E2E-841-r1 : « Par ressource » : déplier la ressource puis le projet, lignes « <wbs> <nom> », charge et title ; changement de regroupement : replis remis à zéro', async ({
+test('E2E-841-r2 : « Par ressource » : déplier la ressource puis le projet, lignes « <wbs> <nom> », charge et title ; changement de regroupement : replis remis à zéro', async ({
   page,
   request,
 }) => {
@@ -69,9 +69,11 @@ test('E2E-841-r1 : « Par ressource » : déplier la ressource puis le projet, l
   await page.goto(ADRESSE);
   await expect(tableau(page)).toBeVisible();
   await expect(listeRegroupement(page)).toHaveValue('ressource');
+  // Révision E2E-841-r2 (D-271, D-415) : option « Par équipe » ajoutée (SPEC §12.7 point 42 a).
   expect(await listeRegroupement(page).locator('option').allTextContents()).toEqual([
     'Par ressource',
     'Par projet',
+    'Par équipe',
   ]);
   // Tout replié ; ressource dépliée : les projets, repliés.
   await expect(ligne(page, `Projet détail un ${s}`)).toHaveCount(0);

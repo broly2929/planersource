@@ -1,3 +1,4 @@
+// Révision E2E-945-r4 (D-416, D-271) : Bilan à date : la liste « Période » est présente (« 12 mois », « Exercice »), « 12 mois » choisi.
 // Révision E2E-947-r1 (D-399, D-271) : le leader métier voit la bascule « Afficher » (Charge, Réalisé / Reste), sans « Coût ».
 // Révision -r3 (D-271) : E2E-945 attendait un tableau de bilan en 02/2027 (l'arrêté n'a pas de ressource ce mois).
 // Révisions -r2 (D-271) : E2E-944 (lecture des colonnes avant la fin du rechargement), E2E-948 (arrêts de tabulation d'un champ month).
@@ -297,7 +298,7 @@ test('E2E-944-r2 : adresse : fin invalide, inversé, de 37 mois ou égal à debu
   expect(await marque()).toBe(1);
 });
 
-test('E2E-945-r3 : Bilan à date : liste absente, 12 mois, fin conservé et décalé, export sans fin ; retour sur Plan de charge : N gardé ; Analyse des écarts : fin conservé', async ({
+test('E2E-945-r4 : Bilan à date : liste « 12 mois », 12 mois, fin conservé et décalé, export sans fin ; retour sur Plan de charge : N gardé ; Analyse des écarts : fin conservé', async ({
   page,
   request,
 }) => {
@@ -314,7 +315,7 @@ test('E2E-945-r3 : Bilan à date : liste absente, 12 mois, fin conservé et déc
   await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
   const tableBilan = page.getByRole('table', { name: 'Bilan' });
   await expect(tableBilan).toBeVisible();
-  await expect(periode(page)).toHaveCount(0);
+  await expect(choisie(page)).toHaveText('12 mois');
   await expect(page).toHaveURL(/fin=2028-12/);
   const moisBilan = (await tableBilan.getByRole('columnheader').allTextContents())
     .map((t) => t.trim())
@@ -327,7 +328,7 @@ test('E2E-945-r3 : Bilan à date : liste absente, 12 mois, fin conservé et déc
   await expect(page).toHaveURL(/debut=2027-02&fin=2029-01/);
   // L'arrêté n'a pas de ressource en 02/2027 : « Aucune ressource. » (règle actuelle), le tableau n'est pas attendu.
   await expect(page.getByRole('tabpanel', { name: 'Bilan à date' })).toBeVisible();
-  await expect(periode(page)).toHaveCount(0);
+  await expect(choisie(page)).toHaveText('12 mois');
 
   await page.getByRole('tab', { name: 'Analyse des écarts', exact: true }).click();
   await expect(page).toHaveURL(/debut=2027-02&fin=2029-01/);

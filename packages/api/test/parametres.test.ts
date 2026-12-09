@@ -1,3 +1,4 @@
+// Révisions -r3 (D-271, D-416) : PRM-1, PRM-3, PRM-4 : clé `exercice_debut` (1 par défaut) dans les corps exacts.
 // Lot param-1 (D-376) : API des paramètres, route publique, cache, historique, migration (SPEC §8
 // « Paramètres (param, D-374) » points 0, 2, 3 et 4), PRM-1 à PRM-10.
 import { describe, expect, it } from 'vitest';
@@ -14,7 +15,7 @@ import {
 describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () => {
   const ctx = useTestApp(() => '2027-02-15');
 
-  it('PRM-1-r2 : route publique sans session : clés exactes (défauts), en-têtes, n’écrit rien', async () => {
+  it('PRM-1-r3 : route publique sans session : clés exactes (défauts), en-têtes, n’écrit rien', async () => {
     const avant = await ctx.pool.query('SELECT count(*)::int AS n FROM historique');
     const r = await publique(ctx);
     expect(r.statusCode).toBe(200);
@@ -30,6 +31,7 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
         code_imputation: "Code d'imputation",
         terminaison: 'Terminaison',
       },
+      exercice_debut: 1,
     });
     expect(r.headers['cache-control']).toBe('no-cache');
     expect(r.headers['etag']).toMatch(/^("|W\/").+/);
@@ -50,7 +52,7 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
     expect(r3.headers['etag']).not.toBe(etag);
   });
 
-  it('PRM-3-r2 : GET /api/parametres : 401, 403, clés exactes de l’administrateur', async () => {
+  it('PRM-3-r3 : GET /api/parametres : 401, 403, clés exactes de l’administrateur', async () => {
     const { adm, chef, res } = await creerActeurs(ctx);
     expect((await lire(ctx)).statusCode).toBe(401);
     for (const qui of [chef, res]) {
@@ -73,10 +75,11 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
         code_imputation: "Code d'imputation",
         terminaison: 'Terminaison',
       },
+      exercice_debut: 1,
     });
   });
 
-  it('PRM-4-r2 : PATCH d’un sous-ensemble : réponse de la forme du GET, public à jour', async () => {
+  it('PRM-4-r3 : PATCH d’un sous-ensemble : réponse de la forme du GET, public à jour', async () => {
     const { adm } = await creerActeurs(ctx);
     const r = await patcher(ctx, adm, { nom_organisation: 'Acme', monnaie: 'USD' });
     expect(r.statusCode).toBe(200);
@@ -93,6 +96,7 @@ describe('Paramètres : API, cache, historique (SPEC §8 points 0, 2, 3)', () =>
         code_imputation: "Code d'imputation",
         terminaison: 'Terminaison',
       },
+      exercice_debut: 1,
     });
     expect((await lire(ctx, adm)).json()).toEqual(r.json());
     expect((await publique(ctx)).json()).toMatchObject({

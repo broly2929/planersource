@@ -29,6 +29,8 @@ export interface ParametresPublics {
   couleurs: Couleurs | null;
   /** Libellés renommables effectifs (point 10, D-400) : les trois clés, toujours présentes. */
   libelles: Libelles;
+  /** Mois de début de l'exercice fiscal (point 11, D-416), 1 à 12. */
+  exercice_debut: number;
 }
 
 const DEFAUT: ParametresPublics = {
@@ -38,6 +40,7 @@ const DEFAUT: ParametresPublics = {
   logo: { clair: null, sombre: null },
   couleurs: null,
   libelles: LIBELLES_DEFAUT,
+  exercice_debut: 1,
 };
 
 interface Valeur {

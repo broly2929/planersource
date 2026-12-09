@@ -57,7 +57,8 @@ const NIVEAU_COLONNE: Record<string, 'texte' | 'nombre'> = {
   'activite.fin': 'texte',
 };
 
-const FOND = ['bg-surface', 'bg-surface-alt', 'bg-surface'];
+/** Fond par profondeur : « Par équipe » (D-415) descend à 3 (équipe, ressource, projet, activité). */
+const FOND = ['bg-surface', 'bg-surface-alt', 'bg-surface', 'bg-surface-alt'];
 
 /** Badge texte (pas de couleur seule, §12.7 point 14) : planning du projet non recalculé à la date d'arrêté. */
 function MarqueNonRecalcule() {
@@ -194,7 +195,7 @@ export function TableauPilotage({
   if (racines.length === 0) {
     return (
       <Vide>
-        {regroupement === 'ressource'
+        {regroupement !== 'projet'
           ? 'Aucune ressource.'
           : cout
             ? 'Aucun coût sur la période.'
@@ -223,7 +224,8 @@ export function TableauPilotage({
     const d = defColonnes.get(id);
     return d ? libelleMenuColonne(d, tableau.mois.length) : id;
   };
-  const titreLibelle = regroupement === 'ressource' ? 'Ressource' : 'Projet';
+  const titreLibelle =
+    regroupement === 'ressource' ? 'Ressource' : regroupement === 'equipe' ? 'Équipe' : 'Projet';
 
   const nomBouton = (l: LigneTableau): string => {
     const parent = l.parent === null ? null : parCle.get(l.parent);
@@ -247,15 +249,21 @@ export function TableauPilotage({
     const disponible = l.niveau === 'disponible';
     const total = l.niveau === 'total';
     const ouverte = deplies.has(l.cle);
-    const profondeur = Math.min(l.profondeur, 2);
+    const profondeur = Math.min(l.profondeur, 3);
     const fond = total
       ? 'bg-surface-entete font-semibold'
       : disponible
         ? 'bg-surface-alt'
         : FOND[profondeur];
+    // « Disponible » d'une ressource sous une équipe : retrait d'un niveau de plus (D-415).
     const marge = disponible
-      ? 'pr-3 pl-10 font-normal'
-      : ['px-3 font-semibold', 'pr-3 pl-11 font-normal', 'pr-3 pl-18 font-normal'][profondeur];
+      ? ['pr-3 pl-10 font-normal', 'pr-3 pl-18 font-normal'][Math.min(profondeur, 1)]
+      : [
+          'px-3 font-semibold',
+          'pr-3 pl-11 font-normal',
+          'pr-3 pl-18 font-normal',
+          'pr-3 pl-25 font-normal',
+        ][profondeur];
     return (
       <tr
         key={l.cle}
@@ -330,7 +338,7 @@ export function TableauPilotage({
 
   const ligneChemin = (c: Extract<LignePilotage, { chemin: unknown }>) => {
     // Même retrait que l'activité qui suit pour le premier niveau, un cran de plus par niveau (D-343).
-    const base = c.profondeur >= 2 ? 4.5 : 2.75;
+    const base = c.profondeur >= 3 ? 6.25 : c.profondeur >= 2 ? 4.5 : 2.75;
     return (
       <tr
         key={c.chemin.cle}

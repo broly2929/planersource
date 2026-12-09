@@ -132,7 +132,9 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     const ids = colonnes === undefined || colonnes === '' ? [] : String(colonnes).split(',');
     if (
       (affichage !== 'charge' && affichage !== 'cout' && affichage !== 'realise-reste') ||
-      (regroupement !== 'ressource' && regroupement !== 'projet') ||
+      (regroupement !== 'ressource' && regroupement !== 'projet' && regroupement !== 'equipe') ||
+      // « Par équipe » : tableau en direct seulement, jamais sur un arrêté (§12.7 point 42 k, D-415).
+      (regroupement === 'equipe' && arrete !== undefined) ||
       (colonnes !== undefined && typeof colonnes !== 'string') ||
       !colonnesExportValides(ids, affichage)
     ) {

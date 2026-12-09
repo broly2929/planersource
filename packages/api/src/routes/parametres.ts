@@ -109,6 +109,8 @@ const modification = z
     bandeau_fin: z.iso.date().nullable(),
     couleurs,
     libelles,
+    // Début de l'exercice fiscal (point 11 c) : mois entier de 1 à 12.
+    exercice_debut: z.number().int().min(1).max(12),
   })
   .partial()
   .refine((o) => Object.values(o).some((v) => v !== undefined));
@@ -126,6 +128,7 @@ function corpsAdmin(e: EtatParametres) {
     },
     couleurs: e.couleurs,
     libelles: libellesDeEtat(e),
+    exercice_debut: e.exercice_debut,
   };
 }
 
@@ -142,6 +145,7 @@ function corpsPublic(e: EtatParametres, jour: string) {
     },
     couleurs: e.couleurs,
     libelles: libellesDeEtat(e),
+    exercice_debut: e.exercice_debut,
   };
 }
 
@@ -157,6 +161,7 @@ function pourHistorique(e: EtatParametres) {
     logo_sombre: e.logo.sombre?.version ?? null,
     couleurs: e.couleurs,
     libelles: e.libelles,
+    exercice_debut: e.exercice_debut,
   };
 }
 

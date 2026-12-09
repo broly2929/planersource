@@ -1,3 +1,4 @@
+// Révision MDV-21-r1 (D-271, D-416) : clé `periode` de l'objet modèle.
 // Lot vues-1 (D-354) : refus et règles transverses, MDV-12 à MDV-21. Valeurs recopiées de SPEC §12.7 points 19 à 21.
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE } from '../src/charge/tableau.js';
@@ -275,7 +276,7 @@ describe('Lot vues-1 : refus et règles transverses de /api/modeles-vue (D-354)'
     }
   });
 
-  it('MDV-21 : aucune écriture d’historique ; aucune clé de charge, de coût, de taux, de vendu ni de marge', async () => {
+  it('MDV-21-r1 : aucune écriture d’historique ; aucune clé de charge, de coût, de taux, de vendu ni de marge', async () => {
     const { admin } = await comptes(ctx);
     const avant = (await empreinte(ctx)).historique;
     const m = await creer(ctx, admin, 'Vue', { affichage: 'cout', colonnes: ['mesure.vendu'] });
@@ -307,6 +308,7 @@ describe('Lot vues-1 : refus et règles transverses de /api/modeles-vue (D-354)'
       'id',
       'modifie_le',
       'nom',
+      'periode',
       'regroupement',
     ]);
     expect(

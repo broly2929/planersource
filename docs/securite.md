@@ -927,3 +927,23 @@ Passe @securite, commit audité e47cc48, plage `30ad311..e47cc48 -- packages/ sc
 - SEC-118 : `no-store` posé en `onSend` sur toute réponse `/api` sans règle propre, erreurs comprises ; logo et paramètres publics (304 compris) gardent leur règle ; le chemin `hijack` ne sert que du non-`/api`.
 - SEC-123 : risque accepté par le porteur (réseau interne, freinage par argon2), aucun code.
 - Observation : `.env.example` ne cite pas `ADRESSE_PUBLICATION` (documenté dans installation.md et docker-compose.yml).
+
+## Lot regroupement-equipe (D-415), 2026-12-09
+
+@securite (API exposée, droits des montants ; db2c969..70e2fad, commit audité 70e2fad, lecture seule) : aucun constat, pas de SEC-124.
+
+- Ligne d'équipe = somme des paires visibles de ses ressources (`packages/api/src/charge/tableau.ts:788-794`) ; masquage Coût (D-395) appliqué avant le regroupement (`tableau.ts:764-765`, 778) ; ni taux ni vendu (`tableau.ts:806-812`) : aucun montant, taux ou vendu de plus que « Par ressource » (RGE-4-r1, RGX-2).
+- Export : aucune lecture en base de plus ; refus 401, 403, 400 (`equipe` avec `arrete`), 404 (`packages/api/src/routes/plan-de-charge.ts:125-140`, RGX-3) ; `Cache-Control: no-store` du hook global (`packages/api/src/app.ts:163`).
+- Noms d'équipe du CSV protégés par `champTexte` (`packages/api/src/export/csv.ts:27-40`) ; « Équipe <id> » rendu en texte par React.
+- Migration 040 non destructive (contrainte CHECK élargie, transaction par migration) ; garde-fou des montants toujours pertinent (`tableau.ts` reste pur).
+
+## Lot exercice-fiscal (D-416), 2026-12-09
+
+@securite (API exposée, paramètres, modèles de vue ; b7b4374..24910b7, commit audité 24910b7, lecture seule, aucun test lancé) : aucun constat, pas de SEC-125.
+
+- `exercice_debut` : zod `int().min(1).max(12)` dans un `strictObject` (`packages/api/src/routes/parametres.ts:104-116`) ; `requireAdmin` en preHandler avant la lecture du corps, puis 400 (`parametres.ts:232-234`) : ordre 401, 403, 400. Noms de colonnes du `UPDATE` tirés des seules clés du `strictObject`, valeurs paramétrées (`parametres.ts:261-265`).
+- Historique dans la même transaction (`pourHistorique`, `parametres.ts:164`) ; cache invalidé seulement après validation (`parametres.ts:206`) : un refus n'écrit ni base, ni historique, ni cache.
+- Exposition publique (`corpsPublic`, `parametres.ts:148`) : un mois de 1 à 12, déjà visible de tout connecté dans le Pilotage ; pas de donnée personnelle ni de montant. Fuite tout au plus de la date de clôture comptable de l'organisation à un anonyme : risque négligeable, choix SPEC §8 point 11 b accepté.
+- Modèles de vue : `periode` = `z.literal('exercice').nullish()` dans des corps stricts (`packages/api/src/routes/modeles-vue.ts:35-37`) ; requêtes paramétrées `$7` et `$5` (`modeles-vue.ts:118-128`, `169-174`) ; propriété du compte vérifiée sous verrou avant l'`UPDATE` (`modeles-vue.ts:152-153`), lecture et suppression filtrées par `compte` (`modeles-vue.ts:88`, `190`) : aucun IDOR nouveau.
+- Migrations 041 et 042 : `ADD COLUMN` seulement (défaut 1, nullable), CHECK `BETWEEN 1 AND 12` et `IS NULL OR = 'exercice'` ; aucune donnée lue ni réécrite.
+- Écran : `periode` de l'adresse accepté seulement s'il vaut `exercice` avec un exercice de 2000 à 2099, sinon retiré et adresse corrigée (`packages/web/src/plan-de-charge/adresse.ts:62-74`) ; `debut` déjà validé par expression régulière et bornes (`packages/web/src/plan-de-charge/logique.ts:11-14`) ; l'adresse reconstruite n'insère que la constante `periode=exercice` (`adresse.ts:107`) ; aucune adresse d'API ne reçoit `periode` (requête du tableau inchangée : `debut` validé, `fin` absente = 12 mois).

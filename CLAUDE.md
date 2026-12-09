@@ -34,7 +34,7 @@
 
 ## Fin de lot
 
-1. Passes ciblées, lint et contrôle des licences au vert, sorties affichées.
+1. Passes ciblées, lint et contrôle des licences au vert, sorties affichées ; `npx vitest run scripts/test/identifiants-uniques.test.ts` (IDU-1) au vert avant la suite complète (D-417).
 2. Relecture par `@reviewer`. Corriger les points bloquants.
 3. Suite complète unique, après la relecture : `npm run suite-complete -- --lot <nom>` (D-193) (modifié par D-332 : exigée seulement pour un lot qui touche l'API, une migration, les droits, l'authentification, le moteur, ou un composant partagé par plusieurs écrans ; pour les autres lots, elle a lieu à la clôture de journée, voir « Voie rapide (D-332) »).
 4. Mettre à jour `docs/state.md`, qui cite les lignes du journal du lot.
@@ -62,7 +62,7 @@ Suite complète et base de test (D-193) : une seule suite complète par lot, apr
 - Le prompt l'annonce par « Voie rapide » ; plusieurs petites modifications peuvent être groupées dans un même prompt.
 - Étapes : test rouge ciblé (sortie affichée), code minimal, vert ; lint et typecheck ; vitest et e2e des seuls fichiers touchés, une exécution. Pas d'agents (sauf @ui-designer si l'apparence change nettement), pas de suite complète, pas de recette. Un test sous tag modifié suit la règle -rN (D-031, D-271).
 - Décision : une ligne D-xxx (quoi, fichiers, tests). Commit, puis push vers archive avec les tags. Rapport en 5 lignes au plus.
-- Clôture de journée : avant `~/bin/cloture-journee`, une suite complète unique couvre tous les lots et voies rapides du jour sans suite propre (`npm run suite-complete -- --lot cloture-<date>`). Elle doit être verte avant la publication ; un échec suit la règle des échecs hors lot et des intermittents. Si aucun commit n'a eu lieu depuis la dernière suite complète verte, rien n'est à relancer.
+- Clôture de journée : avant `~/bin/cloture-journee`, une suite complète unique couvre tous les lots et voies rapides du jour sans suite propre (`npm run suite-complete -- --lot cloture-<date>`). Elle doit être verte avant la publication ; un échec suit la règle des échecs hors lot et des intermittents. Si aucun commit n'a eu lieu depuis la dernière suite complète verte, rien n'est à relancer. IDU-1 (`npx vitest run scripts/test/identifiants-uniques.test.ts`) au vert avant cette suite (D-417).
 
 ## Fin de session (même si le lot n'est pas fini)
 

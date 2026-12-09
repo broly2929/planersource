@@ -1,3 +1,4 @@
+// Révision CLR-2-r2 (D-271, D-416) : clé `exercice_debut` de la route publique.
 // Lot param-2 (D-378) : couleurs par zone (SPEC §8 « Paramètres (param, D-374) » points 2 et 6), CLR-1 à CLR-10.
 // Valeurs des thèmes recopiées de D-374 (4) ; cas d'échec : mêmes valeurs que CTR-4 (packages/engine).
 import { describe, expect, it } from 'vitest';
@@ -75,7 +76,7 @@ describe('Couleurs (SPEC §8 point 6)', () => {
     expect((await patcher(ctx, adm, { couleurs: BLEU_NUIT })).statusCode).toBe(200);
   });
 
-  it('CLR-2-r1 : thème valide enregistré en majuscules ; GET, public et historique', async () => {
+  it('CLR-2-r2 : thème valide enregistré en majuscules ; GET, public et historique', async () => {
     const { adm } = await creerActeurs(ctx);
     const minuscules = Object.fromEntries(
       Object.entries(BLEU_NUIT).map(([k, v]) => [k, v.toLowerCase()]),
@@ -87,7 +88,15 @@ describe('Couleurs (SPEC §8 point 6)', () => {
     const pub = (await publique(ctx)).json();
     expect(pub.couleurs).toEqual(BLEU_NUIT);
     expect(Object.keys(pub).sort()).toEqual(
-      ['bandeau', 'couleurs', 'libelles', 'logo', 'monnaie', 'nom_organisation'].sort(),
+      [
+        'bandeau',
+        'couleurs',
+        'exercice_debut',
+        'libelles',
+        'logo',
+        'monnaie',
+        'nom_organisation',
+      ].sort(),
     );
     // Les trois thèmes sont acceptés.
     expect((await patcher(ctx, adm, { couleurs: VERT })).json().couleurs).toEqual(VERT);

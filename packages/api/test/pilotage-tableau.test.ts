@@ -578,7 +578,7 @@ describe('Tableau unique : replis, catalogue, choix de colonnes (SPEC §12.7 poi
     ]);
   });
 
-  it('ARG-6-r1 : catalogue du point 8, colonnes proposées, défauts', () => {
+  it('ARG-6-r2 : catalogue du point 8, colonnes proposées, défauts', () => {
     const attendu: [string, string][] = [
       ['ressource.equipe', 'Équipe'],
       ['ressource.taux', 'Taux du jour'],
@@ -619,7 +619,8 @@ describe('Tableau unique : replis, catalogue, choix de colonnes (SPEC §12.7 poi
       expect(ids(a, false)).not.toContain('mesure.vendu');
       expect(ids(a, false)).not.toContain('mesure.ecart_terminaison');
     }
-    expect(COLONNES_DEFAUT).toEqual({ ressource: [], projet: ['mesure.total'] });
+    // Révision ARG-6-r2 (D-271, D-415) : défaut de « Par équipe » ajouté, aucune colonne (SPEC §12.7 point 42 i).
+    expect(COLONNES_DEFAUT).toEqual({ ressource: [], projet: ['mesure.total'], equipe: [] });
   });
 
   it('ARG-7 : choix : inconnu et doublon ignorés, ajout en fin, retrait, Monter et Descendre', () => {

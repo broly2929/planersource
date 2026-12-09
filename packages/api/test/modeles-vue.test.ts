@@ -18,7 +18,7 @@ import {
 describe('Lot vues-1 : routes /api/modeles-vue (D-354)', () => {
   const ctx = useTestApp();
 
-  it('MDV-3 : GET → 200, [] sans modèle, clés exactes, tri lower(nom) puis id', async () => {
+  it('MDV-3-r1 : GET → 200, [] sans modèle, clés exactes, tri lower(nom) puis id', async () => {
     const { admin } = await comptes(ctx);
     const vide = await appel(ctx, admin).get('/api/modeles-vue');
     expect(vide.statusCode).toBe(200);
@@ -35,7 +35,7 @@ describe('Lot vues-1 : routes /api/modeles-vue (D-354)', () => {
     for (const m of l) expect(Object.keys(m).sort()).toEqual(CLES_MODELE);
   });
 
-  it('MDV-4 : POST → 201, clés exactes, nom rogné, equipe null / aucune / nombre, colonnes ordonnées', async () => {
+  it('MDV-4-r1 : POST → 201, clés exactes, nom rogné, equipe null / aucune / nombre, colonnes ordonnées', async () => {
     const { admin } = await comptes(ctx);
     const r = await appel(ctx, admin).post('/api/modeles-vue', {
       nom: '  Ma vue  ',
@@ -77,7 +77,7 @@ describe('Lot vues-1 : routes /api/modeles-vue (D-354)', () => {
     ]);
   });
 
-  it('MDV-5 : PATCH { nom } → 200, contenu et cree_le inchangés, modifie_le avancé', async () => {
+  it('MDV-5-r1 : PATCH { nom } → 200, contenu et cree_le inchangés, modifie_le avancé', async () => {
     const { admin } = await comptes(ctx);
     const m = await creer(ctx, admin, 'Avant', {
       affichage: 'cout',
@@ -195,7 +195,8 @@ describe('Lot vues-1 : routes /api/modeles-vue (D-354)', () => {
     ['affichage hors valeurs', complet('N', { affichage: 'autre' })],
     ['affichage non texte', complet('N', { affichage: 1 })],
     ['regroupement absent', { nom: 'N', affichage: 'charge', colonnes: [] }],
-    ['regroupement hors valeurs', complet('N', { regroupement: 'equipe' })],
+    // Révision MDV-10-r1, MDV-11-r1 (D-271, D-415) : `equipe` est devenu une valeur valide (SPEC §12.7 point 42 i).
+    ['regroupement hors valeurs', complet('N', { regroupement: 'autre' })],
     ['colonnes absente', { nom: 'N', affichage: 'charge', regroupement: 'ressource' }],
     ['colonnes non liste', complet('N', { colonnes: 'projet.code' })],
     ['colonnes null', complet('N', { colonnes: null })],
@@ -222,7 +223,7 @@ describe('Lot vues-1 : routes /api/modeles-vue (D-354)', () => {
     ['nom avec NUL', complet('a\u0000b')],
   ];
 
-  it('MDV-10 : POST 400, un cas par requête, base inchangée', async () => {
+  it('MDV-10-r1 : POST 400, un cas par requête, base inchangée', async () => {
     const { admin } = await comptes(ctx);
     await creer(ctx, admin, 'Existe');
     for (const [libelle, c] of [...casNom, ...cas400]) {
@@ -230,7 +231,7 @@ describe('Lot vues-1 : routes /api/modeles-vue (D-354)', () => {
     }
   });
 
-  it('MDV-11 : PATCH forme { nom } seule et forme contenu seule ; mélange, corps vide, cas de MDV-10 → 400', async () => {
+  it('MDV-11-r1 : PATCH forme { nom } seule et forme contenu seule ; mélange, corps vide, cas de MDV-10 → 400', async () => {
     const { admin } = await comptes(ctx);
     const m = await creer(ctx, admin, 'Vue');
     await creer(ctx, admin, 'Autre');

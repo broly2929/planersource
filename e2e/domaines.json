@@ -24,6 +24,7 @@
     "couts-1.spec.ts",
     "couverture-ecrans.spec.ts",
     "droits-2.spec.ts",
+    "exercice-fiscal.spec.ts",
     "focus-dialogues.spec.ts",
     "hygiene-tests.spec.ts",
     "lisibilite.spec.ts",
@@ -262,6 +263,7 @@
     "arretes.spec.ts",
     "droits-2.spec.ts",
     "droits-matrice.spec.ts",
+    "exercice-fiscal.spec.ts",
     "export-plan-de-charge.spec.ts",
     "lisibilite.spec.ts",
     "lot6d.spec.ts",
@@ -279,7 +281,8 @@
     "rex-chemins.spec.ts",
     "vue-equipes.spec.ts",
     "libelles.spec.ts",
-    "sans-non-valide.spec.ts"
+    "sans-non-valide.spec.ts",
+    "regroupement-equipe.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",
@@ -300,6 +303,7 @@
     "autrui-e-captures.spec.ts",
     "couverture-ecrans-captures.spec.ts",
     "devalidation-e-captures.spec.ts",
+    "exercice-fiscal-captures.spec.ts",
     "feuille-1024-captures.spec.ts",
     "gantt-colonnes-2-captures.spec.ts",
     "gantt-colonnes-captures.spec.ts",
@@ -313,6 +317,7 @@
     "lot6a-captures.spec.ts",
     "lot6b-captures.spec.ts",
     "plan-de-charge-detail-captures.spec.ts",
+    "regroupement-equipe-captures.spec.ts",
     "retouche-feuille-captures.spec.ts",
     "retouche-voir-captures.spec.ts",
     "retouches-rex6.spec.ts",

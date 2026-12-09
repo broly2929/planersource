@@ -27,11 +27,13 @@ const nom = z
 /** Contenu d'un modèle (point 19) : tout identifiant du catalogue, sans doublon, liste éventuellement vide. */
 const contenu = {
   affichage: z.enum(['charge', 'cout', 'realise-reste']),
-  regroupement: z.enum(['ressource', 'projet']),
+  regroupement: z.enum(['ressource', 'projet', 'equipe']),
   colonnes: z
     .array(z.string())
     .refine((l) => l.every((c) => IDENTIFIANTS.has(c)) && new Set(l).size === l.length),
   equipe: z.union([idCorps, z.literal('aucune')]).nullish(),
+  // Période gardée (point 48, D-416) : `exercice`, ou absente ou null (aucune période, comportement actuel).
+  periode: z.literal('exercice').nullish(),
 };
 const corpsCreation = z.strictObject({ nom, ...contenu });
 const corpsRenommer = z.strictObject({ nom });
@@ -44,13 +46,15 @@ interface LigneModele {
   regroupement: string;
   colonnes: string[];
   equipe: string | null;
+  periode: 'exercice' | null;
   cree_le: Date;
   modifie_le: Date;
 }
 
-const COLONNES_SQL = 'id, nom, affichage, regroupement, colonnes, equipe, cree_le, modifie_le';
+const COLONNES_SQL =
+  'id, nom, affichage, regroupement, colonnes, equipe, periode, cree_le, modifie_le';
 
-/** Objet modèle de l'API (point 21) : `equipe` nombre, `'aucune'` ou null. */
+/** Objet modèle de l'API (points 21 et 48) : `equipe` nombre, `'aucune'` ou null ; `periode` `'exercice'` ou null. */
 function objet(l: LigneModele) {
   return {
     id: l.id,
@@ -59,6 +63,7 @@ function objet(l: LigneModele) {
     regroupement: l.regroupement,
     colonnes: l.colonnes,
     equipe: l.equipe === null || l.equipe === 'aucune' ? l.equipe : Number(l.equipe),
+    periode: l.periode,
     cree_le: l.cree_le,
     modifie_le: l.modifie_le,
   };
@@ -110,9 +115,17 @@ export function modelesVueRoutes(app: FastifyInstance, { pool }: AppDeps): void 
         );
         if (Number(n.rows[0]!.n) >= PLAFOND_MODELES) return 'plafond_atteint' as const;
         const { rows } = await db.query<LigneModele>(
-          `INSERT INTO modele_vue (compte, nom, affichage, regroupement, colonnes, equipe)
-           VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLONNES_SQL}`,
-          [compte, c.nom, c.affichage, c.regroupement, c.colonnes, texteEquipe(c.equipe)],
+          `INSERT INTO modele_vue (compte, nom, affichage, regroupement, colonnes, equipe, periode)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${COLONNES_SQL}`,
+          [
+            compte,
+            c.nom,
+            c.affichage,
+            c.regroupement,
+            c.colonnes,
+            texteEquipe(c.equipe),
+            c.periode ?? null,
+          ],
         );
         return rows[0]!;
       });
@@ -155,9 +168,10 @@ export function modelesVueRoutes(app: FastifyInstance, { pool }: AppDeps): void 
         const c = remplacer!.data!;
         const { rows } = await db.query<LigneModele>(
           `UPDATE modele_vue
-              SET affichage = $1, regroupement = $2, colonnes = $3, equipe = $4, modifie_le = now()
-            WHERE id = $5 RETURNING ${COLONNES_SQL}`,
-          [c.affichage, c.regroupement, c.colonnes, texteEquipe(c.equipe), id],
+              SET affichage = $1, regroupement = $2, colonnes = $3, equipe = $4, periode = $5,
+                  modifie_le = now()
+            WHERE id = $6 RETURNING ${COLONNES_SQL}`,
+          [c.affichage, c.regroupement, c.colonnes, texteEquipe(c.equipe), c.periode ?? null, id],
         );
         return rows[0]!;
       });

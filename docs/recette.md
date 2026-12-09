@@ -1784,3 +1784,21 @@ Prérequis : une installation Docker (`docker compose up -d`) avec nginx sur la 
 2. Ouvrir les outils du navigateur (onglet Réseau), puis « Projets », un projet, « Coûts » (ou l'export des coûts) : la réponse `/api/projets/<id>/couts/export` porte `Cache-Control: no-store`.
 3. Recharger la page (F5) : la requête du logo (`/api/parametres/logo/clair?v=…`, s'il y en a un dans « Paramètres ») s'affiche « (cache disque) » ou « (cache mémoire) » et son en-tête reste `public, max-age=31536000, immutable`.
 4. Écrire normalement à l'écran (par exemple renommer un projet, « Enregistrer ») : l'enregistrement passe, aucune erreur « Origine refusée » (403) dans l'onglet Réseau.
+
+## Recette regroupement-equipe (D-415)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` (jeu de démonstration neuf : équipes « Développement » (Alice, Bob) et « Pilotage » (Chef B), taux journaliers) ; connexion `admin` / `admin`. Pour voir « Sans équipe » : « Utilisateurs », modifier Bob, équipe « Aucune », enregistrer.
+1. « Pilotage », onglet « Plan de charge », liste « Regroupement » → « Par équipe » : en-tête de colonne « Équipe » ; une ligne par équipe, par nom (« Développement », puis « Pilotage »), « Sans équipe » en dernier ; sous chaque équipe, une ligne « Disponible » ; l'adresse porte `regroupement=equipe` et reste après un rechargement (F5).
+2. « Déplier Développement », puis « Déplier Alice » : la ligne d'Alice puis ses projets s'affichent ; pour chaque mois, la valeur de la ligne « Développement » est la somme de celles de ses ressources ; la même valeur d'Alice se lit en « Par ressource ».
+3. « Afficher » → « Coût » : montants en euros ; la ligne de chaque équipe est la somme des montants de ses ressources (comparer à « Par ressource ») ; aucune ligne « Disponible ».
+4. Liste « Équipe » → « Développement » : un seul groupe, « Développement » ; « Sans équipe » : le seul groupe « Sans équipe » ; « Toutes » : tous les groupes.
+5. « Exporter CSV » en « Par équipe » : fichier `pilotage-AAAA-MM.csv` ; colonnes « Équipe;Ressource;Projet;Activité » puis les mois ; une ligne par ligne de l'écran tout déplié, dans le même ordre, avec les mêmes valeurs ; en Charge, lignes « Disponible » et « Écart » après chaque équipe et chaque ressource. Onglet « Bilan à date » : la liste « Regroupement » ne propose pas « Par équipe ».
+
+## Recette exercice-fiscal (D-416)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`. Exemple pour le mois courant 12/2026 ; un autre mois donne d'autres années.
+1. « Paramètres », rubrique « Exercice fiscal », liste « Début de l'exercice » → « avril » : « Fin : mars » s'affiche à côté, « Exercice en cours : Exercice 2026-2027 » dessous ; « Enregistrer » : « Paramètres enregistrés. ». « Rétablir l'organisation par défaut » (rubrique « Organisation ») ne change pas ce réglage.
+2. « Pilotage », onglet « Plan de charge », liste « Période » → « Exercice » : une liste « Exercice » remplace « Mois de départ », sur « Exercice 2026-2027 » ; le tableau montre 12 mois, de 04/2026 à 03/2027 ; l'adresse porte `debut=2026-04&periode=exercice`.
+3. « Exercice suivant » : « Exercice 2027-2028 », mois 04/2027 à 03/2028 ; « Exercice précédent » : retour ; dans la liste « Exercice », choisir « Exercice 2024-2025 » : mois 04/2024 à 03/2025. « Exporter CSV » : fichier `pilotage-2024-04.csv`, mêmes 12 mois.
+4. Onglet « Bilan à date » (un bilan enregistré, sinon « Enregistrer un bilan ») : liste « Période » « 12 mois » et « Exercice » ; « Exercice » : mêmes liste et boutons, 12 mois de l'exercice ; le bilan enregistré n'a pas changé (mêmes valeurs qu'en « 12 mois » sur les mois communs).
+5. Onglet « Plan de charge », en « Exercice » sur « Exercice 2027-2028 » : « Enregistrer la vue » (nom « Exercice ») ; « Période » → « 12 mois » ; recharger (F5) ; liste « Vue » → « Exercice » : la période revient à « Exercice », sur l'exercice en cours (« Exercice 2026-2027 »), pas sur 2027-2028.

@@ -2,6 +2,7 @@
 import { libelleDerive, LIBELLES_DEFAUT, type Libelles } from '@planersource/engine';
 import type { Affichage, Regroupement } from '../../../api/src/charge/tableau';
 import { parametresPlan, type FiltreEquipe } from './logique';
+import { exerciceContenant, exerciceValide, premierMoisExercice } from './exercice';
 import { lirePeriode } from './periode';
 
 export type OngletTableau = 'charge' | 'ecarts' | 'arretes';
@@ -11,6 +12,8 @@ export interface ParametresPilotage {
   debut: string;
   /** Fin de la période (§12.7 point 33) : absent pour 12 mois. */
   fin?: string | undefined;
+  /** Période « Exercice » (§12.7 point 45, D-416) : `debut` est le premier mois de l'exercice, sans `fin`. */
+  periode?: 'exercice' | undefined;
   equipe: FiltreEquipe;
   affichage: Affichage;
   regroupement: Regroupement;
@@ -28,9 +31,11 @@ export function parametresPilotage(
   search: URLSearchParams,
   moisCourant: string,
   peutCout: boolean,
+  debutExercice = 1,
 ): ParametresPilotage {
-  const { debut, equipe, corrige: filtresCorriges } = parametresPlan(search, moisCourant);
+  const { debut: debutLu, equipe, corrige: filtresCorriges } = parametresPlan(search, moisCourant);
   let corrige = filtresCorriges;
+  let debut = debutLu;
   const brut = search.get('onglet');
   // « Arrêtés » : administrateur et chef de projet seulement (ceux qui voient les coûts).
   const onglet: OngletTableau =
@@ -49,9 +54,36 @@ export function parametresPilotage(
   const attendu = search.get('affichage');
   if (attendu !== affichage || (brut === 'couts' && attendu === null)) corrige = true;
   const r = search.get('regroupement');
-  const regroupement: Regroupement = r === 'projet' ? 'projet' : 'ressource';
+  // « Par équipe » (D-415, §12.7 point 42 j) : absent du Bilan à date, ramené à `ressource` sur l'onglet « Arrêtés ».
+  const regroupement: Regroupement =
+    r === 'projet' ? 'projet' : r === 'equipe' && onglet !== 'arretes' ? 'equipe' : 'ressource';
   if (r !== regroupement) corrige = true;
   if (search.has('vue')) corrige = true;
+  // Exercice (§12.7 point 45) : `debut` ramené au premier mois de l'exercice qui le contient, `fin` retiré ; exercice
+  // hors bornes ou autre valeur de `periode` : `periode` retiré. Chaque fois, adresse corrigée.
+  const periodeBrute = search.get('periode');
+  let exercice = false;
+  if (periodeBrute !== null) {
+    const annee = exerciceContenant(debut, debutExercice);
+    if (periodeBrute === 'exercice' && exerciceValide(annee)) {
+      exercice = true;
+      const premier = premierMoisExercice(annee, debutExercice);
+      if (premier !== debut || search.has('fin')) corrige = true;
+      debut = premier;
+    } else corrige = true;
+  }
+  if (exercice) {
+    return {
+      onglet,
+      debut,
+      periode: 'exercice',
+      equipe,
+      affichage,
+      regroupement,
+      arrete,
+      corrige,
+    };
+  }
   const periode = lirePeriode(debut, search.get('fin'));
   if (periode.corrige) corrige = true;
   const fin = periode.fin === null ? {} : { fin: periode.fin };
@@ -63,6 +95,7 @@ export function adressePilotage(p: {
   onglet: OngletTableau;
   debut: string;
   fin?: string | undefined;
+  periode?: 'exercice' | undefined;
   equipe: FiltreEquipe;
   affichage: Affichage;
   regroupement: Regroupement;
@@ -70,7 +103,8 @@ export function adressePilotage(p: {
 }): string {
   const equipe = p.equipe === 'toutes' ? '' : `&equipe=${p.equipe}`;
   const arrete = p.onglet === 'arretes' && p.arrete ? `&arrete=${p.arrete}` : '';
-  const fin = p.fin ? `&fin=${p.fin}` : '';
+  // Exercice : `periode=exercice` à la place de `fin` (§12.7 point 45).
+  const fin = p.periode === 'exercice' ? '&periode=exercice' : p.fin ? `&fin=${p.fin}` : '';
   return `/pilotage?onglet=${p.onglet}&debut=${p.debut}${fin}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${arrete}`;
 }
 
@@ -103,5 +137,38 @@ export function optionsAffichage(
     { value: 'charge', label: 'Charge' },
     { value: 'realise-reste', label: libelleDerive('{realise} / {reste}', libelles) },
     ...(peutCout ? [{ value: 'cout' as const, label: 'Coût' }] : []),
+  ];
+}
+
+/** Options de la liste « Regroupement » (§12.7 points 6 et 42 a) : « Par équipe » absent du Bilan à date. */
+export function optionsRegroupement(
+  onglet: OngletTableau,
+): { value: Regroupement; label: string }[] {
+  return [
+    { value: 'ressource', label: 'Par ressource' },
+    { value: 'projet', label: 'Par projet' },
+    ...(onglet === 'arretes' ? [] : [{ value: 'equipe' as const, label: 'Par équipe' }]),
+  ];
+}
+
+/**
+ * Options de la liste « Période » (§12.7 points 32, 44 et 46) : « Plan de charge » : 12, 24, 36 mois, « Exercice »,
+ * « Personnalisée » ; « Bilan à date » : « 12 mois » et « Exercice ».
+ */
+export function optionsPeriode(
+  onglet: OngletTableau,
+): { value: '12' | '24' | '36' | 'exercice' | 'perso'; label: string }[] {
+  if (onglet === 'arretes') {
+    return [
+      { value: '12', label: '12 mois' },
+      { value: 'exercice', label: 'Exercice' },
+    ];
+  }
+  return [
+    { value: '12', label: '12 mois' },
+    { value: '24', label: '24 mois' },
+    { value: '36', label: '36 mois' },
+    { value: 'exercice', label: 'Exercice' },
+    { value: 'perso', label: 'Personnalisée' },
   ];
 }

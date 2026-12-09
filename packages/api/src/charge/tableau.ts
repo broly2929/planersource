@@ -16,7 +16,8 @@ import type { Parent } from './chemin.js';
 
 /** Mode du tableau : `realise-reste` (D-399, §12.7 point 41) : jours, deux cases par mois (réalisé, reste). */
 export type Affichage = 'charge' | 'cout' | 'realise-reste';
-export type Regroupement = 'ressource' | 'projet';
+/** `equipe` (D-415, §12.7 point 42) : équipe → ressource → projet → activité ; jamais pour un arrêté. */
+export type Regroupement = 'ressource' | 'projet' | 'equipe';
 export type Champ = string | number | null;
 
 /** Réponse de `GET /api/charge?mesures=oui` (§12.7 point 4), clés utilisées. */
@@ -154,7 +155,7 @@ export interface Mesure {
 
 export interface LigneTableau {
   cle: string;
-  niveau: 'ressource' | 'projet' | 'activite' | 'disponible' | 'total';
+  niveau: 'equipe' | 'ressource' | 'projet' | 'activite' | 'disponible' | 'total';
   parent: string | null;
   enfants: string[];
   profondeur: number;
@@ -171,8 +172,11 @@ export interface LigneTableau {
   /** Mode « Réalisé / Reste » : cellules « Reste » (`mois` porte alors les cellules « Réalisé ») ; absent sinon. */
   moisReste?: CelluleMois[] | undefined;
   mesure: Mesure | null;
-  /** Les trois niveaux du fichier d'export (point 9), « Ressource;Projet;Activité » ou « Projet;Activité;Ressource ». */
-  export: [string, string, string];
+  /**
+   * Les niveaux du fichier d'export (point 9) : « Ressource;Projet;Activité », « Projet;Activité;Ressource » ou, en
+   * « Par équipe », « Équipe;Ressource;Projet;Activité » (D-415).
+   */
+  export: string[];
   /** Ligne de projet d'un arrêté marquée « planning non recalculé » (§12.7 point 13) ; faux sinon. */
   nonRecalcule: boolean;
   /** Mois sans disponible figé (arrêté avec `fin`, ressource et ligne « Disponible ») ; absent sinon. */
@@ -205,7 +209,7 @@ export interface Tableau {
   regroupement: Regroupement;
   /** Toutes les lignes, tout déplié, dans l'ordre de l'écran (la ligne « Total » n'en fait pas partie). */
   lignes: LigneTableau[];
-  /** Ligne « Total » (« Par projet » seulement) : somme des lignes de projet. */
+  /** Ligne « Total » (« Par projet » seulement) : somme des lignes de projet ; null en « Par ressource » et « Par équipe ». */
   total: LigneTableau | null;
   /** Monnaie des montants du tableau (D-376) ; absente : EUR. */
   monnaie?: string;
@@ -568,7 +572,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     element_id: null,
     mois: [],
     mesure: null,
-    export: ['', '', ''],
+    export: [],
     nonRecalcule: false,
     ressource: null,
     projet: null,
@@ -614,7 +618,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     id: number,
     ps: Paire[],
     texteSecondaire: boolean,
-    exp: [string, string, string],
+    exp: string[],
   ): LigneTableau => {
     const p = projets.get(id)!;
     const l = base(cle, 'projet', parent, profondeur, libelleProjet(id));
@@ -643,7 +647,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     profondeur: number,
     el: number,
     ps: Paire[],
-    exp: [string, string, string],
+    exp: string[],
   ): LigneTableau => {
     const a = activites.get(el)!;
     const l = base(cle, 'activite', parent, profondeur, libelleActivite(el));
@@ -664,7 +668,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     profondeur: number,
     id: number,
     ps: Paire[],
-    exp: [string, string, string],
+    exp: string[],
     complete: boolean,
   ): LigneTableau => {
     const r = ressources.get(id)!;
@@ -699,48 +703,137 @@ export function construireTableau(e: EntreeTableau): Tableau {
   };
 
   let total: LigneTableau | null = null;
+  /**
+   * Ressource et son détail (« Par ressource », D-336 ; sous une équipe en « Par équipe », D-415) : ligne de ressource,
+   * ligne « Disponible » (Charge seulement), projets, activités. `avant` : niveaux d'export qui précèdent (l'équipe).
+   */
+  const blocRessource = (
+    rid: number,
+    mes: Paire[],
+    parent: string | null,
+    profondeur: number,
+    avant: string[],
+  ): void => {
+    const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
+    const cr = parent === null ? `r:${rid}` : `${parent}/r:${rid}`;
+    lier(ligneRessource(cr, parent, profondeur, rid, mes, [...avant, nomR, '', ''], true));
+    if (!cout && !rr) {
+      const d = dispo.get(rid) ?? Array.from({ length: n }, () => 0);
+      const l = base(`d:${rid}`, 'disponible', parent, profondeur, 'Disponible');
+      l.ressource_id = rid;
+      const sans = sansFige(rid);
+      l.mois = d.map((v, k) => ({
+        valeur: unite(v),
+        texte: sans?.[k] === true ? VIDE : formaterCharge1(unite(v)),
+        incomplet: false,
+        titre: null,
+        alerte: false,
+      }));
+      l.export = [...avant, nomR, 'Disponible', ''];
+      l.sansDisponible = sansFige(rid);
+      lier(l);
+    }
+    const pp = parProjet(mes);
+    for (const pid of projetsTries(pp.keys())) {
+      const cp = `${cr}/p:${pid}`;
+      const lp = pp.get(pid)!;
+      lier(
+        ligneProjet(cp, cr, profondeur + 1, pid, lp, false, [
+          ...avant,
+          nomR,
+          exportProjet(pid),
+          '',
+        ]),
+      );
+      const pa = parActivite(lp);
+      for (const el of activitesTriees(pa.keys())) {
+        lier(
+          ligneActivite(`${cp}/a:${el}`, cp, profondeur + 2, el, pa.get(el)!, [
+            ...avant,
+            nomR,
+            exportProjet(pid),
+            libelleActivite(el),
+          ]),
+        );
+      }
+    }
+  };
+  // Mode Coût : une ressource qui a une charge dans les mois affichés, mais aucune paire visible (toutes sur des projets
+  // dont l'utilisateur ne voit pas les montants), n'a pas de ligne (§12.7 point 6, D-395, BKL-D20) : un 0,00 € se
+  // lirait comme le coût de ces projets. Ressource sans charge : ligne gardée, comme avant. Mode Charge inchangé.
+  const masquee = (rid: number, mes: Paire[]): boolean =>
+    cout && mes.length === 0 && avecCharge.has(rid);
+
   if (regroupement === 'ressource') {
     for (const rid of ressourcesTriees(ressources.keys())) {
       const mes = toutes.filter((p) => p.r === rid);
-      // Mode Coût : une ressource qui a une charge dans les mois affichés, mais aucune paire visible (toutes sur des
-      // projets dont l'utilisateur ne voit pas les montants), n'a pas de ligne (§12.7 point 6, D-395, BKL-D20) : un
-      // 0,00 € se lirait comme le coût de ces projets. Ressource sans charge : ligne gardée, comme avant. Mode Charge
-      // inchangé (ligne et « Disponible »).
-      if (cout && mes.length === 0 && avecCharge.has(rid)) continue;
-      const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
-      const cr = `r:${rid}`;
-      lier(ligneRessource(cr, null, 0, rid, mes, [nomR, '', ''], true));
+      if (masquee(rid, mes)) continue;
+      blocRessource(rid, mes, null, 0, []);
+    }
+  } else if (regroupement === 'equipe') {
+    // « Par équipe » (D-415, §12.7 point 42) : équipe actuelle de chaque ressource ; « Sans équipe » en dernier ;
+    // une équipe n'a de ligne que si au moins une de ses ressources en a une (sommes sur ces seules ressources).
+    const groupes = new Map<number | null, number[]>();
+    for (const rid of ressourcesTriees(ressources.keys())) {
+      const mes = toutes.filter((p) => p.r === rid);
+      if (masquee(rid, mes)) continue;
+      const q = ressources.get(rid)!.equipe_id;
+      groupes.set(q, [...(groupes.get(q) ?? []), rid]);
+    }
+    const nomEquipe = (q: number | null): string =>
+      q === null ? 'Sans équipe' : (equipes.get(q) ?? `Équipe ${q}`);
+    const ordre = [...groupes.keys()]
+      .filter((q): q is number => q !== null)
+      .sort((x, y) => comparer(nomEquipe(x), nomEquipe(y)) || x - y);
+    for (const q of [...ordre, ...(groupes.has(null) ? [null] : [])]) {
+      const rids = groupes.get(q)!;
+      const nomQ = nomEquipe(q);
+      const cq = q === null ? 'q:aucune' : `q:${q}`;
+      const ps = toutes.filter((p) => rids.includes(p.r));
+      const c = cumulDe(ps);
+      // Disponible et écart de l'équipe : sommes de ceux de ses ressources (un mois sans disponible figé chez l'une
+      // d'elles est sans disponible pour l'équipe, D-360 ; jamais le cas en direct).
+      const d = Array.from({ length: n }, (_, k) =>
+        rids.reduce((s, r) => s + (dispo.get(r)?.[k] ?? 0), 0),
+      );
+      const ecart = c.jours.map((j, k) => d[k]! - j);
+      const sansMembres = rids.map((r) => sansFige(r));
+      const sans = sansMembres.every((x) => x === undefined)
+        ? undefined
+        : Array.from({ length: n }, (_, k) => sansMembres.some((x) => x?.[k] === true));
+      const l = base(cq, 'equipe', null, 0, nomQ);
+      poserMois(l, c, { ressource: { ecart, dispo: d, sans } });
+      l.mesure = mesureDe(c, null, null);
+      l.export = [nomQ, '', '', ''];
+      l.sansDisponible = sans;
+      l.ressource = {
+        equipe: null,
+        taux: null,
+        disponible: unite(d.reduce((s, v) => s + v, 0)),
+        ecart: unite(ecart.reduce((s, v) => s + v, 0)),
+      };
+      lier(l);
       if (!cout && !rr) {
-        const d = dispo.get(rid) ?? Array.from({ length: n }, () => 0);
-        const l = base(`d:${rid}`, 'disponible', null, 0, 'Disponible');
-        l.ressource_id = rid;
-        const sans = sansFige(rid);
-        l.mois = d.map((v, k) => ({
+        const ld = base(`d${cq}`, 'disponible', null, 0, 'Disponible');
+        ld.mois = d.map((v, k) => ({
           valeur: unite(v),
           texte: sans?.[k] === true ? VIDE : formaterCharge1(unite(v)),
           incomplet: false,
           titre: null,
           alerte: false,
         }));
-        l.export = [nomR, 'Disponible', ''];
-        l.sansDisponible = sansFige(rid);
-        lier(l);
+        ld.export = [nomQ, 'Disponible', '', ''];
+        ld.sansDisponible = sans;
+        lier(ld);
       }
-      const pp = parProjet(mes);
-      for (const pid of projetsTries(pp.keys())) {
-        const cp = `${cr}/p:${pid}`;
-        const lp = pp.get(pid)!;
-        lier(ligneProjet(cp, cr, 1, pid, lp, false, [nomR, exportProjet(pid), '']));
-        const pa = parActivite(lp);
-        for (const el of activitesTriees(pa.keys())) {
-          lier(
-            ligneActivite(`${cp}/a:${el}`, cp, 2, el, pa.get(el)!, [
-              nomR,
-              exportProjet(pid),
-              libelleActivite(el),
-            ]),
-          );
-        }
+      for (const rid of rids) {
+        blocRessource(
+          rid,
+          ps.filter((p) => p.r === rid),
+          cq,
+          1,
+          [nomQ],
+        );
       }
     }
   } else {
@@ -894,6 +987,7 @@ export function catalogueAvec(libelles: Libelles): ColonneDef[] {
 export const COLONNES_DEFAUT: Record<Regroupement, string[]> = {
   ressource: [],
   projet: ['mesure.total'],
+  equipe: [],
 };
 
 /** Liste ordonnée d'identifiants : tout ce qui n'est pas un identifiant connu, et les doublons, est ignoré. */
@@ -975,7 +1069,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
       };
     }
     case 'ressource.disponible':
-      return l.ressource && t.regroupement === 'ressource' && !l.sansDisponible?.some(Boolean)
+      return l.ressource && t.regroupement !== 'projet' && !l.sansDisponible?.some(Boolean)
         ? {
             texte: formaterJours(l.ressource.disponible),
             alerte: false,
@@ -984,7 +1078,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
           }
         : sansObjet();
     case 'ressource.ecart':
-      return l.ressource && t.regroupement === 'ressource' && !l.sansDisponible?.some(Boolean)
+      return l.ressource && t.regroupement !== 'projet' && !l.sansDisponible?.some(Boolean)
         ? {
             texte: formaterJours(l.ressource.ecart),
             alerte: l.ressource.ecart < 0,
@@ -1096,7 +1190,9 @@ export function lignesExport(
   const niveaux =
     t.regroupement === 'ressource'
       ? ['Ressource', 'Projet', 'Activité']
-      : ['Projet', 'Activité', 'Ressource'];
+      : t.regroupement === 'equipe'
+        ? ['Équipe', 'Ressource', 'Projet', 'Activité']
+        : ['Projet', 'Activité', 'Ressource'];
   const rr = t.affichage === 'realise-reste';
   const entetes = [
     ...niveaux,
@@ -1129,7 +1225,9 @@ export function lignesExport(
     if (l.niveau !== 'disponible') return;
     // D-340 : export seulement (l'écran n'affiche pas cette ligne) : « Écart » = disponible − charge de la ressource.
     const charge = t.lignes[i - 1]!.mois;
-    const ecart: LigneTableau = { ...l, export: [l.export[0], 'Écart', ''] };
+    // Le marqueur « Disponible » suit le dernier niveau nommé (deuxième champ, ou troisième sous une équipe, D-415).
+    const k = l.export.lastIndexOf('Disponible');
+    const ecart: LigneTableau = { ...l, export: l.export.map((x, i) => (i === k ? 'Écart' : x)) };
     lignes.push(
       ligneDe(
         ecart,

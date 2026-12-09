@@ -3936,7 +3936,7 @@
       "fill": "rgb(0, 0, 0)",
       "stroke": "none"
     },
-    "Pilotage :: select||12 mois24 mois36 moisPersonnal#0": {
+    "Pilotage :: select||12 mois24 mois36 moisExerciceP#0": {
       "color": "rgb(17, 24, 39)",
       "backgroundColor": "rgb(255, 255, 255)",
       "borderTopColor": "rgb(156, 163, 175)",
@@ -4104,7 +4104,7 @@
       "fill": "rgb(0, 0, 0)",
       "stroke": "none"
     },
-    "Pilotage :: select||Par ressourcePar projet#0": {
+    "Pilotage :: select||Par ressourcePar projetPar équ#0": {
       "color": "rgb(17, 24, 39)",
       "backgroundColor": "rgb(255, 255, 255)",
       "borderTopColor": "rgb(156, 163, 175)",
@@ -10682,7 +10682,7 @@
       "fill": "rgb(0, 0, 0)",
       "stroke": "none"
     },
-    "Pilotage :: select||12 mois24 mois36 moisPersonnal#0": {
+    "Pilotage :: select||12 mois24 mois36 moisExerciceP#0": {
       "color": "rgb(17, 24, 39)",
       "backgroundColor": "rgb(255, 255, 255)",
       "borderTopColor": "rgb(156, 163, 175)",
@@ -10850,7 +10850,7 @@
       "fill": "rgb(0, 0, 0)",
       "stroke": "none"
     },
-    "Pilotage :: select||Par ressourcePar projet#0": {
+    "Pilotage :: select||Par ressourcePar projetPar équ#0": {
       "color": "rgb(17, 24, 39)",
       "backgroundColor": "rgb(255, 255, 255)",
       "borderTopColor": "rgb(156, 163, 175)",

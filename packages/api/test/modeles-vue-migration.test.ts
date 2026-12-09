@@ -1,3 +1,4 @@
+// Révision MDV-2-r1 (D-271, D-416) : colonne `periode` (text, nullable) ajoutée par la migration 042.
 // Lot vues-1 (D-354) : migration 031, MDV-1 et MDV-2. Valeurs de SPEC §12.7 point 20.
 import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -68,7 +69,7 @@ describe('Lot vues-1 : migration 031 (D-354, SPEC §12.7 point 20)', () => {
     expect(v.rows).toHaveLength(1);
   });
 
-  it('MDV-2 : colonnes, contraintes, clés et index de modele_vue', async () => {
+  it('MDV-2-r1 : colonnes, contraintes, clés et index de modele_vue', async () => {
     await migrate(pool);
     const cols = await pool.query<{ column_name: string; data_type: string; is_nullable: string }>(
       `SELECT column_name, data_type, is_nullable FROM information_schema.columns
@@ -83,6 +84,7 @@ describe('Lot vues-1 : migration 031 (D-354, SPEC §12.7 point 20)', () => {
       ['id', 'integer', 'NO'],
       ['modifie_le', 'timestamp with time zone', 'NO'],
       ['nom', 'text', 'NO'],
+      ['periode', 'text', 'YES'],
       ['regroupement', 'text', 'NO'],
     ]);
 

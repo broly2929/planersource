@@ -1,3 +1,4 @@
+// Révision (D-271, D-416) : `CLES_MODELE` gagne `periode` (MDV-3-r1, MDV-4-r1, MDV-5-r1).
 // Lot vues-1 (D-354) : aides des tests MDV-n. Valeurs de SPEC §12.7 points 18 à 21.
 import type { LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
@@ -14,6 +15,7 @@ export const CLES_MODELE = [
   'id',
   'modifie_le',
   'nom',
+  'periode',
   'regroupement',
 ];
 export const INVALIDE = { erreur: 'Données invalides' };

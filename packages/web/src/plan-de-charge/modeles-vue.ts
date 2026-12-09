@@ -12,6 +12,8 @@ export interface ModeleVue {
   regroupement: Regroupement;
   colonnes: string[];
   equipe: number | 'aucune' | null;
+  /** Période gardée (§12.7 point 48, D-416) : `exercice`, ou null ; absente des réponses d'avant le lot. */
+  periode?: 'exercice' | null;
   cree_le: string;
   modifie_le: string;
 }
@@ -22,6 +24,8 @@ export interface ContenuVue {
   regroupement: Regroupement;
   equipe: FiltreEquipe;
   colonnes: string[];
+  /** « Exercice » (point 48) ; absente : aucune période gardée (la période affichée reste inchangée). */
+  periode?: 'exercice';
 }
 
 /** Corps d'écriture (`POST`, `PATCH` forme contenu) ; `equipe` absente : « Toutes ». */
@@ -30,6 +34,7 @@ export interface CorpsContenu {
   regroupement: Regroupement;
   colonnes: string[];
   equipe?: number | 'aucune';
+  periode?: 'exercice';
 }
 
 /**
@@ -54,6 +59,7 @@ export function appliquerModele(
     regroupement: modele.regroupement,
     equipe,
     colonnes: [...modele.colonnes],
+    ...(modele.periode === 'exercice' ? { periode: 'exercice' as const } : {}),
   };
 }
 
@@ -64,6 +70,7 @@ export function contenuCourant(c: ContenuVue): CorpsContenu {
     regroupement: c.regroupement,
     colonnes: [...c.colonnes],
     ...(c.equipe === 'toutes' ? {} : { equipe: c.equipe }),
+    ...(c.periode === 'exercice' ? { periode: 'exercice' as const } : {}),
   };
 }
 

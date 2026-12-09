@@ -14,6 +14,8 @@ import {
   adressePilotage,
   adresseExportTableau,
   optionsAffichage,
+  optionsPeriode,
+  optionsRegroupement,
   parametresPilotage,
   type ParametresPilotage,
 } from '../plan-de-charge/adresse';
@@ -33,7 +35,15 @@ import {
   periodeValide,
   saisirMois,
 } from '../plan-de-charge/periode';
+import {
+  exerciceContenant,
+  exerciceDeDepart,
+  listeExercices,
+  premierMoisExercice,
+  sauterExercice,
+} from '../plan-de-charge/exercice';
 import { stockageNavigateur } from '../plan-de-charge/vue';
+import { useParametres } from '../parametres';
 import { navigate, Redirect, useSearch } from '../router';
 import type { Equipe } from './Equipes';
 import { ONGLET } from './projet/commun';
@@ -67,7 +77,10 @@ export function Pilotage() {
   const role = etat.statut === 'connecte' ? etat.user.role : null;
   const recherche = useSearch();
   const peutCout = role === 'administrateur' || role === 'chef_de_projet';
-  const p = parametresPilotage(recherche, moisDe(aujourdhuiLocal()), peutCout);
+  // Début de l'exercice (§12.7 point 45, D-416) : lu avec les paramètres déjà chargés, aucune lecture de plus.
+  const debutExercice = useParametres().parametres.exercice_debut;
+  const moisCourant = moisDe(aujourdhuiLocal());
+  const p = parametresPilotage(recherche, moisCourant, peutCout, debutExercice);
   return (
     <Layout titre="Pilotage">
       <Redirect to={adressePilotage(p)} when={p.corrige} />
@@ -78,6 +91,8 @@ export function Pilotage() {
           p={p}
           peutCout={peutCout}
           administrateur={role === 'administrateur'}
+          debutExercice={debutExercice}
+          moisCourant={moisCourant}
         />
       )}
     </Layout>
@@ -89,13 +104,26 @@ function Contenu({
   p,
   peutCout,
   administrateur,
+  debutExercice,
+  moisCourant,
 }: {
   utilisateurId: number | string;
   p: ParametresPilotage;
   peutCout: boolean;
   administrateur: boolean;
+  debutExercice: number;
+  moisCourant: string;
 }) {
   const { onglet, debut, fin, equipe, affichage, regroupement } = p;
+  // Période « Exercice » (§12.7 points 44 à 46) : `debut` est le premier mois de l'exercice affiché.
+  const exercice = p.periode === 'exercice';
+  const anneeExercice = exerciceContenant(debut, debutExercice);
+  const allerExercice = (annee: number) =>
+    aller({
+      periode: 'exercice',
+      debut: premierMoisExercice(annee, debutExercice),
+      fin: undefined,
+    });
   const surArretes = onglet === 'arretes';
   // Arrêtés (§12.7 point 13) : liste lue à l'ouverture de l'onglet ; arrêté absent ou inconnu : le plus récent.
   const [arretes, setArretes] = useState<ResumeArrete[] | null | 'erreur'>(null);
@@ -137,6 +165,7 @@ function Contenu({
   const [choix, setChoix] = useState<Record<Regroupement, string[]>>(() => ({
     ressource: lireColonnes(stockageNavigateur(), 'ressource', utilisateurId),
     projet: lireColonnes(stockageNavigateur(), 'projet', utilisateurId),
+    equipe: lireColonnes(stockageNavigateur(), 'equipe', utilisateurId),
   }));
   const choisir = (colonnes: string[]) => {
     setChoix((c) => ({ ...c, [regroupement]: colonnes }));
@@ -147,10 +176,20 @@ function Contenu({
     setChoix((c) => ({ ...c, [regroupement]: lireColonnes(null, regroupement, utilisateurId) }));
   };
   // Modèle de vue choisi (§12.7 point 22) : écrit l'adresse et les colonnes du regroupement du modèle.
+  // Vue `exercice` (§12.7 point 48) : « Exercice » sur l'exercice en cours ; sans période : période inchangée.
   const appliquerVue = (c: ContenuVue) => {
     setChoix((x) => ({ ...x, [c.regroupement]: c.colonnes }));
     ecrireColonnes(stockageNavigateur(), c.regroupement, utilisateurId, c.colonnes);
-    aller({ affichage: c.affichage, regroupement: c.regroupement, equipe: c.equipe });
+    const suite = { affichage: c.affichage, regroupement: c.regroupement, equipe: c.equipe };
+    if (c.periode === 'exercice') {
+      setModePerso(false);
+      aller({
+        ...suite,
+        periode: 'exercice',
+        debut: premierMoisExercice(exerciceContenant(moisCourant, debutExercice), debutExercice),
+        fin: undefined,
+      });
+    } else aller(suite);
   };
   useEffect(() => {
     api<Equipe[]>('/api/equipes')
@@ -170,20 +209,48 @@ function Contenu({
   const [modePerso, setModePerso] = useState(false);
   const [brouillon, setBrouillon] = useState<{ de: string; a: string } | null>(null);
   useEffect(() => setBrouillon(null), [debut, fin]);
-  const perso = onglet === 'charge' && (modePerso || lue.choix === 'perso');
-  const permis = peutDecalerPeriode(debut, fin ?? null);
+  const perso = !exercice && onglet === 'charge' && (modePerso || lue.choix === 'perso');
+  // Flèches : un mois (N gardé), ou un exercice en « Exercice » (§12.7 point 44).
+  const permis = exercice
+    ? {
+        precedent: sauterExercice(anneeExercice, -1) !== null,
+        suivant: sauterExercice(anneeExercice, 1) !== null,
+      }
+    : peutDecalerPeriode(debut, fin ?? null);
   const decaler = (sens: -1 | 1) => {
+    if (exercice) {
+      const voisin = sauterExercice(anneeExercice, sens);
+      if (voisin !== null) allerExercice(voisin);
+      return;
+    }
     const d = decalerPeriode(debut, fin ?? null, sens);
     aller({ debut: d.debut, fin: d.fin ?? undefined });
   };
   const changerPeriode = (valeur: string) => {
+    if (valeur === 'exercice') {
+      setModePerso(false);
+      allerExercice(exerciceDeDepart(debut, debutExercice));
+      return;
+    }
     if (valeur === 'perso') {
       setModePerso(true);
+      // Depuis « Exercice » : « De » = premier mois, « À » prérempli avec le dernier mois de l'exercice.
+      if (exercice) aller({ periode: undefined, fin: undefined });
       return;
     }
     setModePerso(false);
-    aller({ fin: finPourN(debut, valeur === '24' ? 24 : valeur === '36' ? 36 : 12) ?? undefined });
+    aller({
+      periode: undefined,
+      fin: finPourN(debut, valeur === '24' ? 24 : valeur === '36' ? 36 : 12) ?? undefined,
+    });
   };
+  const valeurPeriode = exercice
+    ? 'exercice'
+    : onglet === 'arretes'
+      ? '12'
+      : perso
+        ? 'perso'
+        : lue.choix;
   /** « Personnalisée » : saisie de De ou de À ; invalide : rien ne change, le message s'affiche. */
   const saisirPerso = (nouveauDe: string, nouveauA: string) => {
     if (!periodeValide(nouveauDe, nouveauA)) {
@@ -261,7 +328,13 @@ function Contenu({
         >
           {onglet === 'charge' && (
             <BarreVues
-              courant={{ affichage, regroupement, equipe, colonnes: choix[regroupement] }}
+              courant={{
+                affichage,
+                regroupement,
+                equipe,
+                colonnes: choix[regroupement],
+                ...(exercice ? { periode: 'exercice' as const } : {}),
+              }}
               peutCout={peutCout}
               equipes={equipes.map((e) => Number(e.id))}
               equipesLues={equipesLues}
@@ -305,6 +378,16 @@ function Contenu({
                 onChange={(e) => saisirPerso(brouillon?.de ?? debut, e.target.value)}
               />
             </>
+          ) : exercice ? (
+            <Select
+              label="Exercice"
+              value={String(anneeExercice)}
+              onChange={(e) => allerExercice(Number(e.target.value))}
+              options={listeExercices(moisCourant, debutExercice, anneeExercice).map((o) => ({
+                value: String(o.annee),
+                label: o.libelle,
+              }))}
+            />
           ) : (
             <Field
               label="Mois de départ"
@@ -316,37 +399,32 @@ function Contenu({
               onBlur={() => setBrouillonDebut(null)}
             />
           )}
-          {onglet === 'charge' && (
-            <Select
-              label="Période"
-              value={perso ? 'perso' : lue.choix}
-              onChange={(e) => changerPeriode(e.target.value)}
-              options={[
-                { value: '12', label: '12 mois' },
-                { value: '24', label: '24 mois' },
-                { value: '36', label: '36 mois' },
-                { value: 'perso', label: 'Personnalisée' },
-              ]}
-            />
-          )}
-          <Button
-            variante="secondaire"
-            className="px-2!"
-            disabled={!permis.precedent}
-            onClick={() => decaler(-1)}
-          >
-            <ChevronLeft aria-hidden className="size-4" />
-            Mois précédent
-          </Button>
-          <Button
-            variante="secondaire"
-            className="px-2!"
-            disabled={!permis.suivant}
-            onClick={() => decaler(1)}
-          >
-            Mois suivant
-            <ChevronRight aria-hidden className="size-4" />
-          </Button>
+          <Select
+            label="Période"
+            value={valeurPeriode}
+            onChange={(e) => changerPeriode(e.target.value)}
+            options={optionsPeriode(onglet)}
+          />
+          <div className="flex gap-x-3">
+            <Button
+              variante="secondaire"
+              className="px-2!"
+              disabled={!permis.precedent}
+              onClick={() => decaler(-1)}
+            >
+              <ChevronLeft aria-hidden className="size-4" />
+              {exercice ? 'Exercice précédent' : 'Mois précédent'}
+            </Button>
+            <Button
+              variante="secondaire"
+              className="px-2!"
+              disabled={!permis.suivant}
+              onClick={() => decaler(1)}
+            >
+              {exercice ? 'Exercice suivant' : 'Mois suivant'}
+              <ChevronRight aria-hidden className="size-4" />
+            </Button>
+          </div>
           <div className="flex flex-col gap-1">
             <span id="libelle-affichage" className="font-semibold text-texte-fort">
               Afficher
@@ -378,12 +456,13 @@ function Contenu({
             label="Regroupement"
             value={regroupement}
             onChange={(e) =>
-              aller({ regroupement: e.target.value === 'projet' ? 'projet' : 'ressource' })
+              aller({
+                regroupement:
+                  optionsRegroupement(onglet).find((o) => o.value === e.target.value)?.value ??
+                  'ressource',
+              })
             }
-            options={[
-              { value: 'ressource', label: 'Par ressource' },
-              { value: 'projet', label: 'Par projet' },
-            ]}
+            options={optionsRegroupement(onglet)}
           />
           <MenuColonnesPilotage
             affichage={affichage}
