@@ -22,6 +22,13 @@ export interface Portee {
   projets?: number[];
   projetsEtSousProjets?: number[];
   activites?: number[];
+  /**
+   * D-423 (point 50) : seulement les assignations au temps restant des ressources de la portée (déclencheur de
+   * `PUT /api/feuilles`), sur les jours de `du` à `au` s'ils sont donnés.
+   */
+  seulementReste?: boolean;
+  du?: string;
+  au?: string;
 }
 
 /** Critères de portée communs aux deux requêtes : `$2` à `$6` (`$1` : date du jour). */
@@ -85,7 +92,7 @@ function sqlCalcul(aujourdhuiSeul: boolean): string {
         JOIN utilisateur u ON u.id = s.ressource_id
         JOIN calendrier c ON c.id = u.calendrier_id
         JOIN affectation_projet ap ON ap.projet_id = s.projet_id AND ap.ressource_id = s.ressource_id
-       WHERE s.imputation_auto AND a.mode = 'REGUL' AND NOT a.close
+       WHERE s.imputation_auto AND s.imputation_auto_mode = 'taux' AND a.mode = 'REGUL' AND NOT a.close
          AND a.debut_valide IS NOT NULL AND a.fin_valide IS NOT NULL
          AND u.supprime_le IS NULL AND u.actif
          AND NOT EXISTS (SELECT 1 FROM element e WHERE e.parent_id = s.activite_id)
@@ -127,6 +134,111 @@ function sqlCalcul(aujourdhuiSeul: boolean): string {
            WHERE a.ressource_id = j.ressource_id AND j.jour BETWEEN a.debut AND a.fin) ab ON true)`;
 }
 
+/**
+ * Temps restant (D-423, points 48 et 49), en CTE : `calc (id, jour, cs)`, réalisé du jour en centièmes, pour les
+ * assignations `$2` (au temps restant) ; `$1` : date du jour ; `$3`, `$4` : bornes facultatives des jours. Mêmes jours
+ * que le mode `'taux'` (fenêtre, début du projet, dates d'affectation, ressource active, aujourd'hui inclus), hors
+ * semaines validées pour le projet de l'assignation (figées). Réalisé = min(⌊taux × capacité du jour⌋, max(0, capacité
+ * du jour − autres imputations de la ressource ce jour-là)).
+ */
+const SQL_CALCUL_RESTE = `WITH RECURSIVE
+    cibles AS (
+      SELECT s.id, s.taux, s.ressource_id, s.projet_id, round(u.capacite * 100)::int AS cap,
+             u.calendrier_id, c.jours_travailles, ap.date_debut AS aff_debut, ap.date_fin AS aff_fin,
+             GREATEST(a.debut_valide, p.date_debut, DATE '2000-01-01', COALESCE($3::date, DATE '2000-01-01')) AS du,
+             LEAST(a.fin_valide, $1::date, COALESCE($4::date, $1::date)) AS au
+        FROM assignation s
+        JOIN activite a ON a.id = s.activite_id
+        JOIN projet p ON p.id = s.projet_id
+        JOIN utilisateur u ON u.id = s.ressource_id
+        JOIN calendrier c ON c.id = u.calendrier_id
+        JOIN affectation_projet ap ON ap.projet_id = s.projet_id AND ap.ressource_id = s.ressource_id
+       WHERE s.id = ANY($2::int[]) AND s.imputation_auto AND s.imputation_auto_mode = 'reste'
+         -- SEC-136 : une seule assignation au temps restant calculée par ressource, la plus ancienne parmi les
+         -- assignations ouvertes (une réouverture peut en laisser deux)
+         AND NOT EXISTS (
+           SELECT 1 FROM assignation s2 JOIN activite a2 ON a2.id = s2.activite_id
+            WHERE s2.ressource_id = s.ressource_id AND s2.id < s.id AND s2.imputation_auto
+              AND s2.imputation_auto_mode = 'reste' AND a2.mode = 'REGUL' AND NOT a2.close
+              AND NOT EXISTS (
+                WITH RECURSIVE anc2 (id) AS (
+                  SELECT s2.projet_id
+                  UNION
+                  SELECT p2.parent_id FROM projet p2 JOIN anc2 ON p2.id = anc2.id WHERE p2.parent_id IS NOT NULL)
+                SELECT 1 FROM anc2 JOIN projet p2 ON p2.id = anc2.id WHERE p2.clos OR p2.est_modele))
+         AND a.mode = 'REGUL' AND NOT a.close
+         AND a.debut_valide IS NOT NULL AND a.fin_valide IS NOT NULL
+         AND u.supprime_le IS NULL AND u.actif
+         AND NOT EXISTS (SELECT 1 FROM element e WHERE e.parent_id = s.activite_id)),
+    chaine (projet_id, ancetre_id) AS (
+      SELECT DISTINCT projet_id, projet_id FROM cibles
+      UNION
+      SELECT ch.projet_id, p.parent_id FROM chaine ch JOIN projet p ON p.id = ch.ancetre_id
+       WHERE p.parent_id IS NOT NULL),
+    fermes AS (
+      SELECT DISTINCT ch.projet_id FROM chaine ch JOIN projet p ON p.id = ch.ancetre_id
+       WHERE p.clos OR p.est_modele),
+    jours AS (
+      SELECT t.id, t.taux, t.ressource_id, t.cap, d::date AS jour
+        FROM cibles t, generate_series(t.du, t.au, interval '1 day') AS d
+       WHERE NOT EXISTS (SELECT 1 FROM fermes WHERE fermes.projet_id = t.projet_id)
+         AND (t.aff_debut IS NULL OR d::date >= t.aff_debut)
+         AND (t.aff_fin IS NULL OR d::date <= t.aff_fin)
+         AND extract(isodow FROM d)::smallint = ANY (t.jours_travailles)
+         AND NOT EXISTS (SELECT 1 FROM calendrier_ferie cf
+                          WHERE cf.calendrier_id = t.calendrier_id AND cf.jour = d::date)
+         AND NOT EXISTS (SELECT 1 FROM feuille_temps f JOIN validation_feuille v ON v.feuille_id = f.id
+                          WHERE f.ressource_id = t.ressource_id AND f.lundi = date_trunc('week', d)::date
+                            AND v.projet_id = t.projet_id)),
+    capj AS (
+      SELECT j.id, j.jour, j.taux, j.ressource_id,
+             CASE WHEN ab.journee OR (ab.matin AND ab.apres_midi) THEN 0
+                  WHEN ab.matin OR ab.apres_midi THEN j.cap / 2
+                  ELSE j.cap END AS cap
+        FROM jours j
+        LEFT JOIN LATERAL (
+          SELECT bool_or(a.portion = 'journee') AS journee, bool_or(a.portion = 'matin') AS matin,
+                 bool_or(a.portion = 'apres_midi') AS apres_midi
+            FROM absence a
+           WHERE a.ressource_id = j.ressource_id AND j.jour BETWEEN a.debut AND a.fin) ab ON true),
+    calc AS (
+      SELECT k.id, k.jour,
+             GREATEST(0, LEAST(1000, floor(k.taux * k.cap / 100),
+                               k.cap - COALESCE((SELECT round(sum(i.charge) * 100)::int
+                                                   FROM imputation i JOIN assignation o ON o.id = i.assignation_id
+                                                  WHERE o.ressource_id = k.ressource_id AND o.id <> k.id
+                                                    AND i.jour = k.jour), 0)))::int AS cs
+        FROM capj k)`;
+
+/** Temps restant (D-423, point 49) : chaque jour non figé recalculé (ligne supprimée puis réécrite). */
+async function rattraperReste(
+  db: Db,
+  aujourdhui: string,
+  ids: number[],
+  portee: Portee,
+): Promise<void> {
+  if (ids.length === 0) return;
+  const params = [aujourdhui, ids, portee.du ?? null, portee.au ?? null];
+  const { rows: retirees } = await db.query<{ assignation_id: number; charge: string }>(
+    `${SQL_CALCUL_RESTE}
+     DELETE FROM imputation i USING calc c
+      WHERE i.assignation_id = c.id AND i.jour = c.jour AND i.automatique
+        AND round(i.charge * 100)::int <> c.cs
+     RETURNING i.assignation_id, i.charge::text AS charge`,
+    params,
+  );
+  await recalerAssignations(db, retirees, -1);
+  const { rows: ecrites } = await db.query<{ assignation_id: number; charge: string }>(
+    `${SQL_CALCUL_RESTE}
+     INSERT INTO imputation (assignation_id, jour, charge, automatique)
+     SELECT c.id, c.jour, c.cs::numeric / 100, true FROM calc c WHERE c.cs > 0
+     ON CONFLICT (assignation_id, jour) DO NOTHING
+     RETURNING assignation_id, charge::text AS charge`,
+    params,
+  );
+  await recalerAssignations(db, ecrites, 1);
+}
+
 /** Écart de réel par assignation (centièmes) : charge réelle recalculée, reste diminué de l'écart, jamais négatif. */
 export async function recalerAssignations(
   db: Db,
@@ -162,14 +274,27 @@ export async function rattraperDans(
 ): Promise<void> {
   await db.query(`SELECT pg_advisory_xact_lock(${VERROU})`);
   const params = paramsPortee(aujourdhui, portee);
-  // SEC-126 : assignations verrouillées dans l'ordre des identifiants, comme le PUT des feuilles
-  await db.query(
-    `WITH RECURSIVE ${SQL_SOUS_PROJETS}
-     SELECT s.id FROM assignation s
-      WHERE s.imputation_auto AND $1::date IS NOT NULL AND ${SQL_PORTEE}
+  // SEC-126 : assignations verrouillées dans l'ordre des identifiants, comme le PUT des feuilles ; D-423 (point 50) :
+  // le temps restant des ressources de la portée est relancé, après le mode 'taux'
+  const { rows: verrouillees } = await db.query<{ id: number; mode: string }>(
+    `WITH RECURSIVE ${SQL_SOUS_PROJETS},
+     portee AS (SELECT s.id, s.ressource_id, s.imputation_auto_mode FROM assignation s
+                 WHERE s.imputation_auto AND $1::date IS NOT NULL AND ${SQL_PORTEE}),
+     cibles AS (SELECT id FROM portee WHERE imputation_auto_mode = 'taux' AND NOT $7::boolean
+                UNION
+                SELECT s.id FROM assignation s
+                 WHERE s.imputation_auto AND s.imputation_auto_mode = 'reste'
+                   AND s.ressource_id IN (SELECT ressource_id FROM portee))
+     SELECT s.id, s.imputation_auto_mode AS mode FROM assignation s
+      WHERE s.id IN (SELECT id FROM cibles)
       ORDER BY s.id FOR UPDATE OF s`,
-    params,
+    [...params, portee.seulementReste === true],
   );
+  const reste = verrouillees.filter((v) => v.mode === 'reste').map((v) => v.id);
+  if (portee.seulementReste) {
+    await rattraperReste(db, aujourdhui, reste, portee);
+    return;
+  }
   // point 36 : la ligne automatique d'aujourd'hui qui ne vaut plus le calcul est retirée (semaine validée exceptée)
   const { rows: retirees } = await db.query<{ assignation_id: number; charge: string }>(
     `${sqlCalcul(true)},
@@ -197,6 +322,8 @@ export async function rattraperDans(
     params,
   );
   await recalerAssignations(db, ecrites, 1);
+  // D-423 point 49 : le temps restant après le mode 'taux' de la même ressource
+  await rattraperReste(db, aujourdhui, reste, portee);
 }
 
 /** Rattrapage (point 35) : une transaction, idempotent, protégé par un verrou consultatif. */
@@ -238,27 +365,31 @@ export interface JournalImputationAuto {
 }
 
 /**
- * Rattrapage lancé après une écriture déjà validée (assignation, absence) : une erreur est journalisée, jamais
- * renvoyée (l'écriture est faite ; le prochain rattrapage reprendra les jours manquants).
+ * Rattrapage lancé après une écriture déjà validée (assignation, absence, feuille) : une erreur est journalisée, jamais
+ * renvoyée (l'écriture est faite ; le prochain rattrapage reprendra les jours manquants). Vrai si le rattrapage a eu
+ * lieu sans erreur.
  */
 export async function rattraperApres(
   pool: pg.Pool,
   aujourdhui: string,
   portee: Portee,
   journal: JournalImputationAuto,
-): Promise<void> {
+): Promise<boolean> {
   try {
     // D-421 : sans assignation à imputation automatique dans la portée, ni transaction ni verrou
     const { rows } = await pool.query<{ existe: boolean }>(
       `WITH RECURSIVE ${SQL_SOUS_PROJETS}
        SELECT EXISTS (SELECT 1 FROM assignation s
-                       WHERE s.imputation_auto AND $1::date IS NOT NULL AND ${SQL_PORTEE}) AS existe`,
-      paramsPortee(aujourdhui, portee),
+                       WHERE s.imputation_auto AND $1::date IS NOT NULL AND ${SQL_PORTEE}
+                         AND (NOT $7::boolean OR s.imputation_auto_mode = 'reste')) AS existe`,
+      [...paramsPortee(aujourdhui, portee), portee.seulementReste === true],
     );
-    if (!rows[0]?.existe) return;
+    if (!rows[0]?.existe) return false;
     await rattraper(pool, aujourdhui, portee);
+    return true;
   } catch (err) {
     journal.error({ err }, 'rattrapage des imputations automatiques en échec');
+    return false;
   }
 }
 

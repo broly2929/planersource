@@ -48,6 +48,7 @@ const creation = z.strictObject({
   charge_assignee: charge,
   charge_depuis_taux: z.boolean().default(false),
   imputation_auto: z.boolean().default(false),
+  imputation_auto_mode: z.enum(['taux', 'reste']).default('taux'),
 });
 // D-324 : `reste_a_faire` saisi ; `charge_assignee` et `reste_a_faire` dans le même corps : 400
 const modification = z
@@ -56,6 +57,7 @@ const modification = z
     charge_assignee: charge,
     charge_depuis_taux: z.boolean(),
     imputation_auto: z.boolean(),
+    imputation_auto_mode: z.enum(['taux', 'reste']),
     reste_a_faire: charge,
   })
   .partial()
@@ -69,6 +71,8 @@ const IMPUTATION_AUTO_IMPOSSIBLE = {
   erreur: 'Imputation automatique impossible',
   code: 'imputation_auto_impossible',
 };
+/** Une seule assignation au temps restant par ressource (D-423, point 47). */
+const TEMPS_RESTANT_UNIQUE = { erreur: 'Temps restant déjà utilisé', code: 'temps_restant_unique' };
 /** Refus du reste à faire (D-324, point 3). */
 const RESTE_CALCULE = { erreur: 'Reste calculé', code: 'reste_calcule' };
 const CHARGE_INFERIEURE = {
@@ -85,6 +89,35 @@ async function modeDe(db: Db, activiteId: number): Promise<string | null> {
     activiteId,
   ]);
   return rows[0]?.mode ?? null;
+}
+
+/**
+ * Unicité du temps restant (D-423, point 47), dans la transaction d'écriture : verrou de la ressource (consultatif, clé
+ * de la ressource), pris après `verrouillerAuteur` (SEC-131) ; deux écritures pour une même ressource s'exécutent l'une
+ * après l'autre. Vrai si l'activité cible est ouverte (projet et ancêtres ni clos ni modèles) et qu'une autre assignation
+ * `'reste'` de la ressource l'est aussi.
+ */
+async function tempsRestantPris(
+  db: Db,
+  ressourceId: number,
+  activiteId: number,
+  sauf: number | null,
+): Promise<boolean> {
+  await db.query(`SELECT pg_advisory_xact_lock(hashtext('temps_restant'), $1)`, [ressourceId]);
+  const ouverte = (alias: string) => `NOT ${alias}.close AND NOT EXISTS (
+      WITH RECURSIVE anc (id) AS (
+        SELECT e.projet_id FROM element e WHERE e.id = ${alias}.id
+        UNION
+        SELECT p.parent_id FROM projet p JOIN anc ON p.id = anc.id WHERE p.parent_id IS NOT NULL)
+      SELECT 1 FROM anc JOIN projet p ON p.id = anc.id WHERE p.clos OR p.est_modele)`;
+  const { rows } = await db.query<{ pris: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM activite c WHERE c.id = $2 AND ${ouverte('c')})
+        AND EXISTS (SELECT 1 FROM assignation s JOIN activite a ON a.id = s.activite_id
+                     WHERE s.ressource_id = $1 AND s.id IS DISTINCT FROM $3::int
+                       AND s.imputation_auto AND s.imputation_auto_mode = 'reste' AND ${ouverte('a')}) AS pris`,
+    [ressourceId, activiteId, sauf],
+  );
+  return rows[0]?.pris === true;
 }
 
 export function assignationsRoutes(
@@ -115,10 +148,22 @@ export function assignationsRoutes(
     const body = creation.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
     const mode = (await modeDe(pool, element.id)) ?? '';
+    // D-423 point 45 : temps restant, avec imputation automatique, en REGUL ; charge depuis le taux forcée à faux
+    const reste = body.data.imputation_auto_mode === 'reste';
+    if (reste) {
+      if (!(body.data.imputation_auto && mode === 'REGUL')) {
+        return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
+      }
+      body.data.charge_depuis_taux = false;
+    }
     if (body.data.charge_depuis_taux && !MODES_CHARGE_TAUX.includes(mode)) {
       return reply.code(422).send(MODE_INCOMPATIBLE);
     }
-    if (body.data.imputation_auto && !(body.data.charge_depuis_taux && mode === 'REGUL')) {
+    if (
+      !reste &&
+      body.data.imputation_auto &&
+      !(body.data.charge_depuis_taux && mode === 'REGUL')
+    ) {
       return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
     }
     if (await estSupprime(pool, body.data.ressource_id)) {
@@ -131,10 +176,16 @@ export function assignationsRoutes(
         // SEC-55 (D-420) : ressource relue sous verrou dans la transaction (suppression concurrente)
         await verrouillerAuteur(db, request.user!.id);
         if (await estSupprime(db, body.data.ressource_id, true)) return null;
+        if (reste && (await tempsRestantPris(db, body.data.ressource_id, element.id, null))) {
+          return 'temps_restant_unique' as const;
+        }
         await entreControleEtEcriture?.('assignation-creation-ecriture');
         return creerAssignation(db, request.user!.id, element.id, element.projet_id, body.data);
       });
       if (!assignation) return reply.code(422).send(UTILISATEUR_SUPPRIME);
+      if (assignation === 'temps_restant_unique') {
+        return reply.code(422).send(TEMPS_RESTANT_UNIQUE);
+      }
       return reply.code(201).send(await apresEcriture(assignation, request.log));
     } catch (err) {
       return traduireErreur(err, reply);
@@ -174,18 +225,37 @@ export function assignationsRoutes(
       if (reste !== undefined && cs(courante.charge_reelle) + cs(reste) > MAX_CENTIEMES) {
         return 'invalide' as const;
       }
-      const champ = body.data.charge_depuis_taux ?? courante.charge_depuis_taux;
       const mode = (await modeDe(db, courante.activite_id)) ?? '';
-      if (champ && !MODES_CHARGE_TAUX.includes(mode)) return 'mode_incompatible' as const;
-      // D-418 point 32 : vraie seulement avec la charge depuis le taux, en REGUL ; sinon remise à faux
-      if (body.data.imputation_auto && !(champ && mode === 'REGUL')) {
+      // D-423 point 45 : temps restant (mode voulu `'reste'` et imputation automatique vraie)
+      const modeAuto = body.data.imputation_auto_mode ?? courante.imputation_auto_mode;
+      const autoVoulu = body.data.imputation_auto ?? courante.imputation_auto;
+      const tempsRestant = modeAuto === 'reste' && autoVoulu;
+      if (body.data.imputation_auto_mode === 'reste' && !autoVoulu) {
         return 'imputation_auto_impossible' as const;
       }
-      const auto =
-        champ && mode === 'REGUL' && (body.data.imputation_auto ?? courante.imputation_auto);
-      if (champ && body.data.charge_assignee !== undefined) return 'charge_calculee' as const;
-      // D-324 : le calcul écrit le reste d'une charge depuis le taux et d'une feuille MAN
-      if (reste !== undefined && (champ || mode === 'MAN')) return 'reste_calcule' as const;
+      if (tempsRestant && mode !== 'REGUL') return 'imputation_auto_impossible' as const;
+      const champ = tempsRestant
+        ? false
+        : (body.data.charge_depuis_taux ?? courante.charge_depuis_taux);
+      if (champ && !MODES_CHARGE_TAUX.includes(mode)) return 'mode_incompatible' as const;
+      // D-418 point 32 : vraie seulement avec la charge depuis le taux, en REGUL ; sinon remise à faux
+      if (!tempsRestant && body.data.imputation_auto && !(champ && mode === 'REGUL')) {
+        return 'imputation_auto_impossible' as const;
+      }
+      const auto = tempsRestant || (champ && mode === 'REGUL' && autoVoulu);
+      const calculee = champ || tempsRestant;
+      if (calculee && body.data.charge_assignee !== undefined) return 'charge_calculee' as const;
+      // D-324 : le calcul écrit le reste d'une charge depuis le taux et d'une feuille MAN (D-423 : et du temps restant)
+      if (reste !== undefined && (calculee || mode === 'MAN')) return 'reste_calcule' as const;
+      // D-423 point 47 : unicité contrôlée sous verrou, après celui de l'auteur (SEC-131)
+      // seulement au passage en `'reste'` : une assignation déjà au temps restant se modifie (taux) sans contrôle
+      const dejaReste = courante.imputation_auto && courante.imputation_auto_mode === 'reste';
+      if (tempsRestant && !dejaReste) {
+        await verrouillerAuteur(db, request.user!.id);
+        if (await tempsRestantPris(db, courante.ressource_id, courante.activite_id, courante.id)) {
+          return 'temps_restant_unique' as const;
+        }
+      }
       if (charge !== undefined && cs(charge) < cs(courante.charge_reelle)) {
         return 'charge_inferieure' as const;
       }
@@ -195,6 +265,7 @@ export function assignationsRoutes(
         reste_a_faire: reste,
         charge_depuis_taux: champ,
         imputation_auto: auto,
+        imputation_auto_mode: auto ? modeAuto : 'taux',
       });
     });
     if (resultat === 'invalide') return reply.code(400).send(invalide);
@@ -204,6 +275,7 @@ export function assignationsRoutes(
       return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
     }
     if (resultat === 'charge_calculee') return reply.code(422).send(CHARGE_CALCULEE);
+    if (resultat === 'temps_restant_unique') return reply.code(422).send(TEMPS_RESTANT_UNIQUE);
     if (resultat === 'reste_calcule') return reply.code(422).send(RESTE_CALCULE);
     if (resultat === 'charge_inferieure') return reply.code(422).send(CHARGE_INFERIEURE);
     return resultat ? apresEcriture(resultat, request.log) : refuser(reply, 'introuvable');

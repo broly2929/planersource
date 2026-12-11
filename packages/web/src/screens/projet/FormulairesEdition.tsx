@@ -44,7 +44,14 @@ import { ChampTaux } from '../../components/ChampTaux';
 import { AIDE_TAUX_ASSIGNATION } from '../../aidesTaux';
 import {
   AIDE_CHARGE,
+  AIDE_CHARGE_RESTE,
   AIDE_CHARGE_TAUX,
+  changerAuto,
+  caseChargeTauxVisible,
+  choisirModeAuto,
+  corpsAutoModification,
+  tempsRestant,
+  type ModeAuto,
   CASE_CHARGE_TAUX,
   texteRefusAssignation,
 } from '../../chargeTaux';
@@ -56,6 +63,7 @@ import { DialoguesCharge, SectionAssignations, useChargeActivite } from './Charg
 import type { LigneArbo } from '../../saisieActivites';
 import {
   MOTIF_RESTE_TAUX,
+  MOTIF_RESTE_TEMPS_RESTANT,
   corpsModifAssignation,
   lierCharge,
   lierReste,
@@ -757,6 +765,7 @@ export function FormulaireModifAssignation({
   autoPermise = false,
   depuisTaux: depuisTauxInitial = false,
   auto: autoInitial = false,
+  modeAuto: modeInitial = 'taux',
   reste: resteInfo,
   ...commun
 }: {
@@ -770,6 +779,8 @@ export function FormulaireModifAssignation({
   depuisTaux?: boolean;
   /** champ `imputation_auto` de l'assignation (D-418) */
   auto?: boolean;
+  /** champ `imputation_auto_mode` de l'assignation (D-423) */
+  modeAuto?: ModeAuto;
   /** onglet « Charge » : réel et champ « Reste à faire (j) » liés à la charge (D-324) */
   reste?: ResteAssignation | undefined;
 } & Commun) {
@@ -777,10 +788,22 @@ export function FormulaireModifAssignation({
   const [taux, setTaux] = useState(String(tauxInitial));
   const [depuisTaux, setDepuisTaux] = useState(depuisTauxInitial);
   const [auto, setAuto] = useState(autoInitial);
+  const [mode, setMode] = useState<ModeAuto>(modeInitial);
+  // D-423 point 52 : « Temps restant » décoche et masque la charge depuis le taux ; charge et reste calculés
+  const etat = { depuisTaux, auto, mode };
+  const initial = { depuisTaux: depuisTauxInitial, auto: autoInitial, mode: modeInitial };
+  const tr = tempsRestant(etat);
+  const calculee = depuisTaux || tr;
   const libelles = useLibelles();
   const [reste, setReste] = useState(resteInfo ? String(resteInfo.reste) : '');
   const [dernier, setDernier] = useState<'charge' | 'reste'>('charge');
-  const motif = resteInfo ? (depuisTaux ? MOTIF_RESTE_TAUX : resteInfo.motif) : null;
+  const motif = resteInfo
+    ? tr
+      ? MOTIF_RESTE_TEMPS_RESTANT
+      : depuisTaux
+        ? MOTIF_RESTE_TAUX
+        : resteInfo.motif
+    : null;
   return (
     <FormulaireDialogue
       libelle="Enregistrer"
@@ -789,24 +812,22 @@ export function FormulaireModifAssignation({
           method: 'PATCH',
           body: {
             // charge calculée : jamais envoyée (refus `charge_calculee`, D-276 point 14)
-            ...(depuisTaux
+            ...(calculee
               ? { taux: Number(taux) }
               : resteInfo
                 ? // D-324 : seul le dernier champ saisi (charge ou reste) est envoyé
                   corpsModifAssignation({ dernier, charge, reste, taux })
                 : { charge_assignee: Number(charge), taux: Number(taux) }),
             ...(depuisTaux !== depuisTauxInitial ? { charge_depuis_taux: depuisTaux } : {}),
-            // D-418 point 41 : envoyée si elle a changé (décochée avec la charge depuis le taux)
-            ...((depuisTaux && auto) !== autoInitial
-              ? { imputation_auto: depuisTaux && auto }
-              : {}),
+            // D-418 point 41, D-423 point 52 : envoyés s'ils ont changé
+            ...corpsAutoModification(initial, etat),
           },
         })
       }
       texteErreur={(err) => texteRefusReste(err) ?? texteRefusAssignation(err)}
       {...commun}
     >
-      {regul && (
+      {regul && caseChargeTauxVisible(etat) && (
         <Case
           label={CASE_CHARGE_TAUX}
           checked={depuisTaux}
@@ -816,13 +837,29 @@ export function FormulaireModifAssignation({
           }}
         />
       )}
-      {autoPermise && <CaseImputationAuto coche={auto} active={depuisTaux} onChange={setAuto} />}
+      {autoPermise && (
+        <CaseImputationAuto
+          coche={auto}
+          onChange={(c) => {
+            const n = changerAuto(etat, c);
+            setAuto(n.auto);
+            setMode(n.mode);
+            setDepuisTaux(n.depuisTaux);
+          }}
+          mode={mode}
+          onMode={(m) => {
+            const n = choisirModeAuto(etat, m);
+            setMode(n.mode);
+            setDepuisTaux(n.depuisTaux);
+          }}
+        />
+      )}
       <Field
         label="Charge assignée (j)"
-        aide={depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
+        aide={tr ? AIDE_CHARGE_RESTE : depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
         type="number"
-        required={!depuisTaux}
-        readOnly={depuisTaux}
+        required={!calculee}
+        readOnly={calculee}
         // charge laissée par le calcul (D-276) : 0 possible, rien n'impose 0,01 après décochage
         // onglet Charge (D-324) : charge = réel + reste, 0 possible ; ailleurs, inchangé
         min={depuisTauxInitial || resteInfo ? '0' : '0.01'}

@@ -79,6 +79,7 @@ interface Assignation {
   charge_assignee: number;
   charge_depuis_taux?: boolean;
   imputation_auto?: boolean;
+  imputation_auto_mode?: 'taux' | 'reste';
 }
 interface Dependance {
   id: number;
@@ -779,6 +780,7 @@ export function PlanningProjet({
           autoPermise={estAutoPermise(dialogue.ligne)}
           depuisTaux={dialogue.assignation.charge_depuis_taux ?? false}
           auto={dialogue.assignation.imputation_auto ?? false}
+          modeAuto={dialogue.assignation.imputation_auto_mode ?? 'taux'}
           nomRessource={nomRessource(dialogue.assignation.ressource_id)}
           nomActivite={dialogue.ligne.nom}
           onSucces={apres}

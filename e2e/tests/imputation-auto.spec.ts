@@ -3,8 +3,8 @@
 // serveur et le navigateur partagent la machine : les dates sont relatives au jour réel (fenêtre REGUL ouverte le lundi
 // de la semaine courante, taux 100 %, capacité 1 : 1 j imputé chaque jour ouvré jusqu'à aujourd'hui).
 // Contrat des écrans (phase verte) :
-//   - dialogues d'assignation : case « Imputation automatique », visible avec « Charge depuis le taux », désactivée
-//     tant que celle-ci n'est pas cochée, aide « Le réalisé est imputé chaque jour : taux × capacité, absences
+//   - dialogues d'assignation : case « Imputation automatique », visible avec « Charge depuis le taux », cochable seule
+//     (D-424 : la cocher coche « Charge depuis le taux »), aide « Le réalisé est imputé chaque jour : taux × capacité, absences
 //     déduites. » ; refus `imputation_auto_impossible` : « L'imputation automatique demande la charge depuis le taux,
 //     en mode régulier. » ;
 //   - Feuille de temps et dialogue « Voir » : badge « Automatique » sur la ligne ; cases `title` « Imputation
@@ -75,7 +75,7 @@ async function seDeconnecter(page: Page) {
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 }
 
-test('E2E-1030-r1 : parcours : le chef coche la case dans le dialogue du Planning ; ligne « Automatique » en lecture seule dans la feuille de la ressource ; réalisé au Plan de charge', async ({
+test('E2E-1030-r2 : parcours : le chef coche la case dans le dialogue du Planning ; ligne « Automatique » en lecture seule dans la feuille de la ressource ; réalisé au Plan de charge', async ({
   page,
   request,
 }) => {
@@ -89,10 +89,9 @@ test('E2E-1030-r1 : parcours : le chef coche la case dans le dialogue du Plannin
   await d.getByLabel('Ressource').selectOption({ label: 'Alice IA' });
   const auto = d.getByRole('checkbox', { name: CASE_AUTO });
   await expect(auto).toBeVisible();
-  await expect(auto).toBeDisabled();
-  await d.getByRole('checkbox', { name: CASE_TAUX }).check();
   await expect(auto).toBeEnabled();
   await auto.check();
+  await expect(d.getByRole('checkbox', { name: CASE_TAUX })).toBeChecked();
   await expect(d.getByText(AIDE, { exact: true })).toBeVisible();
   await d.getByRole('button', { name: 'Assigner', exact: true }).click();
   await expect(d).toBeHidden();

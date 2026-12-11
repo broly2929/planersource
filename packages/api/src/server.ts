@@ -39,6 +39,8 @@ const app = buildApp({
 // Imputation automatique (D-418 point 35) : rattrapage au démarrage, puis toutes les IMPUTATION_AUTO_MINUTES minutes.
 await demarrerImputationAuto({
   minutes: minutesImputationAuto(process.env),
-  rattraper: () => rattraperApres(pool, jourDuServeur(), {}, app.log),
+  rattraper: async () => {
+    await rattraperApres(pool, jourDuServeur(), {}, app.log);
+  },
 });
 await app.listen({ port: config.port, host: '0.0.0.0' });

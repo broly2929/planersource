@@ -10,7 +10,7 @@ import {
   libelleJour,
   MENTION_A_VENIR,
   TITRE_AU_DELA,
-  TITRE_AUTOMATIQUE,
+  titreAutomatique,
   totauxJours,
   type JourFeuille,
   type LigneFeuille,
@@ -181,7 +181,7 @@ export function TableauFeuille({
                       desactivee={lecture || etatJour(j.jour, aujourdhui) === 'au_dela'}
                       titre={
                         l.automatique
-                          ? TITRE_AUTOMATIQUE
+                          ? titreAutomatique(l.imputation_auto_mode)
                           : etatJour(j.jour, aujourdhui) === 'au_dela' && !absences?.has(j.jour)
                             ? TITRE_AU_DELA
                             : undefined

@@ -2,6 +2,8 @@ import { ApiError } from './api';
 
 /** Reste à faire par assignation (D-324, SPEC §6 « Reste à faire par assignation » point 8). */
 export const MOTIF_RESTE_TAUX = 'Reste calculé depuis le taux à chaque calcul.';
+/** Reste au temps restant (D-423, choix à ratifier). */
+export const MOTIF_RESTE_TEMPS_RESTANT = 'Reste calculé à chaque calcul : temps restant.';
 export const MOTIF_RESTE_MAN = 'Reste calculé depuis le planning manuel à chaque calcul.';
 export const REFUS_CHARGE_INFERIEURE = 'La charge assignée ne peut pas être inférieure au réel.';
 export const REFUS_RESTE_CALCULE = 'Le reste à faire est calculé à chaque calcul.';

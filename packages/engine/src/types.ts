@@ -101,6 +101,11 @@ export interface Assignation {
    * reste d'entrée sont remplacés avant la passe A. Ignoré ailleurs.
    */
   chargeDepuisTaux?: boolean;
+  /**
+   * Temps restant (D-423, SPEC §5.2 point 3) : sur une feuille REGUL ouverte, l'assignation sort de la passe A et
+   * prend en passe C la capacité laissée libre, plafonnée par son taux. Ignoré ailleurs.
+   */
+  tempsRestant?: boolean;
 }
 
 export interface TravailReel {

@@ -453,6 +453,12 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Nouvelle variable `IMPUTATION_AUTO_MINUTES` (facultative ; défaut 60, 0 désactive la minuterie, maximum 1440) : rien à faire pour garder le défaut.
 - Rien d'autre à changer dans `.env`.
 
+### Notes de mise à jour 1.17.0 (D-423, D-424, D-425)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
+- Rien à changer dans `.env`.
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant d'un compte connu tronqué à 64 caractères, ou « identifiant inconnu » quand aucun compte ne correspond, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), changements de mot de passe (`"evenement":"changement_mot_de_passe"` : utilisateur, adresse IP, résultat `succes` ou `echec` ; réinitialisation par un administrateur : auteur et compte visé, résultat `reinitialisation` ; jamais la valeur), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).

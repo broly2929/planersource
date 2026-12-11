@@ -140,7 +140,9 @@
     "taux-2.spec.ts",
     "imputation-auto.spec.ts",
     "imputation-auto-2.spec.ts",
-    "imputation-auto-3.spec.ts"
+    "imputation-auto-3.spec.ts",
+    "imputation-auto-4.spec.ts",
+    "absences-mois-et-case-auto.spec.ts"
   ],
   "planning-manuel": [
     "absences.spec.ts",
@@ -211,7 +213,9 @@
     "sans-non-valide.spec.ts",
     "imputation-auto.spec.ts",
     "imputation-auto-2.spec.ts",
-    "imputation-auto-3.spec.ts"
+    "imputation-auto-3.spec.ts",
+    "imputation-auto-4.spec.ts",
+    "absences-mois-et-case-auto.spec.ts"
   ],
   "validation": [
     "absences-grille.spec.ts",
@@ -230,7 +234,9 @@
     "securite-2.spec.ts",
     "imputation-auto.spec.ts",
     "imputation-auto-2.spec.ts",
-    "imputation-auto-3.spec.ts"
+    "imputation-auto-3.spec.ts",
+    "imputation-auto-4.spec.ts",
+    "absences-mois-et-case-auto.spec.ts"
   ],
   "dialogues": [
     "absences-grille.spec.ts",
@@ -294,7 +300,9 @@
     "regroupement-equipe.spec.ts",
     "imputation-auto.spec.ts",
     "imputation-auto-2.spec.ts",
-    "imputation-auto-3.spec.ts"
+    "imputation-auto-3.spec.ts",
+    "imputation-auto-4.spec.ts",
+    "absences-mois-et-case-auto.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",

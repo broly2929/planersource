@@ -109,6 +109,22 @@ export { boutonsMois };
 export const nomMois = (mois: string): string =>
   `${NOMS_MOIS[Number(mois.slice(5, 7)) - 1]} ${mois.slice(0, 4)}`;
 
+/** Titre visible du mois (D-424) : « 2026-12 » → « Décembre 2026 ». */
+export const titreMois = (mois: string): string => {
+  const nom = nomMois(mois);
+  return nom.charAt(0).toUpperCase() + nom.slice(1);
+};
+
+/** Bornes du champ « Aller au mois » (mêmes que `boutonsMois`, D-424). */
+export const MOIS_MIN = '2000-01';
+export const MOIS_MAX = '2099-12';
+
+/** Valeur du champ « Aller au mois » : le mois si valide et dans les bornes, sinon `null` (aucune navigation). */
+export const moisSaisi = (valeur: string): string | null =>
+  /^\d{4}-(0[1-9]|1[0-2])$/.test(valeur) && valeur >= MOIS_MIN && valeur <= MOIS_MAX
+    ? valeur
+    : null;
+
 /** Premier et dernier jour du mois. */
 export function bornesMois(mois: string): { du: string; au: string } {
   const du = `${mois}-01`;

@@ -5,6 +5,7 @@ import { Chargement } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
 import { FormulaireModifAssignation, type ResteAssignation } from './FormulairesEdition';
 import { messageErreur } from './commun';
+import type { ModeAuto } from '../../chargeTaux';
 
 /**
  * Dialogue « Modifier l'assignation », commun au Planning et à la colonne Ressources du Gantt et de l'Accueil
@@ -22,6 +23,7 @@ export function DialogueModifAssignation({
   autoPermise,
   depuisTaux,
   auto,
+  modeAuto,
   projetId,
   reste,
   onSucces,
@@ -37,6 +39,8 @@ export function DialogueModifAssignation({
   depuisTaux?: boolean;
   /** champ `imputation_auto` (D-418), fourni avec `depuisTaux`, sinon lu avec lui */
   auto?: boolean;
+  /** champ `imputation_auto_mode` (D-423), fourni avec `depuisTaux`, sinon lu avec lui */
+  modeAuto?: ModeAuto;
   /** projet de l'assignation : lecture de `charge_depuis_taux` quand il n'est pas fourni (D-278) */
   projetId?: number;
   /** onglet « Charge » du dialogue d'activité : réel et reste à faire liés (D-324) */
@@ -49,20 +53,30 @@ export function DialogueModifAssignation({
   const aLire = regul === true && depuisTaux === undefined && projetId !== undefined;
   const [lu, setLu] = useState<
     | { statut: 'chargement' }
-    | { statut: 'ok'; depuisTaux: boolean; auto: boolean }
+    | { statut: 'ok'; depuisTaux: boolean; auto: boolean; mode: ModeAuto }
     | { statut: 'erreur'; texte: string }
   >(
     aLire
       ? { statut: 'chargement' }
-      : { statut: 'ok', depuisTaux: depuisTaux ?? false, auto: auto ?? false },
+      : {
+          statut: 'ok',
+          depuisTaux: depuisTaux ?? false,
+          auto: auto ?? false,
+          mode: modeAuto ?? 'taux',
+        },
   );
 
   useEffect(() => {
     if (!aLire) return;
     let actif = true;
-    api<{ id: number; charge_depuis_taux?: boolean; imputation_auto?: boolean }[]>(
-      `/api/projets/${projetId}/assignations`,
-    )
+    api<
+      {
+        id: number;
+        charge_depuis_taux?: boolean;
+        imputation_auto?: boolean;
+        imputation_auto_mode?: ModeAuto;
+      }[]
+    >(`/api/projets/${projetId}/assignations`)
       .then((liste) => {
         if (actif) {
           const a = liste.find((x) => x.id === id);
@@ -70,6 +84,7 @@ export function DialogueModifAssignation({
             statut: 'ok',
             depuisTaux: a?.charge_depuis_taux ?? false,
             auto: a?.imputation_auto ?? false,
+            mode: a?.imputation_auto_mode ?? 'taux',
           });
         }
       })
@@ -99,6 +114,7 @@ export function DialogueModifAssignation({
           {...(autoPermise !== undefined ? { autoPermise } : {})}
           depuisTaux={lu.depuisTaux}
           auto={lu.auto}
+          modeAuto={lu.mode}
           reste={reste}
           onSucces={onSucces}
           onAnnuler={onFermer}

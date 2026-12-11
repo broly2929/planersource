@@ -28,6 +28,8 @@ export interface LigneFeuille {
   modifiable: boolean;
   /** Ligne imputée par le serveur (D-418) : lecture seule, jamais envoyée. */
   automatique?: boolean;
+  /** Mode de l'imputation automatique (D-423 point 52) */
+  imputation_auto_mode?: 'taux' | 'reste';
   imputations: ImputationJour[];
 }
 
@@ -326,6 +328,11 @@ const REFUS: Record<string, string> = {
 };
 /** `title` des cases d'une ligne automatique (D-418, SPEC §4 point 41). */
 export const TITRE_AUTOMATIQUE = 'Imputation automatique';
+
+/** `title` des cases d'une ligne automatique selon son mode (D-423 point 52). */
+export function titreAutomatique(mode: 'taux' | 'reste' | undefined): string {
+  return mode === 'reste' ? `${TITRE_AUTOMATIQUE} (temps restant)` : TITRE_AUTOMATIQUE;
+}
 
 export function messageRefusFeuille(statut: number, code: string | undefined): string {
   if (statut === 400) return 'Données invalides.';

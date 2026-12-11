@@ -1026,3 +1026,39 @@ Périmètre : déclencheurs du rattrapage (projet, activité, déplacement, affe
 - **Gravité** : basse. **Effort** : S.
 - **Constat** : un groupe déplacé n'a pas d'assignation propre. La fenêtre d'une assignation ne dérive que de son activité (`debut_valide`, `fin_valide`) et de son projet : le déplacement ne change aucun résultat.
 - **Statut** : fermé (aucune dérivation depuis les ancêtres d'activité, SQL `sqlCalcul`).
+
+### Passe lot imputation-auto-4 (D-423), 2026-12-11, commit audité b644f0e
+
+Diff `12d7f02..b644f0e -- packages`, lecture seule, aucun test ni base. Aucun bloquant. Vérifié sans constat : verrou consultatif `(hashtext('temps_restant'), ressource_id)` (espace à deux clés, seul usage) : POST/POST et PATCH/POST sérialisés, contrôle relu après le COMMIT concurrent ; il ne verrouille aucune ligne utilisateur, SEC-131 non aggravé ; le `FOR NO KEY UPDATE` de la ressource d'abord écrit au point 47 aurait formé un cycle avec le PUT des feuilles (ressource puis assignations, D-283) : point 47 corrigé (D-423, choix à ratifier). Corps PATCH `imputation_auto` + `imputation_auto_mode` contrôlé sur la valeur fusionnée ; `charge_depuis_taux` forcé à faux ; copie et modèle en `'taux'` (`planning/copie.ts:144`). Déclencheur du PUT : après le COMMIT, ressource de la feuille, jours de la semaine, semaines validées exclues, rien sur un refus ; relecture `vue(..., 'tous')` identique à la réponse antérieure ; erreurs journalisées par `{ err }`, jamais renvoyées. SQL : fragments constants, valeurs en paramètres `$1` à `$7`.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-136 | Unicité du temps restant contournée par réouverture d'une activité ou d'un projet : double imputation stable | moyenne | S |
+| SEC-137 | PATCH d'assignation : verrou de l'auteur après celui de l'assignation, interblocage avec PUT des feuilles et absences quand l'auteur est la ressource | basse | S |
+| SEC-138 | `PUT /api/feuilles` sans changement : rattrapage sous le verrou global à chaque appel | basse | XS |
+| SEC-139 | Pas de contrainte en base liant `imputation_auto_mode = 'reste'` à `imputation_auto` vrai | basse | XS |
+
+#### SEC-136 Unicité du temps restant contournée par réouverture
+
+- **Preuve** : `tempsRestantPris` ne contrôle qu'au POST et au PATCH d'assignation ; la réouverture d'une activité (`close` faux) ou d'un projet (`clos` faux) n'est pas contrôlée. Deux assignations `'reste'` vides au même rattrapage prennent chacune toute la capacité libre (même instantané). Reproduit par TRU-16 (rouge au tag `tests-imputation-auto-4-r2`).
+- **Correction** : défense dans le calcul (commit ed8ee66) : une seule assignation au temps restant calculée par ressource, la plus ancienne (identifiant le plus petit) parmi les assignations ouvertes ; l'autre n'est pas imputée. Le refus à la réouverture (option (b)) n'est pas fait : au backlog.
+- **Statut** : corrigé (défense du calcul) ; refus à la réouverture ouvert au backlog.
+
+#### SEC-137 PATCH d'assignation : verrou de l'auteur pris après celui de l'assignation
+
+- **Preuve** : `routes/assignations.ts` : `FOR UPDATE` de l'assignation, puis `verrouillerAuteur`, puis verrou consultatif ; en face, `ecrireFeuille` et l'écriture d'une absence prennent la ressource `FOR UPDATE` puis les assignations. Antérieur (chemin `reste_a_faire` > 0, D-420), étendu par le lot.
+- **Risque** : auteur = ressource, PATCH de son assignation `'reste'` pendant le PUT de sa feuille ou l'écriture de son absence : 40P01, une requête en 500, aucune donnée corrompue.
+- **Correction proposée** : auteur, puis verrou consultatif de la ressource, avant le verrou de l'assignation.
+- **Statut** : ouvert (backlog).
+
+#### SEC-138 PUT des feuilles sans changement : rattrapage sous le verrou global
+
+- **Preuve** : `routes/feuilles.ts` : `rattraperApres` dès que la ressource a une assignation `'reste'`, même si rien n'a été écrit ; verrou consultatif global du rattrapage.
+- **Correction proposée** : ne déclencher que si le PUT a écrit ; option : clé de verrou par ressource pour la portée `seulementReste`.
+- **Statut** : ouvert (backlog).
+
+#### SEC-139 Mode `'reste'` sans contrainte de cohérence en base
+
+- **Preuve** : migration 045 : CHECK sur les valeurs seulement ; cohérence tenue par le code.
+- **Correction proposée** : `CHECK (imputation_auto OR imputation_auto_mode = 'taux')` dans une migration suivante, avec contrôle préalable.
+- **Statut** : ouvert (backlog).

@@ -148,10 +148,12 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
     charge_reelle: number;
     reste: number;
     charge_depuis_taux: boolean;
+    temps_restant: boolean;
   }>(
     `SELECT id, activite_id, ressource_id, (taux * 100)::int AS taux,
             (charge_assignee * 100)::int AS charge, (charge_reelle * 100)::int AS charge_reelle,
-            (reste_a_faire * 100)::int AS reste, charge_depuis_taux
+            (reste_a_faire * 100)::int AS reste, charge_depuis_taux,
+            (imputation_auto AND imputation_auto_mode = 'reste') AS temps_restant
        FROM assignation WHERE projet_id = ANY($1) ORDER BY id`,
     [effectifs],
   );
@@ -253,6 +255,8 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
       chargeReelle: a.charge_reelle,
       resteAFaire: a.reste,
       ...(a.charge_depuis_taux ? { chargeDepuisTaux: true } : {}),
+      // temps restant (D-423, SPEC §4 point 51) : passe C du moteur
+      ...(a.temps_restant ? { tempsRestant: true } : {}),
     })),
     travailReel: reel.map((t) => ({
       assignationId: t.assignation_id,

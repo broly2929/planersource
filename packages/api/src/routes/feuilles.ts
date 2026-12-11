@@ -9,8 +9,10 @@ import {
   lireFeuille,
   listeValidations,
   lundiValide,
+  relireFeuilleEcrite,
   type Verbe,
 } from '../planning/feuilles.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { invalide } from './erreurs-planning.js';
@@ -84,6 +86,17 @@ export function feuillesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
         : reply.code(403).send({ erreur: 'Interdit' });
     }
     if ('code' in r) return reply.code(422).send(r);
+    // D-423 point 50 : temps restant de la ressource recalculé sur la semaine enregistrée, puis feuille relue
+    const rid = r.feuille.ressource_id;
+    const portee = {
+      ressources: [rid],
+      seulementReste: true,
+      du: semaine,
+      au: ajouter(semaine, 6),
+    };
+    if (await rattraperApres(pool, jourDuServeur(), portee, request.log)) {
+      return relireFeuilleEcrite(pool, rid, semaine);
+    }
     return r;
   });
 

@@ -14,7 +14,14 @@ import { Select } from '../../components/Select';
 import { AIDE_TAUX_ASSIGNATION } from '../../aidesTaux';
 import {
   AIDE_CHARGE,
+  AIDE_CHARGE_RESTE,
   AIDE_CHARGE_TAUX,
+  changerAuto,
+  caseChargeTauxVisible,
+  choisirModeAuto,
+  corpsAutoCreation,
+  tempsRestant,
+  type ModeAuto,
   CASE_CHARGE_TAUX,
   chargeDepuisTauxPermise,
   imputationAutoPermise,
@@ -38,6 +45,7 @@ export interface AssignationActivite {
   reste_a_faire?: number;
   charge_depuis_taux?: boolean;
   imputation_auto?: boolean;
+  imputation_auto_mode?: ModeAuto;
 }
 
 type Dialogue =
@@ -242,6 +250,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
         autoPermise={ctl.autoPermise}
         depuisTaux={a.charge_depuis_taux ?? false}
         auto={a.imputation_auto ?? false}
+        modeAuto={a.imputation_auto_mode ?? 'taux'}
         reste={{
           reel: a.charge_reelle ?? 0,
           reste: a.reste_a_faire ?? a.charge_assignee,
@@ -286,6 +295,11 @@ export function FormulaireAssignation({
   const [taux, setTaux] = useState('100');
   const [depuisTaux, setDepuisTaux] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [mode, setMode] = useState<ModeAuto>('taux');
+  // D-423 point 52 : « Temps restant » décoche et masque la charge depuis le taux ; charge calculée
+  const etat = { depuisTaux, auto, mode };
+  const reste = tempsRestant(etat);
+  const calculee = depuisTaux || reste;
   return (
     <FormulaireDialogue
       libelle="Assigner"
@@ -297,8 +311,8 @@ export function FormulaireAssignation({
             charge_assignee: Number(charge) || 0,
             taux: Number(taux),
             ...(depuisTaux ? { charge_depuis_taux: true } : {}),
-            // D-418 point 41 : envoyée si cochée (jamais sans la charge depuis le taux)
-            ...(depuisTaux && auto ? { imputation_auto: true } : {}),
+            // D-418 point 41, D-423 point 52 : envoyée si cochée, avec son mode
+            ...corpsAutoCreation(etat),
           },
         })
       }
@@ -313,7 +327,7 @@ export function FormulaireAssignation({
         onChange={(e) => setRessource(e.target.value)}
         options={[{ value: '', label: 'Choisir une ressource' }, ...candidats]}
       />
-      {regul && (
+      {regul && caseChargeTauxVisible(etat) && (
         <Case
           label={CASE_CHARGE_TAUX}
           checked={depuisTaux}
@@ -323,13 +337,29 @@ export function FormulaireAssignation({
           }}
         />
       )}
-      {autoPermise && <CaseImputationAuto coche={auto} active={depuisTaux} onChange={setAuto} />}
+      {autoPermise && (
+        <CaseImputationAuto
+          coche={auto}
+          onChange={(c) => {
+            const n = changerAuto(etat, c);
+            setAuto(n.auto);
+            setMode(n.mode);
+            setDepuisTaux(n.depuisTaux);
+          }}
+          mode={mode}
+          onMode={(m) => {
+            const n = choisirModeAuto(etat, m);
+            setMode(n.mode);
+            setDepuisTaux(n.depuisTaux);
+          }}
+        />
+      )}
       <Field
         label="Charge assignée (j)"
-        aide={depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
+        aide={reste ? AIDE_CHARGE_RESTE : depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
         type="number"
-        required={!depuisTaux}
-        readOnly={depuisTaux}
+        required={!calculee}
+        readOnly={calculee}
         min="0.01"
         step="0.01"
         value={charge}

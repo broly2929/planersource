@@ -19,6 +19,7 @@ import { posesMan, resteMan, saisiesParJour } from './modes/man.js';
 import { barreRegul, fenetreRegul, joursRegul } from './modes/regul.js';
 import { drapeauxEtal, fenetreEtal, joursEtal } from './modes/etal.js';
 import type { FenetreEtal } from './modes/etal.js';
+import { plafondAssignation } from './charge.js';
 import { remplirArriere, remplirAvant, remplirFenetreEtReliquat } from './remplissage.js';
 import type { Pose } from './remplissage.js';
 import type {
@@ -190,6 +191,7 @@ function chargesDepuisTaux(
   entree: Entree,
   d0: number,
   ressources: ReadonlyMap<number, RessourceCtx>,
+  tempsRestant: ReadonlySet<number>,
 ): { calculees: Set<number>; assignations: Assignation[] } {
   const calculees = new Set<number>();
   if (!entree.assignations.some((a) => a.chargeDepuisTaux)) {
@@ -202,6 +204,8 @@ function chargesDepuisTaux(
   const assignations = entree.assignations.map((a) => {
     const e = elements.get(a.activiteId);
     if (!a.chargeDepuisTaux || e?.type !== 'activite' || e.mode !== 'REGUL') return a;
+    // temps restant (D-423) : planifié en passe C, sans charge depuis le taux
+    if (tempsRestant.has(a.id)) return a;
     if (e.close || parents.has(e.id)) return a;
     const projet = projets.get(e.projetId);
     const r = ressources.get(a.ressourceId);
@@ -224,8 +228,25 @@ export function calculer(brute: Entree): Sortie {
   const ressources = new Map<number, RessourceCtx>(
     brute.ressources.map((r) => [r.id, contexteRessource(r, requis(cals, r.calendrierId))]),
   );
+  // temps restant (D-423, SPEC §5.2 point 3) : assignations d'une feuille REGUL ouverte, planifiées en passe C
+  const parentsBruts = new Set(brute.elements.map((e) => e.parentId));
+  const elementsBruts = new Map(brute.elements.map((e) => [e.id, e]));
+  const tempsRestant = new Set(
+    brute.assignations
+      .filter((a) => {
+        const e = elementsBruts.get(a.activiteId);
+        return (
+          a.tempsRestant === true &&
+          e?.type === 'activite' &&
+          e.mode === 'REGUL' &&
+          !e.close &&
+          !parentsBruts.has(e.id)
+        );
+      })
+      .map((a) => a.id),
+  );
   // charge depuis le taux, calculée en entrée de passe A (D-276)
-  const recalcul = chargesDepuisTaux(brute, d0, ressources);
+  const recalcul = chargesDepuisTaux(brute, d0, ressources, tempsRestant);
   const entree: Entree = { ...brute, assignations: recalcul.assignations };
   // assignations après le calcul : une feuille ETAL ouverte recalcule sa charge depuis le taux en passe B (D-296)
   const courantes = new Map(entree.assignations.map((a) => [a.id, a]));
@@ -389,6 +410,8 @@ export function calculer(brute: Entree): Sortie {
   const sortieActivites: SortieActivite[] = [];
   const sortieJalons: SortieJalon[] = [];
   const chargesFeuilles = new Map<number, Charges>();
+  /** Premier et dernier jour portant du travail d'une activité planifiée (hors barre), pour la passe C. */
+  const bornesTravail = new Map<number, { debut: number; fin: number }>();
 
   /**
    * Feuille MAN ouverte (SPEC 5.6, D-056) : recopie des saisies à partir de D0, une ligne par assignation
@@ -444,8 +467,9 @@ export function calculer(brute: Entree): Sortie {
     }
     // une ressource n'est assignée qu'une fois à une activité : unicité (activité, ressource) garantie
     // par la base (migration 006) ; le moteur s'y appuie (un jeu de poses par ressource et par activité)
+    // temps restant (D-423) : hors des passes A et B, planifié en passe C
     let mesAssignations = entree.assignations
-      .filter((a) => a.activiteId === act.id)
+      .filter((a) => a.activiteId === act.id && !tempsRestant.has(a.id))
       .sort((a, b) => a.id - b.id);
     // ETAL (SPEC §5.6, D-296) : fenêtre connue au traitement, charge depuis le taux calculée sur elle
     let etal: FenetreEtal | null = null;
@@ -599,6 +623,8 @@ export function calculer(brute: Entree): Sortie {
       }
       if (reste > 0) avertissements.push({ code: 'reste_non_pose', assignationId: a.id, reste });
     }
+    if (premier !== null && dernier !== null)
+      bornesTravail.set(id, { debut: premier, fin: dernier });
     if (premier === null || dernier === null) {
       const barre = etal
         ? etal.vide
@@ -625,6 +651,76 @@ export function calculer(brute: Entree): Sortie {
     });
   };
 
+  /**
+   * Passe C, temps restant (D-423, SPEC §5.2 point 3) : après les passes A et B, par identifiant d'assignation, chaque
+   * jour ouvré de la ressource du maximum de D0 et du début de fenêtre REGUL à la fin validée (et l'horizon) :
+   * planifié = min(max(0, plafond d'assignation du jour − réel de l'assignation ce jour-là), charge posable). Reste =
+   * somme planifiée, charge = réel total + reste. Ne déplace aucun autre placement.
+   */
+  const passeC = (): void => {
+    const ids = [...tempsRestant].sort((a, b) => a - b);
+    const activitesTouchees = new Set<number>();
+    for (const aid of ids) {
+      const a = requis(courantes, aid);
+      const act = requis(elements, a.activiteId);
+      if (act.type !== 'activite') continue;
+      const projet = requis(projets, act.projetId);
+      const f = fenetreRegul(act, Math.max(d0, joursDepuis(projet.debut)));
+      const reelJour = new Map<number, number>();
+      for (const t of reelParAssignation.get(a.id) ?? []) {
+        reelJour.set(t.jour, (reelJour.get(t.jour) ?? 0) + t.charge);
+      }
+      let total = 0;
+      let premier: number | null = null;
+      let dernier: number | null = null;
+      for (let j = Math.max(d0, f.debut); j <= Math.min(f.fin, horizon); j += 1) {
+        if (!dispo.estOuvre(a.ressourceId, j)) continue;
+        const plafond = plafondAssignation(dispo.capaciteDuJour(a.ressourceId, j), a.taux);
+        const cible = Math.max(0, plafond - (reelJour.get(j) ?? 0));
+        const charge = Math.min(cible, dispo.posable(a.ressourceId, act.projetId, j));
+        if (charge <= 0) continue;
+        dispo.consommer(a.ressourceId, j, charge, act.projetId);
+        travail.push({ assignationId: a.id, jour: versJour(j), charge, surcharge: 0 });
+        total += charge;
+        premier ??= j;
+        dernier = j;
+      }
+      courantes.set(a.id, { ...a, resteAFaire: total, charge: a.chargeReelle + total });
+      recalcul.calculees.add(a.id);
+      activitesTouchees.add(act.id);
+      if (premier !== null && dernier !== null) {
+        const b = bornesTravail.get(act.id);
+        bornesTravail.set(
+          act.id,
+          b
+            ? { debut: Math.min(b.debut, premier), fin: Math.max(b.fin, dernier) }
+            : { debut: premier, fin: dernier },
+        );
+      }
+    }
+    // dates et charges des activités touchées, toutes assignations comprises
+    for (const id of activitesTouchees) {
+      const toutes = entree.assignations
+        .filter((x) => x.activiteId === id)
+        .map((x) => requis(courantes, x.id));
+      const charges: Charges = {
+        charge: toutes.reduce((s, x) => s + x.charge, 0),
+        reel: toutes.reduce((s, x) => s + x.chargeReelle, 0),
+        reste: toutes.reduce((s, x) => s + resteDe(x), 0),
+      };
+      chargesFeuilles.set(id, charges);
+      const sortie = sortieActivites.find((x) => x.id === id);
+      if (!sortie) continue;
+      Object.assign(sortie, charges);
+      const b = bornesTravail.get(id);
+      if (b) {
+        dates.set(id, b);
+        sortie.debut = versJour(b.debut);
+        sortie.fin = versJour(b.fin);
+      }
+    }
+  };
+
   // passe A : saisies MAN, puis REGUL ; même départage, sans la clé STARR (D-051 Q3, D-056 Q6) ;
   // puis passe B
   const sansStarr = (id: number) => ({ ...cle(id), starr: false, debutValide: 0 });
@@ -637,6 +733,7 @@ export function calculer(brute: Entree): Sortie {
   );
   for (const id of ordreA) planifier(id);
   for (const id of ordre) planifier(id);
+  passeC();
 
   // passe finale (SPEC 5.3) : dépendances vers une feuille à dates imposées (REGUL, MAN, ETAL),
   // contrôlées sur les dates planifiées ; drapeau sur la feuille et sur la dépendance

@@ -53,6 +53,8 @@ export interface Vue {
     modifiable: boolean;
     /** Ligne imputée par le serveur (D-418 point 38) : jamais saisie. */
     automatique: boolean;
+    /** Mode de l'imputation automatique (D-423 point 52) : `title` des cases. */
+    imputation_auto_mode: 'taux' | 'reste';
     imputations: Imputation[];
   }[];
   jours: { jour: string; capacite: number; total: number; depassement: boolean }[];
@@ -147,6 +149,7 @@ interface LigneBase {
   reel_cumule: number;
   reste: number;
   automatique: boolean;
+  imputation_auto_mode: 'taux' | 'reste';
   ouverte: boolean;
   avec_imputation: boolean;
 }
@@ -175,7 +178,7 @@ async function lignesBase(db: Db, ressourceId: number, lundi: string): Promise<L
               WHERE t.assignation_id = s.id AND t.jour BETWEEN $2::date AND $2::date + 6)
               AS planifie_semaine,
             s.charge_reelle AS reel_cumule, s.reste_a_faire AS reste,
-            s.imputation_auto AS automatique,
+            s.imputation_auto AS automatique, s.imputation_auto_mode,
             (NOT act.close AND NOT f.ferme) AS ouverte,
             EXISTS (SELECT 1 FROM imputation i
                      WHERE i.assignation_id = s.id AND i.jour BETWEEN $2::date AND $2::date + 6)
@@ -318,6 +321,11 @@ export async function lireFeuille(
     if (!lignes.some((l) => ecrit(ecrits, l.projet_id))) return { verdict: 'introuvable' };
   }
   return vue(db, cible, lundi, ecrits);
+}
+
+/** Vue complète d'une feuille déjà écrite (relecture après le rattrapage du temps restant, D-423 point 50). */
+export function relireFeuilleEcrite(db: Db, ressourceId: number, lundi: string): Promise<Vue> {
+  return vue(db, ressourceId, lundi, 'tous');
 }
 
 /** PUT (D-118 (6), (7), D-119, D-181 (2)) : la ressource écrit sa feuille ; l'administrateur écrit celle d'autrui. */

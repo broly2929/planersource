@@ -13,10 +13,14 @@ import {
   libelleCase,
   libelleCaseNonModifiable,
   lignesVisibles,
+  MOIS_MAX,
+  MOIS_MIN,
   moisPrecedent,
+  moisSaisi,
   moisSuivant,
   nomMois,
   parametresGrille,
+  titreMois,
   type CaseJour,
   type LigneGrille,
 } from '../absences/grille';
@@ -25,6 +29,7 @@ import { useAuth } from '../auth';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
 import { Dialog } from '../components/Dialog';
+import { Field } from '../components/Field';
 import { Chargement, Vide } from '../components/Etat';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
@@ -147,6 +152,21 @@ export function GrilleAbsences() {
         Mois suivant
         <ChevronRight aria-hidden className="size-4" />
       </Button>
+      <p className="flex h-8 items-center px-1 font-semibold whitespace-nowrap">
+        {titreMois(mois)}
+      </p>
+      <Field
+        key={mois}
+        label="Aller au mois"
+        type="month"
+        min={MOIS_MIN}
+        max={MOIS_MAX}
+        defaultValue={mois}
+        onChange={(e) => {
+          const cible = moisSaisi(e.target.value);
+          if (cible !== null) navigate(adresse(cible, equipe, ressource));
+        }}
+      />
       <Button disabled={ecrivables.length === 0} onClick={nouvelle}>
         <Plus aria-hidden className="size-4" />
         Nouvelle absence
