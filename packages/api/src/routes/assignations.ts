@@ -1,10 +1,13 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/erreurs.js';
 import { transaction } from '../db/transaction.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { idCorps } from '../planning/identifiant.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import {
+  type Assignation,
   creerAssignation,
   lireAssignation,
   lireAssignations,
@@ -13,19 +16,23 @@ import {
 } from '../planning/assignations.js';
 import { lireElement, MODES_CHARGE_TAUX } from '../planning/elements.js';
 import { verrouiller } from '../planning/historique.js';
+import { verrouillerAuteur } from '../planning/projets.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { invalide, traduireErreur } from './erreurs-planning.js';
 
 const UTILISATEUR_SUPPRIME = { erreur: 'Utilisateur supprimé', code: 'utilisateur_supprime' };
 
-/** Utilisateur supprimé (D-326) : plus d'assignation ni de reste à faire. */
-async function estSupprime(db: Db, id: number): Promise<boolean> {
-  const { rowCount } = await db.query(
-    'SELECT 1 FROM utilisateur WHERE id = $1 AND supprime_le IS NOT NULL',
+/**
+ * Utilisateur supprimé (D-326) : plus d'assignation ni de reste à faire. `verrou` : relecture dans la transaction
+ * d'écriture, avec `FOR KEY SHARE` (SEC-55, D-420) ; un utilisateur inconnu n'est pas supprimé.
+ */
+async function estSupprime(db: Db, id: number, verrou = false): Promise<boolean> {
+  const { rows } = await db.query<{ supprime: boolean }>(
+    `SELECT supprime_le IS NOT NULL AS supprime FROM utilisateur WHERE id = $1${verrou ? ' FOR KEY SHARE' : ''}`,
     [id],
   );
-  return (rowCount ?? 0) > 0;
+  return rows[0]?.supprime === true;
 }
 
 const taux = z.number().gt(0).lte(100);
@@ -40,6 +47,7 @@ const creation = z.strictObject({
   taux: taux.default(100),
   charge_assignee: charge,
   charge_depuis_taux: z.boolean().default(false),
+  imputation_auto: z.boolean().default(false),
 });
 // D-324 : `reste_a_faire` saisi ; `charge_assignee` et `reste_a_faire` dans le même corps : 400
 const modification = z
@@ -47,6 +55,7 @@ const modification = z
     taux,
     charge_assignee: charge,
     charge_depuis_taux: z.boolean(),
+    imputation_auto: z.boolean(),
     reste_a_faire: charge,
   })
   .partial()
@@ -55,6 +64,11 @@ const modification = z
 /** Refus de la charge depuis le taux (D-276, points 11 et 14). */
 const MODE_INCOMPATIBLE = { erreur: 'Mode incompatible', code: 'mode_incompatible' };
 const CHARGE_CALCULEE = { erreur: 'Charge calculée', code: 'charge_calculee' };
+/** Refus de l'imputation automatique (D-418, point 32) : REGUL et charge depuis le taux seulement. */
+const IMPUTATION_AUTO_IMPOSSIBLE = {
+  erreur: 'Imputation automatique impossible',
+  code: 'imputation_auto_impossible',
+};
 /** Refus du reste à faire (D-324, point 3). */
 const RESTE_CALCULE = { erreur: 'Reste calculé', code: 'reste_calcule' };
 const CHARGE_INFERIEURE = {
@@ -73,8 +87,18 @@ async function modeDe(db: Db, activiteId: number): Promise<string | null> {
   return rows[0]?.mode ?? null;
 }
 
-export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
+export function assignationsRoutes(
+  app: FastifyInstance,
+  { pool, aujourdhui, entreControleEtEcriture }: AppDeps,
+): void {
   const opts = { preHandler: requireUser };
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
+  /** D-418 point 35 : rattrapage de l'assignation écrite, puis relecture (charge réelle à jour). */
+  const apresEcriture = async (a: Assignation, log: FastifyBaseLogger): Promise<Assignation> => {
+    if (!a.imputation_auto) return a;
+    await rattraperApres(pool, jourDuServeur(), { assignations: [a.id] }, log);
+    return (await lireAssignation(pool, a.id)) ?? a;
+  };
   type ParamId = { Params: { id: string } };
 
   app.get<ParamId>('/api/projets/:id/assignations', opts, async (request, reply) => {
@@ -90,21 +114,28 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
     if (acces.verdict || !element) return refuser(reply, acces.verdict ?? 'introuvable');
     const body = creation.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    if (
-      body.data.charge_depuis_taux &&
-      !MODES_CHARGE_TAUX.includes((await modeDe(pool, element.id)) ?? '')
-    ) {
+    const mode = (await modeDe(pool, element.id)) ?? '';
+    if (body.data.charge_depuis_taux && !MODES_CHARGE_TAUX.includes(mode)) {
       return reply.code(422).send(MODE_INCOMPATIBLE);
+    }
+    if (body.data.imputation_auto && !(body.data.charge_depuis_taux && mode === 'REGUL')) {
+      return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
     }
     if (await estSupprime(pool, body.data.ressource_id)) {
       return reply.code(422).send(UTILISATEUR_SUPPRIME);
     }
+    await entreControleEtEcriture?.('assignation-creation');
     try {
       // un jalon n'est pas une activité : la clé étrangère vers `activite` refuse (422)
-      const assignation = await transaction(pool, (db) =>
-        creerAssignation(db, request.user!.id, element.id, element.projet_id, body.data),
-      );
-      return reply.code(201).send(assignation);
+      const assignation = await transaction(pool, async (db) => {
+        // SEC-55 (D-420) : ressource relue sous verrou dans la transaction (suppression concurrente)
+        await verrouillerAuteur(db, request.user!.id);
+        if (await estSupprime(db, body.data.ressource_id, true)) return null;
+        await entreControleEtEcriture?.('assignation-creation-ecriture');
+        return creerAssignation(db, request.user!.id, element.id, element.projet_id, body.data);
+      });
+      if (!assignation) return reply.code(422).send(UTILISATEUR_SUPPRIME);
+      return reply.code(201).send(await apresEcriture(assignation, request.log));
     } catch (err) {
       return traduireErreur(err, reply);
     }
@@ -125,6 +156,7 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
     ) {
       return reply.code(422).send(UTILISATEUR_SUPPRIME);
     }
+    await entreControleEtEcriture?.('assignation-modification');
     // La transaction renvoie un verdict, jamais `reply` (thenable) : la route répond ensuite.
     const resultat = await transaction(pool, async (db) => {
       // relecture sous verrou : la fusion part de l'état courant
@@ -132,6 +164,12 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
       const courante = await lireAssignation(db, assignation.id);
       if (!courante) return null;
       const { reste_a_faire: reste, charge_assignee: charge } = body.data;
+      // SEC-55 (D-420) : ressource relue sous verrou dans la transaction (suppression concurrente)
+      if (reste !== undefined && reste > 0) {
+        await verrouillerAuteur(db, request.user!.id);
+        if (await estSupprime(db, courante.ressource_id, true))
+          return 'utilisateur_supprime' as const;
+      }
       // SEC-50 : débordement de la charge résultante (400) avant les 422
       if (reste !== undefined && cs(courante.charge_reelle) + cs(reste) > MAX_CENTIEMES) {
         return 'invalide' as const;
@@ -139,6 +177,12 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
       const champ = body.data.charge_depuis_taux ?? courante.charge_depuis_taux;
       const mode = (await modeDe(db, courante.activite_id)) ?? '';
       if (champ && !MODES_CHARGE_TAUX.includes(mode)) return 'mode_incompatible' as const;
+      // D-418 point 32 : vraie seulement avec la charge depuis le taux, en REGUL ; sinon remise à faux
+      if (body.data.imputation_auto && !(champ && mode === 'REGUL')) {
+        return 'imputation_auto_impossible' as const;
+      }
+      const auto =
+        champ && mode === 'REGUL' && (body.data.imputation_auto ?? courante.imputation_auto);
       if (champ && body.data.charge_assignee !== undefined) return 'charge_calculee' as const;
       // D-324 : le calcul écrit le reste d'une charge depuis le taux et d'une feuille MAN
       if (reste !== undefined && (champ || mode === 'MAN')) return 'reste_calcule' as const;
@@ -150,14 +194,19 @@ export function assignationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
         charge_assignee: charge,
         reste_a_faire: reste,
         charge_depuis_taux: champ,
+        imputation_auto: auto,
       });
     });
     if (resultat === 'invalide') return reply.code(400).send(invalide);
+    if (resultat === 'utilisateur_supprime') return reply.code(422).send(UTILISATEUR_SUPPRIME);
     if (resultat === 'mode_incompatible') return reply.code(422).send(MODE_INCOMPATIBLE);
+    if (resultat === 'imputation_auto_impossible') {
+      return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
+    }
     if (resultat === 'charge_calculee') return reply.code(422).send(CHARGE_CALCULEE);
     if (resultat === 'reste_calcule') return reply.code(422).send(RESTE_CALCULE);
     if (resultat === 'charge_inferieure') return reply.code(422).send(CHARGE_INFERIEURE);
-    return resultat ?? refuser(reply, 'introuvable');
+    return resultat ? apresEcriture(resultat, request.log) : refuser(reply, 'introuvable');
   });
 
   app.delete<ParamId>('/api/assignations/:id', opts, async (request, reply) => {

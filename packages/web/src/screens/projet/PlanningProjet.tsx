@@ -16,7 +16,7 @@ import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
 import { BoutonIcone } from '../../components/BoutonIcone';
 import { Button } from '../../components/Button';
 import { Confirmation } from '../../components/Confirmation';
-import { chargeDepuisTauxPermise } from '../../chargeTaux';
+import { chargeDepuisTauxPermise, imputationAutoPermise } from '../../chargeTaux';
 import { Dialog } from '../../components/Dialog';
 import { Chargement, Vide } from '../../components/Etat';
 import { Field } from '../../components/Field';
@@ -78,6 +78,7 @@ interface Assignation {
   taux: number;
   charge_assignee: number;
   charge_depuis_taux?: boolean;
+  imputation_auto?: boolean;
 }
 interface Dependance {
   id: number;
@@ -314,6 +315,10 @@ export function PlanningProjet({
   const estRegul = (l: Ligne) =>
     activites.statut === 'ok' &&
     activites.donnees.some((a) => a.id === l.id && chargeDepuisTauxPermise(a.mode));
+  // Activité en mode REGUL : case « Imputation automatique » (D-419).
+  const estAutoPermise = (l: Ligne) =>
+    activites.statut === 'ok' &&
+    activites.donnees.some((a) => a.id === l.id && imputationAutoPermise(a.mode));
   const listeAssignations = assignations.statut === 'ok' ? assignations.donnees : [];
 
   const fermer = () => setDialogue(null);
@@ -710,6 +715,7 @@ export function PlanningProjet({
           <FormulaireAssignation
             activiteId={dialogue.ligne.id}
             regul={estRegul(dialogue.ligne)}
+            autoPermise={estAutoPermise(dialogue.ligne)}
             candidats={candidats(dialogue.ligne)}
             onSucces={apres}
             onAnnuler={fermer}
@@ -770,7 +776,9 @@ export function PlanningProjet({
           charge={dialogue.assignation.charge_assignee}
           taux={dialogue.assignation.taux}
           regul={estRegul(dialogue.ligne)}
+          autoPermise={estAutoPermise(dialogue.ligne)}
           depuisTaux={dialogue.assignation.charge_depuis_taux ?? false}
+          auto={dialogue.assignation.imputation_auto ?? false}
           nomRessource={nomRessource(dialogue.assignation.ressource_id)}
           nomActivite={dialogue.ligne.nom}
           onSucces={apres}

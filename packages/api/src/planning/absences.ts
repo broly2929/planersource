@@ -1,5 +1,10 @@
 import type { Db } from '../db/erreurs.js';
 import { enregistrer } from './historique.js';
+import {
+  retirerAutomatiques,
+  SQL_ASSIGNATION_RATTRAPEE,
+  SQL_SEMAINE_VALIDEE,
+} from './imputation-auto.js';
 import type { Acteur } from './projets.js';
 import { lireRessource, ressourcesEnPortee } from './taux.js';
 
@@ -96,8 +101,10 @@ async function controler(db: Db, d: DonneesAbsence, exclure?: number): Promise<v
   if (dureeEnJours(d.debut, d.fin) > DUREE_MAX) throw new RefusAbsence('duree_excessive');
   if (d.portion === 'journee') {
     const { rows } = await db.query(
+      // D-418 point 37 : une imputation automatique ne bloque pas, sauf sur une semaine validée pour son projet
       `SELECT 1 FROM imputation i JOIN assignation s ON s.id = i.assignation_id
         WHERE s.ressource_id = $1 AND i.charge > 0 AND i.jour BETWEEN $2::date AND $3::date
+          AND (NOT i.automatique OR NOT ${SQL_ASSIGNATION_RATTRAPEE} OR ${SQL_SEMAINE_VALIDEE})
         LIMIT 1`,
       [d.ressource_id, d.debut, d.fin],
     );
@@ -119,6 +126,7 @@ export async function creerAbsence(
   if (!ressource) return null;
   if (!ressource.est_ressource) throw new RefusAbsence('non_ressource');
   await controler(db, d);
+  await retirerAutomatiques(db, d.ressource_id, [d]);
   const { rows } = await db.query<Absence>(
     `INSERT INTO absence (ressource_id, debut, fin, portion, motif) VALUES ($1, $2, $3, $4, $5)
      RETURNING ${COLONNES}`,
@@ -143,6 +151,8 @@ export async function modifierAbsence(
   if (!avant) return null;
   const voulu = { ...avant, ...champs };
   await controler(db, voulu, id);
+  // D-418 point 37 : ancienne et nouvelle période
+  await retirerAutomatiques(db, avant.ressource_id, [avant, voulu]);
   const { rows } = await db.query<Absence>(
     `UPDATE absence SET debut = $2, fin = $3, portion = $4, motif = $5 WHERE id = $1
      RETURNING ${COLONNES}`,
@@ -161,6 +171,7 @@ export async function supprimerAbsence(db: Db, par: number, id: number): Promise
   );
   const avant = rows[0];
   if (!avant) return false;
+  await retirerAutomatiques(db, avant.ressource_id, [avant]);
   await enregistrer(db, { utilisateurId: par, entite: 'absence', avant, apres: null });
   return true;
 }

@@ -6980,3 +6980,116 @@ Couverture des champs (règle « Couverture des champs », D-072) :
 |---|---|
 | `PATCH /api/parametres` : `exercice_debut` | liste « Début de l'exercice » de la rubrique « Exercice fiscal » (E2E-1024) ; écran consommateur : Pilotage, liste « Exercice » (E2E-1024) |
 | `POST` et `PATCH /api/modeles-vue` : `periode` | pas de champ : liste « Période » du tableau enregistrée par « Enregistrer la vue » et « Mettre à jour la vue » (E2E-1027) ; écran consommateur : tableau après choix de la vue (E2E-1027) |
+
+## Lot imputation-auto (D-418) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-418 et SPEC §4 « Imputation automatique (imputation-auto, D-418) », points 31 à 43. Valeurs recopiées des cas IA-1 à IA-22, jamais recalculées. Domaines e2e déclarés pour `tests-cibles` : `feuille-de-temps`, `validation`, `plan-de-charge`, `gantt` ; nouveau fichier `e2e/tests/imputation-auto.spec.ts` inscrit dans ces quatre domaines. Fichiers vitest neufs : `packages/api/test/imputation-auto.test.ts` (IAU-1 à IAU-12, rattrapage), `packages/api/test/imputation-auto-api.test.ts` (IAU-13 à IAU-26), `packages/web/test/imputation-auto.test.ts` (IAW). Tag rouge `tests-imputation-auto`, révisions `tests-imputation-auto-rN`.
+
+| Id | Test | Source | Lot | Fichier |
+|---|---|---|---|---|
+| IAU-1 | Rattrapage, jeu IA : 10 lignes `automatique` de 0,3 j du 04 au 15/01 (jours ouvrés), aucune après J, réel 3 j, aucune `feuille_temps` | §4 points 33 à 35, IA-1 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-2 | Taux 100 % : 10 lignes de 1 j, réel 10 j | IA-2 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-3 | Matin d'absence le 06/01 : 0,15 j, réel 2,85 j | IA-3 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-4 | Congé le 07/01 : aucune ligne ce jour, réel 2,7 j | IA-4 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-5 | 06/01 férié : aucune ligne ce jour, réel 2,7 j | IA-5 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-6 | Idempotence : deux rattrapages de plus, mêmes lignes, réel 3 j | IA-6 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-7 | Jour déjà imputé (1 j le 05/01) non modifié, 9 lignes automatiques, réel 3,7 j | IA-7 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-8 | Activité close, projet clos, projet modèle : aucune ligne | IA-8 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-9 | Début validé 11/01 : 5 lignes, réel 1,5 j | IA-9 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-10 | Fin validée 12/01 : 7 lignes, réel 2,1 j | IA-10 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-11 | Taux 33,33 % : 10 lignes de 0,33 j, réel 3,3 j | IA-11 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-12 | Capacité 0,8, taux 50 %, matin du 06/01 : 9 × 0,4 j et 0,2 j, réel 3,8 j | IA-12 | imputation-auto | packages/api/test/imputation-auto.test.ts |
+| IAU-13 | PATCH de taux à J : ligne du jour recalculée (0,5 j), passé inchangé, réel 3,2 j | §4 point 36, IA-13 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-14 | Absences : congé sur un jour imputé accepté et ligne retirée ; demi-journée recalculée ; suppression : jour rempli de nouveau | §4 point 37, IA-14 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-15 | Semaine validée : congé → 422 `jour_impute`, base inchangée ; matin → 201, ligne gardée | §4 point 37, IA-15 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-16 | Feuille : `automatique` au GET ; `ligne_automatique` au PUT, base inchangée ; renvoi à l'identique : 200 | §4 point 38, IA-16 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-17 | Arrêté après une journée non rattrapée : réalisé 3 j en 01/2027 | §4 point 35, §12.7 point 12, IA-17 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-18 | Plan de charge et coûts : réalisé 6 j, coût réalisé 3 000 € en 01/2027, réalisé 0 en 02/2027 | IA-18 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-19 | 422 `imputation_auto_impossible` (sans charge depuis le taux en POST et PATCH, ETAL, ASAP), base inchangée ; PATCH des deux champs ensemble : 200 | §4 point 32, IA-19 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-20 | Retour à faux : REGUL → ETAL (historisé, `charge_depuis_taux` gardé) ; `charge_depuis_taux` décoché ; lignes gardées | §4 point 32, IA-20 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-21 | Case décochée : plus de ligne nouvelle, lignes gardées `automatique` vrai, PUT de la feuille accepté | §4 point 39, IA-21 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-22 | Copie de projet : `imputation_auto` faux, `charge_depuis_taux` vrai | §4 point 40, IA-22 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-23 | Migration 043 : colonnes `assignation.imputation_auto` et `imputation.automatique`, booléens non nuls, faux par défaut | §4 point 31 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-24 | Verrou : deux rattrapages simultanés, aucune erreur, lignes du jeu IA une seule fois | §4 point 35 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-25 | Minuterie : `IMPUTATION_AUTO_MINUTES` (défaut 60, 0 sous `NODE_ENV=test`, valeur lue) ; un rattrapage au démarrage puis un par intervalle (horloge simulée) ; 0 : démarrage seul | §4 point 35 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-26 | Clé `imputation_auto` dans les réponses POST, PATCH et GET des assignations ; changement historisé | §4 point 31 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-27 | Absence en journée sur une ligne automatique d'une assignation décochée : 422 `jour_impute`, base inchangée, lignes gardées (ajouté après @securite, D-418 (5)) | SEC-125, §4 point 37 précisé | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-28 | Fenêtre de rattrapage bornée au 01/01/2000 : début validé 27/12/1999, J 07/01/2000 → 5 lignes du 03 au 07/01/2000 (ajouté après @securite) | SEC-124 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAU-29 | `IMPUTATION_AUTO_MINUTES` : 1440 gardé, 1441 → 60 (ajouté après @securite) | SEC-127 | imputation-auto | packages/api/test/imputation-auto-api.test.ts |
+| IAW-1 | `lignesModifiees` n'envoie jamais une ligne `automatique` | §4 point 41 | imputation-auto | packages/web/test/imputation-auto.test.ts |
+| IAW-2 | Textes des refus `imputation_auto_impossible` (dialogue d'assignation) et `ligne_automatique` (feuille) | §4 point 41 | imputation-auto | packages/web/test/imputation-auto.test.ts |
+| E2E-1030 | Parcours : le chef crée l'assignation dans le dialogue du Planning (case « Imputation automatique » désactivée tant que « Charge depuis le taux » n'est pas cochée, puis cochée) ; la ressource voit la ligne « Automatique » en lecture seule (`aria-disabled`, `title` « Imputation automatique ») dans sa feuille ; le réalisé apparaît dans le Plan de charge | §4 points 41, 35 | imputation-auto | e2e/tests/imputation-auto.spec.ts |
+| E2E-1031 | Dialogue « Modifier l'assignation » du Gantt : case cochée et enregistrée ; activité ETAL : message « L'imputation automatique demande la charge depuis le taux, en mode régulier. » | §4 point 41 | imputation-auto | e2e/tests/imputation-auto.spec.ts |
+| E2E-1032 | Validation, dialogue « Voir » : badge « Automatique » et cases en lecture seule | §4 point 41 | imputation-auto | e2e/tests/imputation-auto.spec.ts |
+| IAU-30 | Rattrapage et dates d'affectation (affectation du 06/01 au 13/01) : lignes du 06 au 13/01 seulement, aucune avant `date_debut` ni après `date_fin` | §4 point 33 (D-419), IA-23 | imputation-auto-2 | packages/api/test/imputation-auto-2-api.test.ts |
+| IAU-31 | Affectation sans date de début ni de fin : tous les jours imputés ; affectation hors fenêtre (février) : aucune ligne, base inchangée | §4 point 33 (D-419), IA-24 | imputation-auto-2 | packages/api/test/imputation-auto-2-api.test.ts |
+| IAU-32 | Affectation finie hier (14/01), J 15/01 : aucune ligne le 15/01 ; lignes déjà écrites gardées (affectation raccourcie après coup) | §4 points 33 et 34 (D-419), IA-25 | imputation-auto-2 | packages/api/test/imputation-auto-2-api.test.ts |
+| IAU-33 | Ressource désactivée : aucune nouvelle ligne, lignes gardées, ligne d'aujourd'hui inchangée malgré un taux changé ; réactivée : jours manquants remplis | §4 point 34 (D-419), IA-26 | imputation-auto-2 | packages/api/test/imputation-auto-2-api.test.ts |
+| IAW-3 | `imputationAutoPermise` : vrai en REGUL seulement (ETAL, ASAP, autres : faux) | §4 point 41 (D-419) | imputation-auto-2 | packages/web/test/imputation-auto.test.ts |
+| E2E-1033 | Dialogue d'assignation du Planning : case « Imputation automatique » présente en REGUL, absente en ETAL (« Charge depuis le taux » visible dans les deux) | §4 point 41 (D-419) | imputation-auto-2 | e2e/tests/imputation-auto-2.spec.ts |
+| E2E-1034 | Dialogues « Modifier l'assignation » du Gantt et de l'Accueil : case absente en ETAL, présente en REGUL | §4 point 41 (D-419) | imputation-auto-2 | e2e/tests/imputation-auto-2.spec.ts |
+
+Couverture des champs (règle « Couverture des champs », D-072) :
+
+| Champ modifiable de l'API | Champ d'écran |
+|---|---|
+| `POST /api/activites/:id/assignations` et `PATCH /api/assignations/:id` : `imputation_auto` | case « Imputation automatique » des dialogues d'assignation (E2E-1030, E2E-1031-r1) ; visible en REGUL seulement : Planning (E2E-1033), Gantt et Accueil (E2E-1034) ; écrans consommateurs : Feuille de temps (badge « Automatique », E2E-1030), Plan de charge (réalisé, E2E-1030) |
+| `imputation.automatique` | hors écran : écrit par le serveur seul (§4 point 35), jamais par un corps d'API |
+
+Révisions (D-271, D-031) :
+
+| Id | Révision | Lot | Fichier |
+|---|---|---|---|
+| E2E-1030-r1 | Révision de E2E-1030 (D-271, tag `tests-imputation-auto-r1`) : en-têtes du tableau « Plan de charge » lus après son affichage (`toBeVisible` sur l'en-tête du mois) ; avant : lecture immédiate, en-têtes vides ; valeurs attendues inchangées | imputation-auto | e2e/tests/imputation-auto.spec.ts |
+| IMP-1-r2 | Révision de IMP-1-r1 (D-418, tag `tests-imputation-auto-r2`) : ligne de feuille attendue avec `automatique: false` (avant : sans la clé) ; clé ajoutée par §4 point 38 | imputation-auto | packages/api/test/lot4a-imputations.test.ts |
+| E2E-1031-r1 | Révision de E2E-1031 (D-419, décision du porteur du 2026-12-10, tag `tests-imputation-auto-2-r1`) : en ETAL la case « Imputation automatique » est absente du dialogue du Gantt (avant : cochable, refus « L'imputation automatique demande la charge depuis le taux, en mode régulier. » affiché) ; le refus serveur reste couvert par IAU-19 et le texte par IAW-2 | imputation-auto-2 | e2e/tests/imputation-auto.spec.ts |
+
+Rouges constatés (commit ddc4cbf, tag `tests-imputation-auto`) : vitest 28 sur 28 (`imputation_auto` refusé en 400 par les corps stricts, module `planning/imputation-auto.ts` absent, colonnes absentes, textes absents) ; e2e 3 sur 3 (case « Imputation automatique » absente, 400). IAU-27 à IAU-29 : rouges prouvés 3 sur 3 sur le code antérieur aux corrections (commit 0f8ee01), puis verts (commit c4eede2).
+
+## Lot actions-simultanees (D-420) : identifiants déclarés avant l'écriture des tests
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SIM-1 | SEC-29 : après la migration 044, deux sous-projets d'un même parent au même rang : refusé par la base (`projet_rang_unique`) à la validation, base inchangée | SEC-29, D-420 | actions-simultanees | packages/api/test/actions-simultanees-migration.test.ts |
+| SIM-2 | SEC-29 : deux racines ordinaires au même rang (parent nul) : refusé (nulls non distincts) ; une racine ordinaire et une racine modèle au même rang : acceptées (fratries distinctes) | SEC-29, D-420 | actions-simultanees | packages/api/test/actions-simultanees-migration.test.ts |
+| SIM-3 | SEC-29 : contrainte différée : dans une transaction, deux rangs échangés en deux `UPDATE` sont acceptés à la validation | SEC-29, D-420 | actions-simultanees | packages/api/test/actions-simultanees-migration.test.ts |
+| SIM-4 | SEC-29 : base à 043 avec un doublon `(parent_id, est_modele, rang)` : la migration 044 échoue avec un message (nombre de doublons, requête de contrôle), rien n'est modifié, version 44 absente | SEC-29, D-420 | actions-simultanees | packages/api/test/actions-simultanees-migration.test.ts |
+| SIM-5 | SEC-28 : `DELETE /api/projets/:id` d'un sous-projet attend le verrou de la racine tenu par une autre transaction (pas de réponse avant sa libération), puis 204 | SEC-28, D-289 (1) (d), D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-6 | SEC-38 : `POST /api/projets/:id/dependances` entre projets, projet du prédécesseur clos entre le contrôle et l'écriture : 422, aucune dépendance ni historique écrits | SEC-38, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-7 | SEC-55 : `POST /api/projets`, chef supprimé entre le contrôle et l'écriture : 422 « Chef de projet invalide », aucun projet ni historique écrits | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-8 | SEC-55 : `POST /api/projets/:id/affectations`, ressource supprimée entre le contrôle et l'écriture : 422, aucune affectation écrite (`affectation_projet` relevée ; historique non relevé, voir D-420) | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-9 | SEC-55 : `POST /api/activites/:id/assignations`, ressource supprimée entre le contrôle et l'écriture : 422 `utilisateur_supprime`, aucune assignation écrite (`assignation` relevée ; historique non relevé, voir D-420) | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-10 | SEC-55 : `PATCH /api/assignations/:id` avec `reste_a_faire` > 0, ressource supprimée entre le contrôle et l'écriture : 422 `utilisateur_supprime`, assignation et historique inchangés | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-11 | SEC-57 : `PATCH` d'un modèle, nouveau chef (administrateur) désactivé entre le contrôle et l'écriture : 422, chef inchangé, aucun historique | SEC-57, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-12 | SEC-57 : `PATCH` d'un projet ordinaire, nouveau chef désactivé entre le contrôle et l'écriture : 422, chef inchangé, aucun historique | SEC-57, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-13 | SEC-55 : verrou de l'utilisateur dans la transaction de `POST /api/projets` : une suppression du chef lancée après la relecture, avant l'écriture, attend la validation, puis est refusée (motif `chef_projet`) ; aucun projet n'a un chef supprimé | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-14 | SEC-40 : borne d'une activité étalée posée en base (SQL de test) sur un élément d'un autre projet : son nom n'apparaît pas dans `GET /api/ressources/:id/planning`, bornes nulles | SEC-40, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-15 | SEC-57 : verrou de l'utilisateur dans la transaction de `PATCH /api/projets/:id` (chef) : une suppression du nouveau chef lancée après la relecture attend la validation, puis est refusée (motif `chef_projet`) | SEC-57, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-16 | SEC-55 : verrou de l'utilisateur dans la transaction de `POST /api/activites/:id/assignations` : une suppression de la ressource lancée après la relecture attend la validation, puis est refusée (motif `reste_a_faire`) | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+| SIM-17 | SEC-55 : comme SIM-16, auteur chef de projet (non administrateur, la suppression ne l'attend pas) : seul le verrou de la ressource relue fait attendre la suppression, refusée ensuite (motif `reste_a_faire`) ; rouge prouvé par retrait local de `FOR KEY SHARE` | SEC-55, D-420 | actions-simultanees | packages/api/test/actions-simultanees.test.ts |
+
+## Lot imputation-auto-3 (D-421) : identifiants déclarés avant l'écriture des tests
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| IAD-1 | `PATCH /api/projets/:id` `date_debut` reculée au 01/01 : jours manquants remplis sans réenregistrer l'assignation (7 lignes de 0,3 j, réel 2,1 j, `reste_a_faire` recalculé) | §4 point 35 (D-421), IA-27 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-2 | Projet clos puis rouvert (`PATCH` `clos`) : rien pendant la clôture ; 13 lignes après la réouverture | §4 point 35 (D-421), IA-28 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-3 | Parent Q clos rouvert : les sous-projets sont rattrapés ; déplacement d'un sous-projet sous un parent ouvert (`PATCH` `parent_id`) : rattrapé | §4 point 35 (D-421), IA-29 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-4 | `PATCH /api/activites/:id` `debut_valide` puis `fin_valide` : jours remplis sans réenregistrer l'assignation | §4 point 35 (D-421), IA-30 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-5 | Activité rouverte (`close` faux) : 10 lignes ; passée en ETAL : `imputation_auto` faux, aucune ligne nouvelle | §4 point 35 (D-421), IA-31 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-6 | Déplacement de l'activité sous une autre activité (`deplacer`) : jours effacés remplis (une activité assignée n'a pas d'enfant : pas d'ancien parent à rattraper) | §4 point 35 (D-421), IA-35 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-7 | Affectation : `date_debut` reculée remplit les jours ; `date_fin` raccourcie ne retire rien ; `DELETE` 409, état inchangé | §4 points 34 et 35 (D-421), IA-32 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-8 | Création d'une affectation (autre ressource) : aucune ligne de l'assignation existante ne change ; réponse 201 | §4 point 35 (D-421) | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-9 | Utilisateur réactivé (`PATCH` `actif` vrai) : jours manquants remplis ; capacité 0,5 : ligne d'aujourd'hui à 0,15 j, passé inchangé | §4 point 35 (D-421), IA-33 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-10 | Calendrier de la ressource changé (`PATCH` `calendrier_id`, samedi travaillé) : jours manquants remplis | §4 point 35 (D-421) | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-11 | Écriture refusée (403, 404, 422) : aucun rattrapage (jours effacés restent absents), base inchangée | §4 point 35 (D-421), IA-34 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-12 | Portée : le `PATCH` d'un projet ne rattrape pas l'assignation d'un autre projet (jours effacés restent absents) | §4 point 35 (D-421) | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAW-4 | `avertissementAvantProjet` : texte pour REGUL et début validé antérieur au début du projet ; rien sinon (égal, postérieur, vide, autre mode, projet sans date) | §4 point 41 (D-421) | imputation-auto-3 | packages/web/test/imputation-auto.test.ts |
+| E2E-1035 | Parcours du porteur à l'écran : projet au jour J, activité REGUL depuis J−6 jours ouvrés, assignation automatique ; la date du projet reculée dans l'écran du projet ; le Réel de l'activité mis à jour sans toucher à l'assignation | §4 point 35 (D-421) | imputation-auto-3 | e2e/tests/imputation-auto-3.spec.ts |
+| E2E-1036 | Dialogue d'activité, onglet « Planification » : avertissement présent (début validé avant le projet, `aria-describedby`), absent sinon | §4 point 41 (D-421) | imputation-auto-3 | e2e/tests/imputation-auto-3.spec.ts |
+| E2E-1037 | En-tête du dialogue d'activité (Réel, Reste à faire) relu après l'enregistrement d'une assignation : Réel passé de 1 j à la valeur rattrapée | §4 point 41 (D-421) | imputation-auto-3 | e2e/tests/imputation-auto-3.spec.ts |
+| IAD-5-r1 | Révision de IAD-5 (D-271, tag `tests-imputation-auto-3-r1`) : le passage de la règle de mode se fait vers ASAP, accepté sans bornes (avant : ETAL, refusé 422 `bornes_requises` : le mode ETAL exige des bornes) ; valeurs attendues inchangées | §4 point 35 (D-421) | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-6-r1 | Révision de IAD-6 (D-271, tag `tests-imputation-auto-3-r1`) : une activité assignée ne peut avoir d'enfant (contrainte de base) ; le scénario déplace l'activité assignée sous une autre activité ; SPEC IA-35 et point 35 alignés | §4 point 35 (D-421), IA-35 | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+| IAD-5-r2 | Révision de IAD-5-r1 (D-271, tag `tests-imputation-auto-3-r2`) : la bascule vers ASAP était restée en ETAL dans le commit du -r1 (remplacement manqué) ; valeurs attendues inchangées | §4 point 35 (D-421) | imputation-auto-3 | packages/api/test/imputation-auto-3-api.test.ts |
+
+Couverture des champs (lot imputation-auto-3, D-421) : aucun champ d'API nouveau ni modifiable ajouté. Champs existants qui déclenchent le rattrapage : projet `date_debut`, `clos`, `parent_id` (écran : « Modifier le projet », IAD-1 à IAD-3, E2E-1035) ; activité `debut_valide`, `fin_valide`, `mode`, `close` (écran : « Modifier l'activité », IAD-4, IAD-5-r2) ; déplacement (`parent_id` de l'élément, IAD-6-r1) ; affectation `date_debut`, `date_fin`, `taux` (écran : onglet « Affectations », IAD-7) ; utilisateur `actif`, `capacite`, `calendrier_id` (écran : Administration, Utilisateurs, IAD-9, IAD-10). Le test IAD-5-r1 porte encore ce nom dans le fichier (révision -r2 : voir sa ligne).

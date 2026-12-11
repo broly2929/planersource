@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { chargeDepuisTauxPermise } from '../chargeTaux';
+import { chargeDepuisTauxPermise, imputationAutoPermise } from '../chargeTaux';
 import { CelluleCout } from '../gantt/CelluleCout';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth';
@@ -83,6 +83,8 @@ type Edition =
       activite: string;
       /** mode REGUL et projet : case « Charge depuis le taux » (D-278) */
       regul: boolean;
+      /** mode REGUL : case « Imputation automatique » (D-419) */
+      autoPermise: boolean;
       projetId: number;
     };
 
@@ -514,6 +516,7 @@ function GanttGlobal() {
                       assignation: a,
                       activite: l.element.nom,
                       regul: chargeDepuisTauxPermise(l.element.mode ?? ''),
+                      autoPermise: imputationAutoPermise(l.element.mode ?? ''),
                       projetId: projetDeElement.get(l.element.id) ?? -1,
                     })
                 : null
@@ -604,6 +607,7 @@ function GanttGlobal() {
           nomRessource={edition.assignation.nom}
           nomActivite={edition.activite}
           regul={edition.regul}
+          autoPermise={edition.autoPermise}
           projetId={edition.projetId}
           onSucces={apresEdition}
           onFermer={fermerEdition}

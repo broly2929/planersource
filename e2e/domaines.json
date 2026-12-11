@@ -137,7 +137,10 @@
     "saisie-activites.spec.ts",
     "surcharge-accueil.spec.ts",
     "taille-affichage.spec.ts",
-    "taux-2.spec.ts"
+    "taux-2.spec.ts",
+    "imputation-auto.spec.ts",
+    "imputation-auto-2.spec.ts",
+    "imputation-auto-3.spec.ts"
   ],
   "planning-manuel": [
     "absences.spec.ts",
@@ -205,7 +208,10 @@
     "securite-2.spec.ts",
     "sortie.spec.ts",
     "version.spec.ts",
-    "sans-non-valide.spec.ts"
+    "sans-non-valide.spec.ts",
+    "imputation-auto.spec.ts",
+    "imputation-auto-2.spec.ts",
+    "imputation-auto-3.spec.ts"
   ],
   "validation": [
     "absences-grille.spec.ts",
@@ -221,7 +227,10 @@
     "recette-auto-chefa.spec.ts",
     "recette-auto-chefb.spec.ts",
     "retouche-voir.spec.ts",
-    "securite-2.spec.ts"
+    "securite-2.spec.ts",
+    "imputation-auto.spec.ts",
+    "imputation-auto-2.spec.ts",
+    "imputation-auto-3.spec.ts"
   ],
   "dialogues": [
     "absences-grille.spec.ts",
@@ -282,7 +291,10 @@
     "vue-equipes.spec.ts",
     "libelles.spec.ts",
     "sans-non-valide.spec.ts",
-    "regroupement-equipe.spec.ts"
+    "regroupement-equipe.spec.ts",
+    "imputation-auto.spec.ts",
+    "imputation-auto-2.spec.ts",
+    "imputation-auto-3.spec.ts"
   ],
   "vue-ressource": [
     "absences-grille.spec.ts",

@@ -46,6 +46,8 @@ import { voitMontants } from '../droits/montants.js';
 import { avecOtp, lireOtpActivites } from '../planning/otp.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import { requireUser } from './acces.js';
 import { invalide, traduireErreur } from './erreurs-planning.js';
 
@@ -168,7 +170,8 @@ const ACTIVITE_CLOSE = { erreur: 'Activité déjà close', code: 'activite_close
 const dureeParDefaut = (mode: string, duree: number | null): number | null =>
   duree === null && (mode === 'FDUR' || mode === 'DDUR') ? 1 : duree;
 
-export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
+export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   const opts = { preHandler: requireUser };
   type ParamId = { Params: { id: string } };
 
@@ -320,6 +323,16 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
           await lireOtpActivites(db, request.user!, apres.projet_id),
         );
       });
+      // D-421 (point 35) : début, fin, mode ou état modifiés : rattrapage des assignations de l'activité
+      if (
+        resultat &&
+        (body.data.debut_valide !== undefined ||
+          body.data.fin_valide !== undefined ||
+          body.data.mode !== undefined ||
+          close !== undefined)
+      ) {
+        await rattraperApres(pool, jourDuServeur(), { activites: [activite.id] }, request.log);
+      }
       return resultat ?? refuser(reply, 'introuvable');
     } catch (err) {
       return traduireErreur(err, reply);
@@ -521,6 +534,10 @@ export function elementsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       });
     } catch (err) {
       return traduireErreur(err, reply);
+    }
+    // D-421 (point 35) : parent changé : rattrapage des assignations de l'élément déplacé
+    if (parentId !== element.parent_id) {
+      await rattraperApres(pool, jourDuServeur(), { activites: [element.id] }, request.log);
     }
     const lignes = await lirePlanning(
       pool,

@@ -7,6 +7,8 @@ import { toPublicUser, USER_COLUMNS, type UtilisateurRow } from '../auth/user.js
 import { idCorps, identifiant } from '../planning/identifiant.js';
 import type { SessionsOrigine } from '../auth/session.js';
 import type { AppDeps } from '../app.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import { NON_SUPPRIME } from '../db/utilisateurs.js';
 import { supprimerUtilisateur } from '../planning/suppression-utilisateur.js';
 
@@ -63,7 +65,7 @@ const messageDoublon = (err: unknown) =>
 
 export function utilisateursRoutes(
   app: FastifyInstance,
-  { pool }: AppDeps,
+  { pool, aujourdhui }: AppDeps,
   sessionsOrigine: SessionsOrigine,
 ): void {
   const opts = { preHandler: requireAdmin };
@@ -118,6 +120,7 @@ export function utilisateursRoutes(
     if (mot_de_passe !== undefined) values.mot_de_passe_hash = await hashPassword(mot_de_passe);
     const keys = Object.keys(values);
     const client = await pool.connect();
+    let libere = false;
     try {
       await client.query('BEGIN');
       // Verrou sur les administrateurs actifs : sérialise les modifications concurrentes.
@@ -184,6 +187,23 @@ export function utilisateursRoutes(
         for (const s of supprimees.rows) sessionsOrigine.delete(s.jeton_hash);
       }
       await client.query('COMMIT');
+      // D-421 (point 35) : réactivation, capacité ou calendrier modifiés : rattrapage des assignations de la ressource
+      const reactive = champs.actif === true && !avant.actif;
+      const capaciteChange =
+        champs.capacite !== undefined && Number(champs.capacite) !== Number(avant.capacite);
+      const calendrierChange =
+        champs.calendrier_id !== undefined && champs.calendrier_id !== avant.calendrier_id;
+      // SEC-134 : la connexion est rendue avant le rattrapage (qui en prend d'autres)
+      client.release();
+      libere = true;
+      if (reactive || capaciteChange || calendrierChange) {
+        await rattraperApres(
+          pool,
+          (aujourdhui ?? (() => jourParDefaut()))(),
+          { ressources: [id] },
+          request.log,
+        );
+      }
       if (mot_de_passe !== undefined) {
         // Réinitialisation (SEC-91, D-407) : auteur, compte visé, IP ; jamais la valeur.
         request.log.info(
@@ -204,7 +224,7 @@ export function utilisateursRoutes(
       if (estReference(err)) return reply.code(422).send({ erreur: messageReference(err) });
       throw err;
     } finally {
-      client.release();
+      if (!libere) client.release();
     }
   });
 

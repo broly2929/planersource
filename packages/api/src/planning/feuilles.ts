@@ -51,6 +51,8 @@ export interface Vue {
     reel_cumule: number;
     reste: number;
     modifiable: boolean;
+    /** Ligne imputée par le serveur (D-418 point 38) : jamais saisie. */
+    automatique: boolean;
     imputations: Imputation[];
   }[];
   jours: { jour: string; capacite: number; total: number; depassement: boolean }[];
@@ -62,6 +64,7 @@ export type Introuvable = { verdict: 'introuvable' | 'interdit' };
 const MESSAGES: Record<string, string> = {
   assignation_invalide: 'Assignation invalide',
   ligne_fermee: 'Ligne fermée',
+  ligne_automatique: 'Ligne automatique',
   jour_trop_lointain: 'Jour trop lointain',
   imputation_future: 'Imputation future',
   feuille_verrouillee: 'Feuille verrouillée',
@@ -143,6 +146,7 @@ interface LigneBase {
   planifie_semaine: number;
   reel_cumule: number;
   reste: number;
+  automatique: boolean;
   ouverte: boolean;
   avec_imputation: boolean;
 }
@@ -171,6 +175,7 @@ async function lignesBase(db: Db, ressourceId: number, lundi: string): Promise<L
               WHERE t.assignation_id = s.id AND t.jour BETWEEN $2::date AND $2::date + 6)
               AS planifie_semaine,
             s.charge_reelle AS reel_cumule, s.reste_a_faire AS reste,
+            s.imputation_auto AS automatique,
             (NOT act.close AND NOT f.ferme) AS ouverte,
             EXISTS (SELECT 1 FROM imputation i
                      WHERE i.assignation_id = s.id AND i.jour BETWEEN $2::date AND $2::date + 6)
@@ -347,8 +352,9 @@ export async function ecrireFeuille(
     charge_assignee: number;
     charge_reelle: number;
     reste_a_faire: number;
+    imputation_auto: boolean;
   }>(
-    `SELECT id, projet_id, charge_assignee, charge_reelle, reste_a_faire FROM assignation
+    `SELECT id, projet_id, charge_assignee, charge_reelle, reste_a_faire, imputation_auto FROM assignation
       WHERE id = ANY($1) AND ressource_id = $2 ORDER BY id FOR UPDATE`,
     [ids, cible],
   );
@@ -389,6 +395,12 @@ export async function ecrireFeuille(
     );
     for (const i of nouvelles.get(l.assignation_id)!) {
       if (entiers.has(i.jour) && avant.get(i.jour) !== cs(i.charge)) return refus('jour_absence');
+    }
+  }
+  // D-418 point 38 : une ligne automatique ne se saisit pas ; renvoi à l'identique accepté
+  for (const l of lignes) {
+    if (parId.get(l.assignation_id)!.imputation_auto && modifiee(l)) {
+      return refus('ligne_automatique');
     }
   }
 

@@ -398,3 +398,8 @@ Motif proposé par @ui-designer au lot libelles, repris tel qu'il est dans `scre
 - Alignement : le bouton est dans une colonne `flex flex-col gap-1` précédée d'un `span` `aria-hidden` `font-semibold` contenant `&nbsp;`, de la hauteur du libellé du champ ; le bouton tombe ainsi sur la même ligne que la zone de saisie, quelle que soit la hauteur de l'aide. Aucun pixel arbitraire.
 - Bouton : `Button` variante `secondaire`, `disabled` tant que la saisie vaut déjà le défaut ; nom accessible unique par champ, « Rétablir le défaut de <défaut> ». Il remet le défaut dans le champ sans enregistrer : « Enregistrer » écrit (D-400 (vii)).
 - Aucun jeton, aucune couleur créés ; modes clair et sombre sans traitement propre. Mesures de @ui-designer : 1440 et 1024 px sans débordement (D-400 (6)).
+
+## Imputation automatique (imputation-auto, D-418)
+
+- Case « Imputation automatique » (`CaseImputationAuto`) : `Case` suivie de l'aide (`text-petit text-texte-aide`, `ml-6`, reliée par `aria-describedby`), sous « Charge depuis le taux » ; désactivée tant que celle-ci n'est pas cochée (`title` d'explication sur le bloc).
+- Feuille de temps et dialogue « Voir » : badge `info` « Automatique » après le nom de l'activité, hors de la troncature (nom seul tronqué) ; cases de la ligne en lecture seule par `aria-disabled` (D-124 (1)), `title` « Imputation automatique ».

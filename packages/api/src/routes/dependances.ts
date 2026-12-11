@@ -14,6 +14,7 @@ import {
 } from '../planning/dependances.js';
 import { lectureParDefaut } from '../planning/liens-externes.js';
 import { controlerCycle } from '../planning/bornes.js';
+import { verrouillerRacines } from '../planning/cloture.js';
 import { verrouiller } from '../planning/historique.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
@@ -32,7 +33,7 @@ const regle = { erreur: 'Règle de planning non respectée' };
 
 export function dependancesRoutes(
   app: FastifyInstance,
-  { pool, lectureProjets = lectureParDefaut }: AppDeps,
+  { pool, lectureProjets = lectureParDefaut, entreControleEtEcriture }: AppDeps,
 ): void {
   const opts = { preHandler: requireUser };
   type ParamId = { Params: { id: string } };
@@ -71,14 +72,21 @@ export function dependancesRoutes(
     if (projetPred !== projetSucc && !(await extremitesOuvertes(pool, [projetPred, projetSucc]))) {
       return reply.code(422).send(regle);
     }
+    await entreControleEtEcriture?.('dependance-creation');
     try {
       const dependance = await transaction(pool, async (db) => {
+        // SEC-38 (D-420) : extrémités relues sous le verrou des racines (clôture concurrente)
+        if (projetPred !== projetSucc) {
+          await verrouillerRacines(db, [projetPred, projetSucc]);
+          if (!(await extremitesOuvertes(db, [projetPred, projetSucc]))) return null;
+        }
         const creee = await creerDependance(db, request.user!.id, acces.projet.id, body.data);
         // cycle fermé par l'arc d'une borne d'activité étalée (§3 (4), D-296), sur le graphe de tous les
         // projets reliés (D-303 (1) (c))
         await controlerCycle(db, acces.projet.id);
         return creee;
       });
+      if (!dependance) return reply.code(422).send(regle);
       return reply.code(201).send(dependance);
     } catch (err) {
       return traduireErreur(err, reply);

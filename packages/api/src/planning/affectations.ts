@@ -94,10 +94,17 @@ export async function supprimerAffectation(db: Db, par: number, id: number): Pro
   }
 }
 
-/** Seule une ressource active peut être affectée à un projet. */
-export async function estRessourceActive(db: Db, utilisateurId: number): Promise<boolean> {
+/**
+ * Seule une ressource active peut être affectée à un projet. `verrou` : relecture dans la transaction d'écriture, avec
+ * `FOR KEY SHARE` (SEC-55, D-420).
+ */
+export async function estRessourceActive(
+  db: Db,
+  utilisateurId: number,
+  verrou = false,
+): Promise<boolean> {
   const { rowCount } = await db.query(
-    'SELECT 1 FROM utilisateur WHERE id = $1 AND est_ressource AND actif',
+    `SELECT 1 FROM utilisateur WHERE id = $1 AND est_ressource AND actif${verrou ? ' FOR KEY SHARE' : ''}`,
     [utilisateurId],
   );
   return (rowCount ?? 0) > 0;

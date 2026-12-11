@@ -19,7 +19,9 @@ export function DialogueModifAssignation({
   nomRessource,
   nomActivite,
   regul,
+  autoPermise,
   depuisTaux,
+  auto,
   projetId,
   reste,
   onSucces,
@@ -30,7 +32,11 @@ export function DialogueModifAssignation({
   taux: number;
   /** mode REGUL de l'activité et champ `charge_depuis_taux` de l'assignation (D-276) */
   regul?: boolean;
+  /** mode REGUL de l'activité : case « Imputation automatique » (D-419) */
+  autoPermise?: boolean;
   depuisTaux?: boolean;
+  /** champ `imputation_auto` (D-418), fourni avec `depuisTaux`, sinon lu avec lui */
+  auto?: boolean;
   /** projet de l'assignation : lecture de `charge_depuis_taux` quand il n'est pas fourni (D-278) */
   projetId?: number;
   /** onglet « Charge » du dialogue d'activité : réel et reste à faire liés (D-324) */
@@ -43,19 +49,27 @@ export function DialogueModifAssignation({
   const aLire = regul === true && depuisTaux === undefined && projetId !== undefined;
   const [lu, setLu] = useState<
     | { statut: 'chargement' }
-    | { statut: 'ok'; depuisTaux: boolean }
+    | { statut: 'ok'; depuisTaux: boolean; auto: boolean }
     | { statut: 'erreur'; texte: string }
-  >(aLire ? { statut: 'chargement' } : { statut: 'ok', depuisTaux: depuisTaux ?? false });
+  >(
+    aLire
+      ? { statut: 'chargement' }
+      : { statut: 'ok', depuisTaux: depuisTaux ?? false, auto: auto ?? false },
+  );
 
   useEffect(() => {
     if (!aLire) return;
     let actif = true;
-    api<{ id: number; charge_depuis_taux?: boolean }[]>(`/api/projets/${projetId}/assignations`)
+    api<{ id: number; charge_depuis_taux?: boolean; imputation_auto?: boolean }[]>(
+      `/api/projets/${projetId}/assignations`,
+    )
       .then((liste) => {
         if (actif) {
+          const a = liste.find((x) => x.id === id);
           setLu({
             statut: 'ok',
-            depuisTaux: liste.find((a) => a.id === id)?.charge_depuis_taux ?? false,
+            depuisTaux: a?.charge_depuis_taux ?? false,
+            auto: a?.imputation_auto ?? false,
           });
         }
       })
@@ -82,7 +96,9 @@ export function DialogueModifAssignation({
           charge={charge}
           taux={taux}
           {...(regul !== undefined ? { regul } : {})}
+          {...(autoPermise !== undefined ? { autoPermise } : {})}
           depuisTaux={lu.depuisTaux}
+          auto={lu.auto}
           reste={reste}
           onSucces={onSucces}
           onAnnuler={onFermer}

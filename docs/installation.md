@@ -74,6 +74,7 @@ Puis, dans `.env`, la configuration normale :
 
 - `COOKIE_SECURE=1` : le cookie de session n'est plus envoyé qu'en HTTPS.
 - `TRUST_PROXY=1` (valeur par défaut de `docker-compose.yml`, de `.env.example` et de `.env.production.example`) : un saut de confiance. L'application prend pour adresse du client la dernière adresse de `X-Forwarded-For`, celle que le frontal (nginx, Caddy) y a ajoutée, pour limiter les tentatives de connexion (5 échecs par identifiant et par adresse en 15 minutes, 50 par adresse). Avec nginx et `proxy_add_x_forwarded_for`, c'est la bonne adresse : une adresse falsifiée par le client se trouve à gauche et n'est jamais lue. **Sans frontal, mettre `TRUST_PROXY=0`** : sinon un client qui joint l'application directement choisit lui-même son adresse et contourne la limitation. Deux frontaux en chaîne : `TRUST_PROXY=2` ; l'adresse (ou le réseau) du frontal est aussi acceptée (`TRUST_PROXY=172.18.0.1`).
+- `IMPUTATION_AUTO_MINUTES` (facultatif, D-418) : minutes entre deux rattrapages des imputations automatiques, de 0 à 1440 ; défaut 60 ; 0 désactive la minuterie (le rattrapage du démarrage reste) ; valeur invalide ou supérieure à 1440 : 60 (SEC-127).
 - Port publié (SEC-115, D-413) : `docker-compose.yml` publie le port de l'application sur `127.0.0.1` par défaut (variable `ADRESSE_PUBLICATION`, défaut `127.0.0.1`). `PORT` reste le seul numéro de port (`PORT=8080`, sans adresse).
   - Reverse proxy (nginx, Caddy) sur la même machine : rien à faire, l'application n'est joignable que par lui, jamais directement depuis le réseau.
   - Reverse proxy sur une autre machine (par exemple Docker dans une VM, proxy HTTPS en frontal) : l'application doit rester joignable par le seul proxy (SEC-95, D-372).
@@ -424,6 +425,33 @@ Notes de mise à jour de la version qui contient le lot exercice-fiscal (D-416) 
 - Après la mise à jour : régler « Début de l'exercice » dans Paramètres, rubrique « Exercice fiscal » (janvier par défaut ; aucun changement d'affichage tant qu'il n'est pas réglé).
 - Nouveautés : regroupement « Par équipe » dans Pilotage ; période « Exercice » dans Pilotage et dans le Bilan à date ; vues enregistrées en « Exercice ».
 - Rappel : le passage de `PORT` décrit dans les notes 1.14.0 (`PORT=8080`) s'applique encore à qui met à jour depuis une version antérieure à 1.14.0.
+
+Notes de mise à jour de la version qui contient le lot actions-simultanees (D-420) :
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`). Une migration, appliquée au démarrage, sans réécriture de données : 044 (deux projets d'une même fratrie ne peuvent plus avoir le même rang).
+- Contrôle à lancer avant la mise à jour (doit ne renvoyer aucune ligne) :
+
+```sh
+docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_DB:-planersource}" -c \
+  "SELECT parent_id, est_modele, rang, array_agg(id ORDER BY id) FROM projet GROUP BY parent_id, est_modele, rang HAVING count(*) > 1;"
+```
+
+- Si une ligne sort, la migration 044 arrêtera le démarrage de `app` avec le message « Migration 044 : … » sans rien modifier, et l'ancienne base reste intacte. Remettre alors l'ordre de la fratrie concernée dans l'écran (glisser un projet de la fratrie suffit à renuméroter les rangs), ou demander l'aide du mainteneur, puis relancer `docker compose up -d`.
+
+### Notes de mise à jour 1.16.0 (D-418 à D-421, D-422)
+
+- À faire AVANT la mise à jour : lancer la requête de contrôle des rangs en double de la migration 044 (doit ne renvoyer aucune ligne) :
+
+```sh
+docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_DB:-planersource}" -c \
+  "SELECT parent_id, est_modele, rang, array_agg(id ORDER BY id) FROM projet GROUP BY parent_id, est_modele, rang HAVING count(*) > 1;"
+```
+
+- Résultat vide : continuer. Sinon : ne pas mettre à jour et suivre la procédure manuelle décrite dans les notes du lot actions-simultanees ci-dessus.
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Deux migrations, appliquées au démarrage, non destructives : 043 (imputation automatique) et 044 (rang unique dans une fratrie de projets).
+- Nouvelle variable `IMPUTATION_AUTO_MINUTES` (facultative ; défaut 60, 0 désactive la minuterie, maximum 1440) : rien à faire pour garder le défaut.
+- Rien d'autre à changer dans `.env`.
 
 ## 7. Commandes utiles (Docker)
 

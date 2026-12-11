@@ -26,6 +26,8 @@ export interface LigneFeuille {
   reel_cumule: number;
   reste: number;
   modifiable: boolean;
+  /** Ligne imputée par le serveur (D-418) : lecture seule, jamais envoyée. */
+  automatique?: boolean;
   imputations: ImputationJour[];
 }
 
@@ -281,7 +283,7 @@ export function lignesModifiees(
   const resultat: { assignation_id: number; imputations: ImputationJour[] }[] = [];
   for (const l of lignes) {
     const s = saisie[l.assignation_id];
-    if (!l.modifiable || !s) continue;
+    if (!l.modifiable || l.automatique || !s) continue;
     const avant = new Map(l.imputations.map((i) => [i.jour, centimes(i.charge)]));
     const imputations: ImputationJour[] = [];
     let chargesModifiees = false;
@@ -320,7 +322,10 @@ const REFUS: Record<string, string> = {
   feuille_vide: 'Aucune imputation : rien à soumettre.',
   deja_validee: 'La feuille est déjà validée en partie.',
   jour_absence: "Ce jour est un jour d'absence.",
+  ligne_automatique: 'Cette ligne est imputée automatiquement.',
 };
+/** `title` des cases d'une ligne automatique (D-418, SPEC §4 point 41). */
+export const TITRE_AUTOMATIQUE = 'Imputation automatique';
 
 export function messageRefusFeuille(statut: number, code: string | undefined): string {
   if (statut === 400) return 'Données invalides.';

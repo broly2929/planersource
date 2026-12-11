@@ -1,5 +1,5 @@
 import type { Db } from '../db/erreurs.js';
-import { decocherChargeDepuisTaux } from './assignations.js';
+import { decocherChargeDepuisTaux, decocherImputationAuto } from './assignations.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
 import { enregistrer, verrouiller } from './historique.js';
 import { verrouillerGraphe } from './verrou-graphe.js';
@@ -364,6 +364,8 @@ export async function modifierActivite(
     await db.query('UPDATE activite SET close = $2 WHERE id = $1', [id, d.close]);
   }
   // D-276 point 13, modifié par D-296 : faux quand le nouveau mode n'est ni REGUL ni ETAL
+  // D-418 point 32 : sortie de REGUL (ETAL compris), plus d'imputation automatique
+  if (avant.mode === 'REGUL' && d.mode !== 'REGUL') await decocherImputationAuto(db, par, id);
   if (MODES_CHARGE_TAUX.includes(avant.mode) && !MODES_CHARGE_TAUX.includes(d.mode)) {
     await decocherChargeDepuisTaux(db, par, id);
   }

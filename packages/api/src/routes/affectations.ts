@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { estContrainte, estDoublon, estReference } from '../db/erreurs.js';
 import {
@@ -12,8 +12,10 @@ import {
 } from '../planning/affectations.js';
 import { transaction } from '../db/transaction.js';
 import { idCorps, identifiant } from '../planning/identifiant.js';
-import { accesProjet } from '../planning/projets.js';
+import { accesProjet, verrouillerAuteur } from '../planning/projets.js';
 import type { AppDeps } from '../app.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import { requireUser } from './acces.js';
 
 const taux = z.number().gt(0).lte(100);
@@ -31,8 +33,21 @@ const introuvable = { erreur: 'Projet introuvable' };
 const invalide = { erreur: 'Données invalides' };
 const datesIncoherentes = { erreur: 'La date de fin précède la date de début' };
 
-export function affectationsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
+const RESSOURCE_INACTIVE = { erreur: 'L’utilisateur n’est pas une ressource active' };
+
+export function affectationsRoutes(
+  app: FastifyInstance,
+  { pool, entreControleEtEcriture, aujourdhui }: AppDeps,
+): void {
   const opts = { preHandler: requireUser };
+  /** D-421 (point 35) : après l'écriture d'une affectation, rattrapage des assignations de la ressource dans ce projet. */
+  const rattraper = (projetId: number, ressourceId: number, log: FastifyBaseLogger) =>
+    rattraperApres(
+      pool,
+      (aujourdhui ?? (() => jourParDefaut()))(),
+      { ressources: [ressourceId], projets: [projetId] },
+      log,
+    );
 
   app.get<{ Params: { id: string } }>(
     '/api/projets/:id/affectations',
@@ -58,18 +73,21 @@ export function affectationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
       if (!body.success) return reply.code(400).send(invalide);
       const d = body.data;
       if (!(await estRessourceActive(pool, d.ressource_id))) {
-        return reply.code(422).send({ erreur: 'L’utilisateur n’est pas une ressource active' });
+        return reply.code(422).send(RESSOURCE_INACTIVE);
       }
       if (!datesCoherentes(d.date_debut, d.date_fin))
         return reply.code(422).send(datesIncoherentes);
+      await entreControleEtEcriture?.('affectation-creation');
       try {
-        return reply
-          .code(201)
-          .send(
-            await transaction(pool, (db) =>
-              creerAffectation(db, request.user!.id, { projet_id: acces.projet.id, ...d }),
-            ),
-          );
+        const creee = await transaction(pool, async (db) => {
+          // SEC-55 (D-420) : ressource relue sous verrou dans la transaction (suppression concurrente)
+          await verrouillerAuteur(db, request.user!.id);
+          if (!(await estRessourceActive(db, d.ressource_id, true))) return null;
+          return creerAffectation(db, request.user!.id, { projet_id: acces.projet.id, ...d });
+        });
+        if (!creee) return reply.code(422).send(RESSOURCE_INACTIVE);
+        await rattraper(acces.projet.id, d.ressource_id, request.log);
+        return reply.code(201).send(creee);
       } catch (err) {
         if (estDoublon(err)) return reply.code(409).send({ erreur: 'Ressource déjà affectée' });
         throw err;
@@ -93,9 +111,11 @@ export function affectationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
       return reply.code(422).send(datesIncoherentes);
     }
     try {
-      return await transaction(pool, (db) =>
+      const modifiee = await transaction(pool, (db) =>
         modifierAffectation(db, request.user!.id, aff.id, fusion),
       );
+      await rattraper(aff.projet_id, aff.ressource_id, request.log);
+      return modifiee;
     } catch (err) {
       if (estContrainte(err)) return reply.code(422).send(invalide);
       throw err;
@@ -109,6 +129,7 @@ export function affectationsRoutes(app: FastifyInstance, { pool }: AppDeps): voi
     if (!acces.peutEcrire) return reply.code(403).send({ erreur: 'Interdit' });
     try {
       await transaction(pool, (db) => supprimerAffectation(db, request.user!.id, aff.id));
+      await rattraper(aff.projet_id, aff.ressource_id, request.log);
       return reply.code(204).send();
     } catch (err) {
       if (estReference(err))

@@ -32,6 +32,8 @@ const ENV_API = {
   NODE_ENV: 'development',
   DEV_ADMIN: '0',
   INITIAL_ADMIN: '0',
+  // Imputation automatique (D-418) : pas de minuterie pendant les e2e ; rattrapages par les routes seulement.
+  IMPUTATION_AUTO_MINUTES: '0',
 };
 
 /** Lance une commande et attend sa fin ; erreur avec la sortie si le code n'est pas 0. */

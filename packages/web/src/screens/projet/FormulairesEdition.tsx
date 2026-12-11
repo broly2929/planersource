@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { api } from '../../api';
 import { Button } from '../../components/Button';
 import { Case } from '../../components/Case';
+import { CaseImputationAuto } from './CaseImputationAuto';
 import { Field } from '../../components/Field';
 import { useAccepterChamp } from '../../components/Dialog';
 import { Select } from '../../components/Select';
@@ -9,6 +10,7 @@ import { aideMode, MODES_PLANIFICATION } from '../../modes';
 import { SelectTypeDependance } from '../../typesDependance';
 import {
   aideDureeDuMode,
+  avertissementAvantProjet,
   champsDuMode,
   texteChargeAssignee,
   texteMarge,
@@ -322,7 +324,14 @@ export function ChampsBornes({ b }: { b: Bornes }): ReactNode {
 }
 
 /** Début et fin validés, selon le mode (SPEC §6 « Charge lisible » 1). */
-export function ChampsDates({ p }: { p: Planification }) {
+export function ChampsDates({
+  p,
+  avertissement = null,
+}: {
+  p: Planification;
+  /** D-421 : texte sous « Début validé », relié au champ (`aria-describedby`) ; jamais bloquant */
+  avertissement?: string | null;
+}) {
   return (
     <>
       {p.champs.debut && (
@@ -332,6 +341,7 @@ export function ChampsDates({ p }: { p: Planification }) {
           type="date"
           value={p.debut}
           onChange={(e) => p.setDebut(e.target.value)}
+          {...(avertissement ? { aide: avertissement } : {})}
         />
       )}
       {p.champs.fin && (
@@ -447,6 +457,13 @@ export function FormulaireActivite({
   // D-222 (3) : une activité parente n'affiche ni mode, ni dates validées, ni durée ; rien n'en est envoyé.
   const champs = champsActivite(p.mode, estParent);
   const pc = { ...p, champs };
+  // D-421 : début du projet lu à l'ouverture ; l'avertissement suit le mode et le début validé saisis
+  const [projet] = useListe<{ date_debut: string | null }>(`/api/projets/${projetId}`);
+  const avertissement = avertissementAvantProjet(
+    p.mode,
+    p.debut,
+    projet.statut === 'ok' ? projet.donnees.date_debut : null,
+  );
   return (
     <>
       <FormulaireDialogue
@@ -541,7 +558,7 @@ export function FormulaireActivite({
                     <ChampDuree p={pc} />
                   </div>
                   <div className="grid grid-cols-2 items-start gap-4 empty:hidden">
-                    <ChampsDates p={pc} />
+                    <ChampsDates p={pc} avertissement={avertissement} />
                   </div>
                   <div className="grid grid-cols-2 items-start gap-4">
                     <DatePlanifiee
@@ -737,7 +754,9 @@ export function FormulaireModifAssignation({
   charge: chargeInitiale,
   taux: tauxInitial,
   regul = false,
+  autoPermise = false,
   depuisTaux: depuisTauxInitial = false,
+  auto: autoInitial = false,
   reste: resteInfo,
   ...commun
 }: {
@@ -746,13 +765,18 @@ export function FormulaireModifAssignation({
   taux: number;
   /** activité en mode REGUL : case « Charge depuis le taux » (D-276) */
   regul?: boolean;
+  /** activité en mode REGUL : case « Imputation automatique » (D-419) */
+  autoPermise?: boolean;
   depuisTaux?: boolean;
+  /** champ `imputation_auto` de l'assignation (D-418) */
+  auto?: boolean;
   /** onglet « Charge » : réel et champ « Reste à faire (j) » liés à la charge (D-324) */
   reste?: ResteAssignation | undefined;
 } & Commun) {
   const [charge, setCharge] = useState(String(chargeInitiale));
   const [taux, setTaux] = useState(String(tauxInitial));
   const [depuisTaux, setDepuisTaux] = useState(depuisTauxInitial);
+  const [auto, setAuto] = useState(autoInitial);
   const libelles = useLibelles();
   const [reste, setReste] = useState(resteInfo ? String(resteInfo.reste) : '');
   const [dernier, setDernier] = useState<'charge' | 'reste'>('charge');
@@ -772,6 +796,10 @@ export function FormulaireModifAssignation({
                   corpsModifAssignation({ dernier, charge, reste, taux })
                 : { charge_assignee: Number(charge), taux: Number(taux) }),
             ...(depuisTaux !== depuisTauxInitial ? { charge_depuis_taux: depuisTaux } : {}),
+            // D-418 point 41 : envoyée si elle a changé (décochée avec la charge depuis le taux)
+            ...((depuisTaux && auto) !== autoInitial
+              ? { imputation_auto: depuisTaux && auto }
+              : {}),
           },
         })
       }
@@ -782,9 +810,13 @@ export function FormulaireModifAssignation({
         <Case
           label={CASE_CHARGE_TAUX}
           checked={depuisTaux}
-          onChange={(e) => setDepuisTaux(e.target.checked)}
+          onChange={(e) => {
+            setDepuisTaux(e.target.checked);
+            if (!e.target.checked) setAuto(false);
+          }}
         />
       )}
+      {autoPermise && <CaseImputationAuto coche={auto} active={depuisTaux} onChange={setAuto} />}
       <Field
         label="Charge assignée (j)"
         aide={depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}

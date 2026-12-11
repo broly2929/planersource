@@ -10,12 +10,14 @@ import {
   libelleJour,
   MENTION_A_VENIR,
   TITRE_AU_DELA,
+  TITRE_AUTOMATIQUE,
   totauxJours,
   type JourFeuille,
   type LigneFeuille,
   type Saisie,
 } from './logique';
 import { useLibelles } from '../libelles';
+import { Badge } from '../components/Badge';
 
 export const nomLigne = (l: LigneFeuille) => `${l.wbs} ${l.activite_nom}`;
 
@@ -146,8 +148,19 @@ export function TableauFeuille({
                 >
                   {l.projet_code}
                 </th>
-                <td title={nomLigne(l)} className="truncate px-2 py-2 align-top leading-8">
-                  {nomLigne(l)}
+                <td
+                  title={l.automatique ? `${nomLigne(l)} (automatique)` : nomLigne(l)}
+                  className="px-2 py-2 align-top leading-8"
+                >
+                  {/* D-418 : ligne imputée par le serveur ; le badge reste visible, seul le nom est tronqué */}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate">{nomLigne(l)}</span>
+                    {l.automatique && (
+                      <span className="shrink-0">
+                        <Badge statut="info">Automatique</Badge>
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="px-2 py-2 text-right align-top leading-8">
                   {formaterJours(l.planifie_semaine)}
@@ -167,11 +180,14 @@ export function TableauFeuille({
                       erreurId={erreurParCase.get(`c-${l.assignation_id}-${j.jour}`)}
                       desactivee={lecture || etatJour(j.jour, aujourdhui) === 'au_dela'}
                       titre={
-                        etatJour(j.jour, aujourdhui) === 'au_dela' && !absences?.has(j.jour)
-                          ? TITRE_AU_DELA
-                          : undefined
+                        l.automatique
+                          ? TITRE_AUTOMATIQUE
+                          : etatJour(j.jour, aujourdhui) === 'au_dela' && !absences?.has(j.jour)
+                            ? TITRE_AU_DELA
+                            : undefined
                       }
-                      absence={absences?.get(j.jour) ?? null}
+                      automatique={l.automatique === true}
+                      absence={l.automatique ? null : (absences?.get(j.jour) ?? null)}
                       onChange={(t) => modifier(l.assignation_id, j.jour, t)}
                     />
                   </td>
@@ -222,6 +238,7 @@ function CaseSaisie({
   erreurId,
   desactivee,
   absence = null,
+  automatique = false,
   titre,
   onChange,
 }: {
@@ -232,11 +249,13 @@ function CaseSaisie({
   desactivee: boolean;
   /** Motif d'un jour d'absence en journée entière : case vide non saisissable, avec valeur activable pour l'effacer (D-124 (1)). */
   absence?: Motif | null;
+  /** Ligne automatique (D-418) : case en lecture seule, valeur comprise (règle `aria-disabled` de D-124 (1)). */
+  automatique?: boolean;
   /** `title` hors absence (la règle d'absence passe avant). */
   titre?: string | undefined;
   onChange: (texte: string) => void;
 }) {
-  const bloquee = absence !== null && valeur === '' && !desactivee;
+  const bloquee = (automatique || (absence !== null && valeur === '')) && !desactivee;
   return (
     <input
       id={id}

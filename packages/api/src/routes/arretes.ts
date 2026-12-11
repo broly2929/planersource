@@ -11,6 +11,7 @@ import { requireMontants } from '../droits/montants.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { lireParametresPlan } from './plan-de-charge.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraper } from '../planning/imputation-auto.js';
 import { enteteFichier } from '../export/nom-fichier.js';
 
 const INVALIDE = { erreur: 'Données invalides' };
@@ -67,6 +68,8 @@ export function arretesRoutes(
     try {
       // Monnaie de l'instance lue en mémoire (D-376), écrite avec le bilan.
       const { monnaie } = await app.parametres.lire();
+      // D-418 point 35 : imputations automatiques rattrapées jusqu'à aujourd'hui avant le gel du contenu
+      await rattraper(pool, jourDuServeur());
       r = await enregistrerArrete(pool, request.user!, nom, date, monnaie, delaiVerrouCalcul);
     } catch (err) {
       // Verrou des arrêtés tenu trop longtemps : 503 ; la connexion d'attente est détruite par `transactionSerialisee` (SEC-67, D-410 (5), SEC-116).

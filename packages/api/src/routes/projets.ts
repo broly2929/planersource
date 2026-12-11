@@ -11,6 +11,7 @@ import {
   ordonnerFratrie,
   projetsVisibles,
   supprimerProjet,
+  verrouillerAuteur,
   type NouveauProjet,
 } from '../planning/projets.js';
 import { copierProjet, DateApres2099 } from '../planning/copie.js';
@@ -27,7 +28,16 @@ import { idCorps, identifiant } from '../planning/identifiant.js';
 import { avecOtp, lireOtpProjets } from '../planning/otp.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import { requireUser } from './acces.js';
+
+/** Chef refusé à la relecture dans la transaction (SEC-55, SEC-57, D-420) : même réponse que le contrôle préalable. */
+class ChefInvalide extends Error {
+  constructor() {
+    super('Chef de projet invalide');
+  }
+}
 import { estChef } from '../auth/user.js';
 
 const champsProjet = {
@@ -79,7 +89,10 @@ type Verdict = 'introuvable' | 'interdit';
 
 const introuvable = { erreur: 'Projet introuvable' };
 
-export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
+export function projetsRoutes(
+  app: FastifyInstance,
+  { pool, entreControleEtEcriture, aujourdhui }: AppDeps,
+): void {
   const opts = { preHandler: requireUser };
 
   /** Verdict d'accès : 'introuvable' (404) si invisible, 'interdit' (403) si lecture seule, sinon null. */
@@ -102,6 +115,7 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   }
 
   function traduire(err: unknown, reply: FastifyReply) {
+    if (err instanceof ChefInvalide) return reply.code(422).send({ erreur: err.message });
     if (err instanceof RefusCloture) {
       return reply.code(422).send({ erreur: err.message, code: err.code });
     }
@@ -228,8 +242,15 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       date_debut: d.date_debut,
       otp: d.otp ?? null,
     };
+    await entreControleEtEcriture?.('projet-creation');
     try {
-      const cree = await transaction(pool, (db) => creerSousParent(db, user.id, nouveau));
+      const cree = await transaction(pool, async (db) => {
+        // SEC-55 (D-420) : chef relu sous verrou dans la transaction (suppression concurrente)
+        await verrouillerAuteur(db, user.id);
+        if (!(await chefValide(db, chefId, false, 'FOR KEY SHARE'))) throw new ChefInvalide();
+        await entreControleEtEcriture?.('projet-creation-ecriture');
+        return creerSousParent(db, user.id, nouveau);
+      });
       return reply
         .code(201)
         .send(avecOtp(cree, cree.id, await lireOtpProjets(pool, user, [cree.id])));
@@ -296,9 +317,19 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       const vParent = await verdict(request, champs.parent_id, true);
       if (vParent) return refuser(reply, vParent);
     }
+    await entreControleEtEcriture?.('projet-modification');
     try {
       const modifie = await transaction(pool, async (db) => {
         await verrouillerRacines(db, champs.parent_id != null ? [id, champs.parent_id] : [id]);
+        // SEC-57 (D-420) : chef relu sous verrou dans la transaction (désactivation ou suppression concurrente)
+        await verrouillerAuteur(db, user.id);
+        if (
+          champs.chef_id !== undefined &&
+          !(await chefValide(db, champs.chef_id, projetActuel?.est_modele === true, 'FOR SHARE'))
+        ) {
+          throw new ChefInvalide();
+        }
+        await entreControleEtEcriture?.('projet-modification-ecriture');
         const { rows } = await db.query<{ clos: boolean; parent_id: number | null }>(
           'SELECT clos, parent_id FROM projet WHERE id = $1',
           [id],
@@ -321,6 +352,20 @@ export function projetsRoutes(app: FastifyInstance, { pool }: AppDeps): void {
         }
         return apres;
       });
+      // D-421 (point 35) : début, clôture ou parent modifiés : rattrapage du projet et de ses sous-projets
+      if (
+        modifie &&
+        (champs.date_debut !== undefined ||
+          champs.clos !== undefined ||
+          champs.parent_id !== undefined)
+      ) {
+        await rattraperApres(
+          pool,
+          (aujourdhui ?? (() => jourParDefaut()))(),
+          { projetsEtSousProjets: [id] },
+          request.log,
+        );
+      }
       return (
         modifie && avecOtp(modifie, modifie.id, await lireOtpProjets(pool, user, [modifie.id]))
       );

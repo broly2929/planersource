@@ -1802,3 +1802,34 @@ Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin
 3. « Exercice suivant » : « Exercice 2027-2028 », mois 04/2027 à 03/2028 ; « Exercice précédent » : retour ; dans la liste « Exercice », choisir « Exercice 2024-2025 » : mois 04/2024 à 03/2025. « Exporter CSV » : fichier `pilotage-2024-04.csv`, mêmes 12 mois.
 4. Onglet « Bilan à date » (un bilan enregistré, sinon « Enregistrer un bilan ») : liste « Période » « 12 mois » et « Exercice » ; « Exercice » : mêmes liste et boutons, 12 mois de l'exercice ; le bilan enregistré n'a pas changé (mêmes valeurs qu'en « 12 mois » sur les mois communs).
 5. Onglet « Plan de charge », en « Exercice » sur « Exercice 2027-2028 » : « Enregistrer la vue » (nom « Exercice ») ; « Période » → « 12 mois » ; recharger (F5) ; liste « Vue » → « Exercice » : la période revient à « Exercice », sur l'exercice en cours (« Exercice 2026-2027 »), pas sur 2027-2028.
+
+## Recette imputation-auto (D-418)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`. M = mois courant ; dates données pour M = 12/2026.
+1. « Projets », « Nouveau projet » : code QUAL, début 01/12/2026 (1er du mois courant) ; onglet « Affectations » : alice. Onglet « Planning » : « Nouvelle activité » « Qualité », mode REGUL, début validé 01/12/2026, fin validée 31/12/2026. « Assigner une ressource à Qualité » : alice, taux 30. La case « Imputation automatique » est visible mais grisée ; cocher « Charge depuis le taux » : elle devient cochable, avec l'aide « Le réalisé est imputé chaque jour : taux × capacité, absences déduites. » ; la cocher, « Assigner ».
+2. « Pilotage », onglet « Plan de charge », bascule « Afficher » → « Coût », « Par ressource », dépliée sur alice puis QUAL : la ligne « Qualité » porte en 12/2026 le coût du réalisé, 0,3 j × taux journalier d'alice (620 €/j) par jour ouvré du 01/12 à aujourd'hui (par exemple 8 jours ouvrés au 10/12 : 2,4 j, 1 488 €) ; bascule « Charge » : 2,4.
+3. Se déconnecter, se connecter en alice : « Imputations », « Feuille de temps » de la semaine courante : la ligne « Qualité » porte le badge « Automatique », 0,3 sur chaque jour ouvré passé et aujourd'hui ; ses cases ne se modifient pas (infobulle « Imputation automatique »).
+4. Onglet « Absences » : « Nouvelle absence » sur un jour passé de la semaine courante (journée, Congé), « Créer » : accepté. Retour à la « Feuille de temps » : la case de ce jour est vide sur « Qualité » (réalisé du jour à 0) ; supprimer l'absence : le jour revient à 0,3.
+5. Reconnecté en admin, « Modifier l'assignation de alice à Qualité » : décocher « Charge depuis le taux » : « Imputation automatique » se décoche et se grise ; « Enregistrer ». En alice, la ligne n'a plus le badge, ses valeurs passées restent et deviennent saisissables.
+
+## Recette imputation-auto-2 (D-419)
+
+Prérequis : la recette imputation-auto jouée (projet QUAL, activité « Qualité » en REGUL, alice à 30 %, case cochée) ; `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`. Ajouter une activité « Contrôle » en mode ETAL entre deux jalons.
+1. « Modifier l'assignation de alice à Contrôle » (Gantt ou Accueil) : seule « Charge depuis le taux » est proposée, aucune case « Imputation automatique ». Même dialogue sur « Qualité » (REGUL) : la case est présente.
+2. Nouveau projet SUIV (début 1er du mois courant), onglet « Affectations » : alice avec date de fin hier ; activité REGUL « Suivi » du 1er du mois à la fin du mois ; assigner alice avec « Charge depuis le taux » et « Imputation automatique » cochées. En alice, « Feuille de temps » : la ligne « Suivi » porte des imputations jusqu'à hier au plus, rien aujourd'hui. (Sur « Qualité », déjà imputée, les lignes écrites restent, aujourd'hui comprise.)
+3. « Administration », « Utilisateurs » : désactiver alice (autre date de fin d'affectation, ouverte). Le lendemain ou après un rattrapage : aucune ligne nouvelle pour elle, les anciennes restent ; réactivée, les jours manquants sont remplis.
+
+## Recette actions-simultanees (D-420)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`. Gestes de non-régression : le lot ne change aucun écran.
+1. Accueil (liste des projets) : glisser un projet racine à une autre place, recharger la page : l'ordre est gardé. Faire de même dans la fratrie d'un sous-projet. Aucun message d'erreur.
+2. Gantt de DEMO-Q : « Modifier l'activité » sur une activité, onglet des dépendances, section « Prédécesseurs » : choisir DEMO-S dans « Projet », une activité dans « Prédécesseur à ajouter », ajouter : le lien est créé et le repère entre projets s'affiche sur le Gantt. Clore DEMO-S (« Modifier le projet », case « Clos »), puis refaire le geste avec une autre activité : refus « Règle de planning non respectée » (ou DEMO-S absent de la liste).
+3. Administration, Utilisateurs : créer un second administrateur actif « Admin 2 ». Projets, onglet « Modèles », DEMO-M : « Modifier », « Chef de projet » = Admin 2, enregistrer : Admin 2 s'affiche comme chef. Remettre `admin` comme chef de DEMO-M, désactiver Admin 2, puis rouvrir DEMO-M : Admin 2 n'est plus proposé dans « Chef de projet » (liste des administrateurs actifs) ; le refus serveur « Chef de projet invalide » est couvert par SIM-11.
+
+## Recette imputation-auto-3 (D-421)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`. Nouveau projet RECUL (« Pas avant le » = aujourd'hui, un jour ouvré), activité REGUL « Suivi » commençant 6 jours ouvrés avant aujourd'hui, alice affectée ; assigner alice à 100 % avec « Charge depuis le taux » et « Imputation automatique » cochées.
+1. « Modifier le projet » RECUL : « Pas avant le » reculée au début de « Suivi », enregistrer sans toucher à l'assignation. « Modifier » sur « Suivi » : le Réel de l'en-tête passe de 1 j à 7 j (jours ouvrés du début à aujourd'hui) ; la feuille de temps d'alice porte les lignes « Automatique » de ces jours.
+2. Remettre « Pas avant le » à aujourd'hui, puis « Modifier » sur « Suivi », onglet « Planification » : sous « Début validé », l'avertissement « L'activité commence avant le projet (JJ/MM/AAAA) : rien n'est planifié ni imputé avant cette date. » avec la date du projet ; saisir un début égal à celle du projet : il disparaît. Le bouton « Enregistrer » reste actif.
+3. Onglet « Charge » du même dialogue : « Modifier l'assignation » d'alice, taux 50 %, enregistrer : le Réel et le Reste à faire de l'en-tête changent sans fermer ni rouvrir le dialogue.
+

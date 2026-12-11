@@ -17,11 +17,13 @@ import {
   AIDE_CHARGE_TAUX,
   CASE_CHARGE_TAUX,
   chargeDepuisTauxPermise,
+  imputationAutoPermise,
   texteRefusAssignation,
 } from '../../chargeTaux';
 import { texteChargeAssignee } from '../../champsActivite';
 import { motifResteCalcule } from '../../resteActivite';
 import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
+import { CaseImputationAuto } from './CaseImputationAuto';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
 import { useLibelles } from '../../libelles';
 
@@ -35,6 +37,7 @@ export interface AssignationActivite {
   charge_reelle?: number;
   reste_a_faire?: number;
   charge_depuis_taux?: boolean;
+  imputation_auto?: boolean;
 }
 
 type Dialogue =
@@ -114,6 +117,7 @@ export function useChargeActivite({
     apres,
     candidats,
     regul: chargeDepuisTauxPermise(mode),
+    autoPermise: imputationAutoPermise(mode),
     activiteId,
     mode,
     close,
@@ -205,6 +209,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
         <FormulaireAssignation
           activiteId={ctl.activiteId}
           regul={ctl.regul}
+          autoPermise={ctl.autoPermise}
           candidats={ctl.candidats}
           onSucces={ctl.apres}
           onAnnuler={ctl.fermer}
@@ -234,7 +239,9 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
         charge={a.charge_assignee}
         taux={a.taux}
         regul={ctl.regul}
+        autoPermise={ctl.autoPermise}
         depuisTaux={a.charge_depuis_taux ?? false}
+        auto={a.imputation_auto ?? false}
         reste={{
           reel: a.charge_reelle ?? 0,
           reste: a.reste_a_faire ?? a.charge_assignee,
@@ -261,6 +268,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
 export function FormulaireAssignation({
   activiteId,
   regul,
+  autoPermise,
   candidats,
   onSucces,
   onAnnuler,
@@ -268,6 +276,7 @@ export function FormulaireAssignation({
   activiteId: number;
   /** activité en mode REGUL : case « Charge depuis le taux » (D-276) */
   regul: boolean;
+  autoPermise: boolean;
   candidats: { value: string; label: string }[];
   onSucces: () => void;
   onAnnuler: () => void;
@@ -276,6 +285,7 @@ export function FormulaireAssignation({
   const [charge, setCharge] = useState('');
   const [taux, setTaux] = useState('100');
   const [depuisTaux, setDepuisTaux] = useState(false);
+  const [auto, setAuto] = useState(false);
   return (
     <FormulaireDialogue
       libelle="Assigner"
@@ -287,6 +297,8 @@ export function FormulaireAssignation({
             charge_assignee: Number(charge) || 0,
             taux: Number(taux),
             ...(depuisTaux ? { charge_depuis_taux: true } : {}),
+            // D-418 point 41 : envoyée si cochée (jamais sans la charge depuis le taux)
+            ...(depuisTaux && auto ? { imputation_auto: true } : {}),
           },
         })
       }
@@ -305,9 +317,13 @@ export function FormulaireAssignation({
         <Case
           label={CASE_CHARGE_TAUX}
           checked={depuisTaux}
-          onChange={(e) => setDepuisTaux(e.target.checked)}
+          onChange={(e) => {
+            setDepuisTaux(e.target.checked);
+            if (!e.target.checked) setAuto(false);
+          }}
         />
       )}
+      {autoPermise && <CaseImputationAuto coche={auto} active={depuisTaux} onChange={setAuto} />}
       <Field
         label="Charge assignée (j)"
         aide={depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}

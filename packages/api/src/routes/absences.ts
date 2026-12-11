@@ -1,6 +1,8 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { transaction } from '../db/transaction.js';
+import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { rattraperApres } from '../planning/imputation-auto.js';
 import { identifiant, idCorps } from '../planning/identifiant.js';
 import {
   creerAbsence,
@@ -67,7 +69,11 @@ const definis = <T extends object>(o: T) =>
     [K in keyof T]?: Exclude<T[K], undefined>;
   };
 
-export function absencesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
+export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+  const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
+  /** D-418 point 37 : après l'écriture, le rattrapage recalcule les jours de la ressource. */
+  const rattraperRessource = (ressourceId: number, log: FastifyBaseLogger) =>
+    rattraperApres(pool, jourDuServeur(), { ressources: [ressourceId] }, log);
   // Lecture (point 7) : la ressource lit les siennes ; administrateur, chefs et leaders lisent tout.
   // Ordre : 401, 400, 404, 403.
   app.get('/api/absences', { preHandler: requireUser }, async (request, reply) => {
@@ -113,6 +119,7 @@ export function absencesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
     try {
       const absence = await transaction(pool, (db) => creerAbsence(db, request.user!.id, d));
       if (!absence) return reply.code(404).send(ressourceIntrouvable);
+      await rattraperRessource(absence.ressource_id, request.log);
       return reply.code(201).send(absence);
     } catch (err) {
       if (err instanceof RefusAbsence) {
@@ -141,7 +148,9 @@ export function absencesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
         const r = await transaction(pool, (db) =>
           modifierAbsence(db, request.user!.id, id, definis(body.data)),
         );
-        return r ?? reply.code(404).send(absenceIntrouvable);
+        if (!r) return reply.code(404).send(absenceIntrouvable);
+        await rattraperRessource(r.ressource_id, request.log);
+        return r;
       } catch (err) {
         if (err instanceof RefusAbsence) {
           return reply.code(REFUS[err.motif][0]).send(REFUS[err.motif][1]);
@@ -163,7 +172,9 @@ export function absencesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
         return reply.code(403).send(interdit);
       }
       const fait = await transaction(pool, (db) => supprimerAbsence(db, request.user!.id, id));
-      return fait ? reply.code(204).send() : reply.code(404).send(absenceIntrouvable);
+      if (!fait) return reply.code(404).send(absenceIntrouvable);
+      await rattraperRessource(lue.ressource_id, request.log);
+      return reply.code(204).send();
     },
   );
 }

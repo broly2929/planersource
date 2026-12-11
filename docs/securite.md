@@ -258,6 +258,7 @@ Points vérifiés sans constat :
 | SEC-30 | `rang` d'un projet racine visible du chef et du leader : borne du nombre de projets racines | basse | XS (clos, risque accepté, D-289 (0)) |
 
 #### SEC-28 Ordre d'une fratrie concurrent d'une suppression : fausse entrée « suppression » dans l'historique
+- **Statut** : **fait** (D-289 (1) (d) pour le code, D-420 pour la preuve) : `422 fratrie_invalide` (ORP-11) ; verrou de la racine pris par `DELETE /api/projets/:id` prouvé par SIM-5 (rouge par retrait local du verrou : le DELETE n'attendait plus, 2026-12-10).
 
 - **Gravité** : basse.
 - **Preuve** : `packages/api/src/planning/projets.ts:266-268` (fratrie non racine : seule la racine est verrouillée, pas les lignes de la fratrie) ; `packages/api/src/routes/projets.ts:325-331` (`DELETE /api/projets/:id` ne prend ni `verrouillerRacines` ni `projet_rang`) ; `packages/api/src/planning/projets.ts:287-294` (`rows[0]!` non contrôlé) ; `packages/api/src/planning/historique.ts:89` (`apres` absent : entrée `suppression`).
@@ -266,6 +267,7 @@ Points vérifiés sans constat :
 - **Effort** : XS.
 
 #### SEC-29 Unicité du rang dans une fratrie garantie par le seul verrou consultatif
+- **Statut** : **fait** (D-420) : migration 044, `projet_rang_unique` `UNIQUE NULLS NOT DISTINCT (parent_id, est_modele, rang) DEFERRABLE INITIALLY DEFERRED`, contrôle préalable des doublons (échec avec message, rien modifié) ; doublons comptés avant : 0 sur `planersource_demo`, `planersource_demo_bl` et les bases de test, `rang` absent de `planersource` (version 14) ; SIM-1 à SIM-4 ; requête de contrôle dans docs/installation.md.
 
 - **Gravité** : basse.
 - **Preuve** : `packages/api/migrations/023_rang_projet.sql:16-17` (`NOT NULL` et `CHECK` seulement) ; `packages/api/migrations/023_rang_projet.sql:24-27` (un `INSERT` avec `rang` explicite ne passe ni par le verrou ni par un contrôle).
@@ -340,12 +342,12 @@ Cinq constats, SEC-35 à SEC-39 ; aucun bloquant au sens sécurité, aucune él�
 
 - **Gravité** : basse. **Effort** : XS. `routes/dependances.ts` : `extremitesOuvertes` lu par le pool avant la transaction ; une clôture concurrente du projet du prédécesseur laisse créer une dépendance vers un projet clos.
 - **Correction proposée** : refaire le contrôle dans la transaction après `verrouillerRacines(db, [projetPred, projetSucc])`.
-- **Statut** : backlog (D-304) : course sans test rouge possible dans le lot.
+- **Statut** : **fait** (D-420) : `verrouillerRacines(db, [projetPred, projetSucc])` puis `extremitesOuvertes(db, …)` dans la transaction ; SIM-6 (clôture concurrente par le point d'injection `AppDeps.entreControleEtEcriture`, réservé aux tests).
 
 #### SEC-39 Masquage limité à `liens_externes`
 
 - **Gravité** : basse. **Effort** : S. Historique de suppression écrit dans le projet du prédécesseur avec la dépendance brute (`successeur_id`, `projet_id`) ; erreurs du calcul (`entree_invalide`, `cycle_dependances`) avec identifiants externes. Sans effet aujourd'hui (D-265 : tout lecteur lit tous les projets).
-- **Statut** : backlog (D-304), à reprendre avec toute règle de lecture restrictive.
+- **Statut** : **clos, risque accepté** par le porteur (2026-12-10, D-420) : sans effet tant que tout lecteur lit tous les projets (D-265) ; à rouvrir avec toute règle de lecture restreinte.
 
 ## Passe dep-robustesse (D-311)
 
@@ -363,7 +365,7 @@ Planning d'une ressource : 403 pour le rôle ressource avant toute lecture. `mod
 
 - **Gravité** : basse. **Effort** : XS. `planning/planning-ressource.ts` (`lireModes`) joint `element` sur `borne_apres_id` et `borne_avant_id` sans condition de projet. La clé étrangère `activite_borne_*_fk` (migration 024) pointe sur `element (id)` seul : la règle « même projet » n'est tenue que par l'API (`controlerBornes`, copie). Si cette règle était un jour contournée (SQL manuel, régression), le nom d'un élément d'un projet illisible fuirait vers le leader. Sans effet aujourd'hui.
 - **Correction proposée** : ajouter `AND ea.projet_id = e.projet_id` (et de même pour `eb`), en joignant l'`element` de l'activité ; à terme, une clé étrangère composite `(borne_*_id, projet_id)`.
-- **Statut** : backlog (D-311).
+- **Statut** : **fait** (D-420) : `lireModes` joint les bornes avec `ea.projet_id = e.projet_id` (et `eb`) ; SIM-14 (borne d'un autre projet posée en SQL de test : nom absent, bornes nulles). La clé étrangère composite reste une piste, non faite.
 
 #### SEC-41 Verrou global `planning_graphe` : attente sans délai
 
@@ -512,7 +514,7 @@ Aucun constat haut ni critique : droits et ordre des refus, effacement de l'iden
 - **Preuve** : `chefValide` (planning/projets.ts), `estRessourceActive` (planning/affectations.ts) et `estSupprime` des assignations lisent l'utilisateur sans verrou, hors de la transaction d'écriture.
 - **Risque** : une écriture concurrente passée entre le contrôle et la suppression crée un projet, une affectation ou une assignation liés à un utilisateur supprimé (intégrité, pas de confidentialité ; fenêtre étroite, suppression réservée à l'administrateur).
 - **Correction proposée** : relire l'utilisateur avec `FOR KEY SHARE` dans la transaction d'écriture.
-- **Statut** : ouvert (backlog, lot securite-3).
+- **Statut** : **fait** (D-420) : `chefValide` (POST projet), `estRessourceActive` (POST affectation) et `estSupprime` (POST assignation, PATCH avec reste > 0) relus dans la transaction avec `FOR KEY SHARE`, après `verrouillerAuteur` (verrou de l'auteur pris d'abord : sans lui, interblocage avec `supprimerUtilisateur`, constaté par SIM-13) ; SIM-7 à SIM-10, SIM-13, SIM-16, SIM-17.
 
 #### SEC-56 Écritures encore possibles sur un utilisateur supprimé
 
@@ -527,7 +529,7 @@ Aucun constat haut ni critique : droits et ordre des refus, effacement de l'iden
 - **Gravité** : basse. **Effort** : XS.
 - **Preuve** : `routes/projets.ts` (PATCH) : `chefValide(pool, …)` est appelé avant la transaction de modification ; un administrateur désactivé ou supprimé entre le contrôle et l'écriture reste chef du modèle (fenêtre étroite, geste réservé à l'administrateur ; même défaut pour un projet ordinaire, antérieur au lot).
 - **Correction proposée** : refaire `chefValide(db, …)` dans la transaction, avec `FOR SHARE` sur l'utilisateur.
-- **Statut** : ouvert (backlog, lot securite-3).
+- **Statut** : **fait** (D-420) : `chefValide(db, …, 'FOR SHARE')` dans la transaction du PATCH, après `verrouillerRacines` et `verrouillerAuteur`, modèle et projet ordinaire ; SIM-11, SIM-12, SIM-15.
 
 #### SEC-58 Même chef renvoyé sur un modèle dont le chef n'est plus administrateur actif (D-327)
 
@@ -947,3 +949,80 @@ Passe @securite, commit audité e47cc48, plage `30ad311..e47cc48 -- packages/ sc
 - Modèles de vue : `periode` = `z.literal('exercice').nullish()` dans des corps stricts (`packages/api/src/routes/modeles-vue.ts:35-37`) ; requêtes paramétrées `$7` et `$5` (`modeles-vue.ts:118-128`, `169-174`) ; propriété du compte vérifiée sous verrou avant l'`UPDATE` (`modeles-vue.ts:152-153`), lecture et suppression filtrées par `compte` (`modeles-vue.ts:88`, `190`) : aucun IDOR nouveau.
 - Migrations 041 et 042 : `ADD COLUMN` seulement (défaut 1, nullable), CHECK `BETWEEN 1 AND 12` et `IS NULL OR = 'exercice'` ; aucune donnée lue ni réécrite.
 - Écran : `periode` de l'adresse accepté seulement s'il vaut `exercice` avec un exercice de 2000 à 2099, sinon retiré et adresse corrigée (`packages/web/src/plan-de-charge/adresse.ts:62-74`) ; `debut` déjà validé par expression régulière et bornes (`packages/web/src/plan-de-charge/logique.ts:11-14`) ; l'adresse reconstruite n'insère que la constante `periode=exercice` (`adresse.ts:107`) ; aucune adresse d'API ne reçoit `periode` (requête du tableau inchangée : `debut` validé, `fin` absente = 12 mois).
+
+## Lot imputation-auto (D-418), 2026-12-10
+
+Passe @securite en lecture seule (diff 189df7b..0f8ee01, aucun test ni serveur lancé). Aucun constat bloquant. Numérotation : SEC-124 n'avait jamais été attribué (la mention « pas de SEC-125 » de la passe exercice-fiscal était une erreur de numéro) ; reprise à SEC-124.
+
+| Id | Titre | Gravité | Suite donnée |
+|---|---|---|---|
+| SEC-124 | Fenêtre de rattrapage sans borne vers le passé (`date_debut` du projet sans borne basse) : un début en l'an 26 ferait imputer environ 2 000 ans | moyenne | corrigé : début de fenêtre borné au 01/01/2000 dans `sqlCalcul` (`packages/api/src/planning/imputation-auto.ts`), IAU-28 ; le refus d'une `date_debut` antérieure à 2000 reste au backlog |
+| SEC-125 | Une absence retirait aussi les lignes automatiques d'assignations qui ne sont plus rattrapées (décochées, activité close, projet clos ou modèle) : réel perdu sans réécriture | moyenne | corrigé : retrait et assouplissement de `jour_impute` limités aux assignations encore rattrapées (`SQL_ASSIGNATION_RATTRAPEE`), les autres lignes bloquent comme une saisie ; IAU-27 ; précision du point 37 à ratifier (D-418) |
+| SEC-126 | Conflits de verrous : INSERT puis UPDATE d'assignations sans ordre (interblocage possible avec un PUT de feuille), 40001 possible sur un calcul concurrent | basse | corrigé en partie : assignations cibles verrouillées `ORDER BY id FOR UPDATE` avant l'écriture ; le calcul concurrent peut encore échouer en 40001 (500, à relancer) : au backlog |
+| SEC-127 | `IMPUTATION_AUTO_MINUTES` trop grand : `setInterval` au-delà de 2^31 ms ramené à 1 ms | basse | corrigé : valeur de 0 à 1440, sinon 60 ; IAU-29 ; documenté dans docs/installation.md |
+
+Informatif : aucune injection SQL (`sqlCalcul` n'interpole que des fragments constants ; valeurs en paramètres) ; refus `imputation_auto_impossible` avant toute écriture (POST et PATCH) ; refus `ligne_automatique` sur toute modification de la ligne (charges à 0 et renvois partiels compris) ; aucun droit ni route nouveaux ; journal du rattrapage en échec sans corps de requête ni donnée personnelle ; un échec du rattrapage avant un arrêté renvoie 500 sans arrêté (acceptable) ; cocher la case après une validation modifie le réel d'une semaine validée (conforme aux points 34 et 35).
+
+### Lot imputation-auto-2 (D-419), passe @securite, commit da6eb9f
+
+Filtrage du rattrapage (ressource active, dates d'affectation) : aucun bloquant, aucune injection (paramètres liés), aucun droit ni route nouveaux, jointure `affectation_projet` 1-1 (unicité et clé composite).
+
+| Id | Constat | Gravité | Statut |
+|---|---|---|---|
+| SEC-128 | Lignes automatiques déjà écrites conservées hors affectation ou pour une ressource désactivée : elles gardent leur réel et comptent dans coûts et agrégats | basse | accepté (D-419 (2), décision du porteur : aucune suppression de données) |
+| SEC-129 | `retirerAutomatiques` (absences) ne filtre ni `actif` ni l'affectation : une absence retire des lignes héritées hors affectation, que le rattrapage ne recrée pas | basse | accepté, asymétrie voulue (retrait seul, idempotent) ; au backlog |
+| SEC-130 | Affectation terminant avant le début du projet : fenêtre vide, aucune ligne | basse | information, aucune action |
+
+
+## Passe du 2026-12-10 : lot actions-simultanees (D-420)
+
+Commit audité : 30dab44 (diff `b1f4f56..30dab44 -- packages/ scripts/`), lecture du code seulement. SEC-29, SEC-38, SEC-40, SEC-55 et SEC-57 corrigés comme annoncé ; un refus ne laisse aucune écriture. Aucun bloquant. Vérifié sans constat : point d'injection `entreControleEtEcriture` inatteignable en production (`server.ts`, `cli/demo.ts`, `cli/demo-bl.ts` ne le passent pas) ; SQL construit à partir de littéraux seulement ; migration 044 (contrôle préalable, `GROUP BY` cohérent avec `NULLS NOT DISTINCT`, PostgreSQL 18) ; SEC-40 sans autre lecture du nom d'une borne ; ordre racines puis graphe identique à `routes/elements.ts` ; `projet_rang` toujours après les verrous de ligne ; PATCH et POST projet sans cycle (`FOR KEY SHARE` et `FOR SHARE` compatibles) ; même réponse pour le contrôle préalable et la relecture.
+
+| Id | Titre | Gravité | Effort |
+| --- | --- | --- | --- |
+| SEC-131 | Interblocage : auteur non administrateur, cible administrateur actif, auteur modifié ou supprimé en même temps | basse | S |
+| SEC-132 | Doublon de rang (044) détecté à la validation et traduit en « Code déjà utilisé » | basse | XS |
+| SEC-133 | Création de dépendance : racine d'un projet seulement lu tenue pendant l'attente du verrou du graphe (5 s au plus) | basse | S |
+
+#### SEC-131 Interblocage, auteur non administrateur et cible administrateur
+
+- **Gravité** : basse. **Effort** : S. Introduit par le lot.
+- **Preuve** : `verrouillerAuteur` (`planning/projets.ts`) puis verrou de la cible (`routes/assignations.ts`, `routes/affectations.ts`, `routes/projets.ts`) ; en face, PATCH utilisateur (`routes/utilisateurs.ts:125-128`) et `supprimerUtilisateur` (`planning/suppression-utilisateur.ts:83-86`) verrouillent tous les administrateurs actifs, puis leur cible.
+- **Risque** : un chef C assigne une ressource R qui est un administrateur actif pendant qu'un administrateur modifie ou supprime C : C tenu, R attendu d'un côté ; R tenu, C attendu de l'autre ; 40P01, une des deux requêtes en 500. Aucune donnée corrompue.
+- **Correction proposée** : (a) ordre global par identifiant (PATCH et suppression d'utilisateur : `(role = 'administrateur' AND actif) OR id = $1 ORDER BY id FOR UPDATE` en une requête ; écritures : `{auteur, cible}` en une requête `ORDER BY id`) ; ou (b) 40P01 traduit en 503 « réessayez » ou transaction rejouée une fois. Test de course à ajouter.
+- **Statut** : ouvert (backlog, D-420, choix à ratifier).
+
+#### SEC-132 Doublon de rang détecté à la validation, traduit en « Code déjà utilisé »
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : contrainte différée (`044_rang_projet_unique.sql`), erreur au `COMMIT` (`db/transaction.ts:9`), `traduire` répond 409 « Code déjà utilisé » pour tout 23505 (`routes/projets.ts`) ; POST, copie, PUT ordre, déplacement.
+- **Risque** : aucun chemin actuel ne produit le doublon ; si la sérialisation de `projet_rang` était contournée, message trompeur et anomalie masquée.
+- **Correction proposée** : tester `projet_rang_unique` avant `estDoublon`, 409 « Ordre modifié en même temps, réessayez », avertissement au journal.
+- **Statut** : ouvert (backlog, D-420).
+
+#### SEC-133 Création de dépendance : racine d'un projet seulement lu tenue jusqu'à 5 s
+
+- **Gravité** : basse. **Effort** : S.
+- **Preuve** : `routes/dependances.ts` (`verrouillerRacines` sur la racine du projet du prédécesseur, lisible suffit), puis attente du verrou du graphe, 5 s au plus (`planning/verrou-graphe.ts`) ; `verrouillerRacines` sans `lock_timeout` (`planning/cloture.ts:46`).
+- **Risque** : des créations répétées de dépendances vers un projet seulement lu, pendant un calcul, retardent jusqu'à 5 s par requête les écritures et la clôture de son arbre. Dégradation de service, utilisateur authentifié. Verrou nécessaire à SEC-38.
+- **Correction proposée** : accepter et mesurer ; ou `lock_timeout` court pour une racine que l'auteur ne peut pas écrire, 503 « réessayez » ; avec SEC-41 et SEC-120.
+- **Statut** : ouvert (backlog, D-420).
+
+Remarque (risque résiduel, antérieur au lot) : `verrouillerAuteur` ne relit ni `actif`, ni `supprime_le`, ni le rôle ; une écriture déjà autorisée se termine si son auteur est désactivé pendant l'attente du verrou. À trancher au backlog.
+
+### Passe lot imputation-auto-3 (D-421, 2026-12-10)
+
+Périmètre : déclencheurs du rattrapage (projet, activité, déplacement, affectation, utilisateur), portée étendue. Verrous conformes (le rattrapage s'exécute après le COMMIT de l'écriture, verrou consultatif puis `FOR UPDATE OF s ORDER BY s.id`, SEC-131 non aggravé) ; aucun rattrapage sur un refus ; journal sans donnée sensible ; aucun SQL concaténé (fragments constants, `$1` à `$6`). Amplification par PATCH répétés d'un utilisateur autorisé : risque accepté, travail borné par la portée et idempotent.
+
+#### SEC-134 PATCH utilisateur : connexion du pool tenue pendant le rattrapage
+
+- **Gravité** : basse. **Effort** : XS.
+- **Preuve** : `routes/utilisateurs.ts`, `client.release()` dans le `finally` après `rattraperApres` ; pool de 10 connexions par défaut.
+- **Risque** : une dizaine de PATCH administrateur simultanés épuiseraient le pool.
+- **Statut** : corrigé (commit 7d8ca83 : connexion rendue après le COMMIT, avant le rattrapage). Pas de test rouge (épuisement du pool non reproduit en test) : signalé dans D-421, « Hors périmètre ».
+
+#### SEC-135 Déplacement d'un élément non feuille : portée trop étroite
+
+- **Gravité** : basse. **Effort** : S.
+- **Constat** : un groupe déplacé n'a pas d'assignation propre. La fenêtre d'une assignation ne dérive que de son activité (`debut_valide`, `fin_valide`) et de son projet : le déplacement ne change aucun résultat.
+- **Statut** : fermé (aucune dérivation depuis les ancêtres d'activité, SQL `sqlCalcul`).

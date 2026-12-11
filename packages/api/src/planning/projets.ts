@@ -250,16 +250,32 @@ export async function supprimerProjet(db: Db, par: number, id: number): Promise<
 
 /**
  * Le chef d'un projet est un administrateur, un chef de projet ou un leader métier actif (D-265) ; celui d'un modèle
- * est un administrateur actif (D-327 (2c)). Un utilisateur supprimé n'est jamais actif.
+ * est un administrateur actif (D-327 (2c)). Un utilisateur supprimé n'est jamais actif. `verrou` : relecture dans la
+ * transaction d'écriture (SEC-55, SEC-57, D-420) ; la ligne de l'utilisateur reste verrouillée jusqu'à la validation.
  */
-export async function chefValide(db: Db, chefId: number, modele = false): Promise<boolean> {
+export async function chefValide(
+  db: Db,
+  chefId: number,
+  modele = false,
+  verrou: '' | 'FOR SHARE' | 'FOR KEY SHARE' = '',
+): Promise<boolean> {
   const roles = modele ? ['administrateur'] : ['administrateur', 'chef_de_projet', 'leader_metier'];
   const { rowCount } = await db.query(
     `SELECT 1 FROM utilisateur
-      WHERE id = $1 AND actif AND supprime_le IS NULL AND role = ANY($2::text[])`,
+      WHERE id = $1 AND actif AND supprime_le IS NULL AND role = ANY($2::text[]) ${verrou}`,
     [chefId, roles],
   );
   return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Verrou de l'auteur d'une écriture (`FOR KEY SHARE`), pris avant la relecture sous verrou d'un autre utilisateur (SEC-55,
+ * SEC-57, D-420). La suppression et la modification d'un utilisateur verrouillent d'abord tous les administrateurs, puis
+ * leur cible ; l'écriture, elle, tient la cible puis demande l'auteur (clé étrangère de l'historique). Prendre l'auteur
+ * en premier évite l'interblocage.
+ */
+export async function verrouillerAuteur(db: Db, auteur: number): Promise<void> {
+  await db.query('SELECT 1 FROM utilisateur WHERE id = $1 FOR KEY SHARE', [auteur]);
 }
 
 /** Refus de `ordonnerFratrie` : `ids` n'est pas exactement la fratrie de `parent_id` (422). */

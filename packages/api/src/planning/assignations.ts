@@ -12,10 +12,12 @@ export interface Assignation {
   reste_a_faire: number;
   /** Charge calculée depuis le taux à chaque calcul (D-276 ; REGUL et ETAL, D-296). */
   charge_depuis_taux: boolean;
+  /** Imputations écrites par le serveur (D-418) : REGUL et charge depuis le taux seulement. */
+  imputation_auto: boolean;
 }
 
 const COLONNES =
-  'id, activite_id, projet_id, ressource_id, taux, charge_assignee, charge_reelle, reste_a_faire, charge_depuis_taux';
+  'id, activite_id, projet_id, ressource_id, taux, charge_assignee, charge_reelle, reste_a_faire, charge_depuis_taux, imputation_auto';
 
 export async function lireAssignations(db: Db, projetId: number): Promise<Assignation[]> {
   const { rows } = await db.query<Assignation>(
@@ -38,6 +40,8 @@ export interface NouvelleAssignation {
   taux: number;
   charge_assignee: number;
   charge_depuis_taux?: boolean;
+  /** Copie et modèle (D-418 point 40) : jamais donné, faux. */
+  imputation_auto?: boolean;
 }
 
 /** Sans transaction interne (l'appelant l'ouvre) : le reste à faire initial est la charge assignée. */
@@ -50,8 +54,8 @@ export async function creerAssignation(
 ): Promise<Assignation> {
   const { rows } = await db.query<Assignation>(
     `INSERT INTO assignation (activite_id, projet_id, ressource_id, taux, charge_assignee, reste_a_faire,
-                              charge_depuis_taux)
-     VALUES ($1, $2, $3, $4, $5, $5, $6) RETURNING ${COLONNES}`,
+                              charge_depuis_taux, imputation_auto)
+     VALUES ($1, $2, $3, $4, $5, $5, $6, $7) RETURNING ${COLONNES}`,
     [
       activiteId,
       projetId,
@@ -59,6 +63,7 @@ export async function creerAssignation(
       d.taux,
       d.charge_assignee,
       d.charge_depuis_taux ?? false,
+      d.imputation_auto ?? false,
     ],
   );
   const assignation = rows[0]!;
@@ -82,6 +87,8 @@ export async function modifierAssignation(
   par: number,
   id: number,
   d: Pick<Assignation, 'taux' | 'charge_depuis_taux'> & {
+    /** absent : inchangé ; `charge_depuis_taux` faux le remet toujours à faux (D-418 point 32) */
+    imputation_auto?: boolean | undefined;
     charge_assignee?: number | undefined;
     reste_a_faire?: number | undefined;
   },
@@ -91,6 +98,7 @@ export async function modifierAssignation(
   const { rows } = await db.query<Assignation>(
     `UPDATE assignation
         SET taux = $2, charge_depuis_taux = $5,
+            imputation_auto = $5 AND COALESCE($6::boolean, imputation_auto),
             charge_assignee = CASE WHEN $3::numeric IS NOT NULL THEN $3::numeric
                                    WHEN $4::numeric IS NOT NULL THEN charge_reelle + $4::numeric
                                    ELSE charge_assignee END,
@@ -98,7 +106,14 @@ export async function modifierAssignation(
                                  WHEN $4::numeric IS NOT NULL THEN $4::numeric
                                  ELSE reste_a_faire END
       WHERE id = $1 RETURNING ${COLONNES}`,
-    [id, d.taux, d.charge_assignee ?? null, d.reste_a_faire ?? null, d.charge_depuis_taux],
+    [
+      id,
+      d.taux,
+      d.charge_assignee ?? null,
+      d.reste_a_faire ?? null,
+      d.charge_depuis_taux,
+      d.imputation_auto ?? null,
+    ],
   );
   const apres = rows[0] ?? null;
   if (avant && apres) {
@@ -146,6 +161,35 @@ export async function decocherChargeDepuisTaux(
   for (const avant of rows) {
     const { rows: r } = await db.query<Assignation>(
       `UPDATE assignation SET charge_depuis_taux = false WHERE id = $1 RETURNING ${COLONNES}`,
+      [avant.id],
+    );
+    await enregistrer(db, {
+      utilisateurId: par,
+      entite: 'assignation',
+      avant,
+      apres: r[0]!,
+      projetId: avant.projet_id,
+    });
+  }
+}
+
+/**
+ * Activité sortie du mode REGUL (ETAL compris, D-418 point 32) : `imputation_auto` repasse à faux sur ses assignations,
+ * historisé ; les imputations déjà écrites restent. Dans une transaction.
+ */
+export async function decocherImputationAuto(
+  db: Db,
+  par: number,
+  activiteId: number,
+): Promise<void> {
+  const { rows } = await db.query<Assignation>(
+    `SELECT ${COLONNES} FROM assignation WHERE activite_id = $1 AND imputation_auto
+      ORDER BY id FOR UPDATE`,
+    [activiteId],
+  );
+  for (const avant of rows) {
+    const { rows: r } = await db.query<Assignation>(
+      `UPDATE assignation SET imputation_auto = false WHERE id = $1 RETURNING ${COLONNES}`,
       [avant.id],
     );
     await enregistrer(db, {

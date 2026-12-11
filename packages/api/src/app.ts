@@ -64,6 +64,18 @@ declare module 'fastify' {
   }
 }
 
+/** Points d'injection des tests des courses (D-420). */
+export type PointCourse =
+  | 'dependance-creation'
+  | 'projet-creation'
+  | 'projet-creation-ecriture'
+  | 'projet-modification'
+  | 'projet-modification-ecriture'
+  | 'affectation-creation'
+  | 'assignation-creation'
+  | 'assignation-creation-ecriture'
+  | 'assignation-modification';
+
 export interface AppDeps {
   pool: pg.Pool;
   config: Config;
@@ -84,6 +96,11 @@ export interface AppDeps {
    * d'injection des tests du masquage seulement ; absent en production (défaut : règle de lecture existante).
    */
   lectureProjets?: LectureProjets;
+  /**
+   * Écritures concurrentes des tests des courses (D-420) : appelé entre un contrôle et l'écriture qu'il garde, avant la
+   * transaction (`point`) ou dans la transaction juste avant l'écriture (`point-ecriture`). Absent en production.
+   */
+  entreControleEtEcriture?: (point: PointCourse) => Promise<void>;
   /** Destination du journal (SEC-6, D-371) : fournie par les tests qui le capturent ; défaut : sortie standard. */
   fluxJournal?: FluxJournal;
 }

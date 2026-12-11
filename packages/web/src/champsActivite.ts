@@ -44,3 +44,17 @@ export function texteMarge(n: number | null): { texte: string; negative: boolean
     ? { texte: '—', negative: false }
     : { texte: `${formaterJours(n)} j`, negative: n < 0 };
 }
+
+/**
+ * Avertissement du dialogue d'activité (SPEC §4 point 41, D-421) : en REGUL, début validé antérieur à la date de début du
+ * projet (dates ISO) ; rien n'est planifié ni imputé avant cette date. Aucun blocage.
+ */
+export function avertissementAvantProjet(
+  mode: string,
+  debutValide: string | null | undefined,
+  debutProjet: string | null | undefined,
+): string | null {
+  if (mode !== 'REGUL' || !debutValide || !debutProjet || debutValide >= debutProjet) return null;
+  const [a, m, j] = debutProjet.split('-');
+  return `L'activité commence avant le projet (${j}/${m}/${a}) : rien n'est planifié ni imputé avant cette date.`;
+}

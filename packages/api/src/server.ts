@@ -5,6 +5,12 @@ import { creerAdminInitial } from './auth/dev-admin.js';
 import { avertissementsConfiguration, loadConfig } from './config.js';
 import { migrate } from './db/migrate.js';
 import { createPool } from './db/pool.js';
+import { jourDuServeur } from './jour.js';
+import {
+  demarrerImputationAuto,
+  minutesImputationAuto,
+  rattraperApres,
+} from './planning/imputation-auto.js';
 import { chargerEnv, ENV_RACINE } from './env.js';
 
 chargerEnv(process.env.ENV_FILE ?? ENV_RACINE);
@@ -29,5 +35,10 @@ const app = buildApp({
   pool,
   config,
   ...(existsSync(`${dossierWeb}index.html`) ? { dossierWeb } : {}),
+});
+// Imputation automatique (D-418 point 35) : rattrapage au démarrage, puis toutes les IMPUTATION_AUTO_MINUTES minutes.
+await demarrerImputationAuto({
+  minutes: minutesImputationAuto(process.env),
+  rattraper: () => rattraperApres(pool, jourDuServeur(), {}, app.log),
 });
 await app.listen({ port: config.port, host: '0.0.0.0' });

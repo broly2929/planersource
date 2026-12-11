@@ -8,7 +8,7 @@ import {
   type MouseEvent as EvenementSouris,
   type ReactNode,
 } from 'react';
-import { chargeDepuisTauxPermise } from '../../chargeTaux';
+import { chargeDepuisTauxPermise, imputationAutoPermise } from '../../chargeTaux';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { Copy, GripVertical, Pencil, Undo2 } from 'lucide-react';
 import { useAuth } from '../../auth';
@@ -366,6 +366,8 @@ type DialogueEdition =
       activite: string;
       /** mode REGUL et projet : case « Charge depuis le taux » (D-278) */
       regul: boolean;
+      /** mode REGUL : case « Imputation automatique » (D-419) */
+      autoPermise: boolean;
       projetId: number;
     };
 
@@ -1000,6 +1002,7 @@ export function GanttProjet({
                         assignation,
                         activite: element.nom,
                         regul: chargeDepuisTauxPermise(element.mode ?? ''),
+                        autoPermise: imputationAutoPermise(element.mode ?? ''),
                         projetId: projet.id,
                       });
                     }
@@ -1174,6 +1177,7 @@ export function GanttProjet({
           nomRessource={edition.assignation.nom}
           nomActivite={edition.activite}
           regul={edition.regul}
+          autoPermise={edition.autoPermise}
           projetId={edition.projetId}
           onSucces={apresEdition}
           onFermer={fermerEdition}

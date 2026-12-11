@@ -121,8 +121,10 @@ async function lireModes(
   }>(
     `SELECT a.id, a.mode, ea.id AS apres_id, ea.nom AS apres_nom, eb.id AS avant_id, eb.nom AS avant_nom
        FROM activite a
-       LEFT JOIN element ea ON ea.id = a.borne_apres_id
-       LEFT JOIN element eb ON eb.id = a.borne_avant_id
+       JOIN element e ON e.id = a.id
+       -- SEC-40 (D-420) : une borne n'est lue que dans le projet de l'activité
+       LEFT JOIN element ea ON ea.id = a.borne_apres_id AND ea.projet_id = e.projet_id
+       LEFT JOIN element eb ON eb.id = a.borne_avant_id AND eb.projet_id = e.projet_id
       WHERE a.id = ANY($1::int[])`,
     [ids],
   );
