@@ -3,7 +3,7 @@
 //   - l'écran Projets a trois onglets `role="tab"` « Projets », « Modèles », « Priorités » (adresse
 //     /projets?onglet=priorites ; valeur invalide : Projets) ;
 //   - l'onglet Priorités affiche un tableau nommé « Priorités des activités » (une ligne par activité) : cellule Projet
-//     (code et nom), cellule Activité (numéro WBS et nom, le nom est un lien vers /projets/<id>?onglet=gantt), cellule
+//     (code et nom), cellule Activité (numéro WBS et nom, le nom est un lien vers /projets/<id>?onglet=gantt&activite=<id>, D-426 ; colonne Ressources entre Activité et Priorité), cellule
 //     Priorité, cellule « Dernière modification » (« JJ/MM/AAAA par <auteur> : <ancienne> → <nouvelle> » ou « — ») ;
 //   - liste vide : « Toutes les activités sont à la priorité par défaut (500). ».
 import { expect, test, type Page } from '@playwright/test';
@@ -39,7 +39,7 @@ async function poserPriorite(page: Page, nom: string, valeur: string): Promise<v
   await expect(d).toHaveCount(0);
 }
 
-test('E2E-822-r1 : parcours : priorité d’une activité modifiée par son dialogue ; onglet Priorités : ligne et dernière modification ; remise à 500 : ligne disparue', async ({
+test('E2E-822-r2 : parcours : priorité d’une activité modifiée par son dialogue ; onglet Priorités : ligne et dernière modification ; remise à 500 : ligne disparue', async ({
   page,
   request,
 }) => {
@@ -57,8 +57,8 @@ test('E2E-822-r1 : parcours : priorité d’une activité modifiée par son dial
   await expect(ligne).toHaveCount(1);
   await expect(ligne).toContainText('PR822');
   await expect(ligne).toContainText('Projet 822');
-  await expect(ligne.getByRole('cell').nth(2)).toHaveText('300');
-  await expect(ligne.getByRole('cell').nth(3)).toHaveText(
+  await expect(ligne.getByRole('cell').nth(3)).toHaveText('300');
+  await expect(ligne.getByRole('cell').nth(4)).toHaveText(
     `${aujourdhui()} par Admin E2E : 500 → 300`,
   );
 
@@ -67,7 +67,7 @@ test('E2E-822-r1 : parcours : priorité d’une activité modifiée par son dial
   await poserPriorite(page, 'Tâche 822', '700');
   await ouvrirPriorites(page);
   await expect(
-    tableau(page).locator('tbody tr', { hasText: 'Tâche 822' }).getByRole('cell').nth(3),
+    tableau(page).locator('tbody tr', { hasText: 'Tâche 822' }).getByRole('cell').nth(4),
   ).toHaveText(`${aujourdhui()} par Admin E2E : 300 → 700`);
 
   // Remise à 500 par le dialogue : la ligne disparaît, le message de liste vide s'affiche.
@@ -78,7 +78,7 @@ test('E2E-822-r1 : parcours : priorité d’une activité modifiée par son dial
   await expect(tableau(page)).toHaveCount(0);
 });
 
-test('E2E-823 : onglets Projets, Modèles, Priorités ; adresse ?onglet=priorites, valeur invalide ; liste vide ; lien vers le Gantt', async ({
+test('E2E-823-r1 : onglets Projets, Modèles, Priorités ; adresse ?onglet=priorites, valeur invalide ; liste vide ; lien vers le Gantt', async ({
   page,
   request,
 }) => {
@@ -107,14 +107,21 @@ test('E2E-823 : onglets Projets, Modèles, Priorités ; adresse ?onglet=priorite
   await page.goto('/projets?onglet=priorites');
   await expect(onglet(page, 'Priorités')).toHaveAttribute('aria-selected', 'true');
   const ligne = tableau(page).locator('tbody tr', { hasText: 'Tâche 823' });
-  await expect(ligne.getByRole('cell').nth(2)).toHaveText('400');
-  await expect(ligne.getByRole('cell').nth(3)).toContainText('par Admin E2E : 500 → 400');
+  await expect(ligne.getByRole('cell').nth(3)).toHaveText('400');
+  await expect(ligne.getByRole('cell').nth(4)).toContainText('par Admin E2E : 500 → 400');
 
   // Le nom de l'activité est un lien vers le Gantt du projet.
   const lien = ligne.getByRole('link', { name: 'Tâche 823' });
-  await expect(lien).toHaveAttribute('href', `/projets/${projet.id}?onglet=gantt`);
+  await expect(lien).toHaveAttribute(
+    'href',
+    `/projets/${projet.id}?onglet=gantt&activite=${activite.id}`,
+  );
   await lien.click();
+  // D-426 : le Gantt ouvre le dialogue de l'activité et retire le paramètre `activite` de l'adresse
   await expect(page).toHaveURL(`/projets/${projet.id}?onglet=gantt`);
+  await expect(dlgActivite(page)).toBeVisible();
+  await dlgActivite(page).getByRole('button', { name: 'Annuler' }).click();
+  await expect(dlgActivite(page)).toHaveCount(0);
   await expect(onglet(page, 'Gantt')).toHaveAttribute('aria-selected', 'true');
 });
 

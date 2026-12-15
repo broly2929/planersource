@@ -459,6 +459,13 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.18.0 (D-426, D-427, D-428, D-429)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Aucune migration ; rien à changer dans `.env`.
+- Nouveautés : onglet Priorités d'un projet, chemin des activités parentes, colonne « Ressources » et lien vers le dialogue de l'activité dans le Gantt (D-426).
+- Développement seulement (non utilisé en production) : `npm run demo:programme` recrée la base `planersource_demo_programme` (jeu de démonstration grand projet, D-427) ; mêmes précautions que les autres jeux de démonstration (§10).
+
 ## 7. Commandes utiles (Docker)
 
 - Journal de l'application : `docker compose logs -f app`. Une ligne JSON par événement (Pino) : requêtes, connexions réussies et échouées (`"evenement":"connexion"`, identifiant d'un compte connu tronqué à 64 caractères, ou « identifiant inconnu » quand aucun compte ne correspond, adresse IP, résultat `succes`, `echec` ou `bloque`, jamais le mot de passe), changements de mot de passe (`"evenement":"changement_mot_de_passe"` : utilisateur, adresse IP, résultat `succes` ou `echec` ; réinitialisation par un administrateur : auteur et compte visé, résultat `reinitialisation` ; jamais la valeur), erreurs internes avec leur pile ; en-têtes des requêtes non journalisés, cookie et `Authorization` compris (SEC-6, D-371, D-372). Un client reçoit seulement `500 { "erreur": "Erreur interne" }`. Niveau : `LOG_LEVEL` dans `.env` (`info` par défaut ; `warn` ne garde que les échecs, blocages et erreurs ; aussi `error`, `debug`, `silent`).

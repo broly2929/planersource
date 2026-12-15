@@ -11,8 +11,10 @@
     "create-admin": "tsx src/cli/create-admin.ts",
     "demo": "tsx src/cli/demo.ts",
     "demo:bl": "tsx src/cli/demo-bl.ts",
+    "demo:programme": "tsx src/cli/demo-programme.ts",
     "dev-demo": "tsx src/cli/dev-demo.ts",
     "dev-demo-bl": "tsx src/cli/dev-demo-bl.ts",
+    "dev-demo-programme": "tsx src/cli/dev-demo-programme.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

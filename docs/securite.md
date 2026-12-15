@@ -1062,3 +1062,18 @@ Diff `12d7f02..b644f0e -- packages`, lecture seule, aucun test ni base. Aucun bl
 - **Preuve** : migration 045 : CHECK sur les valeurs seulement ; cohérence tenue par le code.
 - **Correction proposée** : `CHECK (imputation_auto OR imputation_auto_mode = 'taux')` dans une migration suivante, avec contrôle préalable.
 - **Statut** : ouvert (backlog).
+
+### Passe lot priorites-rex (D-426), 2026-12-15, commit audité 3c56871
+
+Diff `19c154f..3c56871 -- packages`, lecture seule. Aucun bloquant. Vérifié sans constat : `chemin` et `ressources` de `GET /api/priorites` restent dans le périmètre `peut_ecrire` (même projet, noms affichés seulement, ni taux, ni montant, ni courriel) ; lecture dans l'instantané REPEATABLE READ, une requête par champ pour toutes les lignes, identifiants paramétrés ; paramètre d'adresse `activite` du Gantt lu strictement (`^[0-9]+$`, entier sûr positif), jamais inséré dans une adresse ni dans le HTML, retiré de l'adresse, dialogue ouvert seulement si `peut_ecrire` ; aucun `dangerouslySetInnerHTML` dans `packages/web/src` (`git grep`, 2026-12-15), `title` en texte seul (retouche 589d1ca).
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-140 | `GET /api/priorites` : arbre WBS des projets retenus calculé deux fois (WBS puis chemin) | basse | XS |
+
+#### SEC-140 Double calcul de l'arbre WBS dans `GET /api/priorites`
+
+- **Preuve** : `packages/api/src/planning/priorites.ts` : `lireWbsProjets` puis `lireParentsActivites` parcourent chacun l'arbre des projets des lignes retenues (`planning/arbre-wbs.ts`).
+- **Risque** : aucune fuite ; coût borné par `PLAFOND_PRIORITES`, un peu plus de charge à chaque ouverture de l'onglet.
+- **Correction proposée** : un seul parcours renvoyant WBS et parents, si la mesure le justifie.
+- **Statut** : ouvert (backlog).

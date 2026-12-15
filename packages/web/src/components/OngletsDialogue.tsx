@@ -23,19 +23,27 @@ export function OngletsDialogue({
   libelle,
   onglets,
   resume,
+  ongletInitial,
+  champInitial,
 }: {
   /** Nom accessible de la liste d'onglets. */
   libelle: string;
   onglets: OngletDialogue[];
   /** Résumé en lecture seule, toujours visible, au-dessus des onglets. */
   resume?: ReactNode;
+  /** Onglet affiché à l'ouverture (D-426) ; le premier par défaut. */
+  ongletInitial?: string;
+  /** `id` du champ qui reçoit le focus à l'ouverture, dans `ongletInitial` (D-426). */
+  champInitial?: string;
 }) {
-  const [actif, setActif] = useState(onglets[0]?.valeur ?? '');
+  const [actif, setActif] = useState(
+    onglets.some((o) => o.valeur === ongletInitial) ? ongletInitial! : (onglets[0]?.valeur ?? ''),
+  );
   const racine = useRef<HTMLDivElement>(null);
   const actifCourant = useRef(actif);
   actifCourant.current = actif;
   /** Champ à focaliser une fois son onglet affiché. */
-  const aFocaliser = useRef<string | null>(null);
+  const aFocaliser = useRef<string | null>(champInitial ?? null);
   /** Vrai pendant notre propre `reportValidity` : ses événements `invalid` sont ignorés. */
   const enCours = useRef(false);
 

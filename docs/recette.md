@@ -1841,3 +1841,23 @@ Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin
 2. Saisie tardive : dans la même feuille, « Développement X » du mardi passé de 0,5 à 0,9, « Enregistrer ». Attendu : le Core Team du mardi passe à 0,1 sans autre geste ; survol d'une case du Core Team : « Imputation automatique (temps restant) ».
 3. Unicité : dans PC, nouvelle activité REGUL « Support » sur les mêmes dates, « Assigner une ressource » : Zoé, « Imputation automatique » et « Temps restant ». Attendu : le dialogue reste ouvert avec « Cette ressource a déjà une activité au temps restant. » ; aucune assignation créée.
 4. Planning futur : Accueil, « Calculer ». Attendu : « Développement X » et « Développement Y » planifiés à partir d'aujourd'hui comme si le Core Team n'existait pas (planning de Zoé) ; le Core Team n'occupe que les jours laissés libres ensuite dans sa fenêtre ; Pilotage, Plan de charge : réalisé de Zoé de 1 j par jour travaillé de la semaine dernière (0 le vendredi).
+
+## Recette priorites-rex (D-426)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`. Dans un projet de la démo, une activité feuille assignée à deux ressources et rangée sous une activité parente : priorité passée à 300 (dialogue de l'activité, onglet « Planification »).
+
+1. Projets, onglet « Priorités ». Attendu : la cellule « Activité » montre le chemin « <WBS> <parente> › <WBS> <activité> » ; seul le nom de l'activité est un lien ; survol : texte complet.
+2. Même ligne. Attendu : colonne « Ressources » entre « Activité » et « Priorité », les deux noms en ordre alphabétique séparés par « , » ; une activité parente listée (priorité ≠ 500) affiche « — » et reste grisée.
+3. Clic sur le nom de l'activité. Attendu : Gantt du projet, dialogue « Modifier l'activité » ouvert sur « Planification », curseur dans « Priorité » ; saisir 200, « Enregistrer » ; retour arrière du navigateur : la ligne affiche 200.
+4. Rouvrir l'activité par le lien, fermer le dialogue, recharger la page. Attendu : aucun dialogue, adresse sans `activite=`.
+
+## Recette demo-programme (D-427)
+
+Prérequis : `npm run demo:programme` (environ 1 min 30) puis `npm run dev:demo:programme` ; le message de fin donne les identifiants (mot de passe `<identifiant>-demonstration`, `admin` / `admin`). Ne jamais lancer `demo:programme` avec la `DATABASE_URL` de la production.
+
+1. Connexion `admin`, écran Projets, déplier « Programme Horizon ». Attendu : sous-projets Pilotage programme, Baseline 1 à 5 ; Baselines 1 et 2 closes.
+2. Gantt de Baseline 4. Attendu : Système, Logiciel › Logiciel 1 à 3, Validation › Validation 1 à 3, 6 jalons ; tâches passées réalisées, tâches futures planifiées sans surcharge.
+3. Pilotage, Plan de charge, regroupement « Par équipe », de J−24 à J. Attendu : 22 équipes, réalisé sur 24 mois, environ 1 à 2 s de chargement.
+4. Imputations, Validation, connexion d'un chef de BL, semaine précédant J. Attendu : feuilles validées de son groupe ; semaine de J : feuilles en brouillon.
+5. Pilotage, Écarts, Baseline 1, « Comparer à » Initiale. Attendu : fin plus tardive (replan de 14 jours).
+6. Pilotage, Bilan à date. Attendu : 24 bilans mensuels « Bilan AAAA-MM ».

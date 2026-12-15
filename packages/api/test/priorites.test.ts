@@ -1,9 +1,10 @@
-// Lot priorites (D-313) : GET /api/priorites. PRI-1 à PRI-10.
+// Lot priorites (D-313) : GET /api/priorites. PRI-1 à PRI-10 ; lot priorites-rex (D-426) : PRI-11 à PRI-15.
 // Valeurs attendues recopiées de SPEC « Onglet Priorités (priorites, D-313) » et de ses cas PRI-n.
 import { describe, expect, it } from 'vitest';
 import { useTestApp, type TestCtx } from './helpers.js';
-import { appel, corps, type Acteur, type Corps } from './lot1-helpers.js';
-import { creerActivite } from './lot1-t2-helpers.js';
+import { affecter, appel, corps, creerActeur, type Acteur, type Corps } from './lot1-helpers.js';
+import { creerActivite, creerAssignation } from './lot1-t2-helpers.js';
+import { lirePriorites } from '../src/planning/priorites.js';
 import {
   creerMondeDroits,
   INTERDIT,
@@ -18,7 +19,14 @@ import { empreinte } from './lot2a-helpers.js';
 
 interface Ligne {
   projet: { id: number; code: string; nom: string };
-  activite: { id: number; wbs: string; nom: string };
+  activite: {
+    id: number;
+    wbs: string;
+    nom: string;
+    chemin?: { id: number; wbs: string; nom: string }[];
+  };
+  ressources?: string[];
+  sans_ressource?: boolean;
   priorite: number;
   derniere_modification: {
     quand: string;
@@ -74,14 +82,14 @@ const ids = (lignes: Ligne[]) => lignes.map((l) => l.activite.id);
 describe('Lot priorites : GET /api/priorites (SPEC « Onglet Priorités », D-313)', () => {
   const ctx = useTestApp(() => JOUR);
 
-  it('PRI-1-r1 : lignes dans l’ordre priorité, ordre de projet, WBS ; champs projet, activite, priorite', async () => {
+  it('PRI-1-r2 : lignes dans l’ordre priorité, ordre de projet, WBS ; champs projet, activite, priorite', async () => {
     const m = await creerDonnees(ctx);
     const res = await lire<{ lignes: Ligne[] }>(ctx, m.admin, ADRESSE);
     expect(ids(res.lignes)).toEqual([m.fq.id, m.fq2.id, m.fp.id, m.fp3.id, m.fp1.id, m.fp2.id]);
     expect(res.lignes.map((l) => l.priorite)).toEqual([100, 300, 300, 300, 300, 700]);
     const fp = res.lignes[2]!;
     expect(fp.projet).toEqual({ id: m.p.id, code: 'PDR', nom: 'Projet P' });
-    expect(fp.activite).toEqual({ id: m.fp.id, wbs: '1', nom: 'Feuille P' });
+    expect(fp.activite).toEqual({ id: m.fp.id, wbs: '1', nom: 'Feuille P', chemin: [] });
     expect(res.lignes[3]!.activite.wbs).toBe('4');
     expect(res.lignes[4]!.projet).toEqual({ id: m.p1.id, code: 'PDR1', nom: 'Sous-projet P1' });
     expect(Object.keys(fp).sort()).toEqual([
@@ -89,8 +97,10 @@ describe('Lot priorites : GET /api/priorites (SPEC « Onglet Priorités », D-31
       'derniere_modification',
       'priorite',
       'projet',
+      'ressources',
       'sans_ressource',
     ]);
+    expect(Object.keys(fp.activite).sort()).toEqual(['chemin', 'id', 'nom', 'wbs']);
   });
 
   it('PRI-2 : dernière modification de la priorité (600 → 700, pas le renommage) ; auteur = nom affiché', async () => {
@@ -185,5 +195,98 @@ describe('Lot priorites : GET /api/priorites (SPEC « Onglet Priorités », D-31
     expect(deLaCopie.every((l) => l.derniere_modification === null)).toBe(true);
     const original = lignes.find((l) => l.activite.id === m.fp.id)!;
     expect(original.derniere_modification).toMatchObject({ ancienne: 500, nouvelle: 300 });
+  });
+  // Lot priorites-rex (D-426) : jeu de PRI-1 complété. Alice (assignée à `fp`) et Bob portent des noms affichés fixes.
+  async function nommer(m: MondePriorites): Promise<{ bob: Acteur }> {
+    await ctx.pool.query('UPDATE utilisateur SET nom = $2 WHERE id = $1', [m.alice.id, 'Alice']);
+    const bob = await creerActeur(ctx, 'bob@example.test', 'ressource', true);
+    await ctx.pool.query('UPDATE utilisateur SET nom = $2 WHERE id = $1', [bob.id, 'Bob']);
+    await affecter(ctx, m.p.id, bob.id);
+    return { bob };
+  }
+
+  /** `pa` (WBS 5), `pa1` sous `pa` (5.1), `pa11` sous `pa1` (5.1.1) à 300, `pa1b` sous `pa` (5.2). */
+  async function creerParentes(m: MondePriorites) {
+    const pa = await creerActivite(ctx, m.admin, m.p.id, { nom: 'pa' });
+    const pa1 = await creerActivite(ctx, m.admin, m.p.id, { nom: 'pa1', parent_id: pa.id });
+    const pa11 = await creerActivite(ctx, m.admin, m.p.id, { nom: 'pa11', parent_id: pa1.id });
+    const pa1b = await creerActivite(ctx, m.admin, m.p.id, { nom: 'pa1b', parent_id: pa.id });
+    await patcher(ctx, m.admin, pa11.id, { priorite: 300 });
+    return { pa, pa1, pa11, pa1b };
+  }
+
+  it('PRI-11 : chemin des ancêtres de la racine au parent ; [] au premier niveau', async () => {
+    const m = await creerDonnees(ctx);
+    const { pa, pa1, pa11 } = await creerParentes(m);
+    const { lignes } = await lire<{ lignes: Ligne[] }>(ctx, m.admin, ADRESSE);
+    expect(lignes.find((l) => l.activite.id === pa11.id)!.activite.chemin).toEqual([
+      { id: pa.id, wbs: '5', nom: 'pa' },
+      { id: pa1.id, wbs: '5.1', nom: 'pa1' },
+    ]);
+    expect(lignes.find((l) => l.activite.id === m.fp.id)!.activite.chemin).toEqual([]);
+  });
+
+  it('PRI-12-r1 : une parente à 300 est listée ; ressources = [] (assignation propre seule, D-320)', async () => {
+    const m = await creerDonnees(ctx);
+    const { bob } = await nommer(m);
+    const { pa, pa11, pa1b } = await creerParentes(m);
+    await patcher(ctx, m.admin, pa.id, { priorite: 300 });
+    await creerAssignation(ctx, m.admin, pa11.id, m.alice.id);
+    await creerAssignation(ctx, m.admin, pa1b.id, bob.id);
+    const { lignes } = await lire<{ lignes: Ligne[] }>(ctx, m.admin, ADRESSE);
+    const parente = lignes.find((l) => l.activite.id === pa.id);
+    expect(parente).toBeDefined();
+    expect(parente!.ressources).toEqual([]);
+    expect(parente!.sans_ressource).toBe(true);
+    expect(lignes.find((l) => l.activite.id === pa11.id)!.ressources).toEqual(['Alice']);
+  });
+
+  it('PRI-13 : activité assignée à Bob puis à Alice : [Alice, Bob]', async () => {
+    const m = await creerDonnees(ctx);
+    const { bob } = await nommer(m);
+    const fb = await creerActivite(ctx, m.admin, m.p.id, { nom: 'fb', priorite: 300 });
+    await creerAssignation(ctx, m.admin, fb.id, bob.id);
+    await creerAssignation(ctx, m.admin, fb.id, m.alice.id);
+    const { lignes } = await lire<{ lignes: Ligne[] }>(ctx, m.admin, ADRESSE);
+    expect(lignes.find((l) => l.activite.id === fb.id)!.ressources).toEqual(['Alice', 'Bob']);
+  });
+
+  it('PRI-14 : sans assignation : ressources = []', async () => {
+    const m = await creerDonnees(ctx);
+    const fb = await creerActivite(ctx, m.admin, m.p.id, { nom: 'fb', priorite: 300 });
+    const { lignes } = await lire<{ lignes: Ligne[] }>(ctx, m.admin, ADRESSE);
+    expect(lignes.find((l) => l.activite.id === fb.id)!.ressources).toEqual([]);
+  });
+
+  it('PRI-15 : même nombre de requêtes SQL pour 2 et pour 20 lignes', async () => {
+    const m = await creerMondeDroits(ctx);
+    const compter = async (): Promise<number> => {
+      let n = 0;
+      const espion = {
+        query: (...a: Parameters<typeof ctx.pool.query>) => {
+          n += 1;
+          return (ctx.pool.query as (...x: unknown[]) => unknown)(...a);
+        },
+      } as unknown as Pick<typeof ctx.pool, 'query'>;
+      const { lignes } = await lirePriorites(espion, { id: m.admin.id, role: 'administrateur' });
+      expect(lignes.length).toBeGreaterThan(0);
+      return n;
+    };
+    const ajouter = async (nombre: number, debut: number) => {
+      for (let i = 0; i < nombre; i += 1) {
+        const parent = await creerActivite(ctx, m.admin, m.p.id, { nom: `lot ${debut + i}` });
+        const f = await creerActivite(ctx, m.admin, m.p.id, {
+          nom: `f ${debut + i}`,
+          parent_id: parent.id,
+          priorite: 300,
+        });
+        await creerAssignation(ctx, m.admin, f.id, m.alice.id);
+      }
+    };
+    await ajouter(2, 0);
+    const avec2 = await compter();
+    await ajouter(18, 2);
+    const avec20 = await compter();
+    expect(avec20).toBe(avec2);
   });
 });

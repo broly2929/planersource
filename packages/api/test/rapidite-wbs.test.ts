@@ -75,7 +75,12 @@ async function comparerPriorites(pool: pg.Pool) {
     const nouveau = await lirePriorites(pool, a);
     const ancien = await lirePrioritesAncien(pool, a);
     expect(nouveau.tronque, a.role).toBeUndefined();
-    expect(JSON.stringify(nouveau.lignes), a.role).toBe(JSON.stringify(ancien));
+    // D-426 : `ressources` et `activite.chemin` n'existent pas dans l'ancien calcul ; les autres clés restent comparées à l'octet
+    const anciennesCles = nouveau.lignes.map(({ ressources: _r, ...ligne }) => ({
+      ...ligne,
+      activite: { id: ligne.activite.id, wbs: ligne.activite.wbs, nom: ligne.activite.nom },
+    }));
+    expect(JSON.stringify(anciennesCles), a.role).toBe(JSON.stringify(ancien));
   }
 }
 

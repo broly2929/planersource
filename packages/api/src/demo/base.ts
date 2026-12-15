@@ -32,3 +32,21 @@ export function exigerBaseDemoBl(url: string): void {
     throw new Error(`Refus : la base « ${nom} » ne finit pas par _demo_bl`);
   }
 }
+
+/** Base du jeu de démonstration « grand projet » (D-427) : séparée des autres jeux. */
+export const NOM_BASE_DEMO_PROGRAMME = 'planersource_demo_programme';
+
+/** URL de la base du programme : même serveur, nom de base remplacé. */
+export function urlBaseDemoProgramme(databaseUrl: string): string {
+  const url = new URL(databaseUrl);
+  url.pathname = `/${NOM_BASE_DEMO_PROGRAMME}`;
+  return url.toString();
+}
+
+/** Refus si le nom de base ne finit pas par `_demo_programme` : rien d'autre ne doit être supprimé. */
+export function exigerBaseDemoProgramme(url: string): void {
+  const nom = new URL(url).pathname.slice(1);
+  if (!nom.endsWith('_demo_programme')) {
+    throw new Error(`Refus : la base « ${nom} » ne finit pas par _demo_programme`);
+  }
+}

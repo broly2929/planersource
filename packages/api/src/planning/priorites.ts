@@ -1,13 +1,21 @@
 import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
-import { lireWbsProjets } from './arbre-wbs.js';
+import { lireParentsActivites, lireWbsProjets } from './arbre-wbs.js';
 import { projetsVisibles, type Acteur } from './projets.js';
 import { elementsAvecRessource } from './sans-ressource.js';
 
 export interface LignePriorite {
   projet: { id: number; code: string; nom: string };
-  activite: { id: number; wbs: string; nom: string };
+  /** `chemin` (D-426) : activités ancêtres de la racine au parent direct, [] au premier niveau. */
+  activite: {
+    id: number;
+    wbs: string;
+    nom: string;
+    chemin: { id: number; wbs: string; nom: string }[];
+  };
   priorite: number;
+  /** D-426 : noms affichés des ressources de l'activité et de ses sous-activités, ordre alphabétique français. */
+  ressources: string[];
   /** D-316 : aucune assignation sur l'activité ni sur une sous-activité. */
   sans_ressource: boolean;
   derniere_modification: {
@@ -42,6 +50,28 @@ export interface Priorites {
   lignes: LignePriorite[];
   /** Présent seulement si la liste dépasse le plafond (D-412 (3)). */
   tronque?: { total: number; affichees: number };
+}
+
+const collation = new Intl.Collator('fr');
+
+/**
+ * Noms affichés des ressources assignées à chaque activité demandée, assignation propre seule (D-426, même règle que
+ * `sans_ressource`, D-320), en une requête : sans doublon, ordre alphabétique français. Aucun montant ni taux.
+ */
+async function lireRessources(db: Db, ids: number[]): Promise<Map<number, string[]>> {
+  const resultat = new Map<number, string[]>();
+  if (ids.length === 0) return resultat;
+  const { rows } = await db.query<{ activite_id: number; nom: string }>(
+    `SELECT DISTINCT a.activite_id, ${nomAffiche('u')} AS nom
+       FROM assignation a
+       JOIN utilisateur u ON u.id = a.ressource_id
+      WHERE a.activite_id = ANY($1::int[])`,
+    [ids],
+  );
+  for (const r of rows)
+    resultat.set(r.activite_id, [...(resultat.get(r.activite_id) ?? []), r.nom]);
+  for (const noms of resultat.values()) noms.sort(collation.compare);
+  return resultat;
 }
 
 /**
@@ -139,6 +169,9 @@ export async function lirePriorites(
   // Numéro WBS et rang dans l'ordre WBS des seuls projets retenus (même calcul que le planning, SEC-46).
   const wbs = await lireWbsProjets(db, projets);
   const avec = await elementsAvecRessource(db, projets);
+  const ids = rows.map((r) => r.activite_id);
+  const chemins = await lireParentsActivites(db, ids);
+  const ressources = await lireRessources(db, ids);
 
   const lignes = rows
     .map((r) => ({ r, w: wbs.get(r.activite_id)! }))
@@ -148,8 +181,14 @@ export async function lirePriorites(
       const d = dernieres.get(r.activite_id);
       return {
         projet: { id: r.projet_id, code: r.code, nom: r.projet_nom },
-        activite: { id: r.activite_id, wbs: w.wbs, nom: r.activite_nom },
+        activite: {
+          id: r.activite_id,
+          wbs: w.wbs,
+          nom: r.activite_nom,
+          chemin: chemins.get(r.activite_id) ?? [],
+        },
         priorite: r.priorite,
+        ressources: ressources.get(r.activite_id) ?? [],
         sans_ressource: !avec.has(r.activite_id),
         derniere_modification: d
           ? { quand: d.quand, auteur: d.auteur, ancienne: d.ancienne, nouvelle: d.nouvelle }

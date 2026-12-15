@@ -97,7 +97,8 @@ import {
   type ActiviteDetail,
   type JalonDetail,
 } from './FormulairesEdition';
-import { Link, usePath, useSearch } from '../../router';
+import { Link, navigate, usePath, useSearch } from '../../router';
+import { lireActiviteCible } from '../priorites';
 import type { Contours } from './contours';
 import type { PileAnnulation } from './annulation';
 import { CelluleRessources } from '../../gantt/CelluleRessources';
@@ -356,7 +357,7 @@ const colonnes = (
 };
 
 type DialogueEdition =
-  | { kind: 'activite'; activite: ActiviteDetail }
+  | { kind: 'activite'; activite: ActiviteDetail; ciblePriorite?: boolean }
   | { kind: 'jalon'; jalon: JalonDetail }
   | { kind: 'dependance'; dependance: DependanceGantt; externe?: LienExterne }
   | { kind: 'projet'; id: number }
@@ -634,6 +635,7 @@ export function GanttProjet({
     lignes: LigneGantt[],
     peutEcrire: boolean,
     depuis: 'tableau' | 'calendrier' = 'calendrier',
+    ciblePriorite = false,
   ) => {
     const ligne = lignes.find((l) => l.genre === 'element' && l.element.id === id);
     if (!peutEcrire || edition || ligne?.genre !== 'element') return;
@@ -646,7 +648,8 @@ export function GanttProjet({
       } else {
         const liste = await api<ActiviteDetail[]>(`/api/projets/${projetId}/activites`);
         const activite = liste.find((a) => a.id === id);
-        if (activite) setEdition({ kind: 'activite', activite });
+        if (activite)
+          setEdition({ kind: 'activite', activite, ...(ciblePriorite ? { ciblePriorite } : {}) });
       }
     } catch {
       setAlerte('Impossible de charger l’élément à modifier.');
@@ -654,6 +657,33 @@ export function GanttProjet({
   };
 
   const fermerEdition = () => setEdition(null);
+
+  // D-426 : `?activite=<id>` (lien de l'onglet Priorités) ouvre le dialogue de l'activité sur sa priorité ; le paramètre
+  // est retiré tout de suite (remplacement, aucune entrée d'historique), qu'il soit applicable ou non.
+  const cibleActivite = lireActiviteCible(recherche.get('activite'));
+  const aCibleActivite = recherche.has('activite');
+  useEffect(() => {
+    if (!aCibleActivite || etat.statut !== 'ok') return;
+    const reste = new URLSearchParams(recherche);
+    reste.delete('activite');
+    const suite = reste.toString();
+    navigate(`${chemin}${suite === '' ? '' : `?${suite}`}`, { replace: true });
+    const element = etat.donnees.elements.find((e) => e.id === cibleActivite);
+    if (
+      cibleActivite === null ||
+      !etat.donnees.projet.peut_ecrire ||
+      element?.type !== 'activite'
+    ) {
+      return;
+    }
+    setActive(cibleActivite);
+    const lignesCible: LigneGantt[] = etat.donnees.elements.map((e) => ({
+      genre: 'element',
+      element: e,
+    }));
+    void ouvrir(cibleActivite, lignesCible, true, 'calendrier', true);
+    // `ouvrir` est recréée à chaque rendu : l'effet ne dépend que de l'adresse et du chargement
+  }, [aCibleActivite, etat.statut]);
   // Focus rendu une fois le dialogue démonté : Radix retient le focus tant qu'il est monté.
   const dialogueOuvert = edition !== null || creation !== null;
   const etaitOuvert = useRef(false);
@@ -1163,6 +1193,7 @@ export function GanttProjet({
           <FormulaireActivite
             activite={edition.activite}
             projetId={projetId}
+            ciblePriorite={edition.ciblePriorite === true}
             onChangement={apresChangement}
             onSucces={apresEdition}
             onAnnuler={fermerEdition}

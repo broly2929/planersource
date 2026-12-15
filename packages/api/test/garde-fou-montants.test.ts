@@ -40,6 +40,8 @@ const BLANCHE = new Set([
   // Jeux de démonstration : écrivent des données, ne répondent à aucun utilisateur.
   'demo/remplir.ts',
   'demo/remplir-bl.ts',
+  // Révision GFM-1-r2 (D-429, D-271) : jeu de démonstration grand projet (D-427), écrit des taux, ne répond à personne.
+  'demo/remplir-programme.ts',
   // Révision GFM-1-r1 (D-395, D-271) : export des coûts d'un projet ; les montants viennent de `lireGantt`, qui appelle
   // la fonction unique, et la route `export-couts.ts` filtre par `roleVoitMontants` et l'écriture sur le projet.
   'export/couts.ts',
@@ -65,7 +67,7 @@ const ROUTES_SANS_MONTANT = new Set<string>([
 ]);
 
 describe('Garde-fou des montants (D-395)', () => {
-  it('GFM-1-r1 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
+  it('GFM-1-r2 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
     expect(fautesGardeFou(lireModules(SRC), BLANCHE, ROUTES_SANS_MONTANT)).toEqual([]);
   });
 

@@ -386,10 +386,13 @@ export function FormulaireActivite({
   activite,
   projetId,
   onChangement = () => undefined,
+  ciblePriorite = false,
   ...commun
 }: {
   activite: ActiviteDetail;
   projetId: number;
+  /** D-426 : ouverture sur l'onglet « Planification », champ « Priorité » focalisé (lien de l'onglet Priorités). */
+  ciblePriorite?: boolean;
   /** Appelé après une action enregistrée tout de suite (déplacement, dépendance) : l'écran appelant se recharge. */
   onChangement?: () => void;
 } & Commun) {
@@ -443,6 +446,7 @@ export function FormulaireActivite({
     parent.choisi === undefined ? undefined : parent.valeur,
   );
   const [priorite, setPriorite] = useState(String(activite.priorite));
+  const idPriorite = useId();
   const vendue = useChargeVendue(activite.charge_vendue);
   const otpInitial = activite.otp ?? null;
   const [otp, setOtp] = useState(otpInitial ?? '');
@@ -511,6 +515,7 @@ export function FormulaireActivite({
         <OngletsDialogue
           libelle="Sections de l’activité"
           resume={<ResumeActivite vue={vue} />}
+          {...(ciblePriorite ? { ongletInitial: 'planification', champInitial: idPriorite } : {})}
           onglets={[
             {
               valeur: 'general',
@@ -554,6 +559,7 @@ export function FormulaireActivite({
                   </div>
                   <div className="grid grid-cols-2 items-start gap-4">
                     <Field
+                      id={idPriorite}
                       label="Priorité"
                       type="number"
                       required

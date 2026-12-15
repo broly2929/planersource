@@ -5,31 +5,61 @@ import { Onglets } from '../components/Onglets';
 import { Table, type Colonne } from '../components/Table';
 import { Link } from '../router';
 import { useListe } from './projet/commun';
-import { noteTronque, phraseDerniereModification, type DerniereModification } from './priorites';
+import {
+  lienActivite,
+  noteTronque,
+  phraseDerniereModification,
+  texteActivite,
+  texteChemin,
+  texteRessources,
+  type DerniereModification,
+  type ElementChemin,
+} from './priorites';
 
 interface LignePriorite {
   projet: { id: number; code: string; nom: string };
-  activite: { id: number; wbs: string; nom: string };
+  activite: { id: number; wbs: string; nom: string; chemin: ElementChemin[] };
+  ressources: string[];
   priorite: number;
   sans_ressource?: boolean;
   derniere_modification: DerniereModification | null;
 }
 
 const COLONNES: Colonne<LignePriorite>[] = [
-  { titre: 'Projet', cellule: (l) => `${l.projet.code} ${l.projet.nom}` },
+  {
+    titre: 'Projet',
+    classeCellule: 'max-w-40 truncate',
+    titreCellule: (l) => `${l.projet.code} ${l.projet.nom}`,
+    cellule: (l) => `${l.projet.code} ${l.projet.nom}`,
+  },
   {
     titre: 'Activité',
-    cellule: (l) => (
-      <span>
-        {l.activite.wbs}{' '}
-        <Link
-          to={`/projets/${l.projet.id}?onglet=gantt`}
-          className="text-accent underline hover:text-accent-hover"
-        >
-          {l.activite.nom}
-        </Link>
-      </span>
-    ),
+    // Chemin long tronqué, « <WBS> <nom> » de la ligne toujours visible ; texte complet en infobulle (D-426).
+    classeCellule: 'max-w-72',
+    titreCellule: (l) => texteActivite(l.activite),
+    cellule: (l) => {
+      const chemin = texteChemin(l.activite.chemin);
+      return (
+        <span className="flex">
+          {chemin !== '' && <span className="truncate">{`${chemin} › `}</span>}
+          <span className="shrink-0">
+            {l.activite.wbs}{' '}
+            <Link
+              to={lienActivite(l.projet.id, l.activite.id)}
+              className="text-accent underline hover:text-accent-hover"
+            >
+              {l.activite.nom}
+            </Link>
+          </span>
+        </span>
+      );
+    },
+  },
+  {
+    titre: 'Ressources',
+    classeCellule: 'max-w-40 truncate',
+    titreCellule: (l) => texteRessources(l.ressources),
+    cellule: (l) => texteRessources(l.ressources),
   },
   { titre: 'Priorité', cellule: (l) => l.priorite },
   {

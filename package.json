@@ -1,6 +1,6 @@
 {
   "name": "planersource",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -34,8 +34,10 @@
     "create-admin": "npm run create-admin -w @planersource/api --",
     "demo": "npm run demo -w @planersource/api",
     "demo:bl": "npm run demo:bl -w @planersource/api",
+    "demo:programme": "npm run demo:programme -w @planersource/api",
     "dev:demo": "concurrently -n api,web \"npm run dev-demo -w @planersource/api\" \"npm run dev -w @planersource/web\"",
     "dev:demo:bl": "concurrently -n api,web \"npm run dev-demo-bl -w @planersource/api\" \"npm run dev -w @planersource/web\"",
+    "dev:demo:programme": "concurrently -n api,web \"npm run dev-demo-programme -w @planersource/api\" \"npm run dev -w @planersource/web\"",
     "dev": "concurrently -n api,web \"npm run dev -w @planersource/api\" \"npm run dev -w @planersource/web\""
   },
   "devDependencies": {
