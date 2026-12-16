@@ -42,7 +42,8 @@ const REGIONS: Record<Vue, string> = {
 const ENTETES: Record<Vue, string[]> = {
   projet: ['WBS', 'Nom', 'Début', 'Fin', 'Ressources'],
   accueil: ['Nom', 'Début', 'Fin', 'Ressources'],
-  ressource: ['Projet', 'Activité', 'Début', 'Fin'],
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
+  ressource: ['Activité', 'Début', 'Fin'],
 };
 /** Éléments du menu, dans l'ordre fixe (D-212 (4), D-216 (1), (7)). */
 const MENUS: Record<Vue, string[]> = {
@@ -81,7 +82,8 @@ const MENUS: Record<Vue, string[]> = {
 const TOUJOURS: Record<Vue, string[]> = {
   projet: ['WBS', 'Nom'],
   accueil: ['Nom'],
-  ressource: ['Projet', 'Activité'],
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
+  ressource: ['Activité'],
 };
 /** Colonne du nom : minimum 120 px (D-212 (4)) ; Activité sur le planning d'une ressource (D-216 (1)). */
 const NOM: Record<Vue, string> = { projet: 'Nom', accueil: 'Nom', ressource: 'Activité' };
@@ -233,11 +235,11 @@ const numeros: Record<Vue, Record<'a' | 'b' | 'c' | 'd' | 'e', string>> = {
   projet: { a: 'E2E-540-r8', b: 'E2E-543-r1', c: 'E2E-546-r4', d: 'E2E-549-r3', e: 'E2E-552-r5' },
   accueil: { a: 'E2E-541-r9', b: 'E2E-544-r2', c: 'E2E-547-r5', d: 'E2E-550-r4', e: 'E2E-553-r6' },
   ressource: {
-    a: 'E2E-542-r5',
+    a: 'E2E-542-r6',
     b: 'E2E-545-r1',
-    c: 'E2E-548-r4',
-    d: 'E2E-551-r2',
-    e: 'E2E-554-r3',
+    c: 'E2E-548-r5',
+    d: 'E2E-551-r3',
+    e: 'E2E-554-r4',
   },
 };
 

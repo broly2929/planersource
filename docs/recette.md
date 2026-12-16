@@ -1861,3 +1861,12 @@ Prérequis : `npm run demo:programme` (environ 1 min 30) puis `npm run dev:demo:
 4. Imputations, Validation, connexion d'un chef de BL, semaine précédant J. Attendu : feuilles validées de son groupe ; semaine de J : feuilles en brouillon.
 5. Pilotage, Écarts, Baseline 1, « Comparer à » Initiale. Attendu : fin plus tardive (replan de 14 jours).
 6. Pilotage, Bilan à date. Attendu : 24 bilans mensuels « Bilan AAAA-MM ».
+
+## Recette accueil-liens (D-430)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin`.
+
+1. Accueil, « Planning de » : choisir une ressource assignée (Alice). Attendu : colonnes « Activité », « Début », « Fin » ; plus de colonne « Projet » ; le nom du projet reste sur la ligne grise au-dessus de ses activités.
+2. Même vue. Attendu : le nom de chaque activité (« <WBS> <nom> ») est un lien souligné, décollé du bord gauche du tableau.
+3. Clic sur le nom d'une activité. Attendu : Gantt du projet, dialogue « Modifier l'activité » ouvert ; retour arrière du navigateur : planning de la ressource.
+4. Menu « Colonnes » du planning d'une ressource. Attendu : pas de case « Projet » ; « Rétablir l'affichage par défaut » rend Activité, Début, Fin.

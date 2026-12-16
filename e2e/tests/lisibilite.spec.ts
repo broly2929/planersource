@@ -140,7 +140,7 @@ test('E2E-739 : Accueil : deux projets de même nom : « nom (code) » pour ces 
   await expect(t.getByRole('button', { name: 'Replier Alpha 739', exact: true })).toHaveCount(2);
 });
 
-test('E2E-740 : planning d’une ressource : colonne Projet = nom seul, code en infobulle', async ({
+test('E2E-740-r1 : planning d’une ressource : projet nommé par son nom seul (ligne de chemin), sans colonne Projet', async ({
   page,
   request,
 }) => {
@@ -148,16 +148,15 @@ test('E2E-740 : planning d’une ressource : colonne Projet = nom seul, code en 
   await loginAsAdmin(page);
   await page.goto(`/?ressource=${m.alice.id}`);
   const z = zoneRessource(page);
-  await expect(z.getByRole('link', { name: 'Alpha 740', exact: true })).toHaveAttribute(
-    'title',
-    'LA740',
-  );
-  await expect(z.getByRole('link', { name: 'Beta 740', exact: true })).toHaveAttribute(
-    'title',
-    'LB740',
-  );
-  await expect(z.getByRole('link', { name: 'LA740', exact: true })).toHaveCount(0);
-  expect(await entetes(page, z)).toEqual(expect.arrayContaining(['Projet', 'Activité']));
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet ; le nom du projet est sur la ligne grise
+  // de chemin (D-343), sans lien ; le code n'est plus affiché.
+  const projets = z.locator('tr[data-chemin="projet"]');
+  await expect(projets.filter({ hasText: 'Alpha 740' })).toHaveCount(1);
+  await expect(projets.filter({ hasText: 'Beta 740' })).toHaveCount(1);
+  await expect(z.getByText('LA740', { exact: true })).toHaveCount(0);
+  const titres = await entetes(page, z);
+  expect(titres).toContain('Activité');
+  expect(titres).not.toContain('Projet');
 });
 
 interface FinesApi {

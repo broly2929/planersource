@@ -151,7 +151,7 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
     ).toEqual({});
   });
 
-  it('GCO-6-r3 : colonnes affichées, défauts et réglages, ordre fixe', () => {
+  it('GCO-6-r4 : colonnes affichées, défauts et réglages, ordre fixe', () => {
     // Défauts de D-227 (B) : Début et Fin seulement parmi les colonnes au choix.
     const toutes = {
       planification: true,
@@ -249,8 +249,8 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
       'marge',
       'drapeaux',
     ]);
+    // Révision D-430 : plus de colonne Projet dans le planning d'une ressource.
     expect(colonnesAffichees('ressource', {}, { vendu: false })).toEqual([
-      'projet',
       'activite',
       'debut',
       'fin',
@@ -261,7 +261,7 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
         { colonnes: { assigne: false, reel: true, reste: true, drapeaux: true } },
         { vendu: false },
       ),
-    ).toEqual(['projet', 'activite', 'debut', 'fin', 'reel', 'reste', 'drapeaux']);
+    ).toEqual(['activite', 'debut', 'fin', 'reel', 'reste', 'drapeaux']);
   });
 
   it('GCO-7-r6 : colonnes du menu, ordre fixe, sans les colonnes toujours affichées', () => {

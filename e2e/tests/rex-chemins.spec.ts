@@ -178,7 +178,7 @@ const PAR_PROJET = [
   'Total',
 ];
 
-test('E2E-919 : Accueil, planning de « Alice » : lignes grises du chemin (CRA-2), sans valeur, indentées, calendrier aligné (CRA-3)', async ({
+test('E2E-919-r1 : Accueil, planning de « Alice » : lignes grises du chemin (CRA-2), sans valeur, indentées, calendrier aligné (CRA-3)', async ({
   page,
   request,
 }) => {
@@ -196,7 +196,8 @@ test('E2E-919 : Accueil, planning de « Alice » : lignes grises du chemin (CRA-
       const c = [...tr.querySelectorAll(':scope > th, :scope > td')].map((x) =>
         (x.textContent ?? '').trim(),
       );
-      return tr.hasAttribute('data-chemin') ? c[0]! : c[1]!;
+      // Révision D-430 (tag `tests-accueil-liens-r1`) : l'activité est la première colonne.
+      return c[0]!;
     }),
   );
   expect(libelles).toEqual(ORDRE_ACCUEIL);

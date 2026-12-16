@@ -82,8 +82,8 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('notes', 'Notes', false),
     choix('drapeaux', 'Drapeaux', false),
   ],
+  // D-430 : plus de colonne Projet ; le projet se lit sur la ligne de chemin (D-343).
   ressource: [
-    toujours('projet', 'Projet'),
     toujours('activite', 'Activité', true),
     choix('debut', 'Début', true),
     choix('fin', 'Fin', true),

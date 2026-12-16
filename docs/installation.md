@@ -459,6 +459,12 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.19.0 (D-430, D-431)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Aucune migration ; rien à changer dans `.env`.
+- Accueil, planning d'une ressource : plus de colonne « Projet » (le projet reste sur la ligne grise) ; le nom de l'activité ouvre le Gantt de son projet sur le dialogue de l'activité (D-430). Un choix de colonnes déjà enregistré dans le navigateur est relu sans erreur.
+
 ### Notes de mise à jour 1.18.0 (D-426, D-427, D-428, D-429)
 
 - Sauvegarde recommandée avant la mise à jour (`backup.sh`).

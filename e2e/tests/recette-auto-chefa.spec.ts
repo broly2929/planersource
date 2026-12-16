@@ -123,7 +123,7 @@ async function mondeVueRessource(request: Parameters<typeof preparer>[0]) {
 const listeRessource = (page: Page) => page.getByLabel('Planning de', { exact: true });
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 
-test('E2E-480-r3 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes, lignes des deux projets, boutons et case masqués', async ({
+test('E2E-480-r4 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes, lignes des deux projets, boutons et case masqués', async ({
   page,
   request,
 }) => {
@@ -137,8 +137,8 @@ test('E2E-480-r3 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes,
     name: 'Tableau du planning de la ressource',
     exact: true,
   });
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
   await expect(tableau.getByRole('columnheader')).toHaveText([
-    'Projet',
     'Activité',
     'Début',
     'Fin',
@@ -149,8 +149,9 @@ test('E2E-480-r3 : ligne 62 : chef, « Planning de » Alice : adresse, colonnes,
   ]);
   // Révision D-343 (tag `tests-recette-auto-r2`) : lignes d'activité seulement, sans les lignes grises du chemin.
   await expect(tableau.locator('tbody tr:not([data-chemin])')).toHaveCount(2);
-  await expect(tableau.getByRole('link', { name: 'Projet R', exact: true })).toBeVisible();
-  await expect(tableau.getByRole('link', { name: 'Projet S', exact: true })).toBeVisible();
+  const projets = tableau.locator('tr[data-chemin="projet"]');
+  await expect(projets.filter({ hasText: 'Projet R' })).toHaveCount(1);
+  await expect(projets.filter({ hasText: 'Projet S' })).toHaveCount(1);
   for (const nom of ['Calculer', 'Tout déplier']) await expect(bouton(page, nom)).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Initiales', exact: true })).toHaveCount(0);
 });

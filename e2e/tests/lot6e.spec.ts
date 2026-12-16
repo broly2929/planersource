@@ -118,7 +118,7 @@ test('E2E-377-r2 : liste « Planning de » avant le zoom : « Tous les projets �
   await expect(listeRessource(page)).toHaveCount(0);
 });
 
-test('E2E-378-r3 : vue d’une ressource : colonnes, lignes, lien, boutons masqués, barres accent, nom accessible, lecture seule', async ({
+test('E2E-378-r4 : vue d’une ressource : colonnes, lignes, lien, boutons masqués, barres accent, nom accessible, lecture seule', async ({
   page,
   request,
 }) => {
@@ -132,8 +132,8 @@ test('E2E-378-r3 : vue d’une ressource : colonnes, lignes, lien, boutons masqu
   await expect(page).toHaveURL(new RegExp(`[?&]ressource=${m.alice.id}(&|$)`));
 
   const tableau = zoneTableau(page);
+  // Révision D-430 : plus de colonne Projet ; le nom de l'activité est le lien.
   await expect(tableau.getByRole('columnheader')).toHaveText([
-    'Projet',
     'Activité',
     'Début',
     'Fin',
@@ -144,9 +144,10 @@ test('E2E-378-r3 : vue d’une ressource : colonnes, lignes, lien, boutons masqu
   ]);
   await expect(lignes(page)).toHaveCount(2);
   const premiere = lignes(page).filter({ hasText: '1 Analyse' });
-  await expect(premiere.getByRole('link', { name: 'Projet un', exact: true })).toHaveAttribute(
+  const analyse = (await lireGantt(request, m.p1.id)).elements.find((x) => x.nom === 'Analyse')!;
+  await expect(premiere.getByRole('link', { name: '1 Analyse', exact: true })).toHaveAttribute(
     'href',
-    `/projets/${m.p1.id}`,
+    `/projets/${m.p1.id}?onglet=gantt&activite=${analyse.id}`,
   );
   await expect(premiere).toContainText(d1.debut);
   await expect(premiere).toContainText(d1.fin);
@@ -182,7 +183,7 @@ test('E2E-378-r3 : vue d’une ressource : colonnes, lignes, lien, boutons masqu
   await expect(cal.locator('[data-connecteur-element], [data-poignee]')).toHaveCount(0);
 });
 
-test('E2E-379-r3 : plus de ligne masquée pour le chef (D-265) : projet d’un autre chef nommé, avec lien, comme pour l’administrateur', async ({
+test('E2E-379-r4 : plus de ligne masquée pour le chef (D-265) : projet d’un autre chef nommé, avec lien, comme pour l’administrateur', async ({
   page,
   request,
 }) => {
@@ -195,7 +196,8 @@ test('E2E-379-r3 : plus de ligne masquée pour le chef (D-265) : projet d’un a
   // Révision D-265 (4) : le chef lit tous les projets ; la ligne est en clair.
   await expect(lignes(page).filter({ hasText: 'Autre projet' })).toHaveCount(0);
   const claire = lignes(page).filter({ hasText: '1 Secrète' });
-  await expect(claire.getByRole('link', { name: 'Projet deux', exact: true })).toBeVisible();
+  // Révision D-430 : le lien porte le nom de l'activité.
+  await expect(claire.getByRole('link', { name: '1 Secrète', exact: true })).toBeVisible();
   await expect(claire).toContainText(d2.debut);
 
   await page.context().clearCookies();
@@ -205,7 +207,7 @@ test('E2E-379-r3 : plus de ligne masquée pour le chef (D-265) : projet d’un a
   await expect(
     lignes(page)
       .filter({ hasText: '1 Secrète' })
-      .getByRole('link', { name: 'Projet deux', exact: true }),
+      .getByRole('link', { name: '1 Secrète', exact: true }),
   ).toBeVisible();
 });
 
@@ -240,7 +242,7 @@ test('E2E-380-r1 : états : « Aucune tâche pour cette ressource. », bandeau �
   await expect(lignes(page)).toHaveCount(0);
 });
 
-test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans rechargement, retour à « Tous les projets ») et ordre de focus', async ({
+test('E2E-381-r4 : adresse (zoom conservé, valeurs invalides corrigées sans rechargement, retour à « Tous les projets ») et ordre de focus', async ({
   page,
   request,
 }) => {
@@ -292,7 +294,8 @@ test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans re
   const ordre: string[] = [];
   // Révision D-213 : le séparateur « Largeur du tableau » précède la zone du calendrier.
   // Révision -r2 (D-216 (3)) : « Colonnes » après « Mois » ; poignées de largeur après la zone du tableau.
-  for (let i = 0; i < 16; i++) {
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
+  for (let i = 0; i < 15; i++) {
     await page.keyboard.press('Tab');
     ordre.push(await libelle());
   }
@@ -302,7 +305,6 @@ test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans re
     'Mois',
     'Colonnes',
     'Tableau du planning de la ressource',
-    'Largeur de la colonne Projet',
     'Largeur de la colonne Activité',
     'Largeur de la colonne Début',
     'Largeur de la colonne Fin',
@@ -310,7 +312,7 @@ test('E2E-381-r3 : adresse (zoom conservé, valeurs invalides corrigées sans re
     'Largeur de la colonne Réel',
     'Largeur de la colonne Reste',
     'Largeur de la colonne Drapeaux',
-    'Projet un',
+    '2 Tâche Bruno',
     'Largeur du tableau',
     'Calendrier du planning de la ressource',
   ]);

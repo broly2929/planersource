@@ -32,7 +32,8 @@ const REGIONS: Record<Vue, string> = {
 const DEFAUTS: Record<Vue, string[]> = {
   projet: ['WBS', 'Nom', 'Début', 'Fin', 'Ressources'],
   accueil: ['Nom', 'Début', 'Fin', 'Ressources'],
-  ressource: ['Projet', 'Activité', 'Début', 'Fin'],
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
+  ressource: ['Activité', 'Début', 'Fin'],
 };
 /** Éléments du menu « Colonnes », dans l'ordre fixe (D-212 (4), D-216 (1), (7)). */
 const MENUS: Record<Vue, string[]> = {
@@ -126,7 +127,7 @@ async function basculer(page: Page, titres: string[]) {
   await expect(menu(page)).toHaveCount(0);
 }
 
-test('E2E-623-r5 : colonnes par défaut des trois vues, sans stockage ; autres colonnes décochées au menu', async ({
+test('E2E-623-r6 : colonnes par défaut des trois vues, sans stockage ; autres colonnes décochées au menu', async ({
   page,
   request,
 }) => {
@@ -196,12 +197,13 @@ const CHOIX: Record<Vue, { basculer: string[]; attendu: string[] }> = {
     basculer: ['Fin', 'Avancement'],
     attendu: ['Nom', 'Début', 'Ressources', 'Avancement'],
   },
-  ressource: { basculer: ['Début', 'Reste'], attendu: ['Projet', 'Activité', 'Fin', 'Reste'] },
+  // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
+  ressource: { basculer: ['Début', 'Reste'], attendu: ['Activité', 'Fin', 'Reste'] },
 };
 const NUMEROS: Record<Vue, string> = {
   projet: 'E2E-626-r1',
   accueil: 'E2E-627-r1',
-  ressource: 'E2E-628',
+  ressource: 'E2E-628-r1',
 };
 
 for (const v of VUES) {

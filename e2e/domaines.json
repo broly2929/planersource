@@ -308,6 +308,7 @@
     "absences-mois-et-case-auto.spec.ts"
   ],
   "vue-ressource": [
+    "accueil-liens.spec.ts",
     "absences-grille.spec.ts",
     "absences.spec.ts",
     "corrections-1.spec.ts",

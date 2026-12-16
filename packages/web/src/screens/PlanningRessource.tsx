@@ -10,7 +10,6 @@ import { Notification } from '../components/Notification';
 import { Table, type Colonne } from '../components/Table';
 import {
   celluleActivite,
-  celluleProjet,
   nomLigneRessource,
   nomsBornesRessource,
   type LigneRessource,
@@ -37,6 +36,7 @@ import { libellesProjets } from '../projets/libelle';
 import { Link, usePath, useSearch } from '../router';
 import { useListe } from './projet/commun';
 import { useLibelles } from '../libelles';
+import { lienActivite } from './priorites';
 
 interface Planning {
   ressource: { id: number; nom: string; actif: boolean };
@@ -116,11 +116,12 @@ export function PlanningRessource({ id }: { id: number }) {
   // Colonnes resserrées (un pas de marge, sauf Drapeaux) : le tableau tient dans les 4/5 à 1024 px. Une ligne de
   // chemin n'a aucune valeur : les cellules ne sont rendues que pour une activité (D-343).
   const resserrer = (
-    cols: (Colonne<LigneRessource> & { id: string })[],
+    cols: (Colonne<LigneRessource> & { id: string; large?: boolean })[],
   ): (Colonne<Affichee> & { id: string })[] =>
     cols.map((c) => {
       const { classeCelluleLigne, titreCellule, cellule, ...reste } = c;
-      const base = c.id === 'drapeaux' ? reste : { ...reste, serree: true };
+      const { large, ...sansLarge } = reste;
+      const base = c.id === 'drapeaux' || large ? sansLarge : { ...sansLarge, serree: true };
       return {
         ...base,
         cellule: (e: Affichee) => (e.genre === 'ligne' ? cellule(e.item) : null),
@@ -141,29 +142,23 @@ export function PlanningRessource({ id }: { id: number }) {
   const colonnes = disposition.colonnes(
     resserrer([
       {
-        id: 'projet',
-        titre: 'Projet',
-        cellule: (l) =>
-          l.projet ? (
-            <Link
-              to={`/projets/${l.projet.id}`}
-              title={l.projet.code}
-              className="text-accent underline"
-            >
-              {libelles.get(l.projet.id)?.texte ?? l.projet.nom}
-            </Link>
-          ) : (
-            <span className="text-texte-second">{celluleProjet(l)}</span>
-          ),
-      },
-      {
+        // D-430 : le nom de l'activité mène au Gantt du projet, dialogue de l'activité ouvert (D-426) ; marge
+        // ordinaire (non resserrée) pour que le texte ne colle pas au bord du tableau.
         id: 'activite',
         titre: 'Activité',
-        cellule: (l) => (
-          <span title={celluleActivite(l)} className={`block ${CLASSE_NOM_MAX_RESSOURCE} truncate`}>
-            {celluleActivite(l)}
-          </span>
-        ),
+        large: true,
+        cellule: (l) =>
+          l.projet && l.activite ? (
+            <Link
+              to={lienActivite(l.projet.id, l.activite.id)}
+              title={celluleActivite(l)}
+              className={`block ${CLASSE_NOM_MAX_RESSOURCE} truncate text-accent underline`}
+            >
+              {celluleActivite(l)}
+            </Link>
+          ) : (
+            <span className="text-texte-second">{celluleActivite(l)}</span>
+          ),
       },
       { id: 'debut', titre: 'Début', cellule: (l) => formaterDate(l.debut_planifie) },
       { id: 'fin', titre: 'Fin', cellule: (l) => formaterDate(l.fin_planifiee) },
