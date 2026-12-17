@@ -17,7 +17,7 @@ import {
 import { exporterEcarts } from '../ecarts/export.js';
 import { identifiant } from '../planning/identifiant.js';
 import { accesProjet, type Acteur } from '../planning/projets.js';
-import { requireAdmin, requireNonRessource } from './acces.js';
+import { requireAdmin, requireLecteurProjets } from './acces.js';
 import { enteteFichier } from '../export/nom-fichier.js';
 
 const INTERDIT = { erreur: 'Interdit' };
@@ -43,7 +43,7 @@ type Requete = { Querystring: { projet?: unknown; reference?: unknown } };
 export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   app.post<{ Params: { id: string } }>(
     '/api/projets/:id/references',
-    { preHandler: requireNonRessource },
+    { preHandler: requireLecteurProjets },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null) return reply.code(404).send(INTROUVABLE);
@@ -71,7 +71,7 @@ export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void 
 
   app.get<{ Params: { id: string } }>(
     '/api/projets/:id/references',
-    { preHandler: requireNonRessource },
+    { preHandler: requireLecteurProjets },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null) return reply.code(404).send(INTROUVABLE);
@@ -95,7 +95,7 @@ export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void 
   );
 
   /**
-   * Écart d'une version (point 4) : droits du plan de charge (401, 403 rôle ressource), puis 400, puis 404 (projet
+   * Écart d'une version (point 4) : droits du plan de charge (401, 403 pour tout rôle qui ne lit pas de projets, D-432), puis 400, puis 404 (projet
    * inconnu, illisible ou modèle ; version inconnue ou d'un autre projet). Lecture en un seul instantané.
    */
   async function lireEcarts(request: {
@@ -124,7 +124,7 @@ export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void 
     return { version, code: acces.projet.code, ecarts };
   }
 
-  app.get<Requete>('/api/ecarts', { preHandler: requireNonRessource }, async (request, reply) => {
+  app.get<Requete>('/api/ecarts', { preHandler: requireLecteurProjets }, async (request, reply) => {
     const r = await lireEcarts({ user: request.user!, query: request.query });
     if ('statut' in r) return reply.code(r.statut).send(r.corps);
     return { reference: r.version, projets: r.ecarts.projets };
@@ -132,7 +132,7 @@ export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void 
 
   app.get<Requete>(
     '/api/ecarts/export',
-    { preHandler: requireNonRessource },
+    { preHandler: requireLecteurProjets },
     async (request, reply) => {
       const r = await lireEcarts({ user: request.user!, query: request.query });
       if ('statut' in r) return reply.code(r.statut).send(r.corps);

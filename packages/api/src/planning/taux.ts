@@ -73,7 +73,8 @@ export async function ressourcesEnPortee(
   chef: Acteur,
   ids: number[],
 ): Promise<Set<number>> {
-  if (ids.length === 0) return new Set();
+  // Liste blanche (D-432, SEC-143) : seul le chef de projet a une portée de taux, quel que soit `chef_id`.
+  if (ids.length === 0 || chef.role !== 'chef_de_projet') return new Set();
   const { rows } = await db.query<{ ressource_id: number }>(
     `WITH RECURSIVE portee (id) AS (
        SELECT id FROM projet WHERE chef_id = $1 AND NOT est_modele

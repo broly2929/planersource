@@ -190,6 +190,7 @@ export async function lireGantt(
   peutEcrire: boolean,
   jour: string,
   lecture: LectureProjets = lectureParDefaut,
+  dansPerimetre = false,
 ) {
   const { rows: dates } = await db.query<{
     debut_planifie: string | null;
@@ -197,7 +198,7 @@ export async function lireGantt(
   }>('SELECT debut_planifie, fin_planifiee FROM projet WHERE id = $1', [projet.id]);
   const { rows: elements } = await db.query<LigneElement>(ELEMENTS, [projet.id]);
   // D-149 (4), D-265 (3) : vente et marge sous `voit_finances` ; date client sous `peut_ecrire`.
-  const finances = voitMontants(user, peutEcrire);
+  const finances = voitMontants(user, peutEcrire, dansPerimetre);
   const vendu = finances ? await lireVendu(db, projet.id) : null;
   // D-229, D-265 (3) : coûts sous `voit_finances` ; OTP effectif pour tout lecteur.
   const couts = finances ? await lireCouts(db, projet.id, jour) : null;
@@ -230,7 +231,8 @@ export async function lireGantt(
       clos: projet.clos,
       sans_ressource: true, // D-320 : un projet ne porte jamais d'assignation propre
       peut_ecrire: peutEcrire,
-      ...(peutEcrire
+      // D-433 point 5 : le contrôleur reçoit `totaux` sur son périmètre, sans écrire.
+      ...(peutEcrire || finances
         ? {
             totaux: { ...totaux(elements, finances), ...(couts ? champsCout(couts.projet) : {}) },
           }

@@ -115,39 +115,50 @@ const COLONNES = `quand, utilisateur_id, entite, entite_id, operation, champ,
 /** Champs financiers historisés d'un projet (D-274, SEC-2) : cachés à qui ne voit pas les finances. */
 const CHAMPS_FINANCIERS: readonly string[] = ['charge_vendue'];
 
-function sansFinances(valeur: unknown): unknown {
+function sansChamps(valeur: unknown, champs: readonly string[]): unknown {
   if (valeur === null || typeof valeur !== 'object' || Array.isArray(valeur)) return valeur;
-  return Object.fromEntries(
-    Object.entries(valeur).filter(([cle]) => !CHAMPS_FINANCIERS.includes(cle)),
-  );
+  return Object.fromEntries(Object.entries(valeur).filter(([cle]) => !champs.includes(cle)));
 }
 
 /** Retire les lignes de modification d'un champ financier et la clé financière des créations et suppressions. */
 export function masquerFinances(entrees: Entree[]): Entree[] {
+  return masquerChamps(entrees, CHAMPS_FINANCIERS);
+}
+
+/** Champs de la date client (D-149), réservés à qui écrit sur le projet (D-433 point 5, SEC-145). */
+const CHAMPS_CLIENT: readonly string[] = ['date_client'];
+
+/** Retire les lignes de modification des `champs` et ces clés des créations et suppressions. */
+function masquerChamps(entrees: Entree[], champs: readonly string[]): Entree[] {
   return entrees
-    .filter((e) => !(e.operation === 'modification' && CHAMPS_FINANCIERS.includes(e.champ ?? '')))
+    .filter((e) => !(e.operation === 'modification' && champs.includes(e.champ ?? '')))
     .map((e) =>
       e.operation === 'modification'
         ? e
         : {
             ...e,
-            ancienne_valeur: sansFinances(e.ancienne_valeur),
-            nouvelle_valeur: sansFinances(e.nouvelle_valeur),
+            ancienne_valeur: sansChamps(e.ancienne_valeur, champs),
+            nouvelle_valeur: sansChamps(e.nouvelle_valeur, champs),
           },
     );
 }
 
-/** Du plus récent au plus ancien ; `finances` faux : sans les champs financiers (D-274). */
+/**
+ * Du plus récent au plus ancien ; `finances` faux : sans les champs financiers (D-274) ; `client` faux : sans la date
+ * client (D-433, SEC-145).
+ */
 export async function lireHistoriqueProjet(
   db: Db,
   projetId: number,
   finances = true,
+  client = true,
 ): Promise<Entree[]> {
   const { rows } = await db.query<Entree>(
     `SELECT ${COLONNES} FROM historique WHERE projet_id = $1 ORDER BY quand DESC, id DESC`,
     [projetId],
   );
-  return finances ? rows : masquerFinances(rows);
+  const vues = finances ? rows : masquerFinances(rows);
+  return client ? vues : masquerChamps(vues, CHAMPS_CLIENT);
 }
 
 /** Historique transversal, filtré par entité si demandé. Du plus récent au plus ancien. */

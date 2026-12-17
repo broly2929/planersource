@@ -27,7 +27,14 @@ const LECTURE_SEULE = 'Lecture seule';
 const MESSAGE_SANS_PROJET =
   "Vous n'êtes chef d'aucun projet. L'administrateur désigne le chef dans Modifier le projet.";
 const COLONNES_FINANCES = ['Vendu', 'Marge', 'Coût planifié', 'Coût à terminaison'];
-const ROLES = ['Administrateur', 'Chef de projet', 'Leader métier', 'Ressource'];
+// Révision E2E-704-r1 (D-434) : option « Contrôleur de gestion » ajoutée en dernier (SPEC §2 controleur-2 point 6).
+const ROLES = [
+  'Administrateur',
+  'Chef de projet',
+  'Leader métier',
+  'Ressource',
+  'Contrôleur de gestion',
+];
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -233,7 +240,7 @@ test('E2E-703-r1 : leader, Accueil : menu « Colonnes » sans vente, marge ni co
     );
 });
 
-test('E2E-704 : administrateur, Utilisateurs : « Leader métier » dans les listes « Rôle » de création et de modification ; création à l’écran, colonne Rôle (DE-9)', async ({
+test('E2E-704-r1 : administrateur, Utilisateurs : « Leader métier » dans les listes « Rôle » de création et de modification ; création à l’écran, colonne Rôle (DE-9)', async ({
   page,
 }) => {
   await loginAsAdmin(page);

@@ -1,4 +1,5 @@
-export type Role = 'administrateur' | 'chef_de_projet' | 'leader_metier' | 'ressource';
+export type Role =
+  'administrateur' | 'chef_de_projet' | 'leader_metier' | 'ressource' | 'controleur_gestion';
 
 /**
  * Chef de projet ou leader métier (D-265) : un leader est un chef dont la portée d'écriture est

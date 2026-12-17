@@ -36,6 +36,8 @@ export function BarreArretes({
   liste,
   courant,
   administrateur,
+  controleur = false,
+  peutEnregistrer = true,
   onChoisir,
   onEnregistre,
   onSupprime,
@@ -44,6 +46,10 @@ export function BarreArretes({
   liste: ResumeArrete[] | null | 'erreur';
   courant: ResumeArrete | null;
   administrateur: boolean;
+  /** Contrôleur de gestion (D-434 point 4) : description du dialogue « Les projets de votre périmètre. ». */
+  controleur?: boolean;
+  /** « Enregistrer un bilan » : faux pour un contrôleur dont la case n'est pas cochée (D-434 point 4). */
+  peutEnregistrer?: boolean;
   onChoisir: (id: number) => void;
   onEnregistre: (a: ResumeArrete) => void;
   onSupprime: () => void;
@@ -69,10 +75,12 @@ export function BarreArretes({
             options={liste.map((a) => ({ value: String(a.id), label: libelleArrete(a) }))}
           />
         )}
-        <Button variante="secondaire" onClick={() => setEnregistrement(true)}>
-          <Save aria-hidden className="size-4" />
-          Enregistrer un bilan
-        </Button>
+        {peutEnregistrer && (
+          <Button variante="secondaire" onClick={() => setEnregistrement(true)}>
+            <Save aria-hidden className="size-4" />
+            Enregistrer un bilan
+          </Button>
+        )}
         {administrateur && courant && (
           <Button id={ID_SUPPRIMER} variante="secondaire" onClick={() => setSuppression(true)}>
             <Trash2 aria-hidden className="size-4" />
@@ -96,7 +104,13 @@ export function BarreArretes({
         ouvert={enregistrement}
         onOuvertChange={setEnregistrement}
         titre="Enregistrer un bilan"
-        description={administrateur ? 'Tous les projets.' : 'Les projets dont vous êtes chef.'}
+        description={
+          administrateur
+            ? 'Tous les projets.'
+            : controleur
+              ? 'Les projets de votre périmètre.'
+              : 'Les projets dont vous êtes chef.'
+        }
       >
         <FormulaireArrete
           onAnnuler={() => setEnregistrement(false)}

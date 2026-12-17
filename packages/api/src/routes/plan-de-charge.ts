@@ -14,6 +14,7 @@ import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 import { enteteFichier } from '../export/nom-fichier.js';
+import { litProjets } from '../droits/roles.js';
 
 const DEBUT = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -44,7 +45,7 @@ export function lireParametresPlan(
 ):
   | { debut: string; fin: string | null; n: number; filtre: FiltreEquipe }
   | { statut: 400 | 403; erreur: string } {
-  if (role === 'ressource') return { statut: 403, erreur: 'Interdit' };
+  if (!litProjets(role)) return { statut: 403, erreur: 'Interdit' };
   const { debut, equipe, fin } = query;
   const m = typeof debut === 'string' ? DEBUT.exec(debut) : null;
   const annee = m ? Number(m[1]) : 0;
@@ -124,7 +125,7 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     const user = request.user!;
     const { affichage, regroupement, colonnes, arrete } = request.query;
     const finances = roleVoitMontants(user);
-    if (user.role !== 'ressource' && !finances && (affichage === 'cout' || arrete !== undefined)) {
+    if (!finances && (affichage === 'cout' || arrete !== undefined)) {
       return reply.code(403).send({ erreur: 'Interdit' });
     }
     const p = lireParametresPlan(user.role, request.query);

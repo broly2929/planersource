@@ -31,6 +31,8 @@ export async function releverEcran(page: Page): Promise<Releve> {
       for (const el of Array.from(document.querySelectorAll(selecteur))) {
         // La commande du mode n'existe pas dans la référence (relevée avant la migration) : écartée du relevé.
         if (el.closest('[role=group][aria-label="Mode d’affichage"]')) continue;
+        // Bouton « Changer de projet » du titre de la fiche (D-437) : absent de la référence, écarté (SMB-5-r6).
+        if (el.closest('h1 [title="Changer de projet"]')) continue;
         const r = el.getBoundingClientRect();
         if (el.tagName !== 'BODY' && (r.width === 0 || r.height === 0)) continue;
         const balise = el.tagName.toLowerCase();

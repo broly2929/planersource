@@ -459,6 +459,15 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.20.0 (D-432 à D-437, D-438)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Migration 046, appliquée au démarrage, non destructive : rôle « Contrôleur de gestion » ajouté à la contrainte des rôles, deux tables vides (périmètre du contrôleur). Rien à changer dans `.env`.
+- Nouveau rôle « Contrôleur de gestion » (D-433 à D-435) : lecture seule de tous les projets, montants sur le périmètre choisi par l'administrateur dans « Modifier l'utilisateur », enregistrement des bilans si sa case est cochée. Aucun utilisateur existant ne change de rôle.
+- Contrôles de rôle en liste blanche (D-432) : aucun droit changé pour les quatre rôles existants.
+- Fiche d'un projet : le nom du titre ouvre un menu pour passer à un autre projet, onglet conservé (D-437).
+- Développement seulement : `npm run demo` crée aussi le compte `controle` (contrôleur de gestion, D-436).
+
 ### Notes de mise à jour 1.19.0 (D-430, D-431)
 
 - Sauvegarde recommandée avant la mise à jour (`backup.sh`).

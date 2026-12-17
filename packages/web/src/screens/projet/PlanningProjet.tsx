@@ -40,7 +40,7 @@ import { FormulaireAssignation } from './ChargeActivite';
 import { FormulaireDeplacement } from './FormulaireDeplacement';
 import { inverseLigne } from '../../gantt/annulation';
 import type { PileAnnulation } from './annulation';
-import { useEstLeader } from '../../droits';
+import { useVoitMontants } from '../../droits';
 import {
   ChampChargeVendue,
   ChampDuree,
@@ -125,7 +125,7 @@ export function FormulaireNom({
   avecChargeVendue?: boolean;
 }) {
   const [nom, setNom] = useState('');
-  const voitFinances = !useEstLeader();
+  const voitFinances = useVoitMontants();
   const vendue = useChargeVendue(null);
   const p = usePlanification({ mode: 'ASAP', debut: null, fin: null, duree: null });
   // D-222 (1) : parent préchoisi par `corps` (sous-activité, menu) ; changé, il remplace le rang (dernier de sa fratrie).

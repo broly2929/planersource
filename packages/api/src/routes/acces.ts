@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { litProjets } from '../droits/roles.js';
 
 /** 401 sans session. */
 export async function requireUser(request: FastifyRequest, reply: FastifyReply): Promise<void> {
@@ -11,13 +12,13 @@ export async function requireAdmin(request: FastifyRequest, reply: FastifyReply)
   if (request.user.role !== 'administrateur') return reply.code(403).send({ erreur: 'Interdit' });
 }
 
-/** 401 sans session, 403 pour le rôle ressource. */
-export async function requireNonRessource(
+/** 401 sans session, 403 pour tout rôle qui ne lit pas de projets (liste blanche, D-432). */
+export async function requireLecteurProjets(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
   if (!request.user) return reply.code(401).send({ erreur: 'Non authentifié' });
-  if (request.user.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
+  if (!litProjets(request.user.role)) return reply.code(403).send({ erreur: 'Interdit' });
 }
 
 /** Corps du 403 d'un compte qui doit changer son mot de passe (D-254) : une seule définition (SEC-101, D-407). */

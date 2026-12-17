@@ -14,7 +14,7 @@ import { Table } from '../../components/Table';
 import { FormulaireDialogue, useListe, type Affectation } from './commun';
 import { ChampTaux } from '../../components/ChampTaux';
 import { AIDE_TAUX_AFFECTATION, AIDE_TAUX_RESSOURCE } from '../../aidesTaux';
-import { useEstLeader, useIdNonAdmin } from '../../droits';
+import { useIdNonAdmin, useVoitMontants } from '../../droits';
 import { useTauxDuJour } from '../../tauxDuJour';
 import { DialogueTaux } from '../TauxJournaliers';
 
@@ -73,9 +73,9 @@ export function AffectationsProjet({
 
   const affectees = etat.statut === 'ok' ? etat.donnees.map((a) => a.ressource_id) : [];
   const [tauxRessource, setTauxRessource] = useState<Affectation | null>(null);
-  const leader = useEstLeader();
+  const montants = useVoitMontants();
   const moi = useIdNonAdmin();
-  const voitTaux = peutEcrire && !leader;
+  const voitTaux = peutEcrire && montants;
   const duJour = useTauxDuJour(voitTaux);
   const candidates = (annuaire ?? []).filter(
     (u) => u.est_ressource && u.actif && !affectees.includes(u.id),

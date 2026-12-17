@@ -12,6 +12,7 @@ import { Chargement, Vide } from '../components/Etat';
 import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
+import { SectionPerimetre } from './PerimetreControleur';
 import { Select } from '../components/Select';
 import { Table, type Colonne } from '../components/Table';
 import { navigate, usePath, useSearch } from '../router';
@@ -336,6 +337,7 @@ function FormulaireModification({
           onChange={(e) => setDoitChanger(e.target.checked)}
         />
         {u.est_ressource && <SectionTaux ctl={taux} />}
+        {u.role === 'controleur_gestion' && <SectionPerimetre utilisateurId={u.id} />}
         {!estMoi && (
           <div className="border-t border-bordure pt-4">
             <Button variante="danger" onClick={() => setSuppression(true)}>

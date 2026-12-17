@@ -266,6 +266,16 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     chef_id: chefbU.id,
   });
   await chefb.creer(`/api/projets/${s.id}/affectations`, { ressource_id: aliceU.id });
+  // Contrôleur de gestion (D-436) : périmètre DEMO-R (donc DEMO-S), bilans permis ; DEMO-Q reste sans montant pour lui.
+  const controle = await compte('controle', 'Contrôle de gestion', 'CG', {
+    role: 'controleur_gestion',
+  });
+  await admin.envoyer(
+    'PUT',
+    `/api/utilisateurs/${controle.id}/perimetre`,
+    { projets: [r.id], peut_enregistrer_arretes: true },
+    200,
+  );
   // Charge vendue de S (D-408) : Préparation vendue 3 pour 2 assignés (marge +1), Déploiement vendue 4 pour 3 (marge +1).
   for (const [nom, charge, vendue] of [
     ['Préparation', 2, 3],

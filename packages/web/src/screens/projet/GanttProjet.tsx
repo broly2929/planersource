@@ -12,7 +12,7 @@ import { chargeDepuisTauxPermise, imputationAutoPermise } from '../../chargeTaux
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { Copy, GripVertical, Pencil, Undo2 } from 'lucide-react';
 import { useAuth } from '../../auth';
-import { useEstLeader } from '../../droits';
+import { montantsProjet } from '../../droits';
 import { api } from '../../api';
 import { DialogueCalcul, type ReponseCalcul } from '../../calcul/DialogueCalcul';
 import { supprimerPreferenceRecalculAuto } from '../../calcul/auto';
@@ -793,10 +793,13 @@ export function GanttProjet({
     return () => document.removeEventListener('keydown', surTouche);
   }, []);
 
-  const leader = useEstLeader();
+  // Montants du projet à l'écran (D-434 point 3) : `peut_ecrire` et rôle ; contrôleur : `totaux` renvoyé par l'API.
+  const role = auth.statut === 'connecte' ? auth.user.role : null;
+  const montantsIci = (p: { peut_ecrire: boolean; totaux?: TotauxProjet }) =>
+    montantsProjet(role, p.peut_ecrire, p.totaux !== undefined);
   const libelles = useLibelles();
   const disposition = useDispositionGantt('projet', {
-    vendu: etat.statut === 'ok' && etat.donnees.projet.peut_ecrire && !leader,
+    vendu: etat.statut === 'ok' && montantsIci(etat.donnees.projet),
   });
 
   if (etat.statut === 'chargement') return <Chargement libelle="Chargement du Gantt…" />;
@@ -809,8 +812,7 @@ export function GanttProjet({
   // Calcul global (D-318 point 5) : selon le rôle, même sans écriture ; « Copier » garde `peut_ecrire`.
   const peutCalculer = calculPermis && !estModele;
   const peutCopier = projet.peut_ecrire && !estModele;
-  const hrefCouts =
-    projet.peut_ecrire && !leader ? `/api/projets/${projet.id}/couts/export` : undefined;
+  const hrefCouts = montantsIci(projet) ? `/api/projets/${projet.id}/couts/export` : undefined;
   const boutonCalculer = (
     <Button variante="secondaire" onClick={() => setCalcul(true)}>
       Calculer
@@ -859,7 +861,7 @@ export function GanttProjet({
     return (
       <section aria-label="Gantt" className="flex flex-col gap-4">
         {retours}
-        {projet.peut_ecrire && !leader && projet.totaux && (
+        {montantsIci(projet) && projet.totaux && (
           <TotauxProjetRegion totaux={projet.totaux} hrefCouts={hrefCouts} />
         )}
         <Vide>Ce projet ne contient encore aucun élément.</Vide>
@@ -932,7 +934,7 @@ export function GanttProjet({
   };
   const calcule = lignes.some((l) => datesLigne(l) !== null);
   const client = projet.peut_ecrire;
-  const finances = projet.peut_ecrire && !leader;
+  const finances = montantsIci(projet);
   const jours = [...joursConnus(lignes), ...(client ? joursClient(lignes) : [])].sort(
     (a, b) => numeroJour(a) - numeroJour(b),
   );

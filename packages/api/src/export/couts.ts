@@ -28,8 +28,11 @@ export async function exporterCouts(
   projet: Projet,
   jour: string,
   libelles: Libelles,
+  dansPerimetre = false,
 ): Promise<string> {
-  const g = await lireGantt(db, user, projet, true, jour);
+  // `true` : l'export reprend les charges assignée et réelle ; la route a vérifié que l'utilisateur voit les montants
+  // du projet (écriture, ou périmètre du contrôleur de gestion, D-433 point 5 ; SEC-146 : exception documentée).
+  const g = await lireGantt(db, user, projet, true, jour, undefined, dansPerimetre);
   const activites = g.elements.filter((e) => e.type === 'activite');
   const totaux = g.projet.totaux as Record<string, unknown>;
   const reste = activites

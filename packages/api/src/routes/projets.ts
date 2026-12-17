@@ -39,6 +39,7 @@ class ChefInvalide extends Error {
   }
 }
 import { estChef } from '../auth/user.js';
+import { litProjets, modifieProjets } from '../droits/roles.js';
 
 const champsProjet = {
   code: z.string().trim().min(1),
@@ -139,7 +140,7 @@ export function projetsRoutes(
   }
 
   app.get('/api/projets', opts, async (request, reply) => {
-    if (request.user!.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
+    if (!litProjets(request.user!.role)) return reply.code(403).send({ erreur: 'Interdit' });
     const projets = await projetsVisibles(pool, request.user!);
     const herite = await lireOtpProjets(
       pool,
@@ -150,7 +151,7 @@ export function projetsRoutes(
   });
 
   app.get('/api/modeles', opts, async (request, reply) => {
-    if (request.user!.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
+    if (!litProjets(request.user!.role)) return reply.code(403).send({ erreur: 'Interdit' });
     const modeles = await modelesVisibles(pool, request.user!);
     const herite = await lireOtpProjets(
       pool,
@@ -217,7 +218,7 @@ export function projetsRoutes(
 
   app.post('/api/projets', opts, async (request, reply) => {
     const user = request.user!;
-    if (user.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
+    if (!modifieProjets(user.role)) return reply.code(403).send({ erreur: 'Interdit' });
     const body = creation.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
     const d = body.data;

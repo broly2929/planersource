@@ -1,6 +1,7 @@
 import { noterVersionServeur } from './version';
 
-export type Role = 'administrateur' | 'chef_de_projet' | 'leader_metier' | 'ressource';
+export type Role =
+  'administrateur' | 'chef_de_projet' | 'leader_metier' | 'controleur_gestion' | 'ressource';
 
 export interface Utilisateur {
   id: number | string;
@@ -26,6 +27,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   chef_de_projet: 'Chef de projet',
   leader_metier: 'Leader métier',
   ressource: 'Ressource',
+  controleur_gestion: 'Contrôleur de gestion',
 };
 
 /** Rôles à droits de chef (SPEC §2, D-265) : chef de projet et leader métier. */

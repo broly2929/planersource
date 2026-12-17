@@ -17,6 +17,7 @@ import { lireGrille } from '../planning/grille-absences.js';
 import { lireRessource } from '../planning/taux.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
+import { litProjets } from '../droits/roles.js';
 
 // Absences (SPEC §4, « Absences et charge depuis le taux (absences, D-276) », point 8).
 const date = z.iso.date();
@@ -88,7 +89,7 @@ export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
       }
       ressourceId = id;
     }
-    if (user.role === 'ressource') {
+    if (!litProjets(user.role)) {
       if (ressourceId !== undefined && ressourceId !== user.id) {
         return reply.code(403).send(interdit);
       }

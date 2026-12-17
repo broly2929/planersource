@@ -16,6 +16,7 @@ import { ModeProvider } from './modeContexte';
 import { ParametresProvider } from './parametres';
 import { Parametres } from './screens/Parametres';
 import { Utilisateurs } from './screens/Utilisateurs';
+import { litProjets, menuControleur } from './droits';
 
 /** Ancienne adresse /validation[?semaine=…] (D-247) : onglet Validation de l'écran Imputations. */
 function AncienneValidation() {
@@ -49,7 +50,18 @@ function Routes() {
   if (etat.statut === 'anonyme') return <Redirect to="/connexion" />;
   if (etat.user.doit_changer_mot_de_passe) return <ChangementMotDePasse />;
   // Rôle ressource (D-148 (5)) : aucun accès aux projets, redirection vers « Mes tâches ».
-  const restreint = etat.user.role === 'ressource';
+  const restreint = !litProjets(etat.user.role);
+  // Contrôleur de gestion (D-434 point 2) : Accueil, Pilotage et fiche d'un projet seulement ; le reste ramène à « / ».
+  if (
+    menuControleur(etat.user.role) &&
+    (/^\/(projets|modeles|validation|imputations|mes-taches|utilisateurs|parametres|equipes|calendriers)\/?$/.test(
+      path,
+    ) ||
+      /^\/calendriers\/\d+$/.test(path) ||
+      /^\/projets\/\d+\/planning-manuel\//.test(path))
+  ) {
+    return <Redirect to="/" />;
+  }
   if (path === '/mes-taches') return <MesTaches />;
   if (
     restreint &&

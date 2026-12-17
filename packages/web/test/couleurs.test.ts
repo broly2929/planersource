@@ -189,7 +189,7 @@ describe('Couleurs côté web (CLR-11 à CLR-14)', () => {
     expect(messageRefusContraste('contraste_texte', undefined)).toBe('Contraste insuffisant.');
   });
 
-  it('CLR-17-r1 : sans couleurs choisies, accent-bg et les classes accent-bg restent ceux d’origine', () => {
+  it('CLR-17-r2 : sans couleurs choisies, accent-bg et les classes accent-bg restent ceux d’origine', () => {
     const css = readFileSync(join(__dirname, '../src/index.css'), 'utf8');
     expect(css).toContain('--color-accent-bg: #dbeafe;');
     expect(variablesCouleurs(null)['--color-accent-bg']).toBeUndefined();
@@ -229,6 +229,8 @@ describe('Couleurs côté web (CLR-11 à CLR-14)', () => {
       'gantt/GanttSvg.tsx fill-accent-bg',
       'gantt/largeurs.ts group-data-[deplacee]:bg-accent-bg',
       'projets/OrdreProjets.tsx data-[insertion]:bg-accent-bg',
+      // CLR-17-r2 (D-437) : entrée surlignée du menu du titre de la fiche d'un projet.
+      'projets/SelecteurProjet.tsx data-[highlighted]:bg-accent-bg',
       'screens/GrilleAbsences.tsx hover:bg-accent-bg',
       'screens/pilotage/MenuColonnesPilotage.tsx data-[highlighted]:bg-accent-bg',
       'screens/projet/GanttProjet.tsx data-[highlighted]:bg-accent-bg',

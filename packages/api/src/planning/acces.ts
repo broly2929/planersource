@@ -14,11 +14,19 @@ export async function verdictProjet(
   user: Acteur,
   projetId: number | null,
   ecriture: boolean,
-): Promise<{ verdict: Verdict } | { verdict: null; projet: Projet; peutEcrire: boolean }> {
+): Promise<
+  | { verdict: Verdict }
+  | { verdict: null; projet: Projet; peutEcrire: boolean; dansPerimetre: boolean }
+> {
   const acces = projetId === null ? null : await accesProjet(db, user, projetId);
   if (!acces) return { verdict: 'introuvable' };
   if (ecriture && !acces.peutEcrire) return { verdict: 'interdit' };
-  return { verdict: null, projet: acces.projet, peutEcrire: acces.peutEcrire };
+  return {
+    verdict: null,
+    projet: acces.projet,
+    peutEcrire: acces.peutEcrire,
+    dansPerimetre: acces.dansPerimetre,
+  };
 }
 
 /** La route envoie la réponse correspondant au verdict, puis sort. */

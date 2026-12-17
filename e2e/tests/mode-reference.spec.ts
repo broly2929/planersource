@@ -2,6 +2,7 @@
 // couleurs calculées ») : SMB-5. La référence (mode-reference-clair.json) est relevée AVANT la migration des classes,
 // sans couleurs choisies et avec le thème « Vert » ; elle est comparée ensuite : identique exigé en mode clair.
 // Révision SMB-5-r3 (D-271, D-415) : clé de la liste « Regroupement » renommée (option « Par équipe »), valeurs inchangées.
+// Révision SMB-5-r6 (D-271, D-437) : le relevé écarte le bouton « Changer de projet » du titre de la fiche (`mode-releve.ts`).
 // Révision SMB-5-r4 (D-271, D-415) : clé tronquée à 30 caractères comme le relevé (`Par ressourcePar projetPar équ`).
 // Révision SMB-5-r5 (D-271, D-416) : clé de la liste « Période » renommée (option « Exercice », `12 mois24 mois36 moisExerciceP`), valeurs inchangées.
 // Régénération de la référence : MAJ_REFERENCE_CLAIR=1 (jamais après la migration sans décision du porteur).
@@ -80,7 +81,7 @@ test.afterEach(async ({ request }) => {
   await remettreAdminSeul6b();
 });
 
-test('SMB-5-r5 : mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis thème « Vert »)', async ({
+test('SMB-5-r6 : mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis thème « Vert »)', async ({
   page,
   request,
 }) => {

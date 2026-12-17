@@ -16,7 +16,7 @@ import {
   texteMarge,
 } from '../../champsActivite';
 import { formaterDate } from '../../gantt/libelles';
-import { useEstLeader } from '../../droits';
+import { useVoitMontants } from '../../droits';
 import { analyserChargeVendue } from '../../gantt/vendu';
 import { FormulaireDialogue, useListe } from './commun';
 import {
@@ -459,9 +459,9 @@ export function FormulaireActivite({
           otp_source: activite.otp_source ?? null,
         })
       : null;
-  const leader = useEstLeader();
+  const montants = useVoitMontants();
   const avecVendue =
-    !leader && activite.est_parent !== true && activite.charge_vendue !== undefined;
+    montants && activite.est_parent !== true && activite.charge_vendue !== undefined;
   // D-149 (7) : la charge vendue n'est envoyée que si elle a changé.
   const vendueChangee =
     avecVendue && vendue.analyse.ok && vendue.analyse.valeur !== (activite.charge_vendue ?? null);

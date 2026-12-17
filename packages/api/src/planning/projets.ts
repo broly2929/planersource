@@ -3,6 +3,8 @@ import type { Role } from '../auth/user.js';
 import { enregistrer, verrouiller } from './historique.js';
 import { verrouillerRacines } from './cloture.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
+import { litProjets } from '../droits/roles.js';
+import { idsPerimetre } from './perimetre.js';
 
 export interface Acteur {
   id: number;
@@ -48,8 +50,8 @@ type Ligne = Projet & {
  * ressource : rien (D-148).
  */
 async function lireVisibles(db: Db, user: Acteur, id?: number): Promise<Ligne[]> {
-  // Rôle ressource : portée de lecture vide (lot 6b, D-148 (2)).
-  if (user.role === 'ressource') return [];
+  // Rôle ressource et tout rôle non nommé : portée de lecture vide (lot 6b, D-148 (2) ; liste blanche, D-432).
+  if (!litProjets(user.role)) return [];
   if (user.role === 'administrateur') {
     const params: unknown[] = id === undefined ? [] : [id];
     const filtre = id === undefined ? '' : ' AND id = $1';
@@ -69,6 +71,18 @@ async function lireVisibles(db: Db, user: Acteur, id?: number): Promise<Ligne[]>
     );
     return rows;
   }
+  // Contrôleur de gestion (D-433 point 3) : tous les projets et modèles, en lecture seule.
+  if (user.role === 'controleur_gestion') {
+    const params: unknown[] = id === undefined ? [] : [id];
+    const filtre = id === undefined ? '' : ' AND id = $1';
+    const { rows } = await db.query<Ligne>(
+      `SELECT ${COLONNES_LECTURE}, false AS peut_ecrire FROM projet WHERE true${filtre} ORDER BY id`,
+      params,
+    );
+    return rows;
+  }
+  // Chef de projet nommé (liste blanche, D-432) : aucun autre rôle ne reçoit sa portée.
+  if (user.role !== 'chef_de_projet') return [];
   const params: unknown[] = [user.id];
   if (id !== undefined) params.push(id);
   const filtre = id === undefined ? '' : ' AND id = $2';
@@ -111,12 +125,14 @@ export async function modelesVisibles(db: Db, user: Acteur): Promise<Ligne[]> {
 
 /** `notes` (D-270) : renvoyées à qui lit le projet, sauf au rôle ressource. */
 export function voitNotes(user: Acteur): boolean {
-  return user.role !== 'ressource';
+  return litProjets(user.role);
 }
 
 export interface AccesProjet {
   projet: Projet;
   peutEcrire: boolean;
+  /** Projet du périmètre d'un contrôleur de gestion (D-433) ; faux pour tout autre rôle. */
+  dansPerimetre: boolean;
 }
 
 /** Le projet s'il est visible (sinon null) et le droit d'écriture de l'utilisateur dessus. */
@@ -138,7 +154,9 @@ export async function accesProjet(db: Db, user: Acteur, id: number): Promise<Acc
     otp: complet.otp,
     rang: complet.rang,
   };
-  return { projet, peutEcrire };
+  const dansPerimetre =
+    user.role === 'controleur_gestion' && (await idsPerimetre(db, user.id)).has(projet.id);
+  return { projet, peutEcrire, dansPerimetre };
 }
 
 export interface NouveauProjet {

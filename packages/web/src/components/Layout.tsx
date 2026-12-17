@@ -22,6 +22,7 @@ import { COMMIT, VERSION, useNouvelleVersion } from '../version';
 import { useCouleursPerso, useParametres } from '../parametres';
 import { CommandeMode } from './CommandeMode';
 import { LogoApplication } from './LogoApplication';
+import { litProjets, menuControleur } from '../droits';
 
 function NavLink({
   to,
@@ -63,11 +64,14 @@ function NavLink({
 
 export function Layout({
   titre,
+  menuTitre,
   mention,
   actions,
   children,
 }: {
   titre: string;
+  /** Titre en menu (fiche d'un projet, D-437) : rendu dans le titre de niveau 1 à la place du texte. */
+  menuTitre?: ReactNode;
   /** Mention à côté du titre (ex. « Lecture seule »). */
   mention?: ReactNode;
   actions?: ReactNode;
@@ -99,33 +103,35 @@ export function Layout({
           <LogoApplication className="h-10 w-auto max-w-full object-contain object-left" />
         </Link>
         <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-1 px-2">
-          {(user?.est_ressource || user?.role === 'ressource') && (
-            <NavLink to="/mes-taches" icone={ListTodo}>
-              Mes tâches
-            </NavLink>
-          )}
-          {user?.role !== 'ressource' && (
+          {(user?.est_ressource || (user !== null && !litProjets(user.role))) &&
+            !menuControleur(user?.role) && (
+              <NavLink to="/mes-taches" icone={ListTodo}>
+                Mes tâches
+              </NavLink>
+            )}
+          {litProjets(user?.role) && (
             <NavLink to="/" icone={Home}>
               Accueil
             </NavLink>
           )}
-          {user?.role !== 'ressource' && (
+          {litProjets(user?.role) && !menuControleur(user?.role) && (
             <NavLink to="/projets" icone={FolderKanban}>
               Projets
             </NavLink>
           )}
-          {(user?.role === 'administrateur' || aDroitsDeChef(user?.role)) && (
+          {(user?.role === 'administrateur' ||
+            aDroitsDeChef(user?.role) ||
+            menuControleur(user?.role)) && (
             <NavLink to="/pilotage" icone={ChartNoAxesGantt}>
               Pilotage
             </NavLink>
           )}
-          {(user?.est_ressource ||
-            user?.role === 'administrateur' ||
-            aDroitsDeChef(user?.role)) && (
-            <NavLink to="/imputations" icone={ClipboardList}>
-              Imputations
-            </NavLink>
-          )}
+          {(user?.est_ressource || user?.role === 'administrateur' || aDroitsDeChef(user?.role)) &&
+            !menuControleur(user?.role) && (
+              <NavLink to="/imputations" icone={ClipboardList}>
+                Imputations
+              </NavLink>
+            )}
           {user?.role === 'administrateur' && (
             <NavLink to="/utilisateurs" icone={Users}>
               Utilisateurs
@@ -197,7 +203,9 @@ export function Layout({
           } px-6 py-3`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <h1 className="shrink-0 text-titre font-semibold whitespace-nowrap">{titre}</h1>
+            <h1 className="shrink-0 text-titre font-semibold whitespace-nowrap">
+              {menuTitre ?? titre}
+            </h1>
             {mention}
             {/* Bandeau d'information (SPEC §8 point 5, D-393) : centré dans l'espace libre (marge de 12 px de chaque côté),
                 texte courant, icône Info, une ligne coupée avec ellipse, texte complet en `title`, sans rôle d'annonce ;

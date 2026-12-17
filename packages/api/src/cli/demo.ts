@@ -65,6 +65,7 @@ Comptes (mot de passe : admin pour admin, sinon <identifiant>-demonstration) :
   chefb  chef de projet et ressource (DEMO-S ; DEMO-R en lecture seule)
   alice  ressource
   bob    ressource
+  controle  contrôleur de gestion (montants de DEMO-R et DEMO-S, bilans permis)
 
 Projets : DEMO-R (avec sous-projet DEMO-S), DEMO-Q, DEMO-C (clos), DEMO-M (modèle)
 

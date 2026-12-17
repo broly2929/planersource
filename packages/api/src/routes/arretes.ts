@@ -8,6 +8,7 @@ import { produireCsv } from '../export/csv.js';
 import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin } from './acces.js';
 import { requireMontants } from '../droits/montants.js';
+import { peutEnregistrerArretes } from '../planning/perimetre.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { lireParametresPlan } from './plan-de-charge.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
@@ -52,6 +53,11 @@ export function arretesRoutes(
   // `Cache-Control: no-store` : posé par le hook global de /api (SEC-70, SEC-118, D-413 (3)).
 
   app.post('/api/arretes', { preHandler: requireMontants }, async (request, reply) => {
+    // D-433 point 6 : le contrôleur de gestion enregistre un arrêté seulement si l'administrateur l'a permis.
+    const user = request.user!;
+    if (user.role === 'controleur_gestion' && !(await peutEnregistrerArretes(pool, user.id))) {
+      return reply.code(403).send({ erreur: 'Interdit' });
+    }
     const body = corps.safeParse(request.body);
     if (!body.success || !dateReelle(body.data.date_arrete)) return reply.code(400).send(INVALIDE);
     const { nom, date_arrete: date } = body.data;

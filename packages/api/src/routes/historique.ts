@@ -15,13 +15,12 @@ export function historiqueRoutes(app: FastifyInstance, { pool }: AppDeps): void 
     '/api/projets/:id/historique',
     { preHandler: requireUser },
     async (request, reply) => {
-      const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), true);
+      const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), false);
       if (acces.verdict) return refuser(reply, acces.verdict);
-      return lireHistoriqueProjet(
-        pool,
-        acces.projet.id,
-        voitMontants(request.user!, acces.peutEcrire),
-      );
+      const montants = voitMontants(request.user!, acces.peutEcrire, acces.dansPerimetre);
+      // Qui écrit sur le projet, ou le contrôleur de gestion sur son périmètre (D-433 point 5) ; sinon 403.
+      if (!acces.peutEcrire && !montants) return refuser(reply, 'interdit');
+      return lireHistoriqueProjet(pool, acces.projet.id, montants, acces.peutEcrire);
     },
   );
 

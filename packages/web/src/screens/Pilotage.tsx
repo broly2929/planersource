@@ -58,6 +58,8 @@ import { BarreArretes } from './pilotage/OngletArretes';
 import type { ResumeArrete } from '../../../api/src/charge/arrete-entrees';
 import { colonnesProposees, type Regroupement } from '../../../api/src/charge/tableau';
 import { useLibelles } from '../libelles';
+import { litProjets, menuControleur } from '../droits';
+import { useMonPerimetre } from '../monPerimetre';
 
 const indiceMois = (m: string): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
 const valeurEquipe = (e: FiltreEquipe): string => (e === 'toutes' ? '' : String(e));
@@ -76,7 +78,11 @@ export function Pilotage() {
   const { etat } = useAuth();
   const role = etat.statut === 'connecte' ? etat.user.role : null;
   const recherche = useSearch();
-  const peutCout = role === 'administrateur' || role === 'chef_de_projet';
+  // Contrôleur de gestion (D-434 point 4) : « Coût » proposé ; l'API limite les lignes à son périmètre.
+  const controleur = menuControleur(role);
+  const peutCout = role === 'administrateur' || role === 'chef_de_projet' || controleur;
+  const perimetre = useMonPerimetre(controleur);
+  const peutEnregistrer = !controleur || (perimetre?.peut_enregistrer_arretes ?? false);
   // Début de l'exercice (§12.7 point 45, D-416) : lu avec les paramètres déjà chargés, aucune lecture de plus.
   const debutExercice = useParametres().parametres.exercice_debut;
   const moisCourant = moisDe(aujourdhuiLocal());
@@ -84,13 +90,15 @@ export function Pilotage() {
   return (
     <Layout titre="Pilotage">
       <Redirect to={adressePilotage(p)} when={p.corrige} />
-      {role === 'ressource' || p.corrige ? null : (
+      {!litProjets(role) || p.corrige ? null : (
         <Contenu
           key={etat.statut === 'connecte' ? etat.user.id : 0}
           utilisateurId={etat.statut === 'connecte' ? etat.user.id : 0}
           p={p}
           peutCout={peutCout}
           administrateur={role === 'administrateur'}
+          controleur={controleur}
+          peutEnregistrer={peutEnregistrer}
           debutExercice={debutExercice}
           moisCourant={moisCourant}
         />
@@ -104,6 +112,8 @@ function Contenu({
   p,
   peutCout,
   administrateur,
+  controleur,
+  peutEnregistrer,
   debutExercice,
   moisCourant,
 }: {
@@ -111,6 +121,8 @@ function Contenu({
   p: ParametresPilotage;
   peutCout: boolean;
   administrateur: boolean;
+  controleur: boolean;
+  peutEnregistrer: boolean;
   debutExercice: number;
   moisCourant: string;
 }) {
@@ -314,6 +326,8 @@ function Contenu({
           liste={arretes}
           courant={courant}
           administrateur={administrateur}
+          controleur={controleur}
+          peutEnregistrer={peutEnregistrer}
           onChoisir={(id) => aller({ arrete: id })}
           onEnregistre={(a) => {
             void chargerArretes().then(() => navigate(adressePilotage({ ...p, arrete: a.id })));

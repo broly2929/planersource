@@ -4,7 +4,7 @@ import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import type { AppDeps } from '../app.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
-import { roleVoitMontants } from '../droits/montants.js';
+import { roleVoitMontants, voitMontants } from '../droits/montants.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 import { enteteFichier } from '../export/nom-fichier.js';
 
@@ -17,9 +17,13 @@ export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: Ap
     async (request, reply) => {
       const user = request.user!;
       if (!roleVoitMontants(user)) return reply.code(403).send({ erreur: 'Interdit' });
-      // 404 si le projet est illisible, 403 s'il est en lecture seule
-      const acces = await verdictProjet(pool, user, identifiant(request.params.id), true);
+      // 404 si le projet est illisible ; 403 si l'utilisateur n'en voit pas les montants (lecture seule, sauf le
+      // contrôleur de gestion sur son périmètre, D-433 point 5)
+      const acces = await verdictProjet(pool, user, identifiant(request.params.id), false);
       if (acces.verdict) return refuser(reply, acces.verdict);
+      if (!voitMontants(user, acces.peutEcrire, acces.dansPerimetre)) {
+        return reply.code(403).send({ erreur: 'Interdit' });
+      }
       const jour = jourDuServeur();
       const corps = await exporterCouts(
         pool,
@@ -27,6 +31,7 @@ export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: Ap
         acces.projet,
         jour,
         libellesDeEtat(await app.parametres.lire()),
+        acces.dansPerimetre,
       );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')

@@ -406,7 +406,7 @@ Périmètre : diff `f10d755..7d8e2cd -- packages/` : route `GET /api/charge` (`c
 
 - **Gravité** : basse. **Effort** : XS. `lireParametresPlan` (`routes/plan-de-charge.ts`) ne refuse que `role === 'ressource'` ; `lireChargeFine` filtre par `projetsVisibles` tout autre rôle que administrateur, chef ou leader (branche inatteignable aujourd'hui). Un rôle ajouté plus tard accéderait par défaut aux trois routes (noms des ressources, disponibles, absences déductibles).
 - **Correction proposée** : liste blanche dans `lireParametresPlan` (administrateur ou `estChef`), sinon 403 ; garder le filtre `lisibles` en seconde barrière.
-- **Statut** : au backlog (securite-3).
+- **Statut** : au backlog (securite-3). → fait (D-432) : `litProjets` (liste blanche) dans `lireParametresPlan` ; RLB-7, RLB-7-r1.
 
 #### SEC-46 WBS calculé sur l'arbre entier des projets à chaque lecture
 
@@ -438,7 +438,7 @@ Périmètre : diff `f10d755..7d8e2cd -- packages/` : route `GET /api/charge` (`c
 - **Preuve** : `packages/api/src/routes/calcul.ts:23` et `:48` (`role === 'ressource'` seul refusé) ; l'écran utilise une liste blanche (`packages/web/src/calcul/dernier.ts`, `peutCalculer`).
 - **Risque** : un rôle ajouté plus tard (lecture seule, audit, invité) pourrait d'office réécrire les dates planifiées de tous les projets et lire l'auteur du dernier calcul. Même motif que SEC-45, ici sur une route d'écriture de toute la base.
 - **Correction proposée** : liste blanche `administrateur`, `leader_metier`, `chef_de_projet` (fonction partagée par les deux routes), sinon 403 ; test sur un rôle inconnu injecté. À regrouper avec SEC-45.
-- **Statut** : à décider (backlog, securite-3).
+- **Statut** : à décider (backlog, securite-3). → fait (D-432) : `litProjets` sur `POST /api/calcul` et `GET /api/calcul/dernier` ; RLB-6.
 
 #### SEC-49 Calcul global : `d0` non borné et trace limitée au dernier calcul
 
@@ -1077,3 +1077,112 @@ Diff `19c154f..3c56871 -- packages`, lecture seule. Aucun bloquant. Vérifié sa
 - **Risque** : aucune fuite ; coût borné par `PLAFOND_PRIORITES`, un peu plus de charge à chaque ouverture de l'onglet.
 - **Correction proposée** : un seul parcours renvoyant WBS et parents, si la mesure le justifie.
 - **Statut** : ouvert (backlog).
+
+### Passe lot droits-liste-blanche (D-432), 2026-12-17, arbre de travail sur 08346a5
+
+Lecture seule de l'arbre de travail non committé. Aucun bloquant. SEC-45 et SEC-48 corrigées (`litProjets`, `packages/api/src/droits/roles.ts`). Vérifié sans constat : `lireVisibles` vide hors liste ; `projetsEcrits`, `peutEcrireAbsences`, `lireGrille`, `estChef`, `voitMontants` nomment leurs rôles ; routes à session seule protégées par `accesProjet` (404) ; écrans : menu, Pilotage, Imputations, montants par `useVoitMontants`.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-141 | Garde-fous RLB-1 et RLB-2 trop étroits (une ligne, guillemets simples, `===` seulement) | basse | S |
+| SEC-142 | Refus Coût ou arrêté de l'export Pilotage conditionné à `litProjets` | basse | XS |
+| SEC-143 | Portée des taux calculée sur `chef_id` sans condition de rôle | basse | XS |
+
+#### SEC-141 Garde-fous RLB-1 et RLB-2 trop étroits
+
+- **Preuve** : motif limité à `role ===`/`!==` `'ressource'` sur une ligne.
+- **Risque** : guillemets doubles, `==`, `!=`, comparaison coupée par prettier, `case`, `includes` ou SQL `<>` échappaient au garde-fou.
+- **Correction** : fichier entier, espaces réduits, toutes ces formes (RLB-1-r1, RLB-2-r1).
+- **Statut** : fait (D-432).
+
+#### SEC-142 Refus Coût de l'export Pilotage conditionné à `litProjets`
+
+- **Preuve** : `routes/plan-de-charge.ts`, `if (litProjets(user.role) && !finances && …)`.
+- **Risque** : refus sauté pour un rôle non nommé ; seul `lireParametresPlan` le retenait.
+- **Correction** : `if (!finances && (affichage === 'cout' || arrete !== undefined))`, couvert par RLB-7.
+- **Statut** : fait (D-432).
+
+#### SEC-143 Portée des taux sur `chef_id` sans condition de rôle
+
+- **Preuve** : `planning/taux.ts`, `ressourcesEnPortee` ; appelée sous `role !== 'administrateur'` (`taux.ts`, `taux-equipe.ts`, `taux-du-jour.ts`).
+- **Risque** : un ancien chef passé à un nouveau rôle garderait `chef_id` et la portée des taux dès que ce rôle verrait les montants.
+- **Correction** : `ressourcesEnPortee` vide si le rôle n'est pas `chef_de_projet` (RLB-12).
+- **Statut** : fait (D-432).
+
+### Passe lot controleur-1 (D-433), 2026-12-17, sur da48fea
+
+Lecture seule. Un bloquant (SEC-144), corrigé dans le lot. Vérifié sans constat : toutes les routes d'écriture refusées au contrôleur (`peutEcrire`, `modifieProjets`, `requireAdmin`) ; montants hors périmètre absents (`voitMontants` unique) ; requêtes de `planning/perimetre.ts` paramétrées ; corps du PUT strict.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-144 | Taux individuels visibles du contrôleur (coûts fins, ressources d'un arrêté) | haute | S |
+| SEC-145 | Date client visible du contrôleur dans l'historique du projet | basse | XS |
+| SEC-146 | `true` codé en dur dans l'export des coûts (`lireGantt`) | basse | XS |
+| SEC-147 | Projets du périmètre lus sans verrou pendant l'écriture | basse | XS |
+| SEC-148 | Périmètre du contrôleur non historisé | basse | M |
+
+#### SEC-144 Taux individuels visibles du contrôleur
+
+- **Preuve** : `charge/lecture-mesures.ts` (`taux_du_jour`) et `arretes/lecture.ts` (`taux`, `taux_source`) suivaient `voitMontants`, vrai sur le périmètre.
+- **Risque** : taux journalier de chaque ressource lisible, contraire à SPEC §2 controleur-1 point 4.
+- **Correction** : ces clés suivent `voitTaux(role)` (administrateur, chef de projet) ; CTG-15.
+- **Statut** : fait (D-433).
+
+#### SEC-145 Date client dans l'historique
+
+- **Preuve** : `planning/historique.ts`, seuls les champs de finances étaient masqués hors écriture.
+- **Risque** : `date_client`, réservée à `peut_ecrire`, lisible par l'historique.
+- **Correction** : `CHAMPS_CLIENT` masqués sans `peut_ecrire` ; CTG-16.
+- **Statut** : fait (D-433).
+
+#### SEC-146 `true` codé en dur dans l'export des coûts
+
+- **Preuve** : `export/couts.ts`, `lireGantt(..., true)`.
+- **Risque** : l'export livre la charge assignée des activités au contrôleur, que son Gantt cache.
+- **Correction** : documenté dans le code ; écart ratifié à demander (D-433, SPEC point 5).
+- **Statut** : documenté (D-433).
+
+#### SEC-147 Projets du périmètre lus sans verrou
+
+- **Preuve** : `planning/perimetre.ts`, `ecrirePerimetre`.
+- **Risque** : projet supprimé ou passé en modèle entre le contrôle et l'insertion.
+- **Correction** : `FOR KEY SHARE` sur les projets contrôlés.
+- **Statut** : fait (D-433).
+
+#### SEC-148 Périmètre non historisé
+
+- **Preuve** : `PUT /api/utilisateurs/:id/perimetre` n'écrit aucune entrée d'historique.
+- **Risque** : changement de périmètre ou de la case des arrêtés non traçable.
+- **Correction proposée** : historiser le périmètre et la case (auteur, avant, après).
+- **Statut** : ouvert (backlog ; D-433 choix (vii)).
+
+### Passe lot controleur-2 (D-434), 2026-12-17, sur 7fb5010
+
+Lecture seule. Aucun bloquant. Vérifié sans constat : `GET /api/mon-perimetre` (session exigée, blocage « mot de passe à changer », `no-store`, aucun paramètre visant autrui) ; section « Périmètre » réservée à l'administrateur par l'API ; montants d'écran du contrôleur décidés par `totaux` renvoyé par l'API ; masquage d'écran doublé des refus de l'API (D-433) ; aucune route rendue accessible par `litProjets` vrai à l'écran.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-149 | Périmètre et case des bilans gardés quand le rôle change | basse | XS |
+
+#### SEC-149 Périmètre gardé au changement de rôle
+
+- **Preuve** : `routes/utilisateurs.ts`, le PATCH qui change le rôle ne touche ni `controleur_perimetre` ni `controleur_reglage`.
+- **Risque** : un ancien contrôleur redevenu contrôleur retrouve ses montants et son droit d'enregistrer des bilans sans que l'administrateur le voie.
+- **Correction proposée** : vider les deux tables quand le rôle quitte `controleur_gestion`, dans la transaction du PATCH, avec un test.
+- **Statut** : fait (D-435, CTG-18, CTG-19 ; décision du porteur du 2026-12-17).
+
+### Passe lot controleur-3 (D-435), 2026-12-17, sur c052bdf
+
+Lecture seule. Aucun bloquant. SEC-149 corrigée : effacement dans la transaction du PATCH, ligne utilisateur verrouillée, refus avant l'effacement ; concurrence avec le PUT du périmètre sûre (`FOR SHARE` face à `FOR UPDATE`) ; aucun autre chemin de changement de rôle.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-150 | Périmètre et case gardés à la suppression logique d'un contrôleur | basse | XS |
+
+#### SEC-150 Périmètre gardé à la suppression
+
+- **Preuve** : `planning/suppression-utilisateur.ts`, la suppression logique pose `supprime_le` ; la cascade de la migration 046 ne joue pas.
+- **Risque** : lignes orphelines, non exploitables (compte sans identifiant ni mot de passe, filtré partout).
+- **Correction** : `DELETE` des deux tables à côté de celui des modèles de vue ; CTG-20.
+- **Statut** : fait (D-435).
+

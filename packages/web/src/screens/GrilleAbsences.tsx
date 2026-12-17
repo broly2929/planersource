@@ -41,6 +41,7 @@ import { aujourdhuiLocal } from '../imputations/logique';
 import { navigate, Redirect, useSearch } from '../router';
 import type { Equipe } from './Equipes';
 import { useListe } from './projet/commun';
+import { litProjets } from '../droits';
 
 const COULEUR_MOTIF: Record<Motif, string> = {
   conge: 'bg-accent text-texte-inverse',
@@ -61,7 +62,7 @@ export function GrilleAbsences() {
   const { etat } = useAuth();
   const moi = etat.statut === 'connecte' ? Number(etat.user.id) : null;
   // Rôle ressource (D-342 point 4) : sa seule ligne, sans listes « Équipe » ni « Ressource » ; paramètres d'adresse ignorés.
-  const seule = etat.statut === 'connecte' && etat.user.role === 'ressource';
+  const seule = etat.statut === 'connecte' && !litProjets(etat.user.role);
   const recherche = useSearch();
   const semaine = recherche.get('semaine');
   const analyse = parametresGrille(recherche, moisDe(aujourdhuiLocal()));

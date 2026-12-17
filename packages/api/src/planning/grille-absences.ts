@@ -1,6 +1,7 @@
 import type { Db } from '../db/erreurs.js';
 import type { Acteur } from './projets.js';
 import { ressourcesEnPortee } from './taux.js';
+import { litProjets } from '../droits/roles.js';
 
 /** Ligne de la grille mensuelle des absences (SPEC §4, « Grille mensuelle (absences-grille, D-280) », point 29). */
 export interface LigneGrille {
@@ -48,7 +49,7 @@ export async function lireGrille(db: Db, user: Acteur, mois: string): Promise<Li
        FROM utilisateur u JOIN calendrier c ON c.id = u.calendrier_id
       WHERE u.est_ressource AND u.actif AND ($2::int IS NULL OR u.id = $2)
       ORDER BY u.nom, u.id`,
-    [`${mois}-01`, user.role === 'ressource' ? user.id : null],
+    [`${mois}-01`, !litProjets(user.role) ? user.id : null],
   );
   const tout = user.role === 'administrateur' || user.role === 'leader_metier';
   const portee =

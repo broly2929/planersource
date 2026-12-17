@@ -50,7 +50,7 @@ import {
 import { CelluleRessources } from '../gantt/CelluleRessources';
 import { DialogueModifAssignation } from './projet/DialogueModifAssignation';
 import { formaterAvancement, formaterDate, formaterNombre, VIDE } from '../gantt/libelles';
-import { useEstLeader } from '../droits';
+import { useVoitMontants } from '../droits';
 import { formaterJours } from '../gantt/vendu';
 import { calculerPlage, etendrePlage } from '../gantt/plage';
 import { useLargeur } from '../gantt/useLargeur';
@@ -162,7 +162,7 @@ function GanttGlobal() {
   const zoom = lireZoom(recherche.get('zoom'));
   const initiales = lireInitialesAccueil(recherche.get('initiales'));
   const [largeurSvg, zoneSvg] = useLargeur();
-  const disposition = useDispositionGantt('accueil', { vendu: !useEstLeader() });
+  const disposition = useDispositionGantt('accueil', { vendu: useVoitMontants() });
   const mots = useLibelles();
   // Calcul global (D-318 points 5 et 7) : bouton et mention selon le rôle.
   const { etat: auth } = useAuth();

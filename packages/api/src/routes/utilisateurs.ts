@@ -10,9 +10,24 @@ import type { AppDeps } from '../app.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 import { rattraperApres } from '../planning/imputation-auto.js';
 import { NON_SUPPRIME } from '../db/utilisateurs.js';
+import { transaction } from '../db/transaction.js';
+import type { Db } from '../db/erreurs.js';
+import {
+  ecrirePerimetre,
+  idsPerimetre,
+  lirePerimetre,
+  peutEnregistrerArretes,
+} from '../planning/perimetre.js';
+import { requireUser } from './acces.js';
 import { supprimerUtilisateur } from '../planning/suppression-utilisateur.js';
 
-const roles = z.enum(['administrateur', 'chef_de_projet', 'leader_metier', 'ressource']);
+const roles = z.enum([
+  'administrateur',
+  'chef_de_projet',
+  'leader_metier',
+  'ressource',
+  'controleur_gestion',
+]);
 
 const createBody = z.object({
   nom: z.string().min(1),
@@ -179,6 +194,11 @@ export function utilisateursRoutes(
         );
         row = res.rows[0]!;
       }
+      // SEC-149 (D-435) : le rôle quitte contrôleur de gestion : périmètre et case effacés.
+      if (roleChange && avant.role === 'controleur_gestion') {
+        await client.query('DELETE FROM controleur_perimetre WHERE utilisateur_id = $1', [id]);
+        await client.query('DELETE FROM controleur_reglage WHERE utilisateur_id = $1', [id]);
+      }
       if (mot_de_passe !== undefined || roleChange || desactive) {
         const supprimees = await client.query<{ jeton_hash: string }>(
           'DELETE FROM session WHERE utilisateur_id = $1 RETURNING jeton_hash',
@@ -257,4 +277,71 @@ export function utilisateursRoutes(
         });
     }
   });
+
+  // Périmètre d'un contrôleur de gestion (D-433, SPEC §2 « Rôle contrôleur de gestion, API », point 2) : administrateur
+  // seul. Ordre : 401, 403, 404, 400, 422. Le PUT remplace le tout dans une transaction, utilisateur verrouillé.
+  const perimetreBody = z.strictObject({
+    projets: z.array(idCorps).max(1000),
+    peut_enregistrer_arretes: z.boolean(),
+  });
+  const PAS_CONTROLEUR = { erreur: 'Pas un contrôleur de gestion' };
+  const lireCible = async (db: Db, id: number, verrou: boolean) => {
+    const { rows } = await db.query<{ role: string }>(
+      `SELECT role FROM utilisateur WHERE id = $1 AND ${NON_SUPPRIME}${verrou ? ' FOR SHARE' : ''}`,
+      [id],
+    );
+    return rows[0] ?? null;
+  };
+
+  app.get<{ Params: { id: string } }>(
+    '/api/utilisateurs/:id/perimetre',
+    opts,
+    async (request, reply) => {
+      const id = identifiant(request.params.id);
+      const cible = id === null ? null : await lireCible(pool, id, false);
+      if (id === null || !cible) return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
+      if (cible.role !== 'controleur_gestion') return reply.code(422).send(PAS_CONTROLEUR);
+      return lirePerimetre(pool, id);
+    },
+  );
+
+  // Mon périmètre (D-434, SPEC §2 « Rôle contrôleur de gestion, écrans », point 5) : toute session ; projets couverts
+  // (racines et descendants, hors modèles), croissants ; autre rôle que contrôleur : liste vide, case fausse.
+  app.get('/api/mon-perimetre', { preHandler: requireUser }, async (request) => {
+    const user = request.user!;
+    if (user.role !== 'controleur_gestion') return { projets: [], peut_enregistrer_arretes: false };
+    const ids = [...(await idsPerimetre(pool, user.id))].sort((a, b) => a - b);
+    return { projets: ids, peut_enregistrer_arretes: await peutEnregistrerArretes(pool, user.id) };
+  });
+
+  app.put<{ Params: { id: string } }>(
+    '/api/utilisateurs/:id/perimetre',
+    opts,
+    async (request, reply) => {
+      const id = identifiant(request.params.id);
+      if (id === null || !(await lireCible(pool, id, false))) {
+        return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
+      }
+      const body = perimetreBody.safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
+      const r = await transaction(pool, async (db) => {
+        const cible = await lireCible(db, id, true);
+        if (!cible) return 'introuvable' as const;
+        if (cible.role !== 'controleur_gestion') return 'pas_controleur' as const;
+        const ecrit = await ecrirePerimetre(db, id, body.data);
+        if (ecrit === 'projet_inconnu') throw new RefusPerimetre();
+        return ecrit;
+      }).catch((err: unknown) => {
+        if (err instanceof RefusPerimetre) return 'projet_inconnu' as const;
+        throw err;
+      });
+      if (r === 'introuvable') return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
+      if (r === 'pas_controleur') return reply.code(422).send(PAS_CONTROLEUR);
+      if (r === 'projet_inconnu') return reply.code(422).send({ erreur: 'Projet inconnu' });
+      return r;
+    },
+  );
 }
+
+/** Projet inconnu dans un PUT de périmètre : annule la transaction (rien n'est écrit). */
+class RefusPerimetre extends Error {}

@@ -49,7 +49,8 @@ async function lire(ctx: ReturnType<typeof useTestApp>, sql: string): Promise<Li
 describe('Jeu de démonstration (D-117)', () => {
   const ctx = useTestApp();
 
-  it('DEMO-1-r2 : comptes, projets, hiérarchie, affectations, modèle, projet clos, drapeaux, connexion de chefb', async () => {
+  // Révision DEMO-1-r3 (D-436, D-389) : compte `controle` (contrôleur de gestion) ajouté au jeu.
+  it('DEMO-1-r3 : comptes, projets, hiérarchie, affectations, modèle, projet clos, drapeaux, connexion de chefb', async () => {
     await demarrer(ctx);
 
     const users = await lire(
@@ -62,6 +63,7 @@ describe('Jeu de démonstration (D-117)', () => {
       ['bob', 'ressource', true],
       ['chefa', 'chef_de_projet', false],
       ['chefb', 'chef_de_projet', true],
+      ['controle', 'controleur_gestion', false],
     ]);
     for (const u of users.filter((x) => x.login !== 'admin')) {
       expect(u.initiales, `initiales de ${String(u.login)}`).toMatch(/^.{1,4}$/);

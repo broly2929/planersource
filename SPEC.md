@@ -23,6 +23,7 @@ Modes de planification écartés : travail en commun, régulier en jours entiers
 | Administrateur | Tout, dont utilisateurs, calendriers, paramètres ; seul à modifier l'ordre des projets (modifié par D-287, §5.10) |
 | Chef de projet | Créer et modifier ses projets, activités, jalons, affectations ; lancer le calcul ; valider les imputations de ses projets (modifié par D-265 : lit tous les projets, écrit dans sa portée seulement) (modifié par D-318 : le calcul est global, lancé sans condition d'écriture, §6 « Calcul global ») |
 | Leader métier | Chef de projet dont la portée d'écriture est tous les projets ordinaires ; valide les imputations de tous les projets ; ne voit aucun montant de vente, de marge ni de coût (D-265) |
+| Contrôleur de gestion | Lit tous les projets, ne modifie rien ; voit les montants de son périmètre ; enregistre des arrêtés si l'administrateur le permet (D-433, §2 « Rôle contrôleur de gestion, API (controleur-1, D-433) ») |
 | Ressource | Mes tâches, sa feuille de temps, lecture des calendriers ; aucun accès aux projets (6b, D-148) (modifié par REX-5, D-165 : la lecture se faisait par la section « Mon calendrier » de Mes tâches ; section supprimée par D-218 (5) : plus d'écran de lecture de son calendrier, les routes d'API sont inchangées) |
 
 Un utilisateur peut être ressource (planifiable) ou non. Authentification par identifiant (`login`, distinct de l'email, REX-2, D-077) et mot de passe (hachage argon2), session par cookie. Le premier administrateur est créé par la commande `npm run create-admin`. La session expire après 12 h.
@@ -178,6 +179,112 @@ Montants (coût, taux en euros, charge vendue, marge, écart à terminaison) : u
 | Utilisateurs | MAT-69 modifie (§2) | MAT-70 lit l'annuaire seulement (§2) | MAT-71 lit l'annuaire seulement (§2 D-265 point 2) | MAT-72 lit l'annuaire seulement (§2) |
 | Équipes et calendriers | MAT-73 modifie (§2, §3 « Équipes (lot 6a, D-147) ») | MAT-74 lit (§2) | MAT-75 lit (§2 D-265 point 2) | MAT-76 lit (§2) |
 
+### Rôles en liste blanche (droits-liste-blanche, D-432)
+
+Décision du porteur (2026-12-17) : préalable au rôle contrôleur de gestion (backlog, D-395). Aucun droit ne change pour les quatre rôles existants.
+
+1. **Liste blanche.** Chaque contrôle de rôle, dans l'API comme dans les écrans, nomme les rôles permis. Aucun contrôle ne permet « tout rôle sauf un ». Un rôle qu'aucun contrôle ne nomme (rôle ajouté plus tard, avant que son lot ne lui donne des droits) a au plus les droits du rôle ressource : sa feuille de temps, Mes tâches, ses propres absences, l'annuaire, les équipes, les calendriers ; aucun projet ni modèle, aucun calcul, aucune vue de charge, aucun montant.
+2. **Fonctions uniques.** API : `litProjets(role)` (`packages/api/src/droits/roles.ts`), vraie pour administrateur, chef de projet et leader métier, fausse sinon ; elle remplace toute comparaison du rôle à `ressource`. La portée de lecture des projets (`projetsVisibles`) nomme le chef de projet ; tout autre rôle non nommé lit une liste vide. `voitMontants` (§2 « Matrice des droits ») est inchangée. La portée des taux (`ressourcesEnPortee`) est vide pour tout rôle autre que chef de projet (SEC-143). Écrans : `litProjets(role)` et `voitMontants(role)` (`packages/web/src/droits.ts`, administrateur et chef de projet pour les montants, sous réserve de `peut_ecrire`), à la place des comparaisons à `ressource` et du test « leader métier ».
+3. **Garde-fou.** Aucune comparaison du rôle à `'ressource'` hors des deux modules de droits, dans `packages/api/src` et `packages/web/src`.
+4. **Cas** (tests RLB-n ; valeurs recopiées). Données : chef de projet C, `est_ressource`, chef du projet P, affecté à P et assigné sur une activité de P ; une autre ressource R ; une absence de C et une de R. Rôle injecté : la session de C est lue avec le rôle `inconnu` (rôle absent de toute liste). « Base inchangée » pour tout refus.
+
+| Cas | Route ou écran | Attendu |
+|---|---|---|
+| RLB-1 | `packages/api/src` | aucune comparaison du rôle à `'ressource'` hors `droits/roles.ts` |
+| RLB-2 | `packages/web/src` | aucune comparaison du rôle à `'ressource'` hors `droits.ts`, aucun `useEstLeader` |
+| RLB-3 | `litProjets` (API) | vrai : administrateur, chef de projet, leader métier ; faux : ressource, `inconnu` |
+| RLB-4 | `GET /api/projets`, `GET /api/modeles`, `POST /api/projets` | 403, base inchangée |
+| RLB-5 | `GET /api/projets/:P`, `GET /api/projets/:P/gantt`, `PATCH /api/projets/:P`, `POST /api/projets/:P/activites` | 404, base inchangée |
+| RLB-6 | `POST /api/calcul`, `GET /api/calcul/dernier` | 403, base inchangée (SEC-48) |
+| RLB-7 | `GET /api/charge?debut=2027-01`, `GET /api/pilotage/export?debut=2027-01` | 403 (SEC-45) |
+| RLB-8 | `GET /api/ressources/:R/planning`, `GET /api/imputations/export`, `GET /api/priorites`, `GET /api/modeles-vue`, `POST /api/modeles-vue` | 403, base inchangée |
+| RLB-9 | `GET /api/absences?du=2027-01-01&au=2027-01-31` ; même adresse avec `ressource_id=R` ; `GET /api/absences/grille?mois=2027-01` | ses seules absences ; 403 ; sa seule ligne |
+| RLB-10 | `GET /api/mes-taches` | 200, son assignation listée |
+| RLB-11 | `litProjets`, `voitMontants` (écran) | `litProjets` : vrai pour administrateur, chef de projet, leader métier, faux pour ressource et `inconnu` ; `voitMontants` : vrai pour administrateur et chef de projet, faux pour leader métier, ressource et `inconnu` |
+| RLB-12 | `ressourcesEnPortee` (C chef de P, affecté à P) | {C} avec le rôle chef de projet ; vide avec le rôle `inconnu` |
+
+### Rôle contrôleur de gestion, API (controleur-1, D-433)
+
+Décisions du porteur (2026-12-17) : rôle en lecture seule qui voit les montants d'un périmètre de projets ; droit d'enregistrer un arrêté donné par l'administrateur. Écrans : lot controleur-2.
+
+1. **Rôle `controleur_gestion`**, libellé « Contrôleur de gestion ». Migration 046 : la contrainte CHECK de `utilisateur.role` l'accepte ; table `controleur_perimetre (utilisateur_id, projet_id)` (clé primaire sur les deux, cascade à la suppression de l'un ou de l'autre) ; table `controleur_reglage (utilisateur_id clé primaire, peut_enregistrer_arretes booléen, faux par défaut)`. `POST` et `PATCH /api/utilisateurs` acceptent le rôle (administrateur seul, droits existants).
+2. **Périmètre.** `GET /api/utilisateurs/:id/perimetre` et `PUT /api/utilisateurs/:id/perimetre` { projets: entiers, peut_enregistrer_arretes: booléen }, administrateur seul (401, 403 autre rôle, 404 utilisateur inconnu ou supprimé, 400 corps invalide, 422 { erreur: 'Pas un contrôleur de gestion' } si le rôle n'est pas `controleur_gestion`, 422 { erreur: 'Projet inconnu' } si un identifiant n'est pas un projet ordinaire existant). Réponse 200 { projets: [ids triés, sans doublon], peut_enregistrer_arretes }. Le PUT remplace le tout en une transaction. Sans réglage : `projets` vide, case fausse. Les projets donnés sont des racines : le périmètre comprend leurs sous-projets, à toute profondeur. Ni historisé ni changé par un changement de rôle (gardé, sans effet hors du rôle) (modifié par D-435 : périmètre et case effacés quand le rôle quitte `controleur_gestion` et à la suppression de l'utilisateur).
+3. **Lecture.** `litProjets` vrai : il lit tous les projets et modèles, avec ce que lit un leader métier (Gantt, planning, Accueil, planning d'une ressource, vues de charge, priorités, écarts, modèles de vue, absences en lecture). `peut_ecrire` faux partout. (modifié par D-433, clôture, à ratifier : `GET /api/priorites` ne liste que les activités des projets où l'on écrit ; liste vide pour le contrôleur)
+4. **Écriture : rien.** Toute écriture de projet, d'élément, d'affectation, d'assignation, de saisie, de dépendance, de référence, toute copie : 403 { erreur: 'Interdit' } (projet lisible), base inchangée. Création d'un projet et calcul : 403 (`modifieProjets`, liste blanche administrateur, chef de projet, leader métier). Validation des imputations : aucune feuille (`projetsEcrits` vide). Export des imputations : 403. Taux : aucun en lecture ni en écriture (403) ; `GET /api/taux/du-jour` : liste vide. Seules ses propres feuille et absences, comme tout utilisateur. (précisé par D-433, clôture, à ratifier : et ses propres modèles de vue, comme tout lecteur de projets)
+5. **Montants.** `voitMontants` (fonction unique, D-395) : vrai pour le contrôleur sur un projet de son périmètre, faux ailleurs, sans condition d'écriture. Sur un tel projet : clés de vente, de marge et de coût des éléments du Gantt et du planning ; `projet.totaux` avec les huit clés ; historique du projet, charge vendue comprise ; export des coûts du projet ; `GET /api/charge/couts`, `GET /api/pilotage/export` en Coût : lignes de son périmètre seulement. Hors périmètre : comme le leader métier (aucune clé de montant, `totaux` absent, historique et export des coûts 403). Clés réservées à `peut_ecrire` (`date_client`, `ecart_client`, `engagement_depasse`, `charge_assignee` de la vue d'une activité) : absentes, historique compris. Aucun taux individuel : `taux_du_jour` des coûts fins vide, `taux` et `taux_source` des ressources d'un arrêté null (SEC-144). (précisé par D-433, clôture, à ratifier : l'export des coûts d'un projet du périmètre comprend la charge assignée des activités, SEC-146)
+6. **Arrêtés.** Lecture et export : ceux dont une ligne porte sur son périmètre (règle du chef, point 12 de §12.7). Enregistrement : 403 si `peut_enregistrer_arretes` est faux ; sinon permis, sur son périmètre. Suppression : 403.
+7. **Cas** (tests CTG-n ; valeurs recopiées). Données : administrateur A ; chef C, chef de P (sous-projet P1) ; chef H, chef de Q ; contrôleur K, périmètre [P] ; ressource Alice affectée à P et à Q avec un taux, assignée sur une feuille de P (charge vendue 10) et une feuille de Q (charge vendue 5).
+
+| Cas | Situation | Route | Attendu |
+|---|---|---|---|
+| CTG-1 | A ; C | `POST /api/utilisateurs` { role: 'controleur_gestion' } | A : 201, `role` 'controleur_gestion' ; C : 403, rien de créé |
+| CTG-2 | A | `PUT …/:K/perimetre` { projets: [P, P], peut_enregistrer_arretes: false } ; `GET` | 200 { projets: [P], peut_enregistrer_arretes: false } ; GET : idem |
+| CTG-3 | A ; C | `PUT …/:C/perimetre` par A ; `PUT …/:K/perimetre` { projets: [modèle M] } par A ; `PUT …/:K/perimetre` par C ; `GET …/:K/perimetre` par C | 422 'Pas un contrôleur de gestion' ; 422 'Projet inconnu' ; 403 ; 403 ; base inchangée |
+| CTG-4 | K | `GET /api/projets` | 200 ; P, P1, Q présents, `peut_ecrire` faux |
+| CTG-5 | K | `GET /api/projets/:P/gantt`, `…/:P1/gantt` | `peut_ecrire` faux ; `projet.totaux` avec les huit clés ; feuille avec `charge_vendue` 10 et `marge` |
+| CTG-6 | K | `GET /api/projets/:Q/gantt` | `peut_ecrire` faux ; ni `totaux`, ni `charge_vendue`, ni `marge` |
+| CTG-7 | K | `PATCH /api/projets/:P`, `POST /api/projets/:P/activites`, `PATCH /api/activites/:a`, `POST /api/projets/:P/copie`, `POST /api/projets`, `POST /api/calcul` | 403, base inchangée |
+| CTG-8 | K | `GET /api/projets/:P/historique` ; `…/:Q/historique` | 200 ; 403 |
+| CTG-9 | K | `GET /api/projets/:P/couts/export` ; `…/:Q/couts/export` | 200 ; 403 |
+| CTG-10 | K | `GET /api/charge/couts?debut=<mois>` | 200 ; lignes de P seulement, aucune de Q |
+| CTG-11 | K | `GET /api/utilisateurs/:Alice/taux` ; `POST …/taux` ; `GET /api/taux/du-jour?date=2027-01-15` ; `GET /api/imputations/export` | 403 ; 403, base inchangée ; 200 [] ; 403 |
+| CTG-12 | K, case fausse | `POST /api/arretes` | 403, base inchangée |
+| CTG-13 | K, case vraie | `POST /api/arretes` ; `GET /api/arretes/:id` ; `DELETE /api/arretes/:id` | 201 ; lignes de P seulement ; 403, arrêté gardé |
+| CTG-14 | K, périmètre vide | `GET /api/projets/:P/gantt` | aucune clé de montant, `totaux` absent |
+| CTG-15 | K, case vraie | `GET /api/charge/couts?debut=<mois>` ; arrêté enregistré puis `GET /api/arretes/:id` | `taux_du_jour` = [] ; chaque ressource avec `taux` et `taux_source` null (SEC-144) |
+| CTG-16 | K ; A | `GET /api/projets/:P/historique` | K : aucune `date_client` ; A : `date_client` présente (SEC-145) |
+
+### Rôle contrôleur de gestion, écrans (controleur-2, D-434)
+
+Décision du porteur (2026-12-17, option A) : le contrôleur ne voit que le strict minimum, Accueil et Pilotage ; la fiche d'un projet reste ouverte depuis l'Accueil, en lecture. L'API de controleur-1 est inchangée, sauf le point 5. Fonctions d'écran : `packages/web/src/droits.ts`.
+
+1. **Menu.** Contrôleur : « Accueil » et « Pilotage » seulement, même s'il est ressource planifiable (ni « Mes tâches », ni « Projets », ni « Imputations », ni « Utilisateurs », ni « Paramètres »). Les autres rôles : inchangés.
+2. **Adresses.** Contrôleur : `/projets` (tout onglet), `/modeles`, `/validation`, `/imputations`, `/mes-taches`, `/utilisateurs`, `/parametres`, `/calendriers/:id`, `/projets/:id/planning-manuel/:a` : redirection vers « / », sans entrée d'historique. `/projets/:id` reste ouverte.
+3. **Fiche d'un projet.** Contrôleur : onglets « Gantt » (par défaut) et « Historique » seulement ; « Planning » et « Affectations » absents ; un onglet demandé absent ouvre « Gantt ». « Historique » n'est proposé que sur un projet de son périmètre (point 5). Badge « Lecture seule », aucun bouton de modification, de copie ni « Calculer » (règles existantes). Gantt d'un projet de son périmètre : colonnes « Vendu », « Marge » et de coût proposées, région « Totaux du projet » et lien « Exporter les coûts » ; hors périmètre : rien de cela. Règle d'écran : montants d'un projet = `peut_ecrire` et rôle administrateur ou chef de projet ; contrôleur : `projet.totaux` présent dans la réponse du Gantt (l'API décide, D-433 point 5).
+4. **Pilotage.** Contrôleur : bascule « Coût » proposée ; onglet « Bilan à date » présent ; bouton « Enregistrer un bilan » seulement si sa case « Peut enregistrer des bilans » est cochée, description du dialogue « Les projets de votre périmètre. » ; pas de suppression (règle existante). « Analyse des écarts » : inchangé (lecture ; « Enregistrer une référence » sous `peut_ecrire`).
+5. **API, mon périmètre.** `GET /api/mon-perimetre` (toute session ; 401 sans session) → 200 { projets: identifiants des projets couverts (racines du périmètre et leurs descendants, hors modèles), croissants ; peut_enregistrer_arretes } ; autre rôle que contrôleur : { projets: [], peut_enregistrer_arretes: false }. Aucune écriture.
+6. **Utilisateurs (administrateur).** Option « Contrôleur de gestion » dans la liste « Rôle » des dialogues « Nouvel utilisateur » et « Modifier l'utilisateur » ; colonne « Rôle » de la liste : « Contrôleur de gestion ». Dialogue « Modifier l'utilisateur » d'un utilisateur dont le rôle enregistré est contrôleur : section « Périmètre » (`GET`/`PUT /api/utilisateurs/:id/perimetre`) : une case par projet racine ordinaire (hors modèles), triés par code, libellé « <code> — <nom> », cochée s'il est dans le périmètre ; case « Peut enregistrer des bilans » (`peut_enregistrer_arretes`) ; bouton « Enregistrer le périmètre » (enregistrement immédiat, indépendant du bouton « Enregistrer » du dialogue, comme les taux) ; succès : « Périmètre enregistré. » ; erreur : message de l'API.
+7. **Matrice des droits** (§2 « Matrice des droits (D-395) »), colonne « Contrôleur de gestion » : voir le tableau ci-dessous.
+8. **Cas** (tests ; valeurs recopiées). Données : administrateur A ; chef C, chef de P (racine) et de Q (racine), Alice affectée et assignée sur une activité de P et une de Q avec un taux ; contrôleur K, mot de passe des e2e.
+
+| Cas | Situation | Attendu |
+|---|---|---|
+| CTG-17 | K, périmètre [P], case vraie ; P1 sous-projet de P ; C | `GET /api/mon-perimetre` : K 200 { projets: [P, P1], peut_enregistrer_arretes: true } ; C 200 { projets: [], peut_enregistrer_arretes: false } ; sans session 401 |
+| CTGW-1 | `droits.ts` | `menuControleur` vrai pour `controleur_gestion` seul ; `montantsProjet(role, peutEcrire, totaux)` : administrateur et chef de projet : `peutEcrire` ; contrôleur : `totaux` présent ; leader métier, ressource, `inconnu` : faux ; `litProjets` : vrai pour le contrôleur |
+| E2E-1048 | A à l'écran : crée K (« Contrôleur de gestion »), ouvre « Modifier l'utilisateur », coche P, « Enregistrer le périmètre » ; puis K connecté | « Périmètre enregistré. » ; liste : rôle « Contrôleur de gestion » ; K : Gantt de P avec « Totaux du projet » et « Exporter les coûts » ; Gantt de Q sans |
+| E2E-1049 | K connecté | menu : « Accueil », « Pilotage » seulement ; `/projets`, `/imputations`, `/mes-taches`, `/utilisateurs` : URL « / » |
+| E2E-1050 | K, fiche de P puis de Q | P : onglets « Gantt », « Historique », badge « Lecture seule », pas de « Calculer » ; `?onglet=planning` : onglet « Gantt » sélectionné ; Q : onglet « Gantt » seul |
+| E2E-1051 | K, Pilotage, case fausse puis vraie | bascule avec « Coût » ; onglet « Bilan à date » ; case fausse : pas de bouton « Enregistrer un bilan » ; case vraie : bouton présent, dialogue « Les projets de votre périmètre. » |
+
+Matrice, colonne « Contrôleur de gestion » (D-434) :
+
+| Objet | Contrôleur de gestion |
+|---|---|
+| Projets et modèles | MAT-77 lit tous les projets (fiche depuis l'Accueil), aucun écran Projets ; ne modifie rien (D-433 points 3 et 4, D-434 points 1 à 3) |
+| Activités et jalons ; dépendances, affectations et assignations | MAT-78 lit (Gantt) ; ne modifie rien (D-433 point 4) |
+| Gantt et calcul | MAT-79 lit ; ne calcule pas (D-433 point 4) |
+| Accueil (Gantt global) | MAT-80 lit tous les projets (D-434 point 1) |
+| Coûts, taux et vendu | MAT-81 montants de son périmètre ; aucun taux (D-433 point 5) |
+| Pilotage, « Plan de charge » | MAT-82 lit ; mode Coût : périmètre seulement (D-433 point 5, D-434 point 4) |
+| Pilotage, « Analyse des écarts » | MAT-83 lit ; n'enregistre pas (D-434 point 4) |
+| Pilotage, « Bilan à date » et arrêtés | MAT-84 lit sur son périmètre ; enregistre si l'administrateur l'a permis ; ne supprime pas (D-433 point 6) |
+| Imputations (saisie, validation, export) | MAT-85 aucun écran (D-434 point 1) ; export 403 (D-433 point 4) |
+| Historique | MAT-86 projet de son périmètre seulement (D-433 point 5) |
+| Paramètres, Utilisateurs, Équipes et calendriers | MAT-87 aucun écran (D-434 point 1) |
+
+### Rôle contrôleur de gestion, changement de rôle (controleur-3, D-435)
+
+Décision du porteur (2026-12-17, « go », SEC-149) : le périmètre ne survit pas à un changement de rôle (révise le choix (vii) de D-433).
+
+1. **Règle.** `PATCH /api/utilisateurs/:id` qui fait passer le rôle de `controleur_gestion` à un autre rôle efface, dans la même transaction, les lignes de `controleur_perimetre` et `controleur_reglage` de cet utilisateur. Redevenu contrôleur, il a un périmètre vide et la case fausse. Un PATCH refusé (400, 404, 409) n'efface rien. La suppression d'un utilisateur (`DELETE /api/utilisateurs/:id`, suppression logique) efface aussi ces lignes (SEC-150). Aucun autre changement.
+2. **Cas** (tests ; valeurs recopiées). Données : celles de controleur-1 (point 7) ; K, périmètre [P], case vraie.
+
+| Cas | Situation | Attendu |
+|---|---|---|
+| CTG-18 | A : `PATCH /api/utilisateurs/:K` { role: 'chef_de_projet' } puis { role: 'controleur_gestion' } ; `GET …/:K/perimetre` | 200, 200 ; aucune ligne de K dans `controleur_perimetre` ni `controleur_reglage` après le premier PATCH ; GET : { projets: [], peut_enregistrer_arretes: false } |
+| CTG-19 | A : `PATCH /api/utilisateurs/:K` { role: 'chef_de_projet', capacite: -1 } | 400 ; base inchangée (périmètre [P], case vraie) |
+| CTG-20 | A : `DELETE /api/utilisateurs/:K` (SEC-150, ajouté par D-435) | 204 ; aucune ligne de K dans `controleur_perimetre` ni `controleur_reglage` (2 lignes avant) |
+
 ## 3. Modèle de données
 
 | Entité | Champs principaux |
@@ -315,6 +422,25 @@ Droits inchangés (option A du porteur) : aucun changement d'API.
 2. **Imputations.** L'entrée « Imputations » est visible pour tout utilisateur `est_ressource`, l'administrateur et le chef de projet. Onglets « Feuille de temps » (si `est_ressource` ou administrateur, comme aujourd'hui) et « Validation » (administrateur, chef de projet) (modifié par D-276 : onglet « Absences » en plus, §4 « Absences et charge depuis le taux » point 10). La liste d'onglets n'est affichée que s'il y a au moins deux onglets disponibles ; sinon, le contenu du seul onglet s'affiche directement. Onglet par défaut : Feuille de temps s'il est disponible, sinon Validation. Adresse `/imputations?onglet=validation&semaine=AAAA-MM-JJ` ; onglet inconnu ou indisponible pour l'utilisateur : onglet par défaut. Le paramètre `semaine` est commun (même règle de correction) et conservé au changement d'onglet. L'onglet Validation reprend tel quel l'ancien écran Validation (textes, tableau, dialogues, export, refus).
 3. **Suppression des entrées de menu** « Modèles » et « Validation » pour tous les rôles. Redirections sans entrée d'historique : `/modeles` → `/projets?onglet=modeles` (administrateur, chef) ; `/validation[?semaine=…]` → `/imputations?onglet=validation[&semaine=…]` (administrateur, chef) ; rôle ressource : « / » (donc /mes-taches), comme aujourd'hui. Tout lien interne vers `/modeles` ou `/validation` pointe vers la nouvelle adresse. L'entrée « Projets » est marquée active sur `/projets?onglet=modeles`.
 4. **Marques incrémentales.** §11 (« l'écran Modèles » → « l'onglet Modèles de l'écran Projets, D-247 ») et §7 « Écran Validation » point 1 (« modifié par D-247 : onglet Validation de l'écran Imputations »).
+
+### Fiche d'un projet : changer de projet (selecteur-projet, D-437)
+
+Demande du porteur (2026-12-17) : sur la fiche d'un projet, le nom en haut à gauche devient un menu déroulant pour passer à un autre projet. Écran seul : aucune route, migration ni droit nouveau.
+
+1. **Titre.** Fiche `/projets/:id` (projet ou modèle) chargée : le titre de niveau 1 contient un bouton dont le nom accessible est le nom du projet, suivi d'une icône de flèche vers le bas (décorative) ; infobulle « Changer de projet ». Le titre garde le nom seul pour nom accessible. Pendant le chargement ou en erreur : titre « Projet », sans bouton.
+2. **Entrées.** Projet ordinaire : les projets de `GET /api/projets` (ceux de la liste de l'écran Projets) ; modèle : ceux de `GET /api/modeles`. Liste chargée à la première ouverture du menu (« Chargement… » pendant ; échec : « Impossible de charger les projets. ») (modifié par D-437 (3) : relue à chaque ouverture, la liste déjà lue restant affichée pendant la relecture). Ordre de l'arborescence de l'écran Projets, tout déplié, sans activités (racines puis sous-projets, frères par rang, §5.10 point 7) ; une entrée par projet, libellé « <code> — <nom> », retrait de l'arborescence ; le projet ouvert est coché (`menuitemradio`, `aria-checked`). Menu défilant au-delà de la hauteur de la fenêtre.
+3. **Choix.** Choisir un autre projet ouvre `/projets/<id>` avec une entrée d'historique ; le paramètre `onglet` est conservé s'il est présent, tout autre paramètre est abandonné (`activite` compris) ; un onglet absent pour le projet choisi ouvre l'onglet par défaut (règle existante de la fiche). Choisir le projet ouvert ferme le menu sans rien changer. Échap ferme le menu, le focus revient au bouton.
+4. **Rôles.** Tout rôle qui ouvre la fiche : administrateur, chef de projet, leader métier, contrôleur de gestion (§2 « Rôle contrôleur de gestion, écrans » point 2 : `/projets/:id` reste ouverte ; il lit tous les projets, D-433). Le rôle ressource n'ouvre pas la fiche (inchangé).
+5. **Cas** (tests ; valeurs recopiées). Données : administrateur A ; chef C, chef de P (code SPA, racine), P1 (SPB, sous-projet de P) et Q (SPC, racine, rang après P) ; modèles M (SPM) et N (SPN) ; contrôleur K.
+
+| Cas | Situation | Attendu |
+|---|---|---|
+| SPJW-1 | `entreesSelecteur(projets, courant)` | ordre P, P1, Q ; profondeurs 0, 1, 0 ; libellés « SPA — <nom> » ; seul `courant` coché |
+| SPJW-2 | `adresseAutreProjet(id, recherche)` | `?onglet=affectations&activite=3` → `/projets/<id>?onglet=affectations` ; sans paramètre → `/projets/<id>` ; `?activite=3` seul → `/projets/<id>` |
+| E2E-1053 | C, fiche de P, onglet « Affectations » ; ouvre le menu du titre, choisit Q | menu : « SPA — … », « SPB — … », « SPC — … » dans cet ordre, P coché ; après le choix : adresse `/projets/<Q>?onglet=affectations`, titre « Projet Q », onglet « Affectations » sélectionné ; retour arrière : fiche de P |
+| E2E-1054 | A, fiche du modèle M ; ouvre le menu, choisit N | menu : modèles seuls (« SPM — … », « SPN — … »), aucun projet ordinaire ; fiche de N |
+| E2E-1055 | K, fiche de P `?onglet=gantt` ; choisit Q | menu présent avec P, P1, Q ; fiche de Q, onglet « Gantt » sélectionné |
+| E2E-1056 | C, fiche de P ; ouvre puis ferme le menu ; « Modifier le projet », nom « Projet P renommé », « Enregistrer » ; rouvre le menu | première entrée « SPA — Projet P renommé » |
 
 ### Onglet Priorités (priorites, D-313)
 

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { lirePlanningRessource } from '../planning/planning-ressource.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
+import { litProjets } from '../droits/roles.js';
 
 /** Planning d'une ressource (lot 6e, D-157 (2)) : administrateur et chef de projet, lecture seule. */
 export function ressourcePlanningRoutes(app: FastifyInstance, { pool }: AppDeps): void {
@@ -10,7 +11,7 @@ export function ressourcePlanningRoutes(app: FastifyInstance, { pool }: AppDeps)
     { preHandler: requireUser },
     async (request, reply) => {
       const user = request.user!;
-      if (user.role === 'ressource') return reply.code(403).send({ erreur: 'Interdit' });
+      if (!litProjets(user.role)) return reply.code(403).send({ erreur: 'Interdit' });
       const { id } = request.params;
       const numero = /^\d{1,10}$/.test(id) ? Number(id) : 0;
       const plan =

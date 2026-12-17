@@ -1870,3 +1870,59 @@ Prérequis : `npm run demo` puis `npm run dev:demo` ; connexion `admin` / `admin
 2. Même vue. Attendu : le nom de chaque activité (« <WBS> <nom> ») est un lien souligné, décollé du bord gauche du tableau.
 3. Clic sur le nom d'une activité. Attendu : Gantt du projet, dialogue « Modifier l'activité » ouvert ; retour arrière du navigateur : planning de la ressource.
 4. Menu « Colonnes » du planning d'une ressource. Attendu : pas de case « Projet » ; « Rétablir l'affichage par défaut » rend Activité, Début, Fin.
+
+## Recette droits-liste-blanche (D-432)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`. Aucun écran nouveau : le lot ne change aucun droit des quatre rôles ; ces gestes le vérifient.
+
+1. Connexion `chefa` / `chefa-demonstration`. Attendu : menu Accueil, Projets, Pilotage, Imputations ; Gantt d'un de ses projets avec colonnes « Vendu » et « Marge » proposées et région « Totaux du projet ».
+2. Même compte, Pilotage, bascule Coût. Attendu : montants de ses seuls projets, comme avant.
+3. Connexion `alice` / `alice-demonstration` (rôle ressource). Attendu : redirection vers « Mes tâches » ; `/projets` et `/pilotage` ramènent à « Mes tâches » ; Imputations, Absences : sa seule ligne.
+4. Connexion `admin` / `admin`, Utilisateurs : passer un compte en « Leader métier », se connecter avec. Attendu : Gantt sans « Vendu », « Marge » ni « Totaux du projet » ; Pilotage sans affichage en Coût (aucun montant).
+
+## Recette controleur-1 (D-433)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`. API seule (écrans au lot controleur-2) : gestes par `curl` avec un cookie de session (`-c`/`-b`), ou par l'onglet Réseau du navigateur.
+
+1. En `admin` : `POST /api/utilisateurs` { login: 'ctrl', nom: 'Contrôleur', role: 'controleur_gestion', mot_de_passe: 'ctrl' }, puis `PUT /api/utilisateurs/<id>/perimetre` { projets: [<un projet racine>], peut_enregistrer_arretes: false }. Attendu : 201 puis 200, `projets` trié sans doublon.
+2. Connexion `ctrl` / `ctrl`, Accueil et Gantt d'un projet du périmètre. Attendu : tous les projets listés ; colonnes « Vendu » et « Marge » et région « Totaux du projet » sur ce projet seulement ; aucun bouton de modification ni « Calculer ».
+3. Même compte, Gantt d'un projet hors périmètre. Attendu : aucun montant, pas de « Totaux du projet ».
+4. Même compte, Pilotage, bascule Coût. Attendu : lignes de son périmètre seulement ; aucun taux affiché.
+5. Même compte, enregistrer un arrêté. Attendu : refusé (403) ; après la case cochée par `admin` (étape 1 avec `peut_enregistrer_arretes: true`) : accepté.
+
+## Recette controleur-2 (D-434)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`.
+
+1. Connexion `admin` / `admin`, Utilisateurs, « Nouvel utilisateur » : rôle « Contrôleur de gestion ». Attendu : la liste affiche « Contrôleur de gestion » dans la colonne Rôle.
+2. Crayon de ce compte. Attendu : section « Périmètre » sous les autres champs, une case par projet racine « <code> — <nom> », case « Peut enregistrer des bilans » décochée. Cocher un projet, « Enregistrer le périmètre ». Attendu : « Périmètre enregistré. ».
+3. Connexion avec ce compte. Attendu : menu « Accueil » et « Pilotage » seulement ; `/projets` ou `/imputations` ramène à l'Accueil.
+4. Accueil, clic sur le projet coché. Attendu : fiche en « Lecture seule », onglets « Gantt » et « Historique », région « Totaux du projet » et « Exporter les coûts » ; un autre projet : onglet « Gantt » seul, sans montant.
+5. Pilotage. Attendu : bascule avec « Coût » (lignes du périmètre seulement), onglet « Bilan à date » sans « Enregistrer un bilan » ; après la case cochée par `admin` : bouton présent.
+
+## Recette controleur-3 (D-435)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion `admin` / `admin`.
+
+1. Utilisateurs : un contrôleur avec un projet coché et « Peut enregistrer des bilans » cochée. Passer son rôle à « Chef de projet », enregistrer, puis le remettre à « Contrôleur de gestion ». Attendu : section « Périmètre » sans aucune case cochée.
+2. Supprimer un contrôleur. Attendu : suppression acceptée, comme pour un autre compte.
+
+## Recette demo-controleur (D-436)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`.
+
+1. Fin de `npm run demo`. Attendu : la liste des comptes affiche `controle  contrôleur de gestion (montants de DEMO-R et DEMO-S, bilans permis)`.
+2. Connexion `controle` / `controle-demonstration`. Attendu : menu « Accueil » et « Pilotage » seulement.
+3. Accueil, DEMO-R puis DEMO-Q. Attendu : « Totaux du projet » sur DEMO-R (et DEMO-S), aucun montant sur DEMO-Q.
+4. Pilotage, « Bilan à date ». Attendu : bouton « Enregistrer un bilan » présent.
+
+
+## Recette selecteur-projet (D-437)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`.
+
+1. Chef ou administrateur : Projets, ouvrir un projet, onglet « Affectations ». Cliquer sur le nom en haut à gauche. Attendu : menu des projets dans l'ordre de l'écran Projets, sous-projets en retrait, projet ouvert coché.
+2. Choisir un autre projet. Attendu : sa fiche s'ouvre sur « Affectations ».
+3. Bouton retour du navigateur. Attendu : retour au projet précédent.
+4. Ouvrir un modèle (onglet « Modèles »), puis le menu du titre. Attendu : les modèles seuls.
+5. Connexion `controle` / `controle-demonstration`, Accueil, ouvrir DEMO-R, menu du titre, choisir DEMO-Q. Attendu : fiche de DEMO-Q, onglet « Gantt ».

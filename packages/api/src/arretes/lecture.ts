@@ -16,6 +16,7 @@ import { MAX_ID } from '../planning/identifiant.js';
 import { listerMois, type FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
+import { voitTaux } from '../droits/roles.js';
 
 type Ligne = LectureArrete['lignes'][number];
 type Ressource = LectureArrete['ressources'][number];
@@ -176,7 +177,12 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
   return {
     resume,
     ressources: rr
-      .map((r) => ({ ...r, taux: r.taux === null ? null : nombre(r.taux) }))
+      // D-433 point 5, SEC-144 : taux figés cachés au contrôleur de gestion.
+      .map((r) =>
+        voitTaux(acteur.role)
+          ? { ...r, taux: r.taux === null ? null : nombre(r.taux) }
+          : { ...r, taux: null, taux_source: null },
+      )
       .sort((a, b) => comparer(a.nom, b.nom) || a.ressource_id - b.ressource_id),
     projets: pp.sort((a, b) => comparer(a.code, b.code) || a.projet_id - b.projet_id),
     activites: aa.map((a) => ({

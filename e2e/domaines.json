@@ -51,10 +51,12 @@
     "libelles.spec.ts"
   ],
   "projets": [
+    "selecteur-projet.spec.ts",
     "charge-lisible.spec.ts",
     "charge-taux.spec.ts",
     "cloture-c2.spec.ts",
     "colonne-ressources.spec.ts",
+    "controleur-gestion.spec.ts",
     "couts-1.spec.ts",
     "couts-2.spec.ts",
     "couverture-ecrans.spec.ts",

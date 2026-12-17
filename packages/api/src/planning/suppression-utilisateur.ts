@@ -107,6 +107,9 @@ export async function supprimerUtilisateur(
     );
     // Modèles de vue du Pilotage (SPEC §12.7 point 24, D-354) : supprimés avec l'utilisateur, sans historique.
     await db.query('DELETE FROM modele_vue WHERE compte = $1', [id]);
+    // SEC-150 (D-435) : périmètre et case d'un contrôleur de gestion effacés (suppression logique, pas de cascade).
+    await db.query('DELETE FROM controleur_perimetre WHERE utilisateur_id = $1', [id]);
+    await db.query('DELETE FROM controleur_reglage WHERE utilisateur_id = $1', [id]);
     const objet = { id, nom: avant.nom, role: avant.role };
     await enregistrer(db, { utilisateurId: par, entite: 'utilisateur', avant: objet, apres: null });
     return { statut: 'ok' as const, jetons: sessions.rows.map((s) => s.jeton_hash) };

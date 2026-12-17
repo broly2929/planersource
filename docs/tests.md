@@ -667,7 +667,8 @@ Utilisateur (POST et PATCH /api/utilisateurs) :
 | login | Identifiant (création : vide = repris de l'email ; modification) ; colonne « Identifiant » (D-077) | E2E-71, E2E-72, E2E-73, E2E-74 |
 | initiales | Initiales, facultatives (création, modification) ; colonne « Initiales » (D-077) ; écran consommateur : texte à droite des barres du Gantt du projet et de l'Accueil, case « Initiales » (lot 3d-1, D-088 (2)) | E2E-71, E2E-72, E2E-125, E2E-129, E2E-130, E2E-131 |
 | mot_de_passe | Mot de passe (création) ; Nouveau mot de passe, facultatif (modification) | E2E-46, E2E-53, E2E-69, E2E-70 |
-| role | Rôle (création, modification) ; valeur `leader_metier` : « Leader métier » dans les deux listes et dans la colonne Rôle (D-268) | E2E-46, E2E-48, E2E-704, E2E-706 |
+| role | Rôle (création, modification) ; valeur `leader_metier` : « Leader métier » dans les deux listes et dans la colonne Rôle (D-268) ; valeur `controleur_gestion` : « Contrôleur de gestion » (D-434) | E2E-46, E2E-48, E2E-704, E2E-706, E2E-704-r1, E2E-1048 |
+| projets, peut_enregistrer_arretes (PUT /api/utilisateurs/:id/perimetre) | Section « Périmètre » du dialogue « Modifier l'utilisateur » : cases des projets racines, case « Peut enregistrer des bilans » (D-434) | E2E-1048, E2E-1052 |
 | est_ressource | Ressource planifiable (création, modification) | E2E-47, E2E-48, E2E-51 |
 | capacite | Capacité (j/jour) (création, modification) | E2E-46, E2E-49 |
 | calendrier_id | Calendrier (création, modification) | E2E-46, E2E-49 |
@@ -7216,3 +7217,113 @@ Fondé sur D-430 et SPEC « Accueil : planning d'une ressource (lot 6e, D-157) �
 | E2E-919-r1 | Révision de E2E-919 : libellé d'une ligne d'activité lu dans la 1re cellule (avant : 2e), l'activité étant la première colonne ; ordre attendu ORDRE_ACCUEIL inchangé ; tag `tests-accueil-liens-r1` | point 13 (D-430) | accueil-liens | e2e/tests/rex-chemins.spec.ts |
 
 Couverture des champs (accueil-liens, D-430) : aucun champ modifiable nouveau ; aucune route touchée.
+
+## Lot droits-liste-blanche (D-432) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-432 et SPEC §2 « Rôles en liste blanche (droits-liste-blanche, D-432) ». Tag `tests-droits-liste-blanche`, révisions `tests-droits-liste-blanche-rN`. Domaines e2e déclarés pour `tests-cibles` : authentification, projets, gantt, accueil, plan-de-charge, validation.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| RLB-1 | Garde-fou : aucune comparaison du rôle à `'ressource'` dans `packages/api/src` hors `droits/roles.ts` | point 3 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-2 | Garde-fou : aucune comparaison du rôle à `'ressource'` dans `packages/web/src` hors `droits.ts`, aucun `useEstLeader` | point 3 (D-432) | droits-liste-blanche | packages/web/test/droits-liste-blanche.test.ts |
+| RLB-3 | `litProjets` (API) : vrai administrateur, chef de projet, leader métier ; faux ressource, `inconnu` | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-4 | Rôle `inconnu` : `GET /api/projets`, `GET /api/modeles`, `POST /api/projets` : 403, base inchangée | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-5 | Rôle `inconnu`, chef de P : `GET /api/projets/:P`, `…/gantt`, `PATCH /api/projets/:P`, `POST …/activites` : 404, base inchangée | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-6 | Rôle `inconnu` : `POST /api/calcul`, `GET /api/calcul/dernier` : 403, base inchangée (SEC-48) | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-7 | Rôle `inconnu` : `GET /api/charge`, `GET /api/pilotage/export` : 403 (SEC-45) | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-8 | Rôle `inconnu` : planning d'une ressource, export des imputations, priorités, modèles de vue (lecture, création) : 403, base inchangée | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-9 | Rôle `inconnu` : absences : les siennes seules ; celles de R : 403 ; grille : sa seule ligne | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-10 | Rôle `inconnu` : `GET /api/mes-taches` : 200, son assignation listée | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-11 | Écran : `litProjets` et `voitMontants` (`droits.ts`), table des cinq rôles dont `inconnu` | point 4 (D-432) | droits-liste-blanche | packages/web/test/droits-liste-blanche.test.ts |
+| RLB-12 | `ressourcesEnPortee` : C, chef de P et affecté à P : {C} avec le rôle chef de projet, vide avec le rôle `inconnu` (SEC-143) | point 1 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-1-r1 | Révision de RLB-1 (SEC-141, D-271) : garde-fou sur le fichier entier, espaces et sauts de ligne réduits ; avant : `role ===`/`!==` `'ressource'` sur une ligne ; après : en plus guillemets doubles, `==`, `!=`, `<>`, `case 'ressource':`, `['ressource'].includes(` ; tag `tests-droits-liste-blanche-r1` | point 3 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-2-r1 | Révision de RLB-2 (SEC-141, D-271) : mêmes formes que RLB-1-r1 dans `packages/web/src` ; tag `tests-droits-liste-blanche-r1` | point 3 (D-432) | droits-liste-blanche | packages/web/test/droits-liste-blanche.test.ts |
+| RLB-7-r1 | Révision de RLB-7 (@reviewer, D-271) : avant : code 403 seul ; après : 403 et base inchangée (`refusSansEffet`, tables du lot plus `absence`) ; tag `tests-droits-liste-blanche-r2` | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+| RLB-9-r1 | Révision de RLB-9 (@reviewer, D-271) : absences de R ; avant : code 403 seul ; après : 403 et base inchangée ; tag `tests-droits-liste-blanche-r2` | point 4 (D-432) | droits-liste-blanche | packages/api/test/droits-liste-blanche.test.ts |
+
+Couverture des champs (droits-liste-blanche, D-432) : aucun champ modifiable nouveau.
+
+## Lot controleur-1 (D-433) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-433 et SPEC §2 « Rôle contrôleur de gestion, API (controleur-1, D-433) ». Tag `tests-controleur-1`, révisions `tests-controleur-1-rN`. Domaines e2e déclarés : authentification, utilisateurs-equipes-calendriers, projets, gantt, plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CTG-1 | Création d'un contrôleur : A 201, C 403 rien de créé | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-2 | Périmètre : PUT [P, P] puis GET : { projets: [P], peut_enregistrer_arretes: false } | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-3 | Périmètre : refus 422 (pas un contrôleur, projet inconnu ou modèle), 403 (chef), base inchangée | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-4 | Contrôleur : `GET /api/projets` : P, P1, Q, `peut_ecrire` faux | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-5 | Contrôleur : Gantt de P et P1 : huit clés de `totaux`, vendu 10 et marge sur la feuille | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-6 | Contrôleur : Gantt de Q : aucune clé de montant, pas de `totaux` | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-7 | Contrôleur : écritures, copie, création, calcul : 403, base inchangée | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-8 | Contrôleur : historique de P 200, de Q 403 | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-9 | Contrôleur : export des coûts de P 200, de Q 403 | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-10 | Contrôleur : `GET /api/charge/couts` : lignes de P seulement | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-11 | Contrôleur : taux 403 (lecture, écriture base inchangée), taux du jour [], export des imputations 403 | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-12 | Contrôleur, case fausse : `POST /api/arretes` 403, base inchangée | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-13 | Contrôleur, case vraie : arrêté 201, lignes de P seules, suppression 403 | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-14 | Contrôleur, périmètre vide : Gantt de P sans montant | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-15 | Contrôleur : `taux_du_jour` des coûts fins vide ; ressources d'un arrêté sans `taux` ni `taux_source` (SEC-144) ; rouge sous le tag `tests-controleur-1-r2` (tests nouveaux, pas une révision) | point 5 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-16 | Contrôleur : historique de P sans `date_client` ; administrateur : présente (SEC-145) ; rouge sous le tag `tests-controleur-1-r2` (tests nouveaux, pas une révision) | point 5 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+| CTG-11-r1 | Révision de CTG-11 (D-271) : taux du jour ; avant : `GET /api/taux/du-jour` sans date (400, la route exige `date`) ; après : `?date=2027-01-15` ; tag `tests-controleur-1-r1` | point 7 (D-433) | controleur-1 | packages/api/test/controleur-gestion.test.ts |
+
+Couverture des champs (controleur-1, D-433) : `role` 'controleur_gestion' (POST, PATCH /api/utilisateurs) → écran Utilisateurs au lot controleur-2 ; `projets` et `peut_enregistrer_arretes` (PUT /api/utilisateurs/:id/perimetre) → écran au lot controleur-2 (hors écran dans ce lot, API seule).
+
+## Lot controleur-2 (D-434) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-434 et SPEC §2 « Rôle contrôleur de gestion, écrans (controleur-2, D-434) ». Tag `tests-controleur-2`, révisions `tests-controleur-2-rN`. Domaines e2e déclarés : authentification, utilisateurs-equipes-calendriers, projets, gantt, accueil, plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CTG-17 | `GET /api/mon-perimetre` : contrôleur { projets: [P, P1], case vraie } ; chef { [], false } ; sans session 401 | point 5 (D-434) | controleur-2 | packages/api/test/controleur-gestion.test.ts |
+| CTGW-1 | `droits.ts` : `menuControleur`, `montantsProjet`, `litProjets` du contrôleur | points 1 et 3 (D-434) | controleur-2 | packages/web/test/controleur-gestion.test.ts |
+| E2E-1048 | Administrateur à l'écran : crée un contrôleur, coche P, « Enregistrer le périmètre » ; le contrôleur voit les totaux de P, pas de Q | points 3 et 6 (D-434) | controleur-2 | e2e/tests/controleur-gestion.spec.ts |
+| E2E-1049 | Contrôleur : menu Accueil et Pilotage ; adresses interdites ramenées à « / » | points 1 et 2 (D-434) | controleur-2 | e2e/tests/controleur-gestion.spec.ts |
+| E2E-1050 | Contrôleur : fiche de P (Gantt, Historique, lecture seule) ; de Q (Gantt seul) | point 3 (D-434) | controleur-2 | e2e/tests/controleur-gestion.spec.ts |
+| E2E-1051 | Contrôleur : Pilotage, Coût, Bilan à date ; « Enregistrer un bilan » selon la case | point 4 (D-434) | controleur-2 | e2e/tests/controleur-gestion.spec.ts |
+| E2E-1052 | Administrateur à l'écran : coche « Peut enregistrer des bilans », « Enregistrer le périmètre » ; le contrôleur voit « Enregistrer un bilan » dans le Pilotage (@reviewer ; test de couverture, vert d'emblée) | points 4 et 6 (D-434) | controleur-2 | e2e/tests/controleur-gestion.spec.ts |
+| E2E-704-r1 | Révision de E2E-704 (D-389, D-434 point 6) : listes « Rôle » de l'écran Utilisateurs ; avant : Administrateur, Chef de projet, Leader métier, Ressource ; après : en plus « Contrôleur de gestion », en dernier ; tag `tests-controleur-2-r1` | point 6 (D-434) | controleur-2 | e2e/tests/droits-2.spec.ts |
+
+Couverture des champs (controleur-2, D-434) : `role` 'controleur_gestion' → liste « Rôle » des dialogues de l'écran Utilisateurs (E2E-1048) ; `projets` → cases de la section « Périmètre » (E2E-1048) ; `peut_enregistrer_arretes` → case « Peut enregistrer des bilans » (E2E-1048 : non cochée ; E2E-1052 : cochée à l'écran, effet dans le Pilotage ; E2E-1051 la pose en base).
+
+## Lot controleur-3 (D-435) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-435 et SPEC §2 « Rôle contrôleur de gestion, changement de rôle (controleur-3, D-435) ». Tag `tests-controleur-3`, révisions `tests-controleur-3-rN`. Domaines e2e déclarés : utilisateurs-equipes-calendriers.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CTG-18 | Rôle quitté puis repris : périmètre et case effacés, GET { [], faux } (SEC-149) | point 2 (D-435) | controleur-3 | packages/api/test/controleur-gestion.test.ts |
+| CTG-19 | PATCH refusé (400) : périmètre et case gardés, base inchangée | point 2 (D-435) | controleur-3 | packages/api/test/controleur-gestion.test.ts |
+| CTG-20 | Suppression du contrôleur : périmètre et case effacés (SEC-150, @securite) | point 1 (D-435) | controleur-3 | packages/api/test/controleur-gestion.test.ts |
+
+Couverture des champs (controleur-3, D-435) : aucun champ modifiable nouveau.
+
+## Lot demo-controleur (D-436) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-436 (1). Tag `tests-demo-controleur`, révisions `tests-demo-controleur-rN`. Aucun domaine e2e.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| DCG-1 | Démo : compte `controle`, contrôleur de gestion, périmètre DEMO-R et DEMO-S, case vraie | D-436 (1) | demo-controleur | packages/api/test/demo-controleur.test.ts |
+| DCG-2 | Démo : `controle` voit `totaux` sur DEMO-R, pas sur DEMO-Q | D-436 (1) | demo-controleur | packages/api/test/demo-controleur.test.ts |
+| DEMO-1-r3 | Révision de DEMO-1-r2 (D-389, D-436) : comptes du jeu ; avant : admin, alice, bob, chefa, chefb ; après : en plus `controle`, `controleur_gestion`, non ressource ; tag `tests-demo-controleur-r1` | D-436 (1) | demo-controleur | packages/api/test/demo.test.ts |
+
+Couverture des champs (demo-controleur, D-436) : aucun champ modifiable nouveau.
+
+
+## Lot selecteur-projet (D-437) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-437 et SPEC §3 « Fiche d'un projet : changer de projet (selecteur-projet, D-437) ». Tag `tests-selecteur-projet`, révisions `tests-selecteur-projet-rN`. Domaines e2e déclarés : projets.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SPJW-1 | `entreesSelecteur` : ordre de l'arborescence, profondeurs, libellés « code — nom », projet ouvert coché | point 2 (D-437) | selecteur-projet | packages/web/test/selecteur-projet.test.ts |
+| SPJW-2 | `adresseAutreProjet` : `onglet` conservé, autres paramètres abandonnés | point 3 (D-437) | selecteur-projet | packages/web/test/selecteur-projet.test.ts |
+| E2E-1053 | Chef : fiche de P, « Affectations » ; menu du titre (P, P1, Q, P coché), choix de Q : fiche de Q, même onglet ; retour arrière : P | points 1 à 3 (D-437) | selecteur-projet | e2e/tests/selecteur-projet.spec.ts |
+| E2E-1054 | Administrateur : fiche du modèle M ; menu : modèles seuls ; choix de N | point 2 (D-437) | selecteur-projet | e2e/tests/selecteur-projet.spec.ts |
+| E2E-1055 | Contrôleur : fiche de P (Gantt) ; menu présent ; choix de Q, onglet « Gantt » | point 4 (D-437) | selecteur-projet | e2e/tests/selecteur-projet.spec.ts |
+| SMB-5-r6 | Révision de SMB-5-r5 (D-271, D-437, @reviewer, tag `tests-selecteur-projet-r1`) : le relevé écarte le bouton « Changer de projet » du titre de la fiche (absent de la référence : son icône décalait le rang des `svg` et `path` de l'écran Gantt, mécanisme de SMB-5-r1) ; référence et valeurs inchangées | point 1 (D-437) | selecteur-projet | e2e/tests/mode-releve.ts |
+| E2E-1056 | Chef : fiche de P, menu ouvert une fois, puis « Modifier le projet » renomme P ; le menu rouvert affiche le nouveau nom (liste relue à chaque ouverture, @reviewer) | point 2 (D-437) | selecteur-projet | e2e/tests/selecteur-projet.spec.ts |
+| CLR-17-r2 | Révision de CLR-17-r1 (D-271, D-437, tag `tests-selecteur-projet-r3`) : inventaire des classes `accent-bg` du web ; avant : 17 entrées ; après : en plus `projets/SelecteurProjet.tsx data-[highlighted]:bg-accent-bg` (entrée surlignée du menu du titre, même classe que les menus existants) ; les autres valeurs inchangées | point 2 (D-437) | selecteur-projet | packages/web/test/couleurs.test.ts |
+
+Couverture des champs (selecteur-projet, D-437) : aucun champ modifiable nouveau (navigation seule).

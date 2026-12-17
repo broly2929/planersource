@@ -179,7 +179,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     const projetId = identifiant(request.params.id);
     const acces = await verdictProjet(pool, request.user!, projetId, false);
     if (acces.verdict) return refuser(reply, acces.verdict);
-    const finances = voitMontants(request.user!, acces.peutEcrire);
+    const finances = voitMontants(request.user!, acces.peutEcrire, acces.dansPerimetre);
     const lignes = await lirePlanning(pool, acces.projet.id, acces.peutEcrire, finances);
     const avec = await elementsAvecRessource(pool, [acces.projet.id]);
     // D-316 : `sans_ressource` toujours faux pour un jalon
@@ -200,7 +200,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
           vendu,
           acces.peutEcrire,
           assignees,
-          voitMontants(request.user!, acces.peutEcrire),
+          voitMontants(request.user!, acces.peutEcrire, acces.dansPerimetre),
           voitNotes(request.user!),
         ),
         a.id,

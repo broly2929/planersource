@@ -4,7 +4,7 @@ import type { AppDeps } from '../app.js';
 import { CATALOGUE } from '../charge/tableau.js';
 import { transaction } from '../db/transaction.js';
 import { identifiant, idCorps } from '../planning/identifiant.js';
-import { requireNonRessource } from './acces.js';
+import { requireLecteurProjets } from './acces.js';
 
 const INVALIDE = { erreur: 'Données invalides' };
 const INTROUVABLE = { erreur: 'Modèle de vue introuvable' };
@@ -77,11 +77,11 @@ const estDoublon = (err: unknown): boolean =>
 
 /**
  * `/api/modeles-vue` (SPEC §12.7 points 18 à 21, D-354) : modèles de vue du Pilotage, propres à chaque compte.
- * Aucune donnée de charge ni de coût n'est lue, aucune écriture d'historique. Ordre des refus : 401, 403 (rôle
- * ressource), 400, 404, 422.
+ * Aucune donnée de charge ni de coût n'est lue, aucune écriture d'historique. Ordre des refus : 401, 403 (tout
+ * rôle qui ne lit pas de projets, D-432), 400, 404, 422.
  */
 export function modelesVueRoutes(app: FastifyInstance, { pool }: AppDeps): void {
-  const opts = { preHandler: requireNonRessource };
+  const opts = { preHandler: requireLecteurProjets };
 
   app.get('/api/modeles-vue', opts, async (request) => {
     const { rows } = await pool.query<LigneModele>(
