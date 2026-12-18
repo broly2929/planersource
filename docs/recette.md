@@ -1926,3 +1926,23 @@ Prérequis : `npm run demo` puis `npm run dev:demo`.
 3. Bouton retour du navigateur. Attendu : retour au projet précédent.
 4. Ouvrir un modèle (onglet « Modèles »), puis le menu du titre. Attendu : les modèles seuls.
 5. Connexion `controle` / `controle-demonstration`, Accueil, ouvrir DEMO-R, menu du titre, choisir DEMO-Q. Attendu : fiche de DEMO-Q, onglet « Gantt ».
+
+## Recette horizon-calcul (D-440)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`.
+
+1. Administrateur : un projet de démonstration, onglet « Planning », ajouter une activité « Longue » et l'assigner à une ressource affectée au projet, sans date de fin d'affectation, charge 900 j.
+2. Gantt du projet, « Calculer », date de début du jour. Attendu : « Planning calculé. », aucune notification « … j non posé » pour « Longue ».
+3. Survoler la barre de « Longue ». Attendu : fin planifiée environ trois ans et demi plus tard (au-delà de l'ancien horizon de 3 ans).
+4. Fiche du projet, onglet « Affectations » : mettre une date de fin d'affectation à la fin du mois, puis recalculer. Attendu : avertissement « Longue — <ressource> : <reste> j non posé » (règle inchangée).
+
+## Recette conges-previsionnels (D-441)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
+
+1. Utilisateurs, onglet « Calendriers », ouvrir « Calendrier par défaut ». Attendu : section « Congés prévisionnels » avec « Aucun forfait de congés. ».
+2. « Modifier le calendrier » : « Congés prévisionnels (jours par an) » 25, « Congés connus jusqu'au » à la fin du mois prochain, « Enregistrer ». Attendu : « Forfait : 25 jours par an » et « Congés connus jusqu'au JJ/MM/AAAA ».
+3. Pilotage, onglet « Plan de charge », depuis le mois courant : survoler une cellule d'une ressource de ce calendrier. Attendu : disponible inchangé jusqu'au mois de la bascule, réduit d'environ 2 j par mois ensuite.
+4. Imputations, onglet « Absences » : poser 3 semaines de congé à cette ressource dans un mois après la bascule. Attendu au Plan de charge : ce mois baisse de 15 j environ, les autres mois après la bascule remontent un peu (le forfait restant de l'année diminue).
+5. Revenir au calendrier, vider la date, enregistrer. Attendu : « Aucune date de bascule : le forfait s'applique à toute la période. » ; au Plan de charge, tous les mois de l'année sont réduits.
+6. Remettre le forfait à 0. Attendu : « Aucun forfait de congés. », disponibles revenus aux valeurs du début.

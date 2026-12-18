@@ -11,6 +11,7 @@ import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
 import { Table, type Colonne } from '../components/Table';
+import { formaterDate, formaterNombre } from '../gantt/libelles';
 import { Link, navigate } from '../router';
 
 export interface Calendrier {
@@ -18,6 +19,10 @@ export interface Calendrier {
   nom: string;
   jours_travailles: number[];
   est_defaut: boolean;
+  /** Congés prévisionnels par an (D-441). */
+  conges_annuels: number;
+  /** Bascule « congés connus jusqu'au » (D-441), AAAA-MM-JJ ou null. */
+  conges_connus_jusqu_au: string | null;
   feries: { jour: string; libelle: string }[];
 }
 
@@ -80,6 +85,8 @@ function FormulaireCalendrier({
 }) {
   const [nom, setNom] = useState(calendrier?.nom ?? '');
   const [jours, setJours] = useState<number[]>(calendrier?.jours_travailles ?? OUVRES_PAR_DEFAUT);
+  const [conges, setConges] = useState(String(calendrier?.conges_annuels ?? 0));
+  const [connus, setConnus] = useState(calendrier?.conges_connus_jusqu_au ?? '');
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -97,13 +104,19 @@ function FormulaireCalendrier({
     try {
       await api(calendrier ? `/api/calendriers/${calendrier.id}` : '/api/calendriers', {
         method: calendrier ? 'PATCH' : 'POST',
-        body: { nom, jours_travailles: [...jours].sort((a, b) => a - b) },
+        body: {
+          nom,
+          jours_travailles: [...jours].sort((a, b) => a - b),
+          // Congés prévisionnels (D-441) : champ vide = 0 ; date vide = aucune bascule.
+          conges_annuels: conges.trim() === '' ? 0 : Number(conges),
+          conges_connus_jusqu_au: connus === '' ? null : connus,
+        },
       });
       onCree();
     } catch (err) {
       setErreur(
         err instanceof ApiError && err.status === 400
-          ? 'Données invalides : vérifiez le nom et les jours travaillés.'
+          ? 'Données invalides : vérifiez le nom, les jours travaillés et les congés prévisionnels.'
           : calendrier
             ? 'Enregistrement impossible pour le moment. Réessayez.'
             : 'Création impossible pour le moment. Réessayez.',
@@ -127,6 +140,25 @@ function FormulaireCalendrier({
           />
         ))}
       </fieldset>
+      <div className="flex flex-wrap items-start gap-3">
+        <Field
+          label="Congés prévisionnels (jours par an)"
+          className="w-56"
+          type="number"
+          min={0}
+          max={366}
+          step={0.01}
+          value={conges}
+          onChange={(e) => setConges(e.target.value)}
+        />
+        <Field
+          label="Congés connus jusqu'au"
+          className="w-40"
+          type="date"
+          value={connus}
+          onChange={(e) => setConnus(e.target.value)}
+        />
+      </div>
       <Actions
         onAnnuler={onAnnuler}
         enCours={enCours}
@@ -340,6 +372,23 @@ export function CalendrierDetail({ id }: { id: string }) {
               ))}
             </div>
           </section>
+          <section aria-labelledby="conges" className="flex flex-col gap-1">
+            <h2 id="conges" className="font-semibold">
+              Congés prévisionnels
+            </h2>
+            {calendrier.conges_annuels > 0 ? (
+              <>
+                <p>Forfait : {formaterNombre(calendrier.conges_annuels)} jours par an</p>
+                <p>
+                  {calendrier.conges_connus_jusqu_au
+                    ? `Congés connus jusqu'au ${formaterDate(calendrier.conges_connus_jusqu_au)}`
+                    : "Aucune date de bascule : le forfait s'applique à toute la période."}
+                </p>
+              </>
+            ) : (
+              <p>Aucun forfait de congés.</p>
+            )}
+          </section>
           <section aria-labelledby="feries" className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
               <h2 id="feries" className="font-semibold">
@@ -380,7 +429,7 @@ export function CalendrierDetail({ id }: { id: string }) {
             ouvert={edition}
             onOuvertChange={setEdition}
             titre="Modifier le calendrier"
-            description="Modifiez le nom et les jours travaillés."
+            description="Modifiez le nom, les jours travaillés et les congés prévisionnels."
           >
             <FormulaireCalendrier
               calendrier={calendrier}

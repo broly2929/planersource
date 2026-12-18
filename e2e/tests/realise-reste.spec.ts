@@ -183,7 +183,7 @@ test('E2E-999 : Pilotage, bascule « Réalisé / Reste » : deux sous-colonnes d
   await expect(cellules(chargeAlice).nth(3)).toHaveText('3');
 });
 
-test('E2E-1000 : leader métier : bascule « Charge » et « Réalisé / Reste » sans « Coût » ; aucun montant ; `affichage=cout` ramené à `charge`', async ({
+test('E2E-1000-r1 : leader métier : bascule « Charge » et « Réalisé / Reste » sans « Coût » ; aucun montant ; `affichage=cout` ramené à `charge`', async ({
   page,
   request,
 }) => {
@@ -198,7 +198,8 @@ test('E2E-1000 : leader métier : bascule « Charge » et « Réalisé / Reste �
   await bascule(page).getByRole('radio', { name: 'Réalisé / Reste', exact: true }).check();
   await expect(page).toHaveURL(/affichage=realise-reste/);
   const alice = ligne(page, `Alice ${s}`).first();
-  expect(await caseMois(alice, 2)).toMatchObject({ realise: '1', reste: '2' });
+  // E2E-1000-r1 (D-439) : la cellule est relue jusqu'au rendu du mode « Réalisé / Reste ».
+  await expect.poll(() => caseMois(alice, 2)).toMatchObject({ realise: '1', reste: '2' });
   expect(await table(page).textContent()).not.toContain('€');
   await expect(lienExport(page)).toHaveAttribute('href', /affichage=realise-reste/);
 });

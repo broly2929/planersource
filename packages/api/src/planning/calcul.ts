@@ -3,11 +3,14 @@ import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { joursAbsence, type Portion } from './absences.js';
 
-/** Horizon du calcul : D0 + 3 ans (le 29 février devient le 28 février). */
+/** Années de l'horizon du calcul (D-440 ; avant : 3 ans, D-042 (5)). */
+const ANNEES_HORIZON = 10;
+
+/** Horizon du calcul : D0 + 10 ans (le 29 février devient le 28 février). */
 export function horizonDe(d0: string): string {
   const [annee, mois, jour] = d0.split('-') as [string, string, string];
   const j = mois === '02' && jour === '29' ? '28' : jour;
-  return `${Number(annee) + 3}-${mois}-${j}`;
+  return `${Number(annee) + ANNEES_HORIZON}-${mois}-${j}`;
 }
 
 /** Lundi de la semaine ISO d'un jour (le plafond de projet compte les jours de toute la semaine). */

@@ -64,6 +64,88 @@ function retraitAbsences(
   return retrait;
 }
 
+/**
+ * Congés posés d'une année, en centièmes de jour (SPEC §4 « Congés prévisionnels (D-441) », point 3) : sur les jours
+ * ouvrés de l'année, 1 par jour en journée entière au motif « Congé » (matin et après-midi compris), 0,5 par demi-journée
+ * au motif « Congé » ; « Formation » et « Autre » ne comptent pas.
+ */
+function congesPoses(
+  annee: number,
+  absences: JourAbsence[],
+  travailles: number[],
+  feries: Set<string>,
+): number {
+  const parJour = new Map<string, number>();
+  for (const a of absences) {
+    if (a.motif !== 'conge' || !a.jour.startsWith(`${annee}-`)) continue;
+    if (!estOuvre(a.jour, travailles, feries)) continue;
+    const part = a.portion === 'journee' ? 100 : 50;
+    parJour.set(a.jour, Math.min(100, (parJour.get(a.jour) ?? 0) + part));
+  }
+  let total = 0;
+  for (const v of parJour.values()) total += v;
+  return total;
+}
+
+/** Jours prévisionnels d'une année (D-441, point 3) : par mois, jours ouvrés postérieurs à la bascule (tous si null). */
+interface AnneePrevisionnelle {
+  n: number[];
+  total: number;
+}
+
+function anneePrevisionnelle(
+  annee: number,
+  bascule: string | null,
+  travailles: number[],
+  feries: Set<string>,
+): AnneePrevisionnelle {
+  const n: number[] = [];
+  for (let m = 1; m <= 12; m += 1) {
+    const fin = new Date(Date.UTC(annee, m, 0)).getUTCDate();
+    const premier = new Date(Date.UTC(annee, m - 1, 1)).getUTCDay();
+    let c = 0;
+    for (let j = 1; j <= fin; j += 1) {
+      const iso = (premier + j - 1) % 7 || 7;
+      if (!travailles.includes(iso)) continue;
+      const jour = `${annee}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`;
+      if ((bascule === null || jour > bascule) && !feries.has(jour)) c += 1;
+    }
+    n.push(c);
+  }
+  return { n, total: n.reduce((x, y) => x + y, 0) };
+}
+
+/**
+ * Abattement des congés prévisionnels, en centièmes, par mois de `mois` (D-441, point 3) : pour chaque année civile,
+ * reste R = max(0, F − congés posés de l'année) réparti sur les jours ouvrés postérieurs à la bascule B (tous si B est
+ * null) ; abattement du mois = capacité × R × jours prévisionnels du mois / jours prévisionnels de l'année, plancher au
+ * centième. F = 0 : aucun abattement. `annees` : jours prévisionnels du calendrier, partagés entre ses utilisateurs
+ * (SEC-152).
+ */
+function abattementConges(
+  mois: string[],
+  forfait: number,
+  annees: (annee: number) => AnneePrevisionnelle,
+  absences: JourAbsence[],
+  capacite: number,
+  travailles: number[],
+  feries: Set<string>,
+): number[] {
+  if (forfait <= 0) return mois.map(() => 0);
+  const restes = new Map<number, number>();
+  return mois.map((m) => {
+    const [annee, mm] = m.split('-').map(Number) as [number, number];
+    const a = annees(annee);
+    if (a.total === 0) return 0;
+    let reste = restes.get(annee);
+    if (reste === undefined) {
+      reste = Math.max(0, forfait - congesPoses(annee, absences, travailles, feries));
+      restes.set(annee, reste);
+    }
+    return Math.floor((capacite * reste * a.n[mm - 1]!) / (a.total * 100));
+  });
+}
+
 const comparer = (x: string, y: string): number => {
   const a = x.toLowerCase();
   const b = y.toLowerCase();
@@ -80,7 +162,8 @@ interface LigneSql {
 }
 
 /**
- * Disponible du mois : jours ouvrés × capacité, absences déduites (D-154 (3), D-278), pour chaque utilisateur et
+ * Disponible du mois : jours ouvrés × capacité, absences déduites (D-154 (3), D-278), forfait de congés prévisionnels
+ * déduit au-delà de la bascule (D-441), borné à 0, pour chaque utilisateur et
  * chaque mois de `mois` (liste de mois consécutifs AAAA-MM). Partagé avec la photo d'un arrêté (D-341).
  */
 export async function lireDisponibles(
@@ -88,12 +171,25 @@ export async function lireDisponibles(
   utilisateurs: { id: number; capacite: string; calendrier_id: number }[],
   mois: string[],
 ): Promise<{ ressource_id: number; mois: string; disponible: number }[]> {
-  const d = `${mois[0]!}-01`;
-  const [aFin, mFin] = mois[mois.length - 1]!.split('-').map(Number) as [number, number];
-  const f = new Date(Date.UTC(aFin, mFin, 1)).toISOString().slice(0, 10);
-  const { rows: calendriers } = await db.query<{ id: number; jours_travailles: number[] }>(
-    'SELECT id, jours_travailles FROM calendrier',
+  const { rows: calendriers } = await db.query<{
+    id: number;
+    jours_travailles: number[];
+    conges_annuels: number;
+    conges_connus_jusqu_au: string | null;
+  }>(
+    `SELECT id, jours_travailles, conges_annuels::float8 AS conges_annuels,
+            to_char(conges_connus_jusqu_au, 'YYYY-MM-DD') AS conges_connus_jusqu_au
+       FROM calendrier`,
   );
+  // Forfait de congés (D-441) : il faut les années civiles entières (fériés et congés posés de toute l'année), pour les
+  // seuls utilisateurs d'un calendrier à forfait (SEC-152).
+  const aForfait = new Set(calendriers.filter((c) => c.conges_annuels > 0).map((c) => c.id));
+  const forfait = utilisateurs.some((u) => aForfait.has(u.calendrier_id));
+  const [aFin, mFin] = mois[mois.length - 1]!.split('-').map(Number) as [number, number];
+  const d = forfait ? `${mois[0]!.slice(0, 4)}-01-01` : `${mois[0]!}-01`;
+  const f = new Date(Date.UTC(forfait ? aFin + 1 : aFin, forfait ? 0 : mFin, 1))
+    .toISOString()
+    .slice(0, 10);
   const { rows: feries } = await db.query<{ calendrier_id: number; jour: string }>(
     `SELECT calendrier_id, to_char(jour, 'YYYY-MM-DD') AS jour FROM calendrier_ferie
       WHERE jour >= $1::date AND jour < $2::date`,
@@ -102,6 +198,7 @@ export async function lireDisponibles(
   const ouvres = new Map<number, number[]>();
   const feriesDe = new Map<number, Set<string>>();
   const travaillesDe = new Map<number, number[]>();
+  const calendrierDe = new Map(calendriers.map((c) => [c.id, c]));
   for (const c of calendriers) {
     const set = new Set(feries.filter((x) => x.calendrier_id === c.id).map((x) => x.jour));
     feriesDe.set(c.id, set);
@@ -110,28 +207,59 @@ export async function lireDisponibles(
   }
   const dernier = new Date(Date.parse(`${f}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const absencesDe = new Map<number, JourAbsence[]>();
-  for (const a of await joursAbsence(
-    db,
-    utilisateurs.map((u) => u.id),
-    d,
-    dernier,
-  )) {
-    absencesDe.set(a.ressource_id, [...(absencesDe.get(a.ressource_id) ?? []), a]);
+  const premierMois = `${mois[0]!}-01`;
+  const finMois = new Date(Date.UTC(aFin, mFin, 0)).toISOString().slice(0, 10);
+  const lots = [
+    {
+      ids: utilisateurs.filter((u) => !aForfait.has(u.calendrier_id)),
+      du: premierMois,
+      au: finMois,
+    },
+    { ids: utilisateurs.filter((u) => aForfait.has(u.calendrier_id)), du: d, au: dernier },
+  ];
+  for (const lot of lots) {
+    if (lot.ids.length === 0) continue;
+    for (const a of await joursAbsence(
+      db,
+      lot.ids.map((u) => u.id),
+      lot.du,
+      lot.au,
+    )) {
+      absencesDe.set(a.ressource_id, [...(absencesDe.get(a.ressource_id) ?? []), a]);
+    }
   }
+  const anneesDe = new Map<string, AnneePrevisionnelle>();
   return utilisateurs.flatMap((u) => {
     const capacite = cents(u.capacite);
     const ouvresU = ouvres.get(u.calendrier_id) ?? mois.map(() => 0);
-    const retrait = retraitAbsences(
+    const absences = absencesDe.get(u.id) ?? [];
+    const travailles = travaillesDe.get(u.calendrier_id) ?? [];
+    const feriesU = feriesDe.get(u.calendrier_id) ?? new Set<string>();
+    const retrait = retraitAbsences(mois, absences, capacite, travailles, feriesU);
+    const cal = calendrierDe.get(u.calendrier_id);
+    const bascule = cal?.conges_connus_jusqu_au ?? null;
+    const annees = (annee: number): AnneePrevisionnelle => {
+      const cle = `${u.calendrier_id}:${annee}`;
+      let a = anneesDe.get(cle);
+      if (!a) {
+        a = anneePrevisionnelle(annee, bascule, travailles, feriesU);
+        anneesDe.set(cle, a);
+      }
+      return a;
+    };
+    const abattement = abattementConges(
       mois,
-      absencesDe.get(u.id) ?? [],
+      Math.round((cal?.conges_annuels ?? 0) * 100),
+      annees,
+      absences,
       capacite,
-      travaillesDe.get(u.calendrier_id) ?? [],
-      feriesDe.get(u.calendrier_id) ?? new Set(),
+      travailles,
+      feriesU,
     );
     return mois.map((m, i) => ({
       ressource_id: u.id,
       mois: m,
-      disponible: jours(ouvresU[i]! * capacite - retrait[i]!),
+      disponible: jours(Math.max(0, ouvresU[i]! * capacite - retrait[i]! - abattement[i]!)),
     }));
   });
 }

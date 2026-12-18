@@ -59,7 +59,8 @@ async function insererAbsenceHeritee(
 describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', () => {
   const ctx = useTestApp(() => JOUR);
 
-  it('ASU-1-r1 : un calcul de D0 04/01/2027 ne reçoit aucun jour d’absence postérieur à l’horizon (04/01/2030) (AB-13)', async () => {
+  // Révision ASU-1-r2 (D-031, D-440) : horizon D0 + 10 ans ; avant : 04/01/2030.
+  it('ASU-1-r2 : un calcul de D0 04/01/2027 ne reçoit aucun jour d’absence postérieur à l’horizon (04/01/2037) (AB-13)', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
     const p = await creerProjet(ctx, admin);
@@ -74,7 +75,8 @@ describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', 
     const entree = entrees[0] as Entree;
     const siennes = entree.ressources.find((x) => x.id === alice.id)?.absences ?? [];
     expect(siennes.length).toBeGreaterThan(0);
-    expect(siennes.filter((a) => a.jour > '2030-01-04')).toEqual([]);
+    expect(siennes.filter((a) => a.jour > '2037-01-04')).toEqual([]);
+    expect(siennes.some((a) => a.jour > '2030-01-04')).toBe(true);
   });
 
   it('ASU-2-r1 : une lecture dépliée du 04/01 au 08/01/2027 d’une absence jusqu’en 99999 rend 5 jours en moins de 2 s (AB-13)', async () => {

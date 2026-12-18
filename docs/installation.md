@@ -459,6 +459,14 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.21.0 (D-439 à D-441, D-442)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Migration 047, appliquée au démarrage, non destructive : deux colonnes ajoutées au calendrier (`conges_annuels`, 0 par défaut ; `conges_connus_jusqu_au`, vide par défaut), aucune ligne réécrite. Rien à changer dans `.env`.
+- Horizon du calcul porté à la date du jour + 10 ans (avant : 3 ans) : le reste n'est plus signalé « non posé » au-delà de trois ans (D-440).
+- Congés prévisionnels (D-441) : forfait annuel de congés et date de bascule par calendrier (page du calendrier, dialogue « Modifier le calendrier ») ; après la date de bascule, le forfait de l'année, diminué des congés posés, est déduit du disponible du Plan de charge, des exports et des arrêtés. Moteur inchangé. Forfait à 0 par défaut : aucun changement.
+- Aucun changement visible de la révision de test E2E-1000-r1 (D-439).
+
 ### Notes de mise à jour 1.20.0 (D-432 à D-437, D-438)
 
 - Sauvegarde recommandée avant la mise à jour (`backup.sh`).

@@ -18,12 +18,33 @@ const jours = z
   .min(1)
   .transform((j) => [...new Set(j)].sort((a, b) => a - b));
 
+// Congés prévisionnels (D-441, SPEC §4 « Congés prévisionnels » point 1) : 0 à 366, 2 décimales au plus.
+const congesAnnuels = z
+  .number()
+  .min(0)
+  .max(366)
+  .refine((v) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6);
+// Années 2000 à 2099 (SEC-151) : l'année 0000 passait zod et finissait en 500 côté base.
+const congesConnus = z.iso
+  .date()
+  .refine((d) => d >= '2000-01-01' && d <= '2099-12-31')
+  .nullable();
+
 const creation = z.strictObject({
   nom: z.string().trim().min(1),
   jours_travailles: jours.default([1, 2, 3, 4, 5]),
+  conges_annuels: congesAnnuels.optional(),
+  conges_connus_jusqu_au: congesConnus.optional(),
 });
 // sans défaut : un champ absent n'est pas modifié (creation.partial() conserverait le défaut des jours)
-const modification = z.strictObject({ nom: creation.shape.nom, jours_travailles: jours }).partial();
+const modification = z
+  .strictObject({
+    nom: creation.shape.nom,
+    jours_travailles: jours,
+    conges_annuels: congesAnnuels,
+    conges_connus_jusqu_au: congesConnus,
+  })
+  .partial();
 const ferie = z.strictObject({ jour: z.iso.date(), libelle: z.string().default('') });
 
 export function calendriersRoutes(app: FastifyInstance, { pool }: AppDeps): void {

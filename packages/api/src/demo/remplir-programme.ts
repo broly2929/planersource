@@ -378,7 +378,8 @@ export async function remplirDemoProgramme(
   const debutProgramme = ouvreApres(moisPlus(jour, -24));
   const finProgramme = moisPlus(jour, 12);
 
-  // Calendrier par défaut : jours fériés de toute la période (horizon du calcul compris).
+  // Calendrier par défaut : jours fériés de toute la période, jusqu’à la fin du programme + 2 ans (horizon du calcul
+  // non couvert depuis D-440 : D0 + 10 ans ; sans effet, le jeu finit dans l’année).
   const { rows: cal } = await pool.query<{ id: number }>(
     'SELECT id FROM calendrier WHERE est_defaut',
   );

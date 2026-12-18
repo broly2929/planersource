@@ -48,7 +48,8 @@
     "securite-2.spec.ts",
     "suppression-utilisateur.spec.ts",
     "taux-2.spec.ts",
-    "libelles.spec.ts"
+    "libelles.spec.ts",
+    "conges-previsionnels.spec.ts"
   ],
   "projets": [
     "selecteur-projet.spec.ts",
@@ -307,7 +308,8 @@
     "imputation-auto-2.spec.ts",
     "imputation-auto-3.spec.ts",
     "imputation-auto-4.spec.ts",
-    "absences-mois-et-case-auto.spec.ts"
+    "absences-mois-et-case-auto.spec.ts",
+    "conges-previsionnels.spec.ts"
   ],
   "vue-ressource": [
     "accueil-liens.spec.ts",

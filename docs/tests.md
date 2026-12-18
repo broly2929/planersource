@@ -674,6 +674,13 @@ Utilisateur (POST et PATCH /api/utilisateurs) :
 | calendrier_id | Calendrier (création, modification) | E2E-46, E2E-49 |
 | actif | Actif (modification seulement ; création : toujours actif, hors écran, un compte se crée actif) | E2E-50, E2E-52 |
 
+Calendrier (POST et PATCH /api/calendriers ; champs ajoutés par D-441) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| conges_annuels | Congés prévisionnels (jours par an) (dialogues « Nouveau calendrier » et « Modifier le calendrier ») ; écran consommateur : Pilotage, Plan de charge (disponible) | E2E-1057, E2E-1058 |
+| conges_connus_jusqu_au | Congés connus jusqu'au (mêmes dialogues) ; écran consommateur : Pilotage, Plan de charge (disponible) | E2E-1057 |
+
 Projet et modèle (POST et PATCH /api/projets, /api/modeles) :
 
 | Champ de l'API | Champ d'écran | Test |
@@ -6612,6 +6619,7 @@ Fondé sur SPEC §12.7 point 41 (mode « Réalisé / Reste »), points 6, 8, 9 e
 | RRW-9 | `entreesDepuisArrete` : `mois_jours` tiré de `lignes[].realise` et `lignes[].reste` de l'arrêté, sans recalcul ; entrée sans `mois_jours` : tableau `realise-reste` vide de valeurs, sans erreur | §12.7 points 41 d et h | realise-reste | packages/web/test/realise-reste.test.ts |
 | E2E-999 | Administrateur, Pilotage : bascule « Afficher » → « Réalisé / Reste » (ordre des trois options) ; lit les sous-colonnes d'un mois passé (réalisé 1, reste vide), du mois en cours (réalisé 1, reste 2) et d'un mois futur (réalisé vide, reste 3) ; en-tête « MM/AAAA » sur deux colonnes ; pas de ligne « Disponible » ; adresse `affichage=realise-reste` ; le lien « Exporter CSV » porte le mode et le fichier lu a deux colonnes par mois | §12.7 point 41 | realise-reste | e2e/tests/realise-reste.spec.ts |
 | E2E-1000 | Leader métier, Pilotage : la bascule propose « Charge » et « Réalisé / Reste » sans « Coût » ; en « Réalisé / Reste », aucun « € » ; l'adresse `affichage=cout` est ramenée à `charge` | §12.7 points 6 et 41 a | realise-reste | e2e/tests/realise-reste.spec.ts |
+| E2E-1000-r1 | Révision de E2E-1000 (D-439, décision du porteur du 2026-12-17, tag `tests-realise-reste-r3`) : la case « Réalisé / Reste » d'Alice (M+0, 1 et 2) est relue par `expect.poll` jusqu'au rendu du mode (avant : lecture unique juste après la bascule, vide si le rendu n'était pas fait ; CI publique de c6f7a6f rouge) ; valeurs attendues inchangées | §12.7 points 6 et 41 a | realise-reste | e2e/tests/realise-reste.spec.ts |
 | E2E-1001 | Administrateur, Bilan à date : bascule « Réalisé / Reste » lue sur les valeurs figées ; une imputation ajoutée après l'enregistrement du bilan ne change aucune case du bilan, alors que le tableau en direct la montre ; lien « Exporter CSV » du bilan porte le mode | §12.7 point 41 d | realise-reste | e2e/tests/realise-reste.spec.ts |
 
 Révisions réalisées (un commit chacune, D-271 ; la règle voulue par le porteur change : le leader métier voit la bascule « Afficher », SPEC §12.7 points 6 et 41 a) : tag `tests-realise-reste-r1` (cb994fa : E2E-999-r1, attente du rechargement du tableau avant la lecture d'une case ; RRS-1-r1, type de `date_lecture` pour `tsc`, assertions inchangées) ; tag `tests-realise-reste-r2` (7a20284 : E2E-902-r2 (flèches du clavier : Charge, Réalisé / Reste, Coût ; avant : une flèche droite de Charge à Coût), E2E-907-r2, E2E-998-r1, E2E-935-r1, E2E-947-r1, E2E-922-r1 (avant : `bascule` absente pour le leader métier, `toHaveCount(0)` ; après : `toHaveText(['Charge', 'Réalisé / Reste'])`)).
@@ -7327,3 +7335,36 @@ Fondé sur D-437 et SPEC §3 « Fiche d'un projet : changer de projet (selecteur
 | CLR-17-r2 | Révision de CLR-17-r1 (D-271, D-437, tag `tests-selecteur-projet-r3`) : inventaire des classes `accent-bg` du web ; avant : 17 entrées ; après : en plus `projets/SelecteurProjet.tsx data-[highlighted]:bg-accent-bg` (entrée surlignée du menu du titre, même classe que les menus existants) ; les autres valeurs inchangées | point 2 (D-437) | selecteur-projet | packages/web/test/couleurs.test.ts |
 
 Couverture des champs (selecteur-projet, D-437) : aucun champ modifiable nouveau (navigation seule).
+
+## Lot horizon-calcul (D-440) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-440 et SPEC §5.9 (horizon du calcul), §4 point 22 (AB-13). Tag `tests-horizon-calcul`, révisions `tests-horizon-calcul-rN`. Domaines e2e déclarés : gantt.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| HOR-1 | D0 04/01/2027, Alice (capacité 1) assignée à une activité ASAP de 900 j : tout est posé, aucun avertissement `reste_non_pose`, dernier jour de travail postérieur au 04/01/2030 (ancien horizon) ; réponse `horizon` = 2037-01-04 | §5.9 (D-440) | horizon-calcul | packages/api/test/horizon-calcul.test.ts |
+| CALC-15-r1 | Révision de CALC-15 (D-031, D-440, décision du porteur du 2026-12-18) : horizonDe ; avant : 2027-01-04 → 2030-01-04, 2028-02-29 → 2031-02-28 ; après : 2027-01-04 → 2037-01-04, 2028-02-29 → 2038-02-28 | §5.9 (D-440) | horizon-calcul | packages/api/test/lot2a-calcul.test.ts |
+| ASU-1-r2 | Révision de ASU-1-r1 (D-031, D-440) : aucun jour d'absence postérieur à l'horizon ; avant : 04/01/2030 ; après : 04/01/2037 (absence insérée jusqu'au 31/12/2040 inchangée) ; assertion ajoutée : des jours d'absence postérieurs au 04/01/2030 sont lus | AB-13 (D-440) | horizon-calcul | packages/api/test/absences-suite.test.ts |
+
+Couverture des champs (horizon-calcul, D-440) : aucun champ modifiable nouveau.
+
+## Lot conges-previsionnels (D-441) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-441 et SPEC §4 « Congés prévisionnels (conges-previsionnels, D-441) », points 1 à 6. Valeurs recopiées des cas CPV-1 à CPV-11, jamais recalculées. Tag `tests-conges-previsionnels`, révisions `tests-conges-previsionnels-rN`. Domaines e2e déclarés : utilisateurs-equipes-calendriers, plan-de-charge ; nouveau fichier `e2e/tests/conges-previsionnels.spec.ts` inscrit dans ces deux domaines. Fichier vitest neuf : `packages/api/test/conges-previsionnels.test.ts`.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CPA-1 | Migration 047 : calendrier existant à `conges_annuels` 0 et `conges_connus_jusqu_au` null ; insertion SQL de -1 ou de 366,01 refusée par la base | point 1 | conges-previsionnels | packages/api/test/conges-previsionnels.test.ts |
+| CPA-2 | `POST /api/calendriers` sans les champs : 0 et null ; avec 26,1 et 2027-06-30 : rendus tels quels ; `PATCH` d'un seul champ : l'autre inchangé ; `GET /api/calendriers/:id` et `GET /api/calendriers` les rendent ; historique : une entrée par champ modifié | point 1 | conges-previsionnels | packages/api/test/conges-previsionnels.test.ts |
+| CPA-3 | Refus 400 { erreur: 'Données invalides' }, base inchangée : `conges_annuels` 366,01, -0,5, 1,234, "10" ; `conges_connus_jusqu_au` "2027-13-01", "30/06/2027" ; en `POST` et en `PATCH` ; chef de projet : 403, base inchangée | point 1 | conges-previsionnels | packages/api/test/conges-previsionnels.test.ts |
+| CPA-4 | `GET /api/charge?debut=2027-01`, disponibles d'Alice : CPV-1 à CPV-7, CPV-9 à CPV-11 | points 2, 3, 6 | conges-previsionnels | packages/api/test/conges-previsionnels.test.ts |
+| CPA-5 | `GET /api/charge?debut=2027-07` : CPV-8 (deux années civiles) | points 3, 6 | conges-previsionnels | packages/api/test/conges-previsionnels.test.ts |
+| CPA-6 | Refus 400 { erreur: 'Données invalides' }, base inchangée, en `POST` et en `PATCH` : `conges_connus_jusqu_au` "0000-01-01", "1999-12-31", "2100-01-01", 20270630 (nombre) ; `conges_annuels` null ; chef de projet en `POST` : 403, base inchangée (@securite SEC-151, @reviewer) | point 1 | conges-previsionnels | packages/api/test/conges-previsionnels.test.ts |
+| E2E-1057 | Administrateur : page du calendrier par défaut, « Modifier le calendrier », 26.1 et 30/06/2027, « Enregistrer » ; section « Congés prévisionnels » : « Forfait : 26,1 jours par an », « Congés connus jusqu'au 30/06/2027 » ; Pilotage `debut=2027-01`, Alice : infobulle de 07/2027 « Charge 0 j, disponible 17,65 j, écart 17,65 j » (CPV-2) et de 01/2027 « Charge 0 j, disponible 21 j, écart 21 j » | points 3, 5, 6 | conges-previsionnels | e2e/tests/conges-previsionnels.spec.ts |
+| E2E-1058 | Administrateur : « Nouveau calendrier » « Siège », congés 10, sans date ; page de « Siège » : « Forfait : 10 jours par an », « Aucune date de bascule : le forfait s'applique à toute la période. » ; calendrier par défaut : « Aucun forfait de congés. » | point 5 | conges-previsionnels | e2e/tests/conges-previsionnels.spec.ts |
+
+| E2E-1057-r1 | Révision (D-271, D-441, @reviewer, tag `tests-conges-previsionnels-r2`) de la remise à zéro du forfait dans e2e/tests/conges-previsionnels.spec.ts (sert à E2E-1057 et E2E-1058) ; avant : toute erreur tue ; après : seule l'erreur 42703 (colonne absente) est tue. Assertions inchangées | point 5 | conges-previsionnels | e2e/tests/conges-previsionnels.spec.ts |
+
+| E2E-1057-r2 | Révision (D-271, D-441, tag `tests-conges-previsionnels-r3`) : la remise à zéro du forfait lit la base par le garde-fou `exigerBaseTest` (GBT-9, pré-contrôle de la suite complète) au lieu d'une garde en ligne ; assertions inchangées | point 5 | conges-previsionnels | e2e/tests/conges-previsionnels.spec.ts |
+
+Couverture des champs (conges-previsionnels, D-441) : `calendrier.conges_annuels` → « Congés prévisionnels (jours par an) » (dialogues « Nouveau calendrier » et « Modifier le calendrier ») ; `calendrier.conges_connus_jusqu_au` → « Congés connus jusqu'au » (mêmes dialogues).

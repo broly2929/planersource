@@ -6,6 +6,10 @@ export interface Calendrier {
   nom: string;
   jours_travailles: number[];
   est_defaut: boolean;
+  /** Congés prévisionnels par an (D-441), 0 à 366. */
+  conges_annuels: number;
+  /** Date de bascule « congés connus jusqu'au » (D-441), AAAA-MM-JJ ou null. */
+  conges_connus_jusqu_au: string | null;
   feries: { jour: string; libelle: string }[];
 }
 
@@ -14,11 +18,15 @@ interface CalendrierRow {
   nom: string;
   jours_travailles: number[];
   est_defaut: boolean;
+  conges_annuels: number;
+  conges_connus_jusqu_au: string | null;
   feries: { jour: string; libelle: string }[];
 }
 
 const SELECT = `
   SELECT c.id, c.nom, c.jours_travailles, c.est_defaut,
+         c.conges_annuels::float8 AS conges_annuels,
+         to_char(c.conges_connus_jusqu_au, 'YYYY-MM-DD') AS conges_connus_jusqu_au,
          COALESCE((SELECT json_agg(json_build_object('jour', to_char(f.jour, 'YYYY-MM-DD'), 'libelle', f.libelle)
                                    ORDER BY f.jour)
                      FROM calendrier_ferie f WHERE f.calendrier_id = c.id), '[]'::json) AS feries
@@ -38,11 +46,22 @@ export async function lireCalendrier(db: Db, id: number): Promise<Calendrier | n
 export async function creerCalendrier(
   db: Db,
   par: number,
-  data: { nom: string; jours_travailles: number[] },
+  data: {
+    nom: string;
+    jours_travailles: number[];
+    conges_annuels?: number | undefined;
+    conges_connus_jusqu_au?: string | null | undefined;
+  },
 ): Promise<Calendrier> {
   const { rows } = await db.query<{ id: number }>(
-    'INSERT INTO calendrier (nom, jours_travailles) VALUES ($1, $2) RETURNING id',
-    [data.nom, data.jours_travailles],
+    `INSERT INTO calendrier (nom, jours_travailles, conges_annuels, conges_connus_jusqu_au)
+     VALUES ($1, $2, $3, $4) RETURNING id`,
+    [
+      data.nom,
+      data.jours_travailles,
+      data.conges_annuels ?? 0,
+      data.conges_connus_jusqu_au ?? null,
+    ],
   );
   const calendrier = (await lireCalendrier(db, rows[0]!.id))!;
   await enregistrer(db, {
@@ -59,16 +78,31 @@ export async function modifierCalendrier(
   db: Db,
   par: number,
   id: number,
-  d: { nom?: string | undefined; jours_travailles?: number[] | undefined },
+  d: {
+    nom?: string | undefined;
+    jours_travailles?: number[] | undefined;
+    conges_annuels?: number | undefined;
+    conges_connus_jusqu_au?: string | null | undefined;
+  },
 ): Promise<Calendrier | null> {
   await verrouiller(db, 'calendrier', id);
   const avant = await lireCalendrier(db, id);
   if (!avant) return null;
+  // `conges_connus_jusqu_au` : absent = inchangé, null = effacé (D-441) ; d'où l'indicateur $5.
   await db.query(
     `UPDATE calendrier SET nom = COALESCE($2, nom),
-            jours_travailles = COALESCE($3::smallint[], jours_travailles)
+            jours_travailles = COALESCE($3::smallint[], jours_travailles),
+            conges_annuels = COALESCE($4::numeric, conges_annuels),
+            conges_connus_jusqu_au = CASE WHEN $5::boolean THEN $6::date ELSE conges_connus_jusqu_au END
       WHERE id = $1`,
-    [id, d.nom ?? null, d.jours_travailles ?? null],
+    [
+      id,
+      d.nom ?? null,
+      d.jours_travailles ?? null,
+      d.conges_annuels ?? null,
+      d.conges_connus_jusqu_au !== undefined,
+      d.conges_connus_jusqu_au ?? null,
+    ],
   );
   const apres = (await lireCalendrier(db, id))!;
   await enregistrer(db, { utilisateurId: par, entite: 'calendrier', avant, apres });

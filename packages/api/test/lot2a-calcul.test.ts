@@ -422,8 +422,9 @@ describe('Calcul : date du jour (lot 2a-I, D-044)', () => {
     expect((await travail(ctx, assignation.id)).map((t) => t.jour)).toEqual(jours(4, 5));
   });
 
-  it('CALC-15 : horizonDe(D0) = D0 + 3 ans ; le 29 février devient le 28 février', () => {
-    expect(horizonDe('2027-01-04')).toBe('2030-01-04');
-    expect(horizonDe('2028-02-29')).toBe('2031-02-28');
+  // Révision CALC-15-r1 (D-031, D-440) : horizon D0 + 10 ans ; avant : 2030-01-04 et 2031-02-28.
+  it('CALC-15-r1 : horizonDe(D0) = D0 + 10 ans ; le 29 février devient le 28 février', () => {
+    expect(horizonDe('2027-01-04')).toBe('2037-01-04');
+    expect(horizonDe('2028-02-29')).toBe('2038-02-28');
   });
 });

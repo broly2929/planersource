@@ -1186,3 +1186,24 @@ Lecture seule. Aucun bloquant. SEC-149 corrigée : effacement dans la transactio
 - **Correction** : `DELETE` des deux tables à côté de celui des modèles de vue ; CTG-20.
 - **Statut** : fait (D-435).
 
+
+### Passe lot conges-previsionnels (D-441), 2026-12-18, sur df4c975
+
+Lecture seule. Aucun bloquant. Droits inchangés (écriture des calendriers : administrateur ; lecture : tout connecté ; donnée nouvelle non personnelle), SQL paramétré, historique complet, migration 047 non destructive.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-151 | Date « congés connus jusqu'au » sans borne : l'année 0000 passe zod et finit en 500 | basse | XS |
+| SEC-152 | Coût de l'abattement : jours prévisionnels recalculés par utilisateur ; photo d'un arrêté sans borne de mois | basse | S |
+
+#### SEC-151 Date de bascule sans borne
+
+- **Preuve** : `routes/calendriers.ts`, `z.iso.date().nullable()` accepte `0000-01-01`, refusé par PostgreSQL (500).
+- **Correction** : années 2000 à 2099 (SPEC §4 « Congés prévisionnels » point 1) ; CPA-6.
+- **Statut** : fait (D-441, c46cbad). Le même défaut sur `ferie.jour` (antérieur au lot) reste ouvert, au backlog.
+
+#### SEC-152 Coût de l'abattement
+
+- **Preuve** : `charge/donnees.ts`, parcours des 365 jours de chaque année pour chaque utilisateur ; années entières lues pour tous dès qu'un calendrier a un forfait ; photo d'un arrêté : mois de la première à la dernière ligne de charge, sans borne (SEC-49).
+- **Correction faite** : jours prévisionnels calculés une fois par calendrier et par année ; années entières lues pour les seuls utilisateurs d'un calendrier à forfait (D-441, c46cbad).
+- **Statut** : en partie ; borne des mois de la photo d'un arrêté laissée au backlog (liée à SEC-49).
