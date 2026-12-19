@@ -25,6 +25,17 @@ export interface Ressource {
    * capacité du jour divisée par deux ; matin et après-midi le même jour = journée. Absent ou vide : aucun effet.
    */
   absences?: AbsenceRessource[];
+  /**
+   * Périodes d'efficacité (SPEC §5.6 « EQUIPE », D-445), lues par le seul mode EQUIPE ; hors période : 1 (100).
+   */
+  efficacites?: PeriodeEfficacite[];
+}
+
+/** Période d'efficacité d'une ressource (D-445) : bornes facultatives, valeur en centièmes (100 = 1), 1 à 1000. */
+export interface PeriodeEfficacite {
+  debut?: Jour;
+  fin?: Jour;
+  valeur: Cs;
 }
 
 export interface AffectationProjet {
@@ -48,7 +59,8 @@ export interface Projet {
   affectations: AffectationProjet[];
 }
 
-export type Mode = 'ASAP' | 'START' | 'STARR' | 'ALAP' | 'FDUR' | 'DDUR' | 'REGUL' | 'MAN' | 'ETAL';
+export type Mode =
+  'ASAP' | 'START' | 'STARR' | 'ALAP' | 'FDUR' | 'DDUR' | 'REGUL' | 'MAN' | 'ETAL' | 'EQUIPE';
 
 export interface Activite {
   type: 'activite';
@@ -68,6 +80,11 @@ export interface Activite {
    */
   borneApres?: number;
   borneAvant?: number;
+  /**
+   * Charge commune restante d'une feuille ouverte EQUIPE (SPEC §5.6 « EQUIPE », D-445), en centièmes de jour
+   * produit, entier ≥ 0. Ignorée ailleurs.
+   */
+  resteCommun?: Cs;
 }
 
 export interface Jalon {
@@ -193,6 +210,8 @@ export interface SortieProjet {
 export interface Avertissement {
   code: 'reste_non_pose';
   assignationId?: number;
+  /** mode EQUIPE (D-445) : activité dont la charge commune n'est pas épuisée */
+  activiteId?: number;
   reste?: Cs;
 }
 

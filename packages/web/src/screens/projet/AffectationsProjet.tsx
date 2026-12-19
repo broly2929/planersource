@@ -1,4 +1,4 @@
-import { Coins, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Coins, Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
@@ -17,6 +17,7 @@ import { AIDE_TAUX_AFFECTATION, AIDE_TAUX_RESSOURCE } from '../../aidesTaux';
 import { useIdNonAdmin, useVoitMontants } from '../../droits';
 import { useTauxDuJour } from '../../tauxDuJour';
 import { DialogueTaux } from '../TauxJournaliers';
+import { DialogueEfficacite } from '../Efficacites';
 
 function FormulaireAffectation({
   affectation,
@@ -73,6 +74,7 @@ export function AffectationsProjet({
 
   const affectees = etat.statut === 'ok' ? etat.donnees.map((a) => a.ressource_id) : [];
   const [tauxRessource, setTauxRessource] = useState<Affectation | null>(null);
+  const [efficaciteRessource, setEfficaciteRessource] = useState<Affectation | null>(null);
   const montants = useVoitMontants();
   const moi = useIdNonAdmin();
   const voitTaux = peutEcrire && montants;
@@ -136,6 +138,14 @@ export function AffectationsProjet({
                             libelle={`Modifier les taux de ${nom(a.ressource_id)}`}
                             icone={Coins}
                             onClick={() => setTauxRessource(a)}
+                          />
+                        )}
+                        {/* D-447 point 4 : mêmes rôles que les taux (administrateur, chef de projet), jamais sa ligne */}
+                        {voitTaux && a.ressource_id !== moi && (
+                          <BoutonIcone
+                            libelle={`Modifier l'efficacité de ${nom(a.ressource_id)}`}
+                            icone={Gauge}
+                            onClick={() => setEfficaciteRessource(a)}
                           />
                         )}
                         <BoutonIcone
@@ -205,6 +215,13 @@ export function AffectationsProjet({
             onAnnuler={() => setEdition(null)}
           />
         </Dialog>
+      )}
+      {efficaciteRessource && (
+        <DialogueEfficacite
+          nom={nom(efficaciteRessource.ressource_id)}
+          id={efficaciteRessource.ressource_id}
+          onFermer={() => setEfficaciteRessource(null)}
+        />
       )}
       {tauxRessource && (
         <DialogueTaux

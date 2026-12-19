@@ -85,6 +85,8 @@ type Edition =
       regul: boolean;
       /** mode REGUL : case « Imputation automatique » (D-419) */
       autoPermise: boolean;
+      /** activité « Charge d'équipe » (D-447 point 3) */
+      equipe: boolean;
       projetId: number;
     };
 
@@ -517,6 +519,7 @@ function GanttGlobal() {
                       activite: l.element.nom,
                       regul: chargeDepuisTauxPermise(l.element.mode ?? ''),
                       autoPermise: imputationAutoPermise(l.element.mode ?? ''),
+                      equipe: l.element.mode === 'EQUIPE',
                       projetId: projetDeElement.get(l.element.id) ?? -1,
                     })
                 : null
@@ -607,6 +610,7 @@ function GanttGlobal() {
           nomRessource={edition.assignation.nom}
           nomActivite={edition.activite}
           regul={edition.regul}
+          equipe={edition.equipe}
           autoPermise={edition.autoPermise}
           projetId={edition.projetId}
           onSucces={apresEdition}

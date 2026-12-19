@@ -369,6 +369,8 @@ type DialogueEdition =
       regul: boolean;
       /** mode REGUL : case « Imputation automatique » (D-419) */
       autoPermise: boolean;
+      /** activité « Charge d'équipe » (D-447 point 3) */
+      equipe: boolean;
       projetId: number;
     };
 
@@ -1035,6 +1037,7 @@ export function GanttProjet({
                         activite: element.nom,
                         regul: chargeDepuisTauxPermise(element.mode ?? ''),
                         autoPermise: imputationAutoPermise(element.mode ?? ''),
+                        equipe: element.mode === 'EQUIPE',
                         projetId: projet.id,
                       });
                     }
@@ -1210,6 +1213,7 @@ export function GanttProjet({
           nomRessource={edition.assignation.nom}
           nomActivite={edition.activite}
           regul={edition.regul}
+          equipe={edition.equipe}
           autoPermise={edition.autoPermise}
           projetId={edition.projetId}
           onSucces={apresEdition}

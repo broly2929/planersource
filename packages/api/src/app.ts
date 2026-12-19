@@ -17,6 +17,7 @@ import { calculRoutes } from './routes/calcul.js';
 import { calendriersRoutes } from './routes/calendriers.js';
 import { dependancesRoutes } from './routes/dependances.js';
 import { tauxRoutes } from './routes/taux.js';
+import { efficacitesRoutes } from './routes/efficacites.js';
 import { tauxEquipeRoutes } from './routes/taux-equipe.js';
 import { tauxDuJourRoutes } from './routes/taux-du-jour.js';
 import { equipesRoutes } from './routes/equipes.js';
@@ -205,6 +206,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => calendriersRoutes(instance, deps));
   app.register(async (instance) => equipesRoutes(instance, deps));
   app.register(async (instance) => tauxRoutes(instance, deps));
+  app.register(async (instance) => efficacitesRoutes(instance, deps));
   app.register(async (instance) => tauxEquipeRoutes(instance, deps));
   app.register(async (instance) => tauxDuJourRoutes(instance, deps));
   app.register(async (instance) => absencesRoutes(instance, deps));

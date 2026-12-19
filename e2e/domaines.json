@@ -19,6 +19,7 @@
     "absences-grille.spec.ts",
     "absences-suite.spec.ts",
     "absences.spec.ts",
+    "charge-equipe.spec.ts",
     "correctif-suppression.spec.ts",
     "corrections-1.spec.ts",
     "couts-1.spec.ts",
@@ -49,9 +50,11 @@
     "suppression-utilisateur.spec.ts",
     "taux-2.spec.ts",
     "libelles.spec.ts",
-    "conges-previsionnels.spec.ts"
+    "conges-previsionnels.spec.ts",
+    "feries-pays.spec.ts"
   ],
   "projets": [
+    "charge-equipe.spec.ts",
     "selecteur-projet.spec.ts",
     "charge-lisible.spec.ts",
     "charge-taux.spec.ts",

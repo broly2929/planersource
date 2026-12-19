@@ -26,6 +26,7 @@ export function DialogueModifAssignation({
   modeAuto,
   projetId,
   reste,
+  equipe,
   onSucces,
   onFermer,
 }: {
@@ -45,6 +46,8 @@ export function DialogueModifAssignation({
   projetId?: number;
   /** onglet « Charge » du dialogue d'activité : réel et reste à faire liés (D-324) */
   reste?: ResteAssignation;
+  /** activité « Charge d'équipe » (D-447 point 3) */
+  equipe?: boolean;
   nomRessource: string;
   nomActivite: string;
   onSucces: () => void;
@@ -116,6 +119,7 @@ export function DialogueModifAssignation({
           auto={lu.auto}
           modeAuto={lu.mode}
           reste={reste}
+          {...(equipe !== undefined ? { equipe } : {})}
           onSucces={onSucces}
           onAnnuler={onFermer}
         />

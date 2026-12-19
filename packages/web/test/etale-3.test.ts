@@ -43,7 +43,8 @@ import type { LigneArbo } from '../src/saisieActivites.js';
  */
 
 describe('Table des modes avec ETAL (ETW-1)', () => {
-  it('ETW-1 : ETAL entre REGUL et MAN, libellé et aide de la SPEC', () => {
+  // révision ETW-1-r1 (D-447, D-271) : EQUIPE ajouté après MAN
+  it('ETW-1-r1 : ETAL entre REGUL et MAN, libellé et aide de la SPEC', () => {
     expect(MODES_PLANIFICATION.map((m) => m.code)).toEqual([
       'ASAP',
       'START',
@@ -54,6 +55,7 @@ describe('Table des modes avec ETAL (ETW-1)', () => {
       'REGUL',
       'ETAL',
       'MAN',
+      'EQUIPE',
     ]);
     expect(libelleMode('ETAL')).toBe('Étalé entre deux éléments');
     expect(libelleModeGantt('ETAL')).toBe('Étalé entre deux éléments');

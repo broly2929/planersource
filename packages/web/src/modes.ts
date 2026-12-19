@@ -51,6 +51,11 @@ export const MODES_PLANIFICATION: readonly ModePlanification[] = [
     libelle: 'Planning manuel',
     aide: 'Charge saisie à la main, par ressource et par demi-journée.',
   },
+  {
+    code: 'EQUIPE',
+    libelle: "Charge d'équipe",
+    aide: 'Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur efficacité.',
+  },
 ];
 
 const parCode = new Map(MODES_PLANIFICATION.map((m) => [m.code, m]));

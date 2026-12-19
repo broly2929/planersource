@@ -6506,7 +6506,7 @@ Fondé sur SPEC §2 « Lecture élargie du chef et rôle leader métier (droits,
 | PZR-4 | `construireTableau`, mode Coût « Par ressource » (D-396, ratification de D-395 (5) (iv)) : une ressource sans aucune charge dans les mois affichés garde sa ligne à 0,00 € pour le chef de projet (coûts de sa portée) comme pour l'administrateur ; une ressource dont toute la charge est sur des projets hors de la portée du chef n'a pas de ligne pour le chef | §12.7 point 6 (D-395, D-396) | droits-matrice | packages/api/test/droits-matrice-tableau.test.ts |
 | MPR-1 | `GET` et `PATCH /api/parametres` : le leader métier reçoit 403 (`{ erreur: 'Interdit' }`) ; base, historique et cache inchangés (D-396, case MAT-67) | §2 matrice, §8 « Paramètres » point 0 | droits-matrice | packages/api/test/droits-matrice-parametres.test.ts |
 
-Révisions réalisées (un commit chacune) : GFM-1-r2 (tag `tests-droits-matrice-r4`, 1054f2d : `demo/remplir-programme.ts` en liste blanche, jeu de démonstration de D-427 ; constaté à la suite de clôture du 2026-12-15, D-429) ; GFM-1-r1 (tag `tests-droits-matrice-r1`, 8b04641 : `export/couts.ts` en liste blanche, `export/imputations.ts` en routes sans montant ; test du lot, D-271) ; PEX-5-r2 (tag `tests-droits-matrice-r2`, 7817388 : `packages/api/test/periode-avant.json`, exports du chef C en Coût « Par ressource » sans `arrete`, avec et sans colonnes ; avant : dernière ligne `Erin;;;0;0;0;0;0;0;0;0;0;0;0;0` et `Erin;;;;;261;261;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0` ; après : lignes absentes ; test du lot periode-1 sous tag, D-031 avec la décision du porteur D-395 (0)).
+Révisions réalisées (un commit chacune) : GFM-1-r3 (tag `tests-charge-equipe-2-r4`, ca03366 : `routes/efficacites.ts` en routes sans montant, D-446) ; GFM-1-r2 (tag `tests-droits-matrice-r4`, 1054f2d : `demo/remplir-programme.ts` en liste blanche, jeu de démonstration de D-427 ; constaté à la suite de clôture du 2026-12-15, D-429) ; GFM-1-r1 (tag `tests-droits-matrice-r1`, 8b04641 : `export/couts.ts` en liste blanche, `export/imputations.ts` en routes sans montant ; test du lot, D-271) ; PEX-5-r2 (tag `tests-droits-matrice-r2`, 7817388 : `packages/api/test/periode-avant.json`, exports du chef C en Coût « Par ressource » sans `arrete`, avec et sans colonnes ; avant : dernière ligne `Erin;;;0;0;0;0;0;0;0;0;0;0;0;0` et `Erin;;;;;261;261;;;0;0;0;0;0;;;0;0;0;0;0;0;0;0;0;0;0;0` ; après : lignes absentes ; test du lot periode-1 sous tag, D-031 avec la décision du porteur D-395 (0)).
 
 ### Couverture de la matrice des droits (D-395, SPEC §2 « Matrice des droits (D-395) »)
 
@@ -7368,3 +7368,87 @@ Fondé sur D-441 et SPEC §4 « Congés prévisionnels (conges-previsionnels, D-
 | E2E-1057-r2 | Révision (D-271, D-441, tag `tests-conges-previsionnels-r3`) : la remise à zéro du forfait lit la base par le garde-fou `exigerBaseTest` (GBT-9, pré-contrôle de la suite complète) au lieu d'une garde en ligne ; assertions inchangées | point 5 | conges-previsionnels | e2e/tests/conges-previsionnels.spec.ts |
 
 Couverture des champs (conges-previsionnels, D-441) : `calendrier.conges_annuels` → « Congés prévisionnels (jours par an) » (dialogues « Nouveau calendrier » et « Modifier le calendrier ») ; `calendrier.conges_connus_jusqu_au` → « Congés connus jusqu'au » (mêmes dialogues).
+
+## Lot feries-pays (D-444) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-444 et SPEC §4 « Jours fériés pré-remplis par pays (feries-pays, D-444) », points 1 à 6. Valeurs recopiées des cas FPV-1 à FPV-11 et des tables IN-KA-2027 et TH-2027, jamais recalculées. Tag `tests-feries-pays`, révisions `tests-feries-pays-rN`. Domaine e2e déclaré : utilisateurs-equipes-calendriers ; nouveau fichier `e2e/tests/feries-pays.spec.ts` inscrit dans ce domaine. Fichier vitest neuf : `packages/api/test/feries-pays.test.ts`.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| FPU-1 | Fonction pure `paques(annee)` : FPV-1 | point 3 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-1 | `FR`, 2027 : réponse et jours fériés relus en base (FPV-2) | points 2, 4, 6 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-2 | `FR`, 2028 (FPV-3) | points 3, 4, 6 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-3 | `SE`, 2027 puis 2028, deux calendriers (FPV-4, FPV-5) | points 3, 4, 6 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-4 | `IN-KA`, 2027 : dates et libellés de la table IN-KA-2027 (FPV-6) | point 4 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-5 | `TH`, 2027 : dates et libellés de la table TH-2027 (FPV-7) | point 4 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-6 | `IN-KA` 2027 à 2028 et `TH` 2026 : années partielles signalées (FPV-8, FPV-9) | points 2, 4 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-7 | Date déjà présente gardée avec son libellé ; demande rejouée sans effet (FPV-10) | point 2 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-8 | Refus, base inchangée : 401 sans session ; 403 chef de projet et leader métier ; 404 identifiant « abc » et calendrier 999999 ; 400 : 2027 à 2038 (FPV-11, 2027 à 2037 accepté), pays « DE », `de` > `a`, 1999, 2100, `de` « 2027 » (texte), 2027,5, champ en trop, `pays` absent | point 1, FPV-11 | feries-pays | packages/api/test/feries-pays.test.ts |
+| FPA-9 | Effet sur l'écran consommateur côté API : après `FR` 2027, `GET /api/absences/grille?mois=2027-03` : `jours_non_ouvres` d'Alice contient 2027-03-29 ; puis `DELETE /api/calendriers/:id/feries/2027-03-29` : 204, retiré comme une saisie manuelle | points 2, 4 | feries-pays | packages/api/test/feries-pays.test.ts |
+| E2E-1059 | Administrateur : « Nouveau calendrier » « Paris » ; page de « Paris », « Pré-remplir les jours fériés », France, 2027 à 2027, « Pré-remplir » : notification « 10 jours fériés ajoutés, 0 déjà présents. », ligne 2027-03-29 « Lundi de Pâques » ; onglet Calendriers : colonne « Jours fériés » de « Paris » à 10 | point 5, FPV-2 | feries-pays | e2e/tests/feries-pays.spec.ts |
+| E2E-1060 | Administrateur : « Nouveau calendrier » « Bangalore » ; Inde (Bangalore), 2027 à 2028 : « 31 jours fériés ajoutés, 0 déjà présents. » et « Liste partielle pour 2028 : seuls les jours fériés à date fixe ont été ajoutés. Complétez les autres à la main. » ; puis 2027 à 2040 : « Données invalides : vérifiez le pays et les années (11 années au plus). », dialogue ouvert, toujours 31 lignes | point 5, FPV-8 | feries-pays | e2e/tests/feries-pays.spec.ts |
+
+Couverture des champs (feries-pays, D-444) : `POST /api/calendriers/:id/feries/pre-remplir` : `pays` → « Pays », `de` → « De l'année », `a` → « À l'année » (dialogue « Pré-remplir les jours fériés ») ; écran consommateur : page du calendrier (tableau « Jours fériés du calendrier ») et onglet Calendriers (colonne « Jours fériés ») ; E2E-1059, E2E-1060.
+
+Révisions et ajouts du lot feries-pays (D-444) :
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| E2E-1060-r1 | Révision (D-271, D-444, tag `tests-feries-pays-r1`) : après le refus 400, le dialogue est modal et masque la page aux technologies d'assistance (mécanisme existant des dialogues) ; avant : 31 lignes comptées dialogue ouvert ; après : dialogue fermé par « Annuler », puis 31 lignes. Assertions de texte inchangées | point 5 | feries-pays | e2e/tests/feries-pays.spec.ts |
+| E2E-1060-r2 | Révision (D-271, D-444, tag `tests-feries-pays-r2`) de E2E-1060-r1 : « Annuler » sur un dialogue modifié ouvre la confirmation existante « Abandonner les modifications ? » (D-188) ; avant : « Annuler » seul ; après : « Annuler » puis « Abandonner », dialogue fermé, 31 lignes. Assertions de texte inchangées | point 5 | feries-pays | e2e/tests/feries-pays.spec.ts |
+| FPU-2 | Fonction pure `feriesDuPays('FR', 2008)` : 9 dates, 2008-05-01 « Fête du Travail, Ascension » (cas non prévu, D-389, précision du point 4) | point 4 | feries-pays | packages/api/test/feries-pays.test.ts |
+
+## Lot charge-equipe-2 (D-446) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-446 et SPEC §5.6 « EQUIPE, API et stockage (charge-equipe-2, D-446) », points 1 à 4. Valeurs recopiées des cas CEA-1 à CEA-8 et EFA-1 à EFA-4, jamais recalculées. Aucun test sous tag révisé à l'ouverture.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CEA-1 | Création d'une activité EQUIPE avec `charge_commune` 6 ; historique | points 1, 2 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-2 | PATCH `charge_commune` 7,5 puis null ; historique | point 2 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-3 | Refus 400 de `charge_commune` hors bornes ou non numérique, base inchangée | point 2 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-4 | Calcul d'une activité EQUIPE (CEQ-1 par l'API) | point 4 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-5 | Calcul avec une efficacité de Bob 0,5 (CEQ-3 par l'API) | points 3, 4 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-6 | Reste commun automatique : imputation de Bob × efficacité retirée ; D0 = 05/01 | point 4 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-7 | Copie de projet : mode et `charge_commune` gardés | point 2 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-8 | « Charge depuis le taux » sur une activité EQUIPE : 422 `mode_incompatible`, base inchangée | point 1 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| CEA-9 | Période d'efficacité invalide d'une ressource hors EQUIPE : calcul inchangé ; ajouté après @securite (SEC-157) | point 4 | charge-equipe-2 | packages/api/test/charge-equipe.test.ts |
+| EFA-1 | POST puis GET d'une efficacité ; historique | point 3 | charge-equipe-2 | packages/api/test/efficacites.test.ts |
+| EFA-2 | PATCH puis DELETE ; historique | point 3 | charge-equipe-2 | packages/api/test/efficacites.test.ts |
+| EFA-3 | Refus de validation, 422 et 409, base inchangée | point 3 | charge-equipe-2 | packages/api/test/efficacites.test.ts |
+| EFA-4 | Droits et 404, base inchangée | point 3 | charge-equipe-2 | packages/api/test/efficacites.test.ts |
+| EFA-5 | Refus d'écriture par identifiant de période (chef hors portée, sa propre période), « abc », utilisateur supprimé ; ajouté après @securite (SEC-155) | point 3 | charge-equipe-2 | packages/api/test/efficacites.test.ts |
+| EFA-6 | Dates hors des années 2000 à 2099 : 400 ; ajouté après @securite (SEC-154) | point 3 | charge-equipe-2 | packages/api/test/efficacites.test.ts |
+
+Couverture des champs (charge-equipe-2, D-446) : `activite.charge_commune`, `activite.mode` = `EQUIPE`, `efficacite.debut`, `efficacite.fin`, `efficacite.valeur` : hors écran jusqu'au lot charge-equipe-3 (écrans du mode « Charge d'équipe »), qui les reprend dans ce tableau.
+
+## Lot charge-equipe-3 (D-447) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-447 et SPEC §5.6 « EQUIPE, écrans (charge-equipe-3, D-447) », points 1 à 4. Valeurs recopiées de la SPEC (libellés, aides, messages) et des cas CEE-1 à CEE-3, jamais recalculées. Aucun test sous tag révisé à l'ouverture.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CEW-1 | Mode `EQUIPE` : libellé « Charge d'équipe », en dernier, aide du point 1 | point 1 | charge-equipe-3 | packages/web/test/charge-equipe.test.ts |
+| CEW-2 | Champs du mode `EQUIPE` : début, fin, durée avec l'aide « seulement sans ressource assignée » | point 1 | charge-equipe-3 | packages/web/test/charge-equipe.test.ts |
+| CEW-3 | Charge commune : analyse du champ (vide null ; « 6 », « 7,5 », « 0 » ; refus « -1 », « 1000000 », « 1,234 », « abc ») et corps envoyé (création, modification si changé, jamais hors EQUIPE) | point 2 | charge-equipe-3 | packages/web/test/charge-equipe.test.ts |
+| CEW-4 | Motif des assignations d'une activité EQUIPE : « Charge et reste calculés depuis la charge commune à chaque calcul. » | point 3 | charge-equipe-3 | packages/web/test/charge-equipe.test.ts |
+| EFW-1 | Valeur d'efficacité : « 0,8 » → 0,8, « 10 » → 10 ; refus « 0 », « 10,01 », « 1,234 », « abc » | point 4 | charge-equipe-3 | packages/web/test/charge-equipe.test.ts |
+| EFW-2 | Texte des refus d'efficacité : 409, 422 fin avant début, 400, 404, autre | point 4 | charge-equipe-3 | packages/web/test/charge-equipe.test.ts |
+| E2E-1061 | CEE-1 : activité « Charge d'équipe » créée et assignée par l'écran, calcul, charges 3 j et 3 j | points 1 à 3 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+| E2E-1062 | CEE-2 : efficacité de Bob saisie dans « Modifier Bob », calcul, charges 4 j et 4 j | point 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+| E2E-1063 | CEE-3 : efficacité saisie par le chef depuis l'onglet Affectations ; refus de chevauchement | point 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+
+Couverture des champs (charge-equipe-3, D-447 ; remplace la note hors écran de charge-equipe-2) : `activite.mode` = `EQUIPE` → « Mode de planification », option « Charge d'équipe » ; `activite.charge_commune` → « Charge commune (j) » (dialogues « Nouvelle activité » et « Modifier l'activité ») ; `efficacite.debut`, `efficacite.fin`, `efficacite.valeur` → « Du », « Au », « Valeur » (section « Efficacité » de « Modifier <nom> » et dialogue « Efficacité de <nom> ») ; écran consommateur : onglet « Charge » de l'activité après « Calculer » ; E2E-1061 à E2E-1063.
+
+Révisions du lot charge-equipe-3 (un commit chacune, D-271) : `-r1` f53ef80 (E2E-1061 à E2E-1063 : calcul lancé depuis l'onglet Gantt, seul à porter « Calculer » ; remise à zéro des e2e, `e2e/tests/lot3c-helpers.ts` : `efficacite` vidée avec `projet` et `historique`, sinon la suppression des utilisateurs est refusée par la clé étrangère RESTRICT de la migration 048) ; `-r2` (MODL-1-r2, ETW-1-r1 : « Charge d'équipe » ajouté en dernier à la table des modes ; avant : neuf modes finissant par MAN ; après : dix modes, EQUIPE après MAN).
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| MODL-1-r2 | Révision de MODL-1-r1 : dix modes, EQUIPE en dernier | point 1 | charge-equipe-3 | packages/web/test/rex3a.test.ts |
+| ETW-1-r1 | Révision de ETW-1 : EQUIPE après MAN | point 1 | charge-equipe-3 | packages/web/test/etale-3.test.ts |
+| E2E-251-r3 | Révision de E2E-251-r2 (tag `tests-charge-equipe-3-r3`) : dix options, « Charge d'équipe » en dernier ; avant : neuf options finissant par « Planning manuel » | point 1 | charge-equipe-3 | e2e/tests/rex3a.spec.ts |
+| E2E-1064 | Modification d'une assignation d'une activité « Charge d'équipe » (onglet « Charge ») : « Charge assignée (j) » en lecture seule, « Reste à faire (j) » inactif, texte du point 3 ; taux 100 → 50 enregistré, « 50 % » dans le tableau ; ajouté après @reviewer | point 3 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+| E2E-1061-r2 | Révision (tag `tests-charge-equipe-3-r4`, @reviewer) : assignations faites depuis l'onglet « Charge » de « Modifier X » comme le dit CEE-1 ; avant : bouton du Planning | point 3 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+| E2E-1062-r2 | Révision (même tag) : ligne d'efficacité vérifiée cellule par cellule (01/01/2026, —, 0,5) ; avant : date et valeur seulement | point 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+| E2E-1063-r2 | Révision (même tag) : chef de projet ressource affecté, sans bouton sur sa ligne ; ligne vérifiée cellule par cellule ; avant : valeur seulement, chef non affecté | point 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+| E2E-1061-r1, E2E-1062-r1, E2E-1063-r1 | Révision `tests-charge-equipe-3-r1` (f53ef80), noms non suffixés à l'époque : calcul depuis l'onglet Gantt, remise à zéro des efficacités | points 1 à 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |

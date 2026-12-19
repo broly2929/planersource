@@ -12,7 +12,7 @@ Statut : version 0.3, à modifier de façon incrémentale (ne jamais réécrire 
 
 ### Hors périmètre V1
 
-Tickets, RH, environnements, documents, réunions, pools de ressources, capacité variable dans le temps (modifié par D-276 : les absences d'une ressource y entrent, §4 « Absences et charge depuis le taux ») (modifié par D-441 : un forfait de congés prévisionnels par calendrier réduit le disponible du Plan de charge, §4 « Congés prévisionnels (conges-previsionnels, D-441) » ; le moteur reste à capacité constante), chemin critique, planning de référence (supprimé par D-325 : §7 « Planning de référence et écarts (reference, D-325) »), coûts : voir §12 (D-225), import de données d'un autre logiciel. Une équipe (6a) n'est pas un pool de ressources : elle regroupe des utilisateurs pour l'affichage et les filtres, et n'est jamais affectée ni assignée.
+Tickets, RH, environnements, documents, réunions, pools de ressources, capacité variable dans le temps (modifié par D-276 : les absences d'une ressource y entrent, §4 « Absences et charge depuis le taux ») (modifié par D-441 : un forfait de congés prévisionnels par calendrier réduit le disponible du Plan de charge, §4 « Congés prévisionnels (conges-previsionnels, D-441) » ; le moteur reste à capacité constante), chemin critique, planning de référence (supprimé par D-325 : §7 « Planning de référence et écarts (reference, D-325) »), coûts : voir §12 (D-225), import de données d'un autre logiciel. Une équipe (6a) n'est pas un pool de ressources : elle regroupe des utilisateurs pour l'affichage et les filtres, et n'est jamais affectée ni assignée. (précisé par D-445 : le mode « Charge d'équipe » (EQUIPE, §5.6) n'est pas un pool : ses ressources sont nommées et assignées une à une ; elles vident ensemble une charge commune.)
 
 Modes de planification écartés : travail en commun, régulier en jours entiers, en demi-journées, en quarts de journée, récurrent hebdomadaire.
 
@@ -291,7 +291,7 @@ Décision du porteur (2026-12-17, « go », SEC-149) : le périmètre ne survit 
 |---|---|
 | Utilisateur | nom, login, email (facultatif), initiales (facultatives), mot de passe haché, rôle, est_ressource, capacité (j/jour, défaut 1), calendrier, équipe (facultative, D-147), actif |
 | Équipe | nom (1 à 100 caractères, unique sans tenir compte de la casse ; D-147) |
-| Calendrier | nom, jours travaillés de la semaine (défaut lun–ven), jours fériés ou chômés (liste de dates) ; (modifié par D-441) congés prévisionnels par an (défaut 0) et date « congés connus jusqu'au » (facultative), §4 « Congés prévisionnels » |
+| Calendrier | nom, jours travaillés de la semaine (défaut lun–ven), jours fériés ou chômés (liste de dates) ; (modifié par D-441) congés prévisionnels par an (défaut 0) et date « congés connus jusqu'au » (facultative), §4 « Congés prévisionnels » ; (modifié par D-444) jours fériés pré-remplis par pays, copiés comme une saisie manuelle, §4 « Jours fériés pré-remplis par pays » |
 | Projet | nom, code (unique, sans tenir compte de la casse), parent (sous-projet), priorité (défaut 500, plus petit = plus prioritaire), chef de projet, date de début, clos, est_modele (booléen, défaut faux), otp (facultatif, 1 à 50 caractères ; §12.2, D-225) ; rang (entier non nul, ordre dans sa fratrie ; modifié par D-287 : la priorité reste en base et dans l'API mais n'est plus lue par le moteur, voir §5.10) |
 | Affectation projet | projet, ressource, taux (%), date de début et de fin facultatives |
 | Activité | projet, parent (activité), ordre WBS, nom, mode de planification, priorité (défaut 500), début validé, fin validée, durée validée (jours ouvrés), début planifié, fin planifiée, drapeaux (voir 5.9), close, charge vendue (facultative, ≥ 0, 2 décimales, feuilles seulement ; lot 6c, D-149), otp (facultatif, 1 à 50 caractères ; §12.2, D-225) ; notes (facultatives, 500 caractères au plus, activités seulement ; D-270, voir « Notes d'activité ») ; bornes « Après » et « Avant » (`borne_apres_id`, `borne_avant_id`, entiers ou null, mode ETAL seulement ; modifié par D-296, §5.6 « ETAL ») |
@@ -808,6 +808,42 @@ Décision du porteur (2026-12-18) : la planification prévisionnelle sur plusieu
 | CPV-10 | F = 366, B null | 0 pour chacun des 12 mois |
 | CPV-11 | F = 0, B = 30/06/2027, Alice en congé du 05/07 au 23/07/2027 | identique au calcul sans forfait : 21 ; 20 ; 23 ; 22 ; 21 ; 22 ; 7 ; 22 ; 22 ; 21 ; 22 ; 23 |
 
+### Jours fériés pré-remplis par pays (feries-pays, D-444)
+
+Demande du porteur (2026-12-18, D-443) : pré-remplir les jours fériés d'un calendrier pour un pays, au minimum France, Inde (Bangalore), Thaïlande (Bangkok) et Suède (Stockholm). Les dates sont copiées dans le calendrier comme une saisie manuelle : ensuite, chacune se retire ou se complète par les gestes existants (« Ajouter un jour férié », « Supprimer le jour férié »). Aucun lien vivant avec la liste, aucune migration, moteur inchangé.
+
+1. **Route.** `POST /api/calendriers/:id/feries/pre-remplir`, administrateur seul. Corps strict `{ pays, de, a }` : `pays` parmi `FR`, `SE`, `IN-KA`, `TH` ; `de` et `a` entiers de 2000 à 2099, `de` ≤ `a`, `a` − `de` ≤ 10 (11 années au plus). Ordre des refus : 401 ; 403 ; 404 { erreur: 'Calendrier introuvable' } si l'identifiant est mal formé ; 400 { erreur: 'Données invalides' } si le corps est invalide ; 404 { erreur: 'Calendrier introuvable' } si le calendrier n'existe pas. Un refus n'écrit rien.
+2. **Effet.** En une transaction, chaque date de la liste du pays (point 4) pour les années `de` à `a` qui n'est pas déjà un jour férié du calendrier est ajoutée avec son libellé. Une date déjà présente est laissée telle quelle (libellé compris). Pas d'historique, comme l'ajout manuel (D-034). Réponse 200 `{ ajoutes, deja_presents, annees_incompletes }` : nombre de dates ajoutées, nombre de dates de la liste déjà présentes, années demandées dont la liste n'est que partielle (point 4), croissantes. Rejouer la même demande n'ajoute rien.
+3. **Calcul de Pâques.** Algorithme grégorien anonyme (Meeus, Jones, Butcher), domaine public. Dates mobiles : Vendredi saint = Pâques − 2 ; lundi de Pâques = Pâques + 1 ; Ascension = Pâques + 39 ; Pentecôte = Pâques + 49.
+4. **Listes.** Libellés recopiés tels quels.
+   - `FR`, France (Code du travail, art. L3133-1, sans le lundi de Pentecôte, D-443 (iii)) : 01/01 « Jour de l'an », lundi de Pâques « Lundi de Pâques », 01/05 « Fête du Travail », 08/05 « Victoire 1945 », Ascension « Ascension », 14/07 « Fête nationale », 15/08 « Assomption », 01/11 « Toussaint », 11/11 « Armistice 1918 », 25/12 « Noël ». Toute année complète.
+   - `SE`, Suède (loi de 1989 sur les jours fériés, plus les veilles chômées de fait, D-443 (ii)) : 01/01 « Jour de l'an », 06/01 « Épiphanie », Vendredi saint « Vendredi saint », Pâques « Pâques », lundi de Pâques « Lundi de Pâques », 01/05 « Fête du Travail », Ascension « Ascension », Pentecôte « Pentecôte », 06/06 « Fête nationale », vendredi du 19 au 25 juin « Veille de la Saint-Jean », samedi du 20 au 26 juin « Saint-Jean », samedi du 31 octobre au 6 novembre « Toussaint », 24/12 « Veille de Noël », 25/12 « Noël », 26/12 « Lendemain de Noël », 31/12 « Saint-Sylvestre ». Toute année complète.
+   - `IN-KA`, Inde, Bangalore (liste des jours fériés généraux du gouvernement du Karnataka, sans les jours facultatifs, D-443 (iv), y compris les fériés généraux qui tombent un dimanche ou un samedi chômé). Année 2027 complète, table IN-KA-2027. Autre année : partielle, seulement les fériés à date fixe : 26/01 « Republic Day », 14/04 « Ambedkar Jayanti », 01/05 « May Day », 15/08 « Independence Day », 02/10 « Gandhi Jayanti », 01/11 « Kannada Rajyotsava », 25/12 « Christmas ».
+   - `TH`, Thaïlande, Bangkok (jours fériés publics annoncés, jours de remplacement compris, fête du Travail comprise). Année 2027 complète, table TH-2027. Autre année : partielle, seulement les fériés à date fixe, sans jour de remplacement : 01/01 « Jour de l'an », 06/04 « Jour de Chakri », 13/04, 14/04, 15/04 « Songkran », 01/05 « Fête du Travail », 04/05 « Couronnement », 03/06 « Anniversaire de la reine », 28/07 « Anniversaire du roi », 12/08 « Fête des mères », 13/10 « Mémorial du roi Bhumibol », 23/10 « Jour de Chulalongkorn », 05/12 « Fête des pères », 10/12 « Jour de la Constitution », 31/12 « Saint-Sylvestre ».
+   - Mise à jour : une liste annuelle de l'Inde ou de la Thaïlande s'ajoute par voie rapide (D-332) à sa publication.
+   - (précisé par D-444, cas non prévu) Deux fériés d'une liste le même jour (Ascension un 1er mai, par exemple en 2008) : une seule date, libellés joints par « , » dans l'ordre de la liste ci-dessus (« Fête du Travail, Ascension »).
+
+Table IN-KA-2027 (24 dates) : 15/01 « Makara Sankranti » ; 26/01 « Republic Day » ; 06/03 « Maha Shivaratri » ; 10/03 « Khutub-e-Ramzan » ; 26/03 « Good Friday » ; 07/04 « Ugadi » ; 14/04 « Ambedkar Jayanti » ; 18/04 « Mahaveera Jayanti » ; 01/05 « May Day » ; 09/05 « Basava Jayanti » ; 17/05 « Bakrid » ; 16/06 « Last day of Moharram » ; 15/08 « Independence Day, Eid-Milad » ; 04/09 « Varasiddhi Vinayaka Vrata » ; 29/09 « Mahalaya Amavasya » ; 02/10 « Gandhi Jayanti » ; 09/10 « Mahanavami, Ayudha Pooja » ; 10/10 « Vijayadashami » ; 15/10 « Valmiki Jayanti » ; 28/10 « Naraka Chaturdashi » ; 30/10 « Deepavali » ; 01/11 « Kannada Rajyotsava » ; 16/11 « Kanakadasa Jayanti » ; 25/12 « Christmas ».
+
+Table TH-2027 (23 dates) : 01/01 « Jour de l'an » ; 21/02 « Makha Bucha » ; 22/02 « Makha Bucha (remplacement) » ; 06/04 « Jour de Chakri » ; 13/04, 14/04, 15/04 « Songkran » ; 01/05 « Fête du Travail » ; 03/05 « Fête du Travail (remplacement) » ; 04/05 « Couronnement » ; 20/05 « Visakha Bucha » ; 03/06 « Anniversaire de la reine » ; 18/07 « Asanha Bucha » ; 19/07 « Khao Phansa » ; 28/07 « Anniversaire du roi » ; 12/08 « Fête des mères » ; 13/10 « Mémorial du roi Bhumibol » ; 23/10 « Jour de Chulalongkorn » ; 25/10 « Jour de Chulalongkorn (remplacement) » ; 05/12 « Fête des pères » ; 06/12 « Fête des pères (remplacement) » ; 10/12 « Jour de la Constitution » ; 31/12 « Saint-Sylvestre ».
+
+5. **Écran.** Page d'un calendrier, section « Jours fériés » : bouton « Pré-remplir les jours fériés » avant « Ajouter un jour férié ». Dialogue « Pré-remplir les jours fériés », description « Choisissez le pays et les années. Les dates déjà présentes sont gardées. » : liste « Pays » (« France », « Inde (Bangalore) », « Thaïlande (Bangkok) », « Suède (Stockholm) », France par défaut), champs « De l'année » et « À l'année » (nombres, défaut : l'année du jour du navigateur), bouton « Pré-remplir ». Succès : dialogue fermé, liste relue, notification de succès « <ajoutes> jours fériés ajoutés, <deja_presents> déjà présents. » ; si `annees_incompletes` n'est pas vide, notification d'avertissement en plus : « Liste partielle pour <années séparées par « , »> : seuls les jours fériés à date fixe ont été ajoutés. Complétez les autres à la main. ». 400 : « Données invalides : vérifiez le pays et les années (11 années au plus). », dialogue ouvert, rien d'ajouté ; autre échec : « Pré-remplissage impossible pour le moment. Réessayez. ».
+6. **Cas (FPV-n).** Calendrier sans jour férié sauf mention ; dates attendues, croissantes.
+
+| Cas | Données | Attendu |
+|---|---|---|
+| FPV-1 | Pâques des années 2000, 2024, 2025, 2026, 2027, 2028, 2038 | 23/04/2000, 31/03/2024, 20/04/2025, 05/04/2026, 28/03/2027, 16/04/2028, 25/04/2038 |
+| FPV-2 | `FR`, 2027 à 2027 | 01/01, 29/03, 01/05, 06/05, 08/05, 14/07, 15/08, 01/11, 11/11, 25/12/2027 ; `{ ajoutes: 10, deja_presents: 0, annees_incompletes: [] }` ; 29/03/2027 « Lundi de Pâques » |
+| FPV-3 | `FR`, 2028 à 2028 | 01/01, 17/04, 01/05, 08/05, 25/05, 14/07, 15/08, 01/11, 11/11, 25/12/2028 |
+| FPV-4 | `SE`, 2027 à 2027 | 01/01, 06/01, 26/03, 28/03, 29/03, 01/05, 06/05, 16/05, 06/06, 25/06, 26/06, 06/11, 24/12, 25/12, 26/12, 31/12/2027 (16) ; 25/06/2027 « Veille de la Saint-Jean » |
+| FPV-5 | `SE`, 2028 à 2028 | 01/01, 06/01, 14/04, 16/04, 17/04, 01/05, 25/05, 04/06, 06/06, 23/06, 24/06, 04/11, 24/12, 25/12, 26/12, 31/12/2028 (16) |
+| FPV-6 | `IN-KA`, 2027 à 2027 | les 24 dates et libellés de la table IN-KA-2027 ; `annees_incompletes: []` |
+| FPV-7 | `TH`, 2027 à 2027 | les 23 dates et libellés de la table TH-2027 ; `annees_incompletes: []` |
+| FPV-8 | `IN-KA`, 2027 à 2028 | 24 + 7 dates (2028 : 26/01, 14/04, 01/05, 15/08, 02/10, 01/11, 25/12) ; `{ ajoutes: 31, deja_presents: 0, annees_incompletes: [2028] }` |
+| FPV-9 | `TH`, 2026 à 2026 | 15 dates à date fixe de 2026 ; `{ ajoutes: 15, deja_presents: 0, annees_incompletes: [2026] }` |
+| FPV-10 | Calendrier avec 25/12/2027 « Fermeture » ; `FR`, 2027 à 2027, deux fois | 1re : `{ ajoutes: 9, deja_presents: 1, annees_incompletes: [] }`, 25/12/2027 garde « Fermeture » ; 2e : `{ ajoutes: 0, deja_presents: 10, annees_incompletes: [] }` |
+| FPV-11 | `FR`, 2027 à 2037 ; puis 2027 à 2038 | 1re : 200, 110 dates ; 2e : 400, base inchangée |
+
 ## 5. Moteur de planification
 
 ### 5.1 Entrées et sorties
@@ -815,6 +851,7 @@ Décision du porteur (2026-12-18) : la planification prévisionnelle sur plusieu
 - **Entrées** : liste de projets, date de début de calcul D0 (défaut : aujourd'hui), données du modèle. (modifié par D-276 : absences des ressources, jour par jour, et champ `chargeDepuisTaux` des assignations ; §4 « Absences et charge depuis le taux »)
 - (modifié par D-296) Entrée, bornes : chaque activité porte ses bornes `borneApres` et `borneAvant` (identifiants d'éléments, facultatifs). Feuille ouverte en mode ETAL sans l'une d'elles, ou dont une borne n'est pas un élément de l'entrée : `entree_invalide` (id de l'activité). Bornes d'un parent, d'une activité close ou d'une activité hors ETAL : ignorées.
 - (modifié par D-303) Entrée, prédécesseurs externes : liste facultative `predecesseursExternes`, chaque entrée { id, debut, fin }, `debut` et `fin` (jours) tous deux présents ou tous deux absents. Ce sont les prédécesseurs, hors de l'entrée, de dépendances dont le successeur est un élément de l'entrée : élément d'un projet qui n'est pas un projet effectif du calcul (non sélectionné, ou clos) (modifié par D-318 : projet clos, sous un ancêtre clos, ou modèle ; plus de sélection). L'API y passe les dates planifiées enregistrées de l'élément (jalon : sa date planifiée en début et en fin ; activité parente : ses dates agrégées enregistrées), ou aucune date s'il n'en a pas. Une dépendance dont le prédécesseur est un prédécesseur externe déclaré n'est pas une `entree_invalide`. Restent `entree_invalide` (id de l'entrée externe) : identifiant en double dans la liste ou égal à celui d'un élément de l'entrée ; une seule des deux dates ; `fin` antérieure à `debut`. Une dépendance dont le successeur n'est pas un élément de l'entrée reste `entree_invalide`. Une entrée externe bien formée qu'aucune dépendance ne cite est ignorée ; une entrée externe mal formée (cas ci-dessus) reste `entree_invalide` même si aucune dépendance ne la cite (modifié par D-305). Une borne d'activité étalée n'est jamais un prédécesseur externe (règle de bornes ci-dessus inchangée).
+- (modifié par D-445) Entrée, charge d'équipe : une activité porte `resteCommun` (charge commune restante, mode EQUIPE) ; une ressource porte `efficacites` (périodes d'efficacité, lues par le seul mode EQUIPE). Validation : 5.6 « EQUIPE ».
 - **Sorties** : travail planifié par assignation et par jour, dates planifiées des activités, jalons et projets, drapeaux.
 - Fonction pure : mêmes entrées, mêmes sorties. Aucun accès base dans le paquet moteur.
 - Seul le reste à faire est planifié, à partir de D0. Le travail réel n'est jamais déplacé. (modifié par D-292 : un réel saisi sur un jour futur, jusqu'à 52 semaines à l'avance, consomme la disponibilité de son jour, borne les dates de l'activité et n'est jamais déplacé ; aucun changement du planificateur ; seul le calcul de la charge depuis le taux change, §4 point 12)
@@ -1014,6 +1051,100 @@ Cas (jeu de 5.5, D0 = lundi 04/01/2027 sauf mention ; « J1 08/01 » = jalon fix
 | ETAL-12 | Y : ASAP, WBS 1, Alice 10 j. X : WBS 2, après J1, avant J2, Alice 4,5 j | Y du 04 au 15/01 ; X : 1 j les 18, 19, 20 et 21/01, puis 0,5 j le 22/01 ; drapeau `retard` |
 | ETAL-13 | X après J1, avant A ; A : ASAP, Bob 2 j ; dépendance FD X → A | Erreur `cycle_dependances` |
 
+#### EQUIPE — charge d'équipe (charge-equipe-1, D-445)
+
+Décisions du porteur (2026-12-19). Moteur au lot charge-equipe-1 ; API et migration au lot charge-equipe-2 ; écrans au lot charge-equipe-3. D'ici là, l'API ne propose pas ce mode. Ce n'est pas un pool de ressources (§1) : les ressources sont nommées, assignées une à une à l'activité.
+
+- **Charge commune.** Une feuille ouverte EQUIPE porte une charge commune restante `resteCommun` (centièmes de jour produit, entier ≥ 0), le reste du travail à produire à partir de D0. Elle est donnée par l'appelant (l'API au lot charge-equipe-2). Sur une feuille ouverte EQUIPE, absente, négative ou non entière : `entree_invalide` (id de l'activité, 5.1).
+- **Efficacité.** Chaque ressource peut porter des périodes d'efficacité `efficacites` = [{ debut?, fin?, valeur }] : `valeur` en centièmes (100 = 1), entière, de 1 à 1000 (0,01 à 10) ; `debut` et `fin` facultatifs (absents : sans borne), `fin` ≥ `debut` ; périodes sans chevauchement. Hors de toute période : 1. Valeur hors bornes, période à l'envers ou chevauchement : `entree_invalide` (id de la ressource). L'efficacité n'est lue que par ce mode : dans tout autre mode, elle est ignorée (CEQ-20).
+- **Remplissage**, en passe B, à partir du début au plus tôt (règle commune 5.3 ; avec le début validé s'il est renseigné, comme START, facultatif). Chaque jour, assignations par identifiant croissant : occupation = minimum de la disponibilité du jour, du plafond d'assignation (capacité × taux) et du reliquat du plafond de projet de la semaine (5.4) ; production = occupation × efficacité de la ressource ce jour-là, retirée de la charge commune. Quand la production d'une assignation atteint ce qui reste, son occupation est ramenée au plus petit nombre de centièmes qui le produit (arrondi vers le haut), et le remplissage s'arrête. Calcul exact en dix-millièmes de jour : aucun arrondi n'est cumulé.
+- **Occupation et production.** Le travail planifié d'une assignation est son occupation : il consomme la disponibilité de la ressource, le plafond de projet, et compte au Plan de charge et dans les coûts comme tout travail. L'efficacité ne réduit que la production.
+- **Sortie des assignations.** Charge et reste d'entrée des assignations ignorés. Reste = somme de l'occupation posée ; charge = réel + reste ; clé `charge` présente (comme la charge depuis le taux, D-276). Charges de l'activité : sommes de ses assignations.
+- **Dates** : premier et dernier jour portant du travail, réel compris (5.4).
+- **Dépendances** : FD et DD reportent le début au plus tôt (5.3). FF : remplissage à rebours depuis la fin cible, jour par jour vers le passé, sans descendre sous le début au plus tôt ; si la charge commune ne s'y épuise pas, repli au plus tôt, sans drapeau (règle de l'ASAP, 5.3). Prédécesseur EQUIPE : lu avec ses dates planifiées.
+- **Fin validée** (facultative) : drapeau `retard` si la fin planifiée lui est postérieure ; elle ne déplace rien.
+- **Sans assignation, ou charge commune nulle** : barre de la durée validée (1 jour ouvré par défaut) au début au plus tôt, ou finissant à la fin cible FF si elle y tient (règle de la barre, 5.4 et 5.3) (précisé à la relecture, D-445). Charge commune non épuisée à l'horizon, ou sans assignation : avertissement `reste_non_pose` { `activiteId`, `reste` } (5.9), `reste` en centièmes de jour produit, arrondi vers le haut.
+- **Activité close, activité parente** : règles communes (5.1, 5.6) ; `resteCommun` ignoré.
+- **Champs ignorés** dans ce mode : durée validée (sauf la barre sans assignation), charge depuis le taux, temps restant (D-423, déjà réservé à REGUL).
+
+Cas (jeu de 5.5, D0 = lundi 04/01/2027 sauf mention ; X = activité EQUIPE ; « X 6 j » = charge commune restante 6 j ; efficacité 1 sauf mention).
+
+| Cas | Données | Résultat attendu |
+|---|---|---|
+| CEQ-1 | X 6 j, Alice et Bob | Alice et Bob 1 j/jour les 04, 05 et 06/01 ; X du 04 au 06/01 ; chaque assignation : charge 3 j, reste 3 j ; charge de X 6 j |
+| CEQ-2 | X 5 j, Alice et Bob | Alice 1 j les 04, 05 et 06/01 ; Bob 1 j les 04 et 05/01 ; X du 04 au 06/01 |
+| CEQ-3 | X 6 j, Alice et Bob, efficacité de Bob 0,5 | Alice et Bob 1 j/jour du 04 au 07/01 ; charge de X 8 j ; fin le 07/01 |
+| CEQ-4 | X 6 j, Alice et Bob, efficacité de Bob 0,5 jusqu'au mar 05/01 (période sans début) | Alice 1 j/jour du 04 au 07/01 ; Bob 1 j/jour du 04 au 06/01 ; fin le 07/01 |
+| CEQ-5 | X 6 j, Alice (taux d'assignation 50 %) et Bob | Alice 0,5 j/jour du 04 au 07/01 ; Bob 1 j/jour du 04 au 07/01 ; fin le 07/01 |
+| CEQ-6 | CEQ-1 avec Bob absent le mar 05/01 (journée) | Alice 1 j/jour du 04 au 07/01 ; Bob 1 j les 04 et 06/01 ; fin le 07/01 |
+| CEQ-7 | X 1 j, Alice seule, efficacité 0,3 | Alice 1 j les 04, 05 et 06/01, 0,34 j le 07/01 |
+| CEQ-8 | A : ASAP, Alice 2 j ; FD A → X ; X 4 j, Alice et Bob | A les 04 et 05/01 ; Alice et Bob 1 j les 06 et 07/01 |
+| CEQ-9 | X 4 j, Alice et Bob ; FD X → B ; B : ASAP, Bob 1 j | X les 04 et 05/01 ; B le 06/01 |
+| CEQ-10 | A : ASAP, Alice 5 j ; FF A → X ; X 2 j, Bob seul | A du 04 au 08/01 ; Bob 1 j les 07 et 08/01 |
+| CEQ-11 | A : ASAP, Alice 2 j ; FF A → X ; X 3 j, Bob seul | Repli au plus tôt : Bob 1 j les 04, 05 et 06/01 ; aucun drapeau |
+| CEQ-12 | X 6 j, Alice et Bob, fin validée mar 05/01 | Du 04 au 06/01 ; drapeau `retard` |
+| CEQ-13 | X 2 j, Alice et Bob, début validé mer 06/01 | Alice et Bob 1 j le 06/01 |
+| CEQ-14 | X 3 j, aucune assignation | Barre le 04/01, charge 0 ; avertissement `reste_non_pose` { activiteId X, reste 3 j } |
+| CEQ-15 | Horizon mar 05/01 ; X 6 j, Alice et Bob | Alice et Bob 1 j les 04 et 05/01 ; avertissement `reste_non_pose` { activiteId X, reste 2 j } |
+| CEQ-16 | D0 = mer 06/01. X 2 j, Alice et Bob ; réel d'Alice 1 j le 04/01 et 1 j le 05/01 | Alice et Bob 1 j le 06/01 ; X du 04 au 06/01 ; Alice : charge 3 j, reste 1 j ; Bob : charge 1 j, reste 1 j ; X : charge 4 j, réel 2 j, reste 2 j |
+| CEQ-17 | Alice affectée à 50 % au projet ; X 4 j, Alice seule | Alice 1 j les 04 et 05/01, 0,5 j le 06/01, 1 j le 11/01, 0,5 j le 12/01 |
+| CEQ-18 | X (WBS 1) 2 j, Alice et Bob ; Y (WBS 2) : ASAP, Alice 1 j | X le 04/01 ; Y le 05/01 |
+| CEQ-19 | X 2 j, Alice seule, assignation d'entrée : charge 10 j, reste 10 j | Alice 1 j les 04 et 05/01 ; assignation : reste 2 j, charge 2 j |
+| CEQ-20 | Efficacité de Bob 0,5 ; activité ASAP, Bob 2 j | Bob 1 j les 04 et 05/01 (efficacité ignorée) |
+| CEQ-21 | Feuille ouverte EQUIPE sans charge commune ; charge commune −1 ou 1,5 centième ; efficacité 0 ou 10,01 ; deux périodes d'efficacité qui se chevauchent ; période à fin antérieure au début | `entree_invalide` : id de l'activité pour les trois premiers cas, id de la ressource pour les autres |
+| CEQ-22 | D0 = mer 06/01. X close, 5 j, Alice ; réel d'Alice 1 j le 04/01 | Aucun travail posé ; X le 04/01 ; reste 0 |
+
+##### EQUIPE, API et stockage (charge-equipe-2, D-446)
+
+Décision du porteur (2026-12-19) : reste automatique, réévaluable (option A) : la charge commune est saisie par le chef et ne dépend jamais de l'efficacité ; chaque imputation retire du reste ce qu'elle a produit (réalisé × efficacité du jour) ; le chef réévalue en modifiant la charge commune. Écrans : lot charge-equipe-3.
+
+1. **Mode.** `EQUIPE` est accepté par `POST /api/projets/:id/activites` et `PATCH /api/activites/:id` (migration 048, contrainte du mode). Règles existantes inchangées : « Charge depuis le taux » refusée (`mode_incompatible`, seuls REGUL et ETAL) ; imputation automatique refusée (REGUL seul) ; « Activité finie » (D-324) comme ailleurs.
+2. **Charge commune.** Champ d'activité `charge_commune` (jours, nombre ≥ 0, au plus 999999,99, deux décimales au plus, ou null ; défaut null), accepté en création et en modification quel que soit le mode, par qui écrit sur le projet ; hors bornes ou non numérique : 400, base inchangée. Renvoyé par toute route qui renvoie la vue d'une activité (GET, POST, PATCH), historisé comme les autres champs de l'activité, copié par la copie d'un projet ou d'un modèle (§11.2). Hors EQUIPE, il est gardé et ignoré.
+3. **Efficacités.** Table `efficacite` (migration 048) : ressource (`utilisateur_id`), `debut` (obligatoire), `fin` (facultative, null = période ouverte), `valeur` (0,01 à 10, deux décimales au plus). Réponse : { id, utilisateur_id, debut, fin, valeur }.
+   - `GET /api/utilisateurs/:id/efficacites` : périodes triées par début puis identifiant. `POST /api/utilisateurs/:id/efficacites` { debut, fin?, valeur } → 201. `PATCH /api/efficacites/:id` { debut?, fin?, valeur? } → 200. `DELETE /api/efficacites/:id` → 204. Corps stricts.
+   - Droits : administrateur ; chef de projet sur les ressources de sa portée (`ressourcesEnPortee`, celle des taux), jamais sa propre efficacité en écriture ; tout autre rôle : 403 { erreur: 'Interdit' }. Ordre : 401, 403 (rôle), 404 { erreur: 'Utilisateur introuvable' } ou { erreur: 'Efficacité introuvable' }, 403 (hors portée), 400 { erreur: 'Données invalides' }, 422, 409.
+   - Refus : utilisateur non ressource : 422 { erreur: 'Seule une ressource a une efficacité' } ; fin antérieure au début : 422 { erreur: 'La date de fin précède la date de début' } ; chevauchement avec une autre période de la ressource (bornes comprises) : 409 { erreur: 'Période d'efficacité qui chevauche une autre', code: 'efficacite_chevauchement' }. Un refus n'écrit rien.
+   - Historique : entité `efficacite`, sans projet (comme un taux). Suppression d'un utilisateur (D-326) : ses efficacités sont gardées.
+   - (ajouté par D-446, SEC-154) Dates : années de 2000 à 2099 ; hors bornes : 400, base inchangée.
+4. **Calcul.** Charge commune restante passée au moteur, par feuille EQUIPE : `resteCommun` = max(0, charge commune (null : 0) − somme, sur toutes les imputations des assignations de l'activité, de charge × efficacité de la ressource le jour de l'imputation (1 hors période)), arrondie au centième supérieur. Les périodes d'efficacité de toutes les ressources sont passées au moteur (§5.1). (modifié par D-446, SEC-157 : seules les périodes des ressources assignées à une feuille EQUIPE ouverte des projets calculés, et qui finissent au plus tôt le lundi de la semaine de D0, sont passées ; une période d'une autre ressource n'influe jamais sur le calcul.) Charge et reste des assignations d'une feuille EQUIPE ouverte : écrits par le calcul comme la charge depuis le taux (D-276), sans historique.
+
+Cas (API ; jeu de §5.5 : projet P débutant le 04/01/2027, Alice et Bob ressources affectées à 100 % ; X = activité EQUIPE de P, assignations d'Alice et de Bob, charge assignée 0 ; calcul à D0 = 04/01 sauf mention).
+
+| Cas | Données | Résultat attendu |
+|---|---|---|
+| CEA-1 | Création de X, `mode` EQUIPE, `charge_commune` 6 | 201 ; `mode` « EQUIPE », `charge_commune` 6 ; historique de création avec `charge_commune` 6 |
+| CEA-2 | PATCH de X : `charge_commune` 7,5, puis null | 200 et 7,5, puis 200 et null ; historique : modification de `charge_commune` 6 → 7,5, puis 7,5 → null |
+| CEA-3 | Création ou PATCH avec `charge_commune` −1, 1000000, 1,234 ou « 6 » | 400 { erreur: 'Données invalides' }, base inchangée |
+| CEA-4 | X, `charge_commune` 6 ; calcul | Alice et Bob 1 j les 04, 05 et 06/01 ; chaque assignation : charge assignée 3, reste 3 (CEQ-1) |
+| CEA-5 | CEA-4 avec une efficacité de Bob 0,5 à partir du 01/01/2027 | Alice et Bob 1 j/jour du 04 au 07/01 ; chaque assignation : charge 4 (CEQ-3) |
+| CEA-6 | CEA-5 ; Bob a imputé 1 j le 04/01 (réel 1) ; calcul à D0 = 05/01 | Reste commun 5,5 j : Alice 1 j/jour du 05 au 08/01 ; Bob 1 j/jour du 05 au 07/01 ; Bob : charge 4, reste 3 |
+| CEA-7 | Copie de P | L'activité copiée garde `mode` EQUIPE et `charge_commune` 6 |
+| CEA-8 | Assignation sur X avec « Charge depuis le taux » | 422 `mode_incompatible`, base inchangée |
+| CEA-9 | (SEC-157) X assignée à Alice seule, charge commune 2 ; Bob a deux périodes qui se chevauchent, écrites en base hors API | Calcul 200 ; X le 04/01 et le 05/01 |
+| EFA-1 | Administrateur : POST efficacité de Bob { debut 2027-01-01, valeur 0,5 }, puis GET | 201 { id, utilisateur_id Bob, debut « 2027-01-01 », fin null, valeur 0,5 } ; GET : cette seule période ; historique de création, entité `efficacite` |
+| EFA-2 | PATCH { valeur 0,8 } puis DELETE | 200 avec valeur 0,8, puis 204 ; GET vide ; historique de modification et de suppression |
+| EFA-3 | Refus : valeur 0, 10,01, 0,123 ; clé inconnue ; debut absent ; utilisateur non ressource ; fin avant début ; chevauchement | 400, 400, 400, 400, 400, 422, 422, 409 (corps du point 3) ; base inchangée |
+| EFA-5 | Chef de projet : PATCH et DELETE d'une période d'une ressource hors de sa portée, puis de sa propre période ; identifiant « abc » ; GET et POST d'un utilisateur supprimé (SEC-155) | 403, 403, 403, 403 ; 404 ; 404, 404 ; base inchangée |
+| EFA-6 | POST avec `debut` 1999-12-31 ou 0000-01-01, ou `fin` 2100-01-01 (SEC-154) | 400 { erreur: 'Données invalides' }, base inchangée |
+| EFA-4 | Droits : sans session ; rôle ressource, leader métier, contrôleur de gestion ; chef de projet : ressource de sa portée, ressource hors portée, sa propre efficacité ; utilisateur 999999, efficacité 999999 | 401 ; 403 ; chef : 201, 403, 403 ; 404, 404 ; refus : base inchangée |
+
+##### EQUIPE, écrans (charge-equipe-3, D-447)
+
+Go du porteur du 2026-12-19. Écrans seulement : API inchangée (points 1 à 4 ci-dessus).
+
+1. **Mode.** Liste « Mode de planification » (dialogues « Nouvelle activité » et « Modifier l'activité ») : option « Charge d'équipe » (code `EQUIPE`), en dernier, aide « Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur efficacité. » Champs affichés : « Début validé » (facultatif), « Fin validée » (facultative : « Retard » si elle est dépassée), « Durée validée (j) » avec l'aide « Effet sur le planning : seulement sans ressource assignée (longueur de la barre, jours ouvrés). »
+2. **Charge commune.** Champ « Charge commune (j) » sous l'aide du mode, en « Charge d'équipe » seulement (masqué, il garde sa saisie, D-220), aide « Travail total à produire par l'équipe. Le reste se recalcule à chaque calcul : charge commune moins le réalisé de chaque ressource multiplié par son efficacité. » Vide : null. Virgule ou point ; nombre de 0 à 999999,99, deux décimales au plus ; sinon « Charge commune invalide. » et « Enregistrer » inactif. Envoyé (`charge_commune`) en « Charge d'équipe » seulement : à la création ; en modification, s'il a changé.
+3. **Assignations.** Dans une activité « Charge d'équipe », les dialogues d'assignation n'ont ni « Charge assignée (j) » ni « Reste à faire (j) » saisissables : le texte « Charge et reste calculés depuis la charge commune à chaque calcul. » les remplace ; seul le taux se saisit. Création : `charge_assignee` 0 envoyé ; modification : `taux` seul envoyé. (Précisé à la relecture, D-447, @ui-designer : en modification, « Charge assignée (j) », « Réel » et « Reste à faire (j) » restent affichés en lecture seule, le texte en aide de la charge et du reste ; à la création, le texte seul.)
+4. **Efficacité d'une ressource.** Section « Efficacité » sous « Taux journaliers », dans « Modifier <nom> » (administrateur, utilisateur ressource) et dans le dialogue « Efficacité de <nom> », ouvert depuis l'onglet Affectations d'un projet par le bouton « Modifier l'efficacité de <nom> » (qui écrit sur le projet, administrateur ou chef de projet, jamais sur sa propre ligne). Aide : « Facultatif. 1 par défaut. Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j. » Tableau Du, Au, Valeur, Actions (« Modifier l'efficacité du <date> », « Supprimer l'efficacité du <date> ») ; « Aucune efficacité. » sans période. Ajout : Du (obligatoire), Au (facultatif), Valeur (0,01 à 10, deux décimales au plus, virgule ou point ; sinon « Valeur invalide (0,01 à 10). »), bouton « Ajouter l'efficacité ». Refus : 409 « Cette période chevauche une autre efficacité. » ; fin avant début « La date de fin précède la date de début. » ; 400 « Données invalides : vérifiez les champs. » ; 404 « Cette efficacité n'existe plus. » ; autre « Opération impossible pour le moment. Réessayez. »
+
+Cas (écran ; P débutant le 04/01/2027, Alice et Bob ressources affectées à 100 %, chef de P chef de projet ; X activité « Charge d'équipe »).
+
+| Cas | Données | Résultat attendu |
+|---|---|---|
+| CEE-1 | Chef de P : « Nouvelle activité » X, « Charge d'équipe », « Charge commune (j) » 6 ; onglet « Charge » de X : Alice puis Bob assignés, taux 100, sans champ de charge ; « Calculer » | Onglet « Charge » de X : Alice 3 j, Bob 3 j |
+| CEE-2 | CEE-1 ; administrateur : « Modifier Bob », « Efficacité » : Du 01/01/2026, Valeur 0,5, « Ajouter l'efficacité » ; « Calculer » | Tableau : 01/01/2026, —, 0,5 ; onglet « Charge » de X : Alice 4 j, Bob 4 j |
+| CEE-3 | Chef de P, onglet Affectations : « Modifier l'efficacité de Bob », Du 01/01/2026, Valeur 0,5, ajout ; puis Du 01/02/2026, Valeur 0,8 ; pas de bouton sur la ligne du chef s'il est affecté | 1re : ligne 01/01/2026, —, 0,5 ; 2e : « Cette période chevauche une autre efficacité. », une seule ligne |
+
 #### MAN — planning manuel
 
 Le chef de projet saisit la charge par ressource et par demi-journée sur un calendrier mensuel. Le moteur ne déplace ni ne supprime ces saisies ; elles consomment la disponibilité avant toute autre activité. Aucune limite de capacité à la saisie : un dépassement est marqué `surcharge`. Reste à faire = somme des saisies à partir de D0. Dates planifiées = première et dernière saisie.
@@ -1121,6 +1252,7 @@ Dépendances entre projets (modifié par D-303) : jeu de 5.5 ; D0 = lundi 04/01/
 - `retard`, REGUL : fin planifiée postérieure à la fin validée (5.6).
 - `retard`, ETAL (modifié par D-296) : fin planifiée postérieure à la fin de la fenêtre ETAL, ou fenêtre vide (5.6 « ETAL »).
 - Un reste à faire non posé (horizon atteint, aucune disponibilité) donne un avertissement du moteur, non persisté, et aucun drapeau.
+- (ajouté par D-445) Mode EQUIPE : l'avertissement `reste_non_pose` porte `activiteId` et la charge commune non épuisée (5.6 « EQUIPE »), sans `assignationId`. Ordre des avertissements : identifiant d'assignation croissant (absent : 0), puis identifiant d'activité croissant.
 - (ajouté par D-440) Horizon du calcul : D0 + 10 ans (le 29 février devient le 28 février) ; il remplace D0 + 3 ans (D-042 (5), D-044 (3)). Au-delà, le reste non posé suit la ligne précédente.
 - `dependance_non_respectee` est porté par l'activité et par la dépendance concernée (5.3).
 - MAN (lot 2e) : `surcharge` sur l'activité dont une saisie dépasse la disponibilité du jour (5.6) ; jamais de `retard`.

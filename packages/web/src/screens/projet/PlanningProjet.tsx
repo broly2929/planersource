@@ -44,7 +44,9 @@ import { useVoitMontants } from '../../droits';
 import {
   ChampChargeVendue,
   ChampDuree,
+  ChampChargeCommune,
   ChampMode,
+  useChargeCommune,
   ChampsBornes,
   ChampsDates,
   FormulaireActivite,
@@ -128,6 +130,7 @@ export function FormulaireNom({
   const voitFinances = useVoitMontants();
   const vendue = useChargeVendue(null);
   const p = usePlanification({ mode: 'ASAP', debut: null, fin: null, duree: null });
+  const cc = useChargeCommune(undefined);
   // D-222 (1) : parent préchoisi par `corps` (sous-activité, menu) ; changé, il remplace le rang (dernier de sa fratrie).
   const { lignes } = useArbo(projetId);
   const parentInitial = typeof corps.parent_id === 'number' ? corps.parent_id : null;
@@ -154,6 +157,7 @@ export function FormulaireNom({
               ? {
                   mode: p.mode,
                   ...bornes.corps,
+                  ...cc.corps(p.mode),
                   ...(p.champs.debut && p.debut !== '' ? { debut_valide: p.debut } : {}),
                   ...(p.champs.fin && p.fin !== '' ? { fin_valide: p.fin } : {}),
                   ...(p.champs.duree && p.duree !== '' ? { duree_validee: Number(p.duree) } : {}),
@@ -172,7 +176,7 @@ export function FormulaireNom({
       }
       inactif={
         (avecChargeVendue && voitFinances && !vendue.valide) ||
-        (avecChargeVendue && !bornes.complet)
+        (avecChargeVendue && (!bornes.complet || cc.invalide(p.mode)))
       }
       cible="element"
       texteErreur={(err) => bornes.refus(err) ?? messageErreur(err, undefined, 'element')}
@@ -194,6 +198,7 @@ export function FormulaireNom({
       {avecChargeVendue && (
         <>
           <ChampMode p={p} />
+          <ChampChargeCommune mode={p.mode} cc={cc} />
           <ChampsBornes b={bornes} />
           <ChampsDates p={p} />
           <ChampDuree p={p} />
@@ -316,6 +321,10 @@ export function PlanningProjet({
   const estRegul = (l: Ligne) =>
     activites.statut === 'ok' &&
     activites.donnees.some((a) => a.id === l.id && chargeDepuisTauxPermise(a.mode));
+  // Activité « Charge d'équipe » : charge et reste calculés, pas de champ de charge (D-447 point 3).
+  const estEquipe = (l: Ligne) =>
+    activites.statut === 'ok' &&
+    activites.donnees.some((a) => a.id === l.id && a.mode === 'EQUIPE');
   // Activité en mode REGUL : case « Imputation automatique » (D-419).
   const estAutoPermise = (l: Ligne) =>
     activites.statut === 'ok' &&
@@ -717,6 +726,7 @@ export function PlanningProjet({
             activiteId={dialogue.ligne.id}
             regul={estRegul(dialogue.ligne)}
             autoPermise={estAutoPermise(dialogue.ligne)}
+            equipe={estEquipe(dialogue.ligne)}
             candidats={candidats(dialogue.ligne)}
             onSucces={apres}
             onAnnuler={fermer}
@@ -778,6 +788,7 @@ export function PlanningProjet({
           taux={dialogue.assignation.taux}
           regul={estRegul(dialogue.ligne)}
           autoPermise={estAutoPermise(dialogue.ligne)}
+          equipe={estEquipe(dialogue.ligne)}
           depuisTaux={dialogue.assignation.charge_depuis_taux ?? false}
           auto={dialogue.assignation.imputation_auto ?? false}
           modeAuto={dialogue.assignation.imputation_auto_mode ?? 'taux'}

@@ -62,12 +62,15 @@ const ROUTES_SANS_MONTANT = new Set<string>([
   'routes/modeles-vue.ts',
   // Copie (planning/copie.ts) : écrit la charge vendue, la vue d'un projet n'en porte pas.
   'routes/projets.ts',
+  // Révision GFM-1-r3 (D-446, D-271) : efficacités ; `chefLitTaux`, `lireRessource` (planning/taux.ts) : portée et
+  // existence de la ressource, aucun taux renvoyé.
+  'routes/efficacites.ts',
   // Révision GFM-1-r1 (D-395, D-271) : export des imputations ; `lirePlanning` sans écriture (WBS et ordre seulement).
   'export/imputations.ts',
 ]);
 
 describe('Garde-fou des montants (D-395)', () => {
-  it('GFM-1-r2 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
+  it('GFM-1-r3 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
     expect(fautesGardeFou(lireModules(SRC), BLANCHE, ROUTES_SANS_MONTANT)).toEqual([]);
   });
 

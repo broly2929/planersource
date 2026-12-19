@@ -23,6 +23,7 @@ import { useAuth } from '../auth';
 import { lignesRefusSuppression, type MotifsBlocage } from '../utilisateurs/suppression';
 import { useTauxDuJour } from '../tauxDuJour';
 import { DialoguesTaux, SectionTaux, useTauxJournaliers } from './TauxJournaliers';
+import { DialoguesEfficacite, SectionEfficacite, useEfficacites } from './Efficacites';
 
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({
   value: r,
@@ -231,6 +232,8 @@ function FormulaireModification({
   const [motDePasse, setMotDePasse] = useState('');
   // Taux journaliers (D-225, SPEC §12.1 point 9) : utilisateur ressource seulement.
   const taux = useTauxJournaliers(u.id);
+  // Efficacité par périodes (D-447 point 4) : utilisateur ressource seulement.
+  const efficacites = useEfficacites(Number(u.id));
   const { etat } = useAuth();
   const estMoi = etat.statut === 'connecte' && String(etat.user.id) === String(u.id);
   const [suppression, setSuppression] = useState(false);
@@ -337,6 +340,7 @@ function FormulaireModification({
           onChange={(e) => setDoitChanger(e.target.checked)}
         />
         {u.est_ressource && <SectionTaux ctl={taux} />}
+        {u.est_ressource && <SectionEfficacite ctl={efficacites} />}
         {u.role === 'controleur_gestion' && <SectionPerimetre utilisateurId={u.id} />}
         {!estMoi && (
           <div className="border-t border-bordure pt-4">
@@ -358,6 +362,7 @@ function FormulaireModification({
         />
       )}
       {u.est_ressource && <DialoguesTaux ctl={taux} />}
+      {u.est_ressource && <DialoguesEfficacite ctl={efficacites} />}
     </>
   );
 }

@@ -26,7 +26,7 @@ export async function remettreAdminSeul(): Promise<void> {
     for (let essai = 1; ; essai++) {
       try {
         await client.query('BEGIN');
-        await client.query('TRUNCATE projet, historique RESTART IDENTITY CASCADE');
+        await client.query('TRUNCATE projet, historique, efficacite RESTART IDENTITY CASCADE');
         await client.query('DELETE FROM utilisateur WHERE email IS DISTINCT FROM $1', [
           E2E_ADMIN.email,
         ]);

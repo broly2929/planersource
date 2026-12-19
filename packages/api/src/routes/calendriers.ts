@@ -9,6 +9,7 @@ import {
   modifierCalendrier,
   supprimerCalendrier,
 } from '../planning/calendriers.js';
+import { feriesDuPays, PAYS } from '../planning/feries-pays.js';
 import { identifiant } from '../planning/identifiant.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin, requireUser } from './acces.js';
@@ -46,6 +47,11 @@ const modification = z
   })
   .partial();
 const ferie = z.strictObject({ jour: z.iso.date(), libelle: z.string().default('') });
+// Pré-remplissage par pays (D-444, SPEC §4 « Jours fériés pré-remplis par pays » point 1) : 11 années au plus.
+const annee = z.number().int().min(2000).max(2099);
+const preRemplissage = z
+  .strictObject({ pays: z.enum(PAYS), de: annee, a: annee })
+  .refine((c) => c.de <= c.a && c.a - c.de <= 10);
 
 export function calendriersRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   const lecture = { preHandler: requireUser };
@@ -126,6 +132,47 @@ export function calendriersRoutes(app: FastifyInstance, { pool }: AppDeps): void
         throw err;
       }
       return reply.code(201).send(body.data);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/calendriers/:id/feries/pre-remplir',
+    ecriture,
+    async (request, reply) => {
+      const id = identifiant(request.params.id);
+      if (id === null) return reply.code(404).send(introuvable);
+      const body = preRemplissage.safeParse(request.body);
+      if (!body.success) return reply.code(400).send(invalide);
+      const { pays, de, a } = body.data;
+      const jours: string[] = [];
+      const libelles: string[] = [];
+      const annees_incompletes: number[] = [];
+      for (let y = de; y <= a; y += 1) {
+        const { feries, complet } = feriesDuPays(pays, y);
+        if (!complet) annees_incompletes.push(y);
+        for (const f of feries) {
+          jours.push(f.jour);
+          libelles.push(f.libelle);
+        }
+      }
+      const resultat = await transaction(pool, async (db) => {
+        // Verrou du calendrier : une suppression concurrente attend la fin de l'ajout.
+        const cal = await db.query('SELECT 1 FROM calendrier WHERE id = $1 FOR UPDATE', [id]);
+        if (!cal.rowCount) return null;
+        const res = await db.query(
+          `INSERT INTO calendrier_ferie (calendrier_id, jour, libelle)
+           SELECT $1, j, l FROM unnest($2::date[], $3::text[]) AS t(j, l)
+           ON CONFLICT (calendrier_id, jour) DO NOTHING`,
+          [id, jours, libelles],
+        );
+        return res.rowCount ?? 0;
+      });
+      if (resultat === null) return reply.code(404).send(introuvable);
+      return {
+        ajoutes: resultat,
+        deja_presents: jours.length - resultat,
+        annees_incompletes,
+      };
     },
   );
 

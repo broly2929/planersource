@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { BoutonIcone } from '../components/BoutonIcone';
@@ -10,8 +10,10 @@ import { Chargement, Vide } from '../components/Etat';
 import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
+import { Select } from '../components/Select';
 import { Table, type Colonne } from '../components/Table';
 import { formaterDate, formaterNombre } from '../gantt/libelles';
+import { dateDuJour } from '../dateDuJour';
 import { Link, navigate } from '../router';
 
 export interface Calendrier {
@@ -280,12 +282,92 @@ function FormulaireFerie({
   );
 }
 
+/** Réponse de `POST /api/calendriers/:id/feries/pre-remplir` (D-444). */
+interface ResultatPreRemplissage {
+  ajoutes: number;
+  deja_presents: number;
+  annees_incompletes: number[];
+}
+
+const PAYS = [
+  { value: 'FR', label: 'France' },
+  { value: 'IN-KA', label: 'Inde (Bangalore)' },
+  { value: 'TH', label: 'Thaïlande (Bangkok)' },
+  { value: 'SE', label: 'Suède (Stockholm)' },
+];
+
+/** Pré-remplissage des jours fériés par pays (D-444, SPEC §4 « Jours fériés pré-remplis par pays » point 5). */
+function FormulairePreRemplissage({
+  id,
+  onFait,
+  onAnnuler,
+}: {
+  id: number;
+  onFait: (resultat: ResultatPreRemplissage) => void;
+  onAnnuler: () => void;
+}) {
+  const annee = dateDuJour().slice(0, 4);
+  const [pays, setPays] = useState('FR');
+  const [de, setDe] = useState(annee);
+  const [a, setA] = useState(annee);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+
+  const soumettre = async (event: FormEvent) => {
+    event.preventDefault();
+    setErreur(null);
+    setEnCours(true);
+    try {
+      const resultat = await api<ResultatPreRemplissage>(
+        `/api/calendriers/${id}/feries/pre-remplir`,
+        { method: 'POST', body: { pays, de: Number(de), a: Number(a) } },
+      );
+      onFait(resultat);
+    } catch (err) {
+      setErreur(
+        err instanceof ApiError && err.status === 400
+          ? 'Données invalides : vérifiez le pays et les années (11 années au plus).'
+          : 'Pré-remplissage impossible pour le moment. Réessayez.',
+      );
+      setEnCours(false);
+    }
+  };
+
+  return (
+    <form onSubmit={soumettre} className="flex flex-col gap-4">
+      {erreur && <Notification type="erreur">{erreur}</Notification>}
+      <Select label="Pays" options={PAYS} value={pays} onChange={(e) => setPays(e.target.value)} />
+      <div className="flex flex-wrap items-start gap-3">
+        <Field
+          label="De l'année"
+          className="w-32"
+          type="number"
+          required
+          value={de}
+          onChange={(e) => setDe(e.target.value)}
+        />
+        <Field
+          label="À l'année"
+          className="w-32"
+          type="number"
+          required
+          value={a}
+          onChange={(e) => setA(e.target.value)}
+        />
+      </div>
+      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle="Pré-remplir" />
+    </form>
+  );
+}
+
 export function CalendrierDetail({ id }: { id: string }) {
   const [etat, charger] = useChargement<Calendrier>(
     `/api/calendriers/${id}`,
     'Impossible de charger le calendrier.',
   );
   const [dialogue, setDialogue] = useState(false);
+  const [preRemplissage, setPreRemplissage] = useState(false);
+  const [resultat, setResultat] = useState<ResultatPreRemplissage | null>(null);
   const [edition, setEdition] = useState(false);
   const [suppression, setSuppression] = useState<{
     nom: string;
@@ -394,11 +476,27 @@ export function CalendrierDetail({ id }: { id: string }) {
               <h2 id="feries" className="font-semibold">
                 Jours fériés
               </h2>
-              <Button onClick={() => setDialogue(true)}>
-                <Plus aria-hidden className="size-4" />
-                Ajouter un jour férié
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variante="secondaire" onClick={() => setPreRemplissage(true)}>
+                  <ListPlus aria-hidden className="size-4" />
+                  Pré-remplir les jours fériés
+                </Button>
+                <Button onClick={() => setDialogue(true)}>
+                  <Plus aria-hidden className="size-4" />
+                  Ajouter un jour férié
+                </Button>
+              </div>
             </div>
+            {resultat && (
+              <Notification type="succes">
+                {`${resultat.ajoutes} jours fériés ajoutés, ${resultat.deja_presents} déjà présents.`}
+              </Notification>
+            )}
+            {resultat && resultat.annees_incompletes.length > 0 && (
+              <Notification type="avertissement">
+                {`Liste partielle pour ${resultat.annees_incompletes.join(', ')} : seuls les jours fériés à date fixe ont été ajoutés. Complétez les autres à la main.`}
+              </Notification>
+            )}
             {calendrier.feries.length === 0 ? (
               <Vide>Aucun jour férié pour le moment.</Vide>
             ) : (
@@ -421,6 +519,22 @@ export function CalendrierDetail({ id }: { id: string }) {
               onAnnuler={() => setDialogue(false)}
               onAjoute={() => {
                 setDialogue(false);
+                charger();
+              }}
+            />
+          </Dialog>
+          <Dialog
+            ouvert={preRemplissage}
+            onOuvertChange={setPreRemplissage}
+            titre="Pré-remplir les jours fériés"
+            description="Choisissez le pays et les années. Les dates déjà présentes sont gardées."
+          >
+            <FormulairePreRemplissage
+              id={calendrier.id}
+              onAnnuler={() => setPreRemplissage(false)}
+              onFait={(r) => {
+                setPreRemplissage(false);
+                setResultat(r);
                 charger();
               }}
             />

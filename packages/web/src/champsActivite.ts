@@ -22,6 +22,8 @@ const TABLE: Record<string, ChampsDuMode> = {
   REGUL: { debut: true, fin: true, duree: false, aideDuree: false },
   ETAL: AUCUN,
   MAN: AUCUN,
+  // Charge d'équipe (D-447 point 1) : début et fin facultatifs ; durée : barre sans assignation seulement
+  EQUIPE: { debut: true, fin: true, duree: true, aideDuree: true },
 };
 
 /** Champs affichés pour un mode ; un mode inconnu n'en affiche aucun. */
@@ -30,7 +32,7 @@ export const champsDuMode = (mode: string): ChampsDuMode => TABLE[mode] ?? AUCUN
 /** Aide sous « Durée validée » : effet de la durée sur le planning selon le mode (SPEC §6 « Charge lisible » 5). */
 export function aideDureeDuMode(mode: string): string | null {
   if (mode === 'FDUR' || mode === 'DDUR') return 'Effet sur le planning : oui (jours ouvrés).';
-  if (['ASAP', 'START', 'STARR', 'ALAP'].includes(mode))
+  if (['ASAP', 'START', 'STARR', 'ALAP', 'EQUIPE'].includes(mode))
     return 'Effet sur le planning : seulement sans ressource assignée (longueur de la barre, jours ouvrés).';
   return null;
 }

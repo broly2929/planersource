@@ -54,10 +54,16 @@ const ATTENDU = [
     'Charge répartie également sur chaque jour ouvré entre la fin de « Après » et le début de « Avant ».',
   ],
   ['MAN', 'Planning manuel', 'Charge saisie à la main, par ressource et par demi-journée.'],
+  // révision MODL-1-r2 (D-447, D-271) : « Charge d'équipe » en dernier (SPEC §5.6 « EQUIPE, écrans » point 1)
+  [
+    'EQUIPE',
+    "Charge d'équipe",
+    'Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur efficacité.',
+  ],
 ] as const;
 
 describe('Table des modes (REX-3a)', () => {
-  it('MODL-1-r1 : neuf modes dans l’ordre, libellés et aides de D-123 (5) et de D-299 (ETAL entre REGUL et MAN)', () => {
+  it('MODL-1-r2 : dix modes dans l’ordre, libellés et aides de D-123 (5), de D-299 (ETAL entre REGUL et MAN) et de D-447 (EQUIPE en dernier)', () => {
     expect(MODES_PLANIFICATION.map((m) => [m.code, m.libelle, m.aide])).toEqual(ATTENDU);
   });
 

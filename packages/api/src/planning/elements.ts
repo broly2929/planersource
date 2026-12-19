@@ -21,6 +21,8 @@ export interface Activite {
   drapeaux: string[];
   close: boolean;
   charge_vendue: number | null;
+  /** Charge commune d'une activité EQUIPE (D-446, SPEC §5.6) ; gardée et ignorée hors EQUIPE. */
+  charge_commune: number | null;
   /** Notes libres, 500 caractères au plus (D-270, SPEC §3). */
   notes: string | null;
   /** OTP propre (D-225, SPEC §12.2). */
@@ -61,7 +63,7 @@ export interface LignePlanning {
 
 const ACTIVITE = `e.id, e.projet_id, e.parent_id, e.rang, e.nom, a.mode, a.priorite, a.debut_valide,
   a.fin_valide, a.duree_validee, a.debut_planifie, a.fin_planifiee, a.drapeaux, a.close,
-  a.charge_vendue, a.otp, a.notes, a.borne_apres_id, a.borne_avant_id,
+  a.charge_vendue, a.charge_commune, a.otp, a.notes, a.borne_apres_id, a.borne_avant_id,
   EXISTS (SELECT 1 FROM element f WHERE f.parent_id = e.id) AS est_parent
   FROM element e JOIN activite a ON a.id = e.id`;
 const JALON = `e.id, e.projet_id, e.parent_id, e.rang, e.nom, j.type, j.date_validee, j.date_planifiee,
@@ -225,6 +227,8 @@ export interface NouvelleActivite {
   fin_valide: string | null;
   duree_validee: number | null;
   charge_vendue: number | null;
+  /** Charge commune (D-446) ; absente : null à la création, inchangée en modification. */
+  charge_commune?: number | null | undefined;
   otp: string | null;
   notes: string | null;
   /** Bornes d'une activité étalée (D-296) ; absentes : null. */
@@ -267,8 +271,8 @@ export async function creerActivite(
   const id = await insererElement(db, projetId, 'activite', d.parent_id, d.nom, d.rang);
   await db.query(
     `INSERT INTO activite (id, mode, priorite, debut_valide, fin_valide, duree_validee,
-                           charge_vendue, otp, notes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                           charge_vendue, otp, notes, charge_commune)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       id,
       d.mode,
@@ -279,6 +283,7 @@ export async function creerActivite(
       d.charge_vendue,
       d.otp,
       d.notes,
+      d.charge_commune ?? null,
     ],
   );
   await controle?.(id);
@@ -347,7 +352,8 @@ export async function modifierActivite(
   await db.query('UPDATE element SET nom = $2 WHERE id = $1', [id, d.nom]);
   await db.query(
     `UPDATE activite SET mode = $2, priorite = $3, debut_valide = $4, fin_valide = $5,
-            duree_validee = $6, charge_vendue = $7, otp = $8, notes = $9 WHERE id = $1`,
+            duree_validee = $6, charge_vendue = $7, otp = $8, notes = $9, charge_commune = $10
+      WHERE id = $1`,
     [
       id,
       d.mode,
@@ -358,6 +364,7 @@ export async function modifierActivite(
       d.charge_vendue,
       d.otp,
       d.notes,
+      d.charge_commune === undefined ? avant.charge_commune : d.charge_commune,
     ],
   );
   if (d.close !== undefined) {

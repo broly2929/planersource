@@ -5,6 +5,9 @@ export const MOTIF_RESTE_TAUX = 'Reste calculé depuis le taux à chaque calcul.
 /** Reste au temps restant (D-423, choix à ratifier). */
 export const MOTIF_RESTE_TEMPS_RESTANT = 'Reste calculé à chaque calcul : temps restant.';
 export const MOTIF_RESTE_MAN = 'Reste calculé depuis le planning manuel à chaque calcul.';
+/** Charge d'équipe (D-447 point 3) : charge et reste des assignations écrits par le calcul. */
+export const MOTIF_RESTE_EQUIPE =
+  'Charge et reste calculés depuis la charge commune à chaque calcul.';
 export const REFUS_CHARGE_INFERIEURE = 'La charge assignée ne peut pas être inférieure au réel.';
 export const REFUS_RESTE_CALCULE = 'Le reste à faire est calculé à chaque calcul.';
 
@@ -47,6 +50,7 @@ export function corpsModifAssignation(s: {
 export function motifResteCalcule(mode: string, depuisTaux: boolean): string | null {
   if (depuisTaux) return MOTIF_RESTE_TAUX;
   if (mode === 'MAN') return MOTIF_RESTE_MAN;
+  if (mode === 'EQUIPE') return MOTIF_RESTE_EQUIPE;
   return null;
 }
 

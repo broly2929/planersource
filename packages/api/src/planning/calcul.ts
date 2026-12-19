@@ -58,6 +58,35 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
     `SELECT id, (capacite * 100)::int AS capacite, calendrier_id
        FROM utilisateur WHERE est_ressource ORDER BY id`,
   );
+  // Efficacités (D-446, SPEC §5.6 « EQUIPE, API et stockage » point 4) : en centièmes (100 = 1), lues par le
+  // seul mode EQUIPE du moteur ; SEC-157 : seules celles des ressources assignées à une feuille EQUIPE
+  // ouverte des projets calculés, finissant au plus tôt le lundi de la semaine de D0.
+  const efficacites = new Map<number, { debut: string; fin?: string; valeur: number }[]>();
+  for (const e of await lire<{
+    utilisateur_id: number;
+    debut: string;
+    fin: string | null;
+    valeur: number;
+  }>(
+    `SELECT f.utilisateur_id, f.debut::text AS debut, f.fin::text AS fin,
+            (f.valeur * 100)::int AS valeur
+       FROM efficacite f JOIN utilisateur u ON u.id = f.utilisateur_id
+      WHERE u.est_ressource AND (f.fin IS NULL OR f.fin >= $2::date)
+        AND EXISTS (
+              SELECT 1 FROM assignation s
+                JOIN activite a ON a.id = s.activite_id
+                JOIN element e ON e.id = a.id
+               WHERE s.ressource_id = f.utilisateur_id AND e.projet_id = ANY($1)
+                 AND a.mode = 'EQUIPE' AND NOT COALESCE(a.close, false)
+                 AND NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = e.id))
+      ORDER BY f.utilisateur_id, f.debut, f.id`,
+    [effectifs, lundiDe(d0)],
+  )) {
+    efficacites.set(e.utilisateur_id, [
+      ...(efficacites.get(e.utilisateur_id) ?? []),
+      { debut: e.debut, ...(e.fin ? { fin: e.fin } : {}), valeur: e.valeur },
+    ]);
+  }
   // Absences (D-276, point 3) : toutes celles des ressources, jour par jour, à partir de la semaine de D0.
   // SEC-21 : bornées à l'horizon du calcul, regroupées par ressource.
   const absences = new Map<number, { jour: string; portion: Portion }[]>();
@@ -119,6 +148,25 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
        FROM element e LEFT JOIN activite a ON a.id = e.id LEFT JOIN jalon j ON j.id = e.id
       WHERE e.projet_id = ANY($1) ORDER BY e.id`,
     [effectifs],
+  );
+  // Charge commune restante des activités EQUIPE (D-446 point 4) : charge commune (null : 0) moins la somme
+  // des imputations × efficacité de la ressource le jour imputé (1 hors période), au centième supérieur, ≥ 0.
+  const restesCommuns = new Map(
+    (
+      await lire<{ id: number; reste: number }>(
+        `SELECT a.id, GREATEST(0, CEIL((COALESCE(a.charge_commune, 0) - COALESCE((
+                  SELECT SUM(i.charge * COALESCE((
+                           SELECT f.valeur FROM efficacite f
+                            WHERE f.utilisateur_id = s.ressource_id AND f.debut <= i.jour
+                              AND (f.fin IS NULL OR i.jour <= f.fin)
+                            ORDER BY f.debut LIMIT 1), 1))
+                    FROM assignation s JOIN imputation i ON i.assignation_id = s.id
+                   WHERE s.activite_id = a.id), 0)) * 100))::int AS reste
+           FROM activite a JOIN element e ON e.id = a.id
+          WHERE e.projet_id = ANY($1) AND a.mode = 'EQUIPE' ORDER BY a.id`,
+        [effectifs],
+      )
+    ).map((r) => [r.id, r.reste]),
   );
   const dependances = await lire<{
     predecesseur_id: number;
@@ -199,6 +247,7 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
         capacite: r.capacite,
         calendrierId: r.calendrier_id,
         ...(siennes ? { absences: siennes } : {}),
+        ...(efficacites.has(r.id) ? { efficacites: efficacites.get(r.id)! } : {}),
       };
     }),
     projets: projets.map((p) => ({
@@ -232,6 +281,8 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
             // bornes d'une activité étalée (D-296, SPEC §5.1) ; borne manquante : entree_invalide du moteur
             ...(e.borne_apres_id !== null ? { borneApres: e.borne_apres_id } : {}),
             ...(e.borne_avant_id !== null ? { borneAvant: e.borne_avant_id } : {}),
+            // charge commune restante d'une activité EQUIPE (D-446)
+            ...(restesCommuns.has(e.id) ? { resteCommun: restesCommuns.get(e.id)! } : {}),
           }
         : {
             type: 'jalon' as const,

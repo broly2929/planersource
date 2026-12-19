@@ -1207,3 +1207,56 @@ Lecture seule. Aucun bloquant. Droits inchangés (écriture des calendriers : ad
 - **Preuve** : `charge/donnees.ts`, parcours des 365 jours de chaque année pour chaque utilisateur ; années entières lues pour tous dès qu'un calendrier a un forfait ; photo d'un arrêté : mois de la première à la dernière ligne de charge, sans borne (SEC-49).
 - **Correction faite** : jours prévisionnels calculés une fois par calendrier et par année ; années entières lues pour les seuls utilisateurs d'un calendrier à forfait (D-441, c46cbad).
 - **Statut** : en partie ; borne des mois de la photo d'un arrêté laissée au backlog (liée à SEC-49).
+
+### Passe lot feries-pays (D-444), 2026-12-19, sur f140c62
+
+Diff `3d93a12..HEAD -- packages/`, lecture seule, aucun test ni base. Aucun bloquant. Vérifié sans constat : `POST /api/calendriers/:id/feries/pre-remplir` réservée à l'administrateur, refus dans l'ordre 401, 403 (chef, leader), 404 (identifiant mal formé), 400, 404 (calendrier inexistant), conforme à SPEC §4 point 1, base inchangée (FPA-8) ; zod strict (`routes/calendriers.ts`) : 4 pays, années entières de 2000 à 2099, `de ≤ a`, 11 années au plus ; une transaction, calendrier verrouillé `FOR UPDATE`, même premier verrou que la suppression (`planning/calendriers.ts`), sans cycle, 404 sans écriture si le calendrier a été supprimé ; insertion `unnest($2::date[], $3::text[])` paramétrée, libellés constants du module ; 264 lignes au plus en une requête ; conflit sur la clé primaire ignoré (cible nommée après @reviewer, 53d5e28) ; pas d'historique, comme l'ajout manuel (D-034 (2)) ; écran : nombres et années en texte React, aucun `dangerouslySetInnerHTML`.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-153 | Route de pré-remplissage absente de l'inventaire des identifiants invalides | basse | XS |
+
+#### SEC-153 Pré-remplissage absent de l'inventaire des identifiants invalides
+
+- **Preuve** : `packages/api/test/lot1-complements.test.ts` liste `POST /api/calendriers/:id/feries` mais pas `POST /api/calendriers/:id/feries/pre-remplir` ; FPA-8 ne teste que `abc` et `999999`.
+- **Risque** : aucun aujourd'hui (`identifiant()` partagé, 404 avant toute lecture du corps) ; si la route s'écartait plus tard du contrôle commun, le garde-fou ne le verrait pas.
+- **Correction proposée** : ajouter la route à la liste de l'inventaire, par voie rapide (révision -rN du test sous tag).
+- **Statut** : ouvert (backlog).
+
+Remarques (antérieures au lot) : `POST /api/calendriers/:id/feries` lit le calendrier puis insère hors transaction : une suppression entre les deux produit un 500 (clé étrangère) au lieu d'un 404, au backlog avec le défaut de `ferie.jour` (SEC-151). Le pré-remplissage d'années passées modifie d'un seul geste la capacité de périodes écoulées sans relancer le calcul des imputations automatiques, comme l'ajout manuel : risque accepté par la SPEC (années de 2000 à 2099).
+
+### Passe lot charge-equipe-2 (D-446), 2026-12-19, sur 142ac9c
+
+Diff du lot sur `packages/`, lecture seule, aucun test ni base. Aucun bloquant. Vérifié sans constat : routes `efficacites` derrière un preHandler (401 sans session, 403 hors administrateur et chef de projet) ; portée du chef = celle des taux (`chefLitTaux`), jamais sa propre efficacité en écriture ; zod strict (valeur > 0, ≤ 10, deux décimales) ; écriture en transaction, ressource verrouillée `FOR UPDATE` avant le contrôle de chevauchement ; requêtes paramétrées ; historique par `enregistrer` ; `charge_commune` bornée par zod et par une contrainte CHECK (migration 048).
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-154 | Dates d'efficacité sans borne (année 0000 : 500) | basse | XS |
+| SEC-155 | Tests de portée et d'introuvables incomplets sur PATCH et DELETE | basse | XS |
+| SEC-156 | Efficacité : donnée d'appréciation personnelle, invisible de la personne, gardée après suppression | basse | S |
+| SEC-157 | Calcul : toutes les efficacités lues sans borne ; une ligne invalide bloque tout calcul | basse | S |
+
+#### SEC-154 Dates d'efficacité sans borne
+
+- **Preuve** : `routes/efficacites.ts`, `z.iso.date()` accepte `0000-01-01`, refusé par PostgreSQL (500).
+- **Correction** : années 2000 à 2099, comme la date de bascule des calendriers (SEC-151) ; SPEC point 3, EFA-6.
+- **Statut** : fait (D-446, 9cd6f56).
+
+#### SEC-155 Couverture des tests
+
+- **Preuve** : EFA-1 à EFA-4 ne testent ni PATCH ni DELETE d'un chef hors portée ou sur sa propre période, ni l'identifiant mal formé, ni l'utilisateur supprimé.
+- **Correction** : EFA-5 (mutation de la règle « jamais sa propre efficacité » détectée).
+- **Statut** : fait (D-446, 78fdae9).
+
+#### SEC-156 Donnée d'appréciation personnelle
+
+- **Preuve** : l'efficacité mesure un rendement individuel ; la ressource concernée ne peut pas la lire ; la suppression d'un utilisateur (D-326) la garde.
+- **Risque** : transparence et minimisation des données personnelles.
+- **Correction proposée** : à arbitrer par le porteur (lecture par la personne, effacement ou anonymisation à la suppression).
+- **Statut** : ouvert (backlog).
+
+#### SEC-157 Coût et fragilité du calcul
+
+- **Preuve** : `planning/calcul.ts` lisait les périodes de toutes les ressources, sans borne de dates ; le moteur refuse l'entrée entière si une période est invalide (`entree_invalide`), par exemple deux périodes qui se chevauchent écrites hors API.
+- **Correction** : seules les périodes des ressources assignées à une feuille EQUIPE ouverte des projets calculés, finissant au plus tôt le lundi de la semaine de D0 ; SPEC point 4, CEA-9.
+- **Statut** : fait (D-446, 9cd6f56). Une période invalide d'un membre EQUIPE bloque encore le calcul de ses projets (comportement voulu du moteur).

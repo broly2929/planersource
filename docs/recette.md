@@ -1946,3 +1946,46 @@ Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
 4. Imputations, onglet « Absences » : poser 3 semaines de congé à cette ressource dans un mois après la bascule. Attendu au Plan de charge : ce mois baisse de 15 j environ, les autres mois après la bascule remontent un peu (le forfait restant de l'année diminue).
 5. Revenir au calendrier, vider la date, enregistrer. Attendu : « Aucune date de bascule : le forfait s'applique à toute la période. » ; au Plan de charge, tous les mois de l'année sont réduits.
 6. Remettre le forfait à 0. Attendu : « Aucun forfait de congés. », disponibles revenus aux valeurs du début.
+
+## Recette feries-pays (D-444)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
+
+1. Utilisateurs, onglet « Calendriers », « Nouveau calendrier » « Paris », ouvrir « Paris », « Pré-remplir les jours fériés », France, 2027 à 2027, « Pré-remplir ». Attendu : « 10 jours fériés ajoutés, 0 déjà présents. », 2027-03-29 « Lundi de Pâques », pas de lundi de Pentecôte (2027-05-17).
+2. Rejouer le même pré-remplissage. Attendu : « 0 jours fériés ajoutés, 10 déjà présents. », liste inchangée.
+3. Supprimer le jour férié 2027-07-14, puis « Ajouter un jour férié » 2027-12-24 « Fermeture ». Attendu : comportement d'une saisie manuelle, 10 lignes.
+4. Nouveau calendrier « Stockholm », Suède (Stockholm), 2027 à 2028. Attendu : 32 jours ajoutés, dont 2027-06-25 « Veille de la Saint-Jean », 2027-12-24 « Veille de Noël », 2027-12-31 « Saint-Sylvestre » (retirables une à une).
+5. Nouveau calendrier « Bangkok », Thaïlande (Bangkok), 2027 à 2029. Attendu : liste complète pour 2027 (23 dates), avertissement « Liste partielle pour 2028, 2029 : seuls les jours fériés à date fixe ont été ajoutés. Complétez les autres à la main. ».
+6. Même dialogue, 2027 à 2040. Attendu : « Données invalides : vérifiez le pays et les années (11 années au plus). », rien d'ajouté.
+
+## Recette charge-equipe-1 (D-445)
+
+Lot moteur seul : le mode « Charge d'équipe » n'est pas encore proposé à l'écran (lots charge-equipe-2 et -3). Gestes de non-régression.
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
+
+1. Ouvrir un projet de démonstration, « Calculer ». Attendu : calcul sans erreur, Gantt identique à celui d'avant la mise à jour.
+2. Liste « Mode de planification » du dialogue d'une activité. Attendu : mêmes modes qu'avant, pas de « Charge d'équipe ».
+3. Pilotage, Plan de charge. Attendu : mêmes valeurs qu'avant le calcul du geste 1.
+
+## Recette charge-equipe-2 (D-446)
+
+Lot API et migration : le mode « Charge d'équipe » n'est pas encore proposé à l'écran (lot charge-equipe-3). Gestes de non-régression.
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
+
+1. Ouvrir un projet de démonstration, « Calculer ». Attendu : calcul sans erreur, Gantt identique à celui d'avant la mise à jour (migration 048 appliquée au démarrage).
+2. Dialogue d'une activité, « Mode de planification ». Attendu : mêmes modes qu'avant, pas de « Charge d'équipe ».
+3. Copier un projet de démonstration. Attendu : copie sans erreur, activités et assignations identiques.
+4. Pilotage, Plan de charge. Attendu : mêmes valeurs qu'avant le calcul du geste 1.
+
+## Recette charge-equipe-3 (D-447)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; un projet avec deux ressources affectées à 100 %.
+
+1. Onglet Planning, « Nouvelle activité », mode « Charge d'équipe », « Charge commune (j) » 6, « Créer ». Attendu : activité créée ; le champ « Charge commune (j) » n'apparaît qu'en « Charge d'équipe ».
+2. « Modifier » l'activité, onglet « Charge », « Assigner une ressource » deux fois. Attendu : pas de champ « Charge assignée (j) », texte « Charge et reste calculés depuis la charge commune à chaque calcul. ».
+3. Gantt, « Calculer », puis onglet « Charge » de l'activité. Attendu : 3 j par ressource.
+4. Utilisateurs, « Modifier » la 2e ressource, section « Efficacité » : Du 01/01/2026, Valeur 0,5, « Ajouter l'efficacité » ; recalculer. Attendu : 4 j par ressource.
+5. Onglet Affectations du projet : bouton « Modifier l'efficacité de <nom> » ; ajouter une période qui chevauche. Attendu : « Cette période chevauche une autre efficacité. ».
+6. « Modifier l'assignation » d'une ressource de l'activité. Attendu : charge et reste en lecture seule, seul le taux se modifie.

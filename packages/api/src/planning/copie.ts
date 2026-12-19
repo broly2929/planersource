@@ -82,6 +82,7 @@ async function copierContenu(
         fin_valide: decalerValidee(a.fin_valide, delta),
         duree_validee: a.duree_validee,
         charge_vendue: a.charge_vendue,
+        charge_commune: a.charge_commune,
         otp: a.otp,
         notes: a.notes,
       });

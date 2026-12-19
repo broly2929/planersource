@@ -28,7 +28,7 @@ import {
   texteRefusAssignation,
 } from '../../chargeTaux';
 import { texteChargeAssignee } from '../../champsActivite';
-import { motifResteCalcule } from '../../resteActivite';
+import { MOTIF_RESTE_EQUIPE, motifResteCalcule } from '../../resteActivite';
 import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
 import { CaseImputationAuto } from './CaseImputationAuto';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
@@ -126,6 +126,7 @@ export function useChargeActivite({
     candidats,
     regul: chargeDepuisTauxPermise(mode),
     autoPermise: imputationAutoPermise(mode),
+    equipe: mode === 'EQUIPE',
     activiteId,
     mode,
     close,
@@ -218,6 +219,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
           activiteId={ctl.activiteId}
           regul={ctl.regul}
           autoPermise={ctl.autoPermise}
+          equipe={ctl.equipe}
           candidats={ctl.candidats}
           onSucces={ctl.apres}
           onAnnuler={ctl.fermer}
@@ -248,6 +250,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
         taux={a.taux}
         regul={ctl.regul}
         autoPermise={ctl.autoPermise}
+        equipe={ctl.equipe}
         depuisTaux={a.charge_depuis_taux ?? false}
         auto={a.imputation_auto ?? false}
         modeAuto={a.imputation_auto_mode ?? 'taux'}
@@ -279,6 +282,7 @@ export function FormulaireAssignation({
   regul,
   autoPermise,
   candidats,
+  equipe = false,
   onSucces,
   onAnnuler,
 }: {
@@ -287,6 +291,8 @@ export function FormulaireAssignation({
   regul: boolean;
   autoPermise: boolean;
   candidats: { value: string; label: string }[];
+  /** activité « Charge d'équipe » (D-447 point 3) : pas de champ de charge, 0 envoyé */
+  equipe?: boolean;
   onSucces: () => void;
   onAnnuler: () => void;
 }) {
@@ -308,7 +314,7 @@ export function FormulaireAssignation({
           method: 'POST',
           body: {
             ressource_id: Number(ressource),
-            charge_assignee: Number(charge) || 0,
+            charge_assignee: equipe ? 0 : Number(charge) || 0,
             taux: Number(taux),
             ...(depuisTaux ? { charge_depuis_taux: true } : {}),
             // D-418 point 41, D-423 point 52 : envoyée si cochée, avec son mode
@@ -354,17 +360,21 @@ export function FormulaireAssignation({
           }}
         />
       )}
-      <Field
-        label="Charge assignée (j)"
-        aide={reste ? AIDE_CHARGE_RESTE : depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
-        type="number"
-        required={!calculee}
-        readOnly={calculee}
-        min="0.01"
-        step="0.01"
-        value={charge}
-        onChange={(e) => setCharge(e.target.value)}
-      />
+      {equipe ? (
+        <p className="text-petit text-texte-aide">{MOTIF_RESTE_EQUIPE}</p>
+      ) : (
+        <Field
+          label="Charge assignée (j)"
+          aide={reste ? AIDE_CHARGE_RESTE : depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
+          type="number"
+          required={!calculee}
+          readOnly={calculee}
+          min="0.01"
+          step="0.01"
+          value={charge}
+          onChange={(e) => setCharge(e.target.value)}
+        />
+      )}
       <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_ASSIGNATION} />
     </FormulaireDialogue>
   );

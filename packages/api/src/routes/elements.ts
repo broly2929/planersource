@@ -70,7 +70,25 @@ const notesCorps = z
   .refine((t) => [...t].length <= 500)
   .transform((t) => (t === '' ? null : t))
   .nullable();
-const modes = z.enum(['ASAP', 'START', 'STARR', 'ALAP', 'FDUR', 'DDUR', 'REGUL', 'MAN', 'ETAL']);
+const modes = z.enum([
+  'ASAP',
+  'START',
+  'STARR',
+  'ALAP',
+  'FDUR',
+  'DDUR',
+  'REGUL',
+  'MAN',
+  'ETAL',
+  'EQUIPE',
+]);
+// charge commune d'une activité EQUIPE (D-446) : jours, ≥ 0, au plus 999999,99, deux décimales au plus
+const chargeCommune = z
+  .number()
+  .min(0)
+  .max(999999.99)
+  .refine((v) => Number(v.toFixed(2)) === v)
+  .nullable();
 // bornes d'une activité étalée (D-296) : identifiant d'élément ou null ; contrôles en 422 (§3)
 const borne = idCorps.nullable();
 const position = {
@@ -88,6 +106,7 @@ const creationActivite = z.strictObject({
   fin_valide: date.default(null),
   duree_validee: int4Corps.nullable().default(null),
   charge_vendue: chargeVendue.default(null),
+  charge_commune: chargeCommune.default(null),
   otp: otpCorps.default(null),
   notes: notesCorps.default(null),
   borne_apres_id: borne.optional(),
@@ -103,6 +122,7 @@ const modificationActivite = z
     duree_validee: int4Corps.nullable(),
     close: z.boolean(),
     charge_vendue: chargeVendue,
+    charge_commune: chargeCommune,
     otp: otpCorps,
     notes: notesCorps,
     borne_apres_id: borne,
@@ -287,6 +307,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
             fin_valide: fusion.fin_valide,
             duree_validee: dureeParDefaut(fusion.mode, fusion.duree_validee),
             charge_vendue: fusion.charge_vendue,
+            charge_commune: fusion.charge_commune,
             otp: fusion.otp,
             notes: fusion.notes,
             ...bornes,

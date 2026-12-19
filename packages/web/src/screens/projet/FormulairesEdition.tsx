@@ -7,6 +7,12 @@ import { Field } from '../../components/Field';
 import { useAccepterChamp } from '../../components/Dialog';
 import { Select } from '../../components/Select';
 import { aideMode, MODES_PLANIFICATION } from '../../modes';
+import {
+  AIDE_CHARGE_COMMUNE,
+  CHARGE_COMMUNE_INVALIDE,
+  analyserChargeCommune,
+  corpsChargeCommune,
+} from '../../chargeEquipe';
 import { SelectTypeDependance } from '../../typesDependance';
 import {
   aideDureeDuMode,
@@ -63,6 +69,7 @@ import { DialoguesCharge, SectionAssignations, useChargeActivite } from './Charg
 import type { LigneArbo } from '../../saisieActivites';
 import {
   MOTIF_RESTE_TAUX,
+  MOTIF_RESTE_EQUIPE,
   MOTIF_RESTE_TEMPS_RESTANT,
   corpsModifAssignation,
   lierCharge,
@@ -97,6 +104,8 @@ export interface ActiviteDetail {
   otp_source?: OtpLecture['otp_source'];
   /** Note d'activité (D-270) ; absente pour le rôle ressource. */
   notes?: string | null;
+  /** Charge commune d'une activité « Charge d'équipe » (D-446, D-447) ; null : non saisie. */
+  charge_commune?: number | null;
   /** Bornes d'une activité ETAL (D-299) ; null hors ETAL. */
   borne_apres_id?: number | null;
   borne_avant_id?: number | null;
@@ -121,6 +130,40 @@ const texteCharge = (n: number | null | undefined): string =>
   n === null || n === undefined ? '' : String(n).replace('.', ',');
 
 /** Champ « Charge vendue (j) » (D-149 (7)) : texte libre, invalide → aria-invalid et message. */
+/**
+ * État du champ « Charge commune (j) » (D-447 point 2) : identifiant fixe (le champ masqué hors « Charge d'équipe »
+ * garde sa clé dans l'instantané de la garde, D-188, D-220), texte, validité et corps à envoyer.
+ */
+export function useChargeCommune(initiale: number | null | undefined) {
+  const id = useId();
+  const [texte, setTexte] = useState(initiale == null ? '' : String(initiale).replace('.', ','));
+  return {
+    id,
+    texte,
+    setTexte,
+    /** saisie invalide en « Charge d'équipe » : « Enregistrer » inactif */
+    invalide: (mode: string) => mode === 'EQUIPE' && !analyserChargeCommune(texte).ok,
+    corps: (mode: string) => corpsChargeCommune(mode, texte, initiale),
+  };
+}
+export type ChargeCommune = ReturnType<typeof useChargeCommune>;
+
+/** Champ « Charge commune (j) », sous l'aide du mode, en « Charge d'équipe » seulement (D-447 point 2). */
+export function ChampChargeCommune({ mode, cc }: { mode: string; cc: ChargeCommune }) {
+  if (mode !== 'EQUIPE') return null;
+  return (
+    <Field
+      id={cc.id}
+      label="Charge commune (j)"
+      aide={AIDE_CHARGE_COMMUNE}
+      inputMode="decimal"
+      value={cc.texte}
+      onChange={(e) => cc.setTexte(e.target.value)}
+      {...(analyserChargeCommune(cc.texte).ok ? {} : { erreur: CHARGE_COMMUNE_INVALIDE })}
+    />
+  );
+}
+
 export function ChampChargeVendue({
   valeur,
   onChange,
@@ -448,6 +491,7 @@ export function FormulaireActivite({
   const [priorite, setPriorite] = useState(String(activite.priorite));
   const idPriorite = useId();
   const vendue = useChargeVendue(activite.charge_vendue);
+  const cc = useChargeCommune(activite.charge_commune);
   const otpInitial = activite.otp ?? null;
   const [otp, setOtp] = useState(otpInitial ?? '');
   // D-225 : aide de la valeur héritée, sans valeur propre et champ vide.
@@ -480,7 +524,10 @@ export function FormulaireActivite({
     <>
       <FormulaireDialogue
         libelle="Enregistrer"
-        inactif={(avecVendue && !vendue.valide) || (champs.mode && !bornes.complet)}
+        inactif={
+          (avecVendue && !vendue.valide) ||
+          (champs.mode && (!bornes.complet || cc.invalide(p.mode)))
+        }
         envoyer={async () => {
           const deplace = await parent.deplacer();
           try {
@@ -490,7 +537,7 @@ export function FormulaireActivite({
                 nom,
                 // D-270 : les notes ne sont envoyées que si elles ont changé.
                 ...(notes !== notesInitiales ? { notes: notesEnvoyees(notes) } : {}),
-                ...(champs.mode ? { mode: p.mode, ...bornes.corps } : {}),
+                ...(champs.mode ? { mode: p.mode, ...bornes.corps, ...cc.corps(p.mode) } : {}),
                 priorite: Number(priorite),
                 // D-220 : un champ masqué n'est pas envoyé, sa valeur reste en base.
                 ...(champs.debut ? { debut_valide: vide(p.debut) } : {}),
@@ -554,6 +601,7 @@ export function FormulaireActivite({
               contenu: (
                 <>
                   {champs.mode && <ChampMode p={p} aideBornes={bornes.aideRetrait} />}
+                  {champs.mode && <ChampChargeCommune mode={p.mode} cc={cc} />}
                   <div className="grid grid-cols-2 items-start gap-4 empty:hidden">
                     {champs.mode && <ChampsBornes b={bornes} />}
                   </div>
@@ -773,6 +821,7 @@ export function FormulaireModifAssignation({
   auto: autoInitial = false,
   modeAuto: modeInitial = 'taux',
   reste: resteInfo,
+  equipe = false,
   ...commun
 }: {
   id: number;
@@ -789,6 +838,8 @@ export function FormulaireModifAssignation({
   modeAuto?: ModeAuto;
   /** onglet « Charge » : réel et champ « Reste à faire (j) » liés à la charge (D-324) */
   reste?: ResteAssignation | undefined;
+  /** activité « Charge d'équipe » (D-447 point 3) : charge et reste calculés, seul le taux se saisit */
+  equipe?: boolean;
 } & Commun) {
   const [charge, setCharge] = useState(String(chargeInitiale));
   const [taux, setTaux] = useState(String(tauxInitial));
@@ -818,7 +869,7 @@ export function FormulaireModifAssignation({
           method: 'PATCH',
           body: {
             // charge calculée : jamais envoyée (refus `charge_calculee`, D-276 point 14)
-            ...(calculee
+            ...(calculee || equipe
               ? { taux: Number(taux) }
               : resteInfo
                 ? // D-324 : seul le dernier champ saisi (charge ou reste) est envoyé
@@ -860,12 +911,21 @@ export function FormulaireModifAssignation({
           }}
         />
       )}
+      {/* D-447 point 3 : en « Charge d'équipe », charge en lecture seule (le calcul l'écrit), motif en aide */}
       <Field
         label="Charge assignée (j)"
-        aide={tr ? AIDE_CHARGE_RESTE : depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
+        aide={
+          equipe
+            ? MOTIF_RESTE_EQUIPE
+            : tr
+              ? AIDE_CHARGE_RESTE
+              : depuisTaux
+                ? AIDE_CHARGE_TAUX
+                : AIDE_CHARGE
+        }
         type="number"
-        required={!calculee}
-        readOnly={calculee}
+        required={!calculee && !equipe}
+        readOnly={calculee || equipe}
         // charge laissée par le calcul (D-276) : 0 possible, rien n'impose 0,01 après décochage
         // onglet Charge (D-324) : charge = réel + reste, 0 possible ; ailleurs, inchangé
         min={depuisTauxInitial || resteInfo ? '0' : '0.01'}

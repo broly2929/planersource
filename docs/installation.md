@@ -459,6 +459,13 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.22.0 (D-443 à D-447, D-448)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Migration 048, appliquée au démarrage, non destructive : mode `EQUIPE` accepté pour une activité, colonne `activite.charge_commune` (vide par défaut), table `efficacite` ; aucune ligne existante modifiée. Rien à changer dans `.env`.
+- Jours fériés pré-remplis par pays (D-444) : bouton « Pré-remplir les jours fériés » sur la page d'un calendrier (France, Suède, Inde-Bangalore, Thaïlande-Bangkok) ; dates copiées comme une saisie manuelle. Inde et Thaïlande : liste complète pour 2027 seulement, autres années à date fixe et signalées à l'écran.
+- Mode « Charge d'équipe » (D-445 à D-447) : une activité porte une charge commune que les ressources assignées vident en parallèle, selon leur taux et leur efficacité (section « Efficacité » de « Modifier <nom> », ou dialogue « Efficacité de <nom> » depuis l'onglet Affectations). Reste commun automatique. Aucun changement pour les activités des autres modes.
+
 ### Notes de mise à jour 1.21.0 (D-439 à D-441, D-442)
 
 - Sauvegarde recommandée avant la mise à jour (`backup.sh`).

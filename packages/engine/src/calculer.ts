@@ -18,11 +18,21 @@ import type { Fenetre } from './modes/duree.js';
 import { posesMan, resteMan, saisiesParJour } from './modes/man.js';
 import { barreRegul, fenetreRegul, joursRegul } from './modes/regul.js';
 import { drapeauxEtal, fenetreEtal, joursEtal } from './modes/etal.js';
+import { drapeauxAlap } from './modes/alap.js';
+import { plancherStart } from './modes/start.js';
+import {
+  efficacitesInvalides,
+  joursCroissants,
+  joursDecroissants,
+  remplirEquipe,
+} from './modes/equipe.js';
+import type { ResultatEquipe } from './modes/equipe.js';
 import type { FenetreEtal } from './modes/etal.js';
 import { plafondAssignation } from './charge.js';
 import { remplirArriere, remplirAvant, remplirFenetreEtReliquat } from './remplissage.js';
 import type { Pose } from './remplissage.js';
 import type {
+  Activite,
   CodeErreur,
   Dependance,
   Assignation,
@@ -97,6 +107,15 @@ function idsInvalides(entree: Entree): number[] {
       const { borneApres: a, borneAvant: b } = e;
       if (a === undefined || b === undefined || !ids.has(a) || !ids.has(b)) fautifs.add(e.id);
     }
+    // EQUIPE (SPEC §5.6 « EQUIPE », D-445) : charge commune restante entière ≥ 0
+    if (feuille && e.mode === 'EQUIPE') {
+      const r = e.resteCommun;
+      if (r === undefined || !Number.isInteger(r) || r < 0) fautifs.add(e.id);
+    }
+  }
+  // périodes d'efficacité (D-445) : valeur de 1 à 1000, fin ≥ début, sans chevauchement
+  for (const r of entree.ressources) {
+    if (r.efficacites && efficacitesInvalides(r.efficacites)) fautifs.add(r.id);
   }
   // ERR-10 (SPEC 5.6, D-056) : une saisie porte sur une assignation d'une feuille MAN (close permise),
   // vaut 0,5 j et est unique par (assignation, jour, demi-journée)
@@ -451,6 +470,96 @@ export function calculer(brute: Entree): Sortie {
     });
   };
 
+  const efficacites = new Map(entree.ressources.map((r) => [r.id, r.efficacites ?? []]));
+  /**
+   * Feuille ouverte EQUIPE (SPEC §5.6 « EQUIPE », D-445) : charge commune vidée en parallèle par ses assignations,
+   * au plus tôt depuis le début au plus tôt (début validé facultatif, comme START), ou à rebours depuis la fin
+   * cible FF avec repli au plus tôt. Reste d'une assignation = occupation posée, charge = réel + reste.
+   */
+  const planifierEquipe = (
+    act: Activite,
+    plancher: number,
+    contraintes: readonly Contrainte[],
+    mesAssignations: readonly Assignation[],
+  ): void => {
+    const debutTot = debutPlusTot(calDefaut, plancherStart(plancher, act), contraintes);
+    const cible = finCible(calDefaut, contraintes);
+    const membres = mesAssignations.map((a) => ({
+      id: a.id,
+      ressourceId: a.ressourceId,
+      taux: a.taux,
+      efficacites: efficacites.get(a.ressourceId) ?? [],
+    }));
+    const commun = act.resteCommun ?? 0;
+    let r: ResultatEquipe | null = null;
+    if (cible !== null) {
+      const arriere = remplirEquipe(
+        dispo,
+        act.projetId,
+        membres,
+        commun,
+        joursDecroissants(cible, debutTot),
+      );
+      if (arriere.pot === 0) r = arriere;
+    }
+    r ??= remplirEquipe(dispo, act.projetId, membres, commun, joursCroissants(debutTot, horizon));
+    let premier: number | null = null;
+    let dernier: number | null = null;
+    const borne = (j: number): void => {
+      premier = premier === null ? j : Math.min(premier, j);
+      dernier = dernier === null ? j : Math.max(dernier, j);
+    };
+    const reel = reelParActivite.get(act.id);
+    if (reel) {
+      borne(reel.min);
+      borne(reel.max);
+    }
+    const apres = mesAssignations.map((a) => {
+      let pose = 0;
+      for (const p of r.poses.get(a.id) ?? []) {
+        dispo.consommer(a.ressourceId, p.jour, p.charge, act.projetId);
+        travail.push({
+          assignationId: a.id,
+          jour: versJour(p.jour),
+          charge: p.charge,
+          surcharge: 0,
+        });
+        pose += p.charge;
+        borne(p.jour);
+      }
+      const nouvelle = { ...a, resteAFaire: pose, charge: a.chargeReelle + pose };
+      courantes.set(a.id, nouvelle);
+      recalcul.calculees.add(a.id);
+      return nouvelle;
+    });
+    const charges: Charges = {
+      charge: apres.reduce((s, a) => s + a.charge, 0),
+      reel: apres.reduce((s, a) => s + a.chargeReelle, 0),
+      reste: apres.reduce((s, a) => s + a.resteAFaire, 0),
+    };
+    chargesFeuilles.set(act.id, charges);
+    if (r.pot > 0) {
+      avertissements.push({
+        code: 'reste_non_pose',
+        activiteId: act.id,
+        reste: Math.ceil(r.pot / 100),
+      });
+    }
+    if (premier === null || dernier === null) {
+      const barre = positionBarre(calDefaut, debutTot, act.dureeValidee ?? 1, cible);
+      premier = barre.debut;
+      dernier = barre.fin;
+    }
+    dates.set(act.id, { debut: premier, fin: dernier });
+    sortieActivites.push({
+      id: act.id,
+      debut: versJour(premier),
+      fin: versJour(dernier),
+      ...charges,
+      drapeaux: drapeauxAlap(dernier, act),
+    });
+  };
+
   /** Planifie une feuille (jalon ou activité) : travail posé, dates, drapeaux ; appelable par les passes A et B. */
   const planifier = (id: number): void => {
     const act = requis(elements, id);
@@ -514,6 +623,10 @@ export function calculer(brute: Entree): Sortie {
     }
     if (act.mode === 'MAN') {
       planifierMan(act.id, act.projetId, mesAssignations, charges);
+      return;
+    }
+    if (act.mode === 'EQUIPE') {
+      planifierEquipe(act, plancher, contraintes, mesAssignations);
       return;
     }
     const mode = parametresDuMode(act, plancher, finCible(calDefaut, contraintes));
@@ -798,7 +911,10 @@ export function calculer(brute: Entree): Sortie {
 
   travail.sort((a, b) => a.assignationId - b.assignationId || (a.jour < b.jour ? -1 : 1));
   sortieActivites.sort((a, b) => a.id - b.id);
-  avertissements.sort((a, b) => (a.assignationId ?? 0) - (b.assignationId ?? 0));
+  avertissements.sort(
+    (a, b) =>
+      (a.assignationId ?? 0) - (b.assignationId ?? 0) || (a.activiteId ?? 0) - (b.activiteId ?? 0),
+  );
   sortieJalons.sort((a, b) => a.id - b.id);
   return {
     travail,
