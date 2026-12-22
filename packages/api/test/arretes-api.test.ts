@@ -124,7 +124,7 @@ describe('Arrêtés : routes /api/arretes (SPEC §12.7 points 11 et 12)', () => 
     expect((await appel(ctx, m.k).get('/api/arretes')).json()).toEqual([]);
   });
 
-  it('ARR-5 : arrêté de C (A = 15/02/2027) : PT seul ; Adm le lit en entier ; H : 404', async () => {
+  it('ARR-5 : arrêté de C (A = 2027/02/15) : PT seul ; Adm le lit en entier ; H : 404', async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.c, 'Chef');
     const adm = await lire(m.adm, a.id);

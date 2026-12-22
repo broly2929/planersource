@@ -1,15 +1,17 @@
+import { t } from './langue';
 import { ApiError } from './api';
 
 /** Reste à faire par assignation (D-324, SPEC §6 « Reste à faire par assignation » point 8). */
-export const MOTIF_RESTE_TAUX = 'Reste calculé depuis le taux à chaque calcul.';
+export const MOTIF_RESTE_TAUX = t('Reste calculé depuis le taux à chaque calcul.');
 /** Reste au temps restant (D-423, choix à ratifier). */
-export const MOTIF_RESTE_TEMPS_RESTANT = 'Reste calculé à chaque calcul : temps restant.';
-export const MOTIF_RESTE_MAN = 'Reste calculé depuis le planning manuel à chaque calcul.';
+export const MOTIF_RESTE_TEMPS_RESTANT = t('Reste calculé à chaque calcul : temps restant.');
+export const MOTIF_RESTE_MAN = t('Reste calculé depuis le planning manuel à chaque calcul.');
 /** Charge d'équipe (D-447 point 3) : charge et reste des assignations écrits par le calcul. */
-export const MOTIF_RESTE_EQUIPE =
-  'Charge et reste calculés depuis la charge commune à chaque calcul.';
-export const REFUS_CHARGE_INFERIEURE = 'La charge assignée ne peut pas être inférieure au réel.';
-export const REFUS_RESTE_CALCULE = 'Le reste à faire est calculé à chaque calcul.';
+export const MOTIF_RESTE_EQUIPE = t(
+  'Charge et reste calculés depuis la charge commune à chaque calcul.',
+);
+export const REFUS_CHARGE_INFERIEURE = t('La charge assignée ne peut pas être inférieure au réel.');
+export const REFUS_RESTE_CALCULE = t('Le reste à faire est calculé à chaque calcul.');
 
 /** Champ de saisie (virgule ou point) → centièmes ; null si ce n'est pas un nombre ≥ 0 à 2 décimales au plus. */
 function centiemes(texte: string): number | null {

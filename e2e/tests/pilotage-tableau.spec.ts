@@ -161,7 +161,7 @@ test('E2E-903 : « Par projet » : projets triés, OTP en texte secondaire, dép
   expect(await entetes(page)).toEqual([
     'Projet',
     'Total de la période',
-    ...Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`),
+    ...Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`),
   ]);
   // Tout replié : une ligne par projet (TB1 avant TB2), puis « Total ».
   await expect(lignes(page)).toHaveCount(3);
@@ -251,7 +251,7 @@ test('E2E-904-r1 : menu « Colonnes » : ajouter l’OTP, le monter puis le desc
   await boutonColonnes(page).click();
   await action(page, "Rétablir l'affichage par défaut").click();
   await page.keyboard.press('Escape');
-  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', '01/2027']);
+  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', '2027/01']);
 });
 
 test('E2E-905-r1 : le choix de colonnes est gardé par compte et par regroupement, après déconnexion et reconnexion', async ({
@@ -290,7 +290,7 @@ test('E2E-905-r1 : le choix de colonnes est gardé par compte et par regroupemen
   await connecterAvec(page, `chef-${s}@tb.test`);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(table(page)).toBeVisible();
-  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', '01/2027']);
+  expect((await entetes(page)).slice(0, 3)).toEqual(['Projet', 'Total de la période', '2027/01']);
   expect(m.chef.id).toBeGreaterThan(0);
 });
 
@@ -315,7 +315,7 @@ test('E2E-906-r1 : « Exporter CSV » porte la bascule, le regroupement et les c
   expect(telechargement.suggestedFilename()).toBe('pilotage-2027-01.csv');
   const texte = await readFile((await telechargement.path())!, 'utf8');
   const l = texte.slice(1, -2).split('\r\n');
-  expect(l[0]!.startsWith('Projet;Activité;Ressource;Total de la période;01/2027;')).toBe(true);
+  expect(l[0]!.startsWith('Projet;Activité;Ressource;Total de la période;2027/01;')).toBe(true);
   expect(l[1]!.startsWith(`TB1-${s} · Projet un ${s};;;3;3;`)).toBe(true);
   expect(l.at(-1)!.startsWith(`TB2-${s} · Projet deux ${s};1 Recette ${s};Bob ${s};2;2;`)).toBe(
     true,

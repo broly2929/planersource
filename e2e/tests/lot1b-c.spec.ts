@@ -81,7 +81,7 @@ test('E2E-14 : l’administrateur copie un projet depuis la liste, options par d
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Nom')).toHaveValue('Copie de Projet E2E14');
   await expect(dialog.getByLabel('Code', { exact: true })).toHaveValue('');
-  await expect(dialog.getByLabel('Date de début')).toHaveValue('2027-01-04');
+  await expect(dialog.getByLabel('Date de début')).toHaveValue('2027/01/04');
   await expect(dialog.getByRole('checkbox', { name: 'Inclure les sous-projets' })).toBeChecked();
   await expect(
     dialog.getByRole('checkbox', { name: 'Copier les affectations et assignations' }),
@@ -186,7 +186,7 @@ test('E2E-17-r1 : un chef modifie puis supprime une activité', async ({ page, r
   await expect(dialog.getByLabel('Nom')).toHaveValue('Étude révisée E2E17');
   await dialog.getByRole('tab', { name: 'Planification', exact: true }).click();
   await expect(dialog.getByLabel('Mode')).toHaveValue('START');
-  await expect(dialog.getByLabel('Début validé')).toHaveValue('2027-01-06');
+  await expect(dialog.getByLabel('Début validé')).toHaveValue('2027/01/06');
   await dialog.getByRole('button', { name: 'Annuler' }).click();
 
   await page.getByRole('button', { name: 'Supprimer Étude révisée E2E17', exact: true }).click();
@@ -219,7 +219,7 @@ test('E2E-18-r2 : un chef modifie puis supprime un jalon et une dépendance', as
   await page.getByRole('button', { name: 'Modifier Jalon E2E18', exact: true }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('option', { name: 'Fixe' })).toHaveJSProperty('selected', true);
-  await expect(dialog.getByLabel('Date validée')).toHaveValue('2027-02-01');
+  await expect(dialog.getByLabel('Date validée')).toHaveValue('2027/02/01');
   await dialog.getByRole('button', { name: 'Annuler' }).click();
   await page.getByRole('button', { name: 'Supprimer Jalon E2E18', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Supprimer Jalon E2E18 ?' });
@@ -274,7 +274,7 @@ test('E2E-19-r2 : un chef modifie une affectation et une assignation, retire l�
   await dialog.getByLabel('Date de fin').fill('2027-03-31');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(
-    page.getByRole('row', { name: /Alice E2E19.*50.*2027-01-04.*2027-03-31/ }),
+    page.getByRole('row', { name: /Alice E2E19.*50.*2027\/01\/04.*2027\/03\/31/ }),
   ).toBeVisible();
 
   await page.getByRole('tab', { name: 'Planning' }).click();
@@ -358,13 +358,13 @@ test('E2E-21-r2 : l’administrateur modifie un calendrier, supprime un jour fé
   await expect(page.getByRole('heading', { name: 'Cal révisé E2E21', level: 1 })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Samedi' })).toBeChecked();
 
-  await expect(page.getByRole('row', { name: /2027-05-01.*Fête E2E21/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Supprimer le jour férié 2027-05-01' }).click();
+  await expect(page.getByRole('row', { name: /2027\/05\/01.*Fête E2E21/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Supprimer le jour férié 2027/05/01' }).click();
   await cliquerDansConfirmation(
     page.getByRole('dialog'),
     page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }),
   );
-  await expect(page.getByRole('row', { name: /2027-05-01/ })).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /2027\/05\/01/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Supprimer le calendrier' }).click();
   await cliquerDansConfirmation(

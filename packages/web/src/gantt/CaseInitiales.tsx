@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { Case } from '../components/Case';
 import { navigate } from '../router';
 
@@ -21,5 +22,7 @@ export function CaseInitiales({
     const suite = parametres.toString();
     navigate(suite ? `${chemin}?${suite}` : chemin);
   };
-  return <Case label="Initiales" checked={actif} onChange={(e) => basculer(e.target.checked)} />;
+  return (
+    <Case label={t('Initiales')} checked={actif} onChange={(e) => basculer(e.target.checked)} />
+  );
 }

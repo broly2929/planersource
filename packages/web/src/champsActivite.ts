@@ -1,3 +1,5 @@
+import { formaterJour } from './dates';
+import { t } from './langue';
 import { formaterNombre } from './gantt/libelles';
 import { formaterJours } from './gantt/vendu';
 
@@ -31,20 +33,22 @@ export const champsDuMode = (mode: string): ChampsDuMode => TABLE[mode] ?? AUCUN
 
 /** Aide sous « Durée validée » : effet de la durée sur le planning selon le mode (SPEC §6 « Charge lisible » 5). */
 export function aideDureeDuMode(mode: string): string | null {
-  if (mode === 'FDUR' || mode === 'DDUR') return 'Effet sur le planning : oui (jours ouvrés).';
+  if (mode === 'FDUR' || mode === 'DDUR') return t('Effet sur le planning : oui (jours ouvrés).');
   if (['ASAP', 'START', 'STARR', 'ALAP', 'EQUIPE'].includes(mode))
-    return 'Effet sur le planning : seulement sans ressource assignée (longueur de la barre, jours ouvrés).';
+    return t(
+      'Effet sur le planning : seulement sans ressource assignée (longueur de la barre, jours ouvrés).',
+    );
   return null;
 }
 
 /** « Charge assignée » en lecture seule : « X j », virgule décimale. */
-export const texteChargeAssignee = (n: number): string => `${formaterNombre(n)} j`;
+export const texteChargeAssignee = (n: number): string => t('{0} j', formaterNombre(n));
 
 /** « Marge » en lecture seule : « — » si vide, moins typographique et indicateur si négative. */
 export function texteMarge(n: number | null): { texte: string; negative: boolean } {
   return n === null
     ? { texte: '—', negative: false }
-    : { texte: `${formaterJours(n)} j`, negative: n < 0 };
+    : { texte: t('{0} j', formaterJours(n)), negative: n < 0 };
 }
 
 /**
@@ -57,6 +61,8 @@ export function avertissementAvantProjet(
   debutProjet: string | null | undefined,
 ): string | null {
   if (mode !== 'REGUL' || !debutValide || !debutProjet || debutValide >= debutProjet) return null;
-  const [a, m, j] = debutProjet.split('-');
-  return `L'activité commence avant le projet (${j}/${m}/${a}) : rien n'est planifié ni imputé avant cette date.`;
+  return t(
+    "L'activité commence avant le projet ({0}) : rien n'est planifié ni imputé avant cette date.",
+    formaterJour(debutProjet),
+  );
 }

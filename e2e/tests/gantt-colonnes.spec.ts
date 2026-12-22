@@ -382,7 +382,7 @@ test('E2E-536 : Gantt d’un projet, après défilement vertical : glisser de la
   await ouvrir(page, m, 'projet');
   await expect(barre(page, m.b.id)).toHaveAttribute(
     'aria-label',
-    'Tâche B, du 11/01/2027 au 15/01/2027',
+    'Tâche B, du 2027/01/11 au 2027/01/15',
   );
   await defilerEnBas(page);
   const b = await boite(barre(page, m.b.id));

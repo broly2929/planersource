@@ -11,8 +11,9 @@ import {
   Info,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { aDroitsDeChef } from '../api';
+import { aDroitsDeChef, api } from '../api';
 import { useAuth } from '../auth';
+import { afficherEn, t, type Langue } from '../langue';
 import { Link, sortir, usePath } from '../router';
 import { FormulaireMotDePasse } from '../screens/ChangementMotDePasse';
 import { Button } from './Button';
@@ -20,6 +21,7 @@ import { Dialog } from './Dialog';
 import { Notification } from './Notification';
 import { COMMIT, VERSION, useNouvelleVersion } from '../version';
 import { useCouleursPerso, useParametres } from '../parametres';
+import { CommandeLangue } from './CommandeLangue';
 import { CommandeMode } from './CommandeMode';
 import { LogoApplication } from './LogoApplication';
 import { litProjets, menuControleur } from '../droits';
@@ -79,6 +81,7 @@ export function Layout({
 }) {
   const { etat, logout } = useAuth();
   const [erreur, setErreur] = useState(false);
+  const [erreurLangue, setErreurLangue] = useState(false);
   const [dialogueMdp, setDialogueMdp] = useState(false);
   const [mdpChange, setMdpChange] = useState(false);
   const user = etat.statut === 'connecte' ? etat.user : null;
@@ -92,6 +95,15 @@ export function Layout({
     sortir(() => logout().catch(() => setErreur(true)));
   };
 
+  // Langue du compte (SPEC §8 point 12) : enregistrée, puis page rechargée dans cette langue.
+  const choisirLangue = (langue: Langue) =>
+    sortir(() => {
+      setErreurLangue(false);
+      return api<void>('/api/auth/langue', { method: 'PATCH', body: { langue } })
+        .then(() => afficherEn(langue))
+        .catch(() => setErreurLangue(true));
+    });
+
   return (
     <div className="flex h-full">
       <aside
@@ -102,44 +114,44 @@ export function Layout({
         <Link to="/" className="block px-4 py-3 focus-visible:rounded-ui">
           <LogoApplication className="h-10 w-auto max-w-full object-contain object-left" />
         </Link>
-        <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-1 px-2">
+        <nav aria-label={t('Navigation principale')} className="flex flex-1 flex-col gap-1 px-2">
           {(user?.est_ressource || (user !== null && !litProjets(user.role))) &&
             !menuControleur(user?.role) && (
               <NavLink to="/mes-taches" icone={ListTodo}>
-                Mes tâches
+                {t('Mes tâches')}
               </NavLink>
             )}
           {litProjets(user?.role) && (
             <NavLink to="/" icone={Home}>
-              Accueil
+              {t('Accueil')}
             </NavLink>
           )}
           {litProjets(user?.role) && !menuControleur(user?.role) && (
             <NavLink to="/projets" icone={FolderKanban}>
-              Projets
+              {t('Projets')}
             </NavLink>
           )}
           {(user?.role === 'administrateur' ||
             aDroitsDeChef(user?.role) ||
             menuControleur(user?.role)) && (
             <NavLink to="/pilotage" icone={ChartNoAxesGantt}>
-              Pilotage
+              {t('Pilotage')}
             </NavLink>
           )}
           {(user?.est_ressource || user?.role === 'administrateur' || aDroitsDeChef(user?.role)) &&
             !menuControleur(user?.role) && (
               <NavLink to="/imputations" icone={ClipboardList}>
-                Imputations
+                {t('Imputations')}
               </NavLink>
             )}
           {user?.role === 'administrateur' && (
             <NavLink to="/utilisateurs" icone={Users}>
-              Utilisateurs
+              {t('Utilisateurs')}
             </NavLink>
           )}
           {user?.role === 'administrateur' && (
             <NavLink to="/parametres" icone={Settings}>
-              Paramètres
+              {t('Paramètres')}
             </NavLink>
           )}
         </nav>
@@ -152,20 +164,24 @@ export function Layout({
               {user.nom}
             </p>
           )}
-          {erreur && <Notification type="erreur">Déconnexion impossible.</Notification>}
+          {erreur && <Notification type="erreur">{t('Déconnexion impossible.')}</Notification>}
           <Button
             variante={perso ? 'barre' : 'discrete'}
             className="justify-start px-2 text-petit font-normal! whitespace-nowrap"
             onClick={() => setDialogueMdp(true)}
           >
             <KeyRound aria-hidden className="size-4 shrink-0" />
-            Changer mon mot de passe
+            {t('Changer mon mot de passe')}
           </Button>
           <Button variante="secondaire" onClick={deconnecter}>
             <LogOut aria-hidden className="size-4" />
-            Se déconnecter
+            {t('Se déconnecter')}
           </Button>
           <CommandeMode />
+          {erreurLangue && (
+            <Notification type="erreur">{t('Changement de langue impossible.')}</Notification>
+          )}
+          <CommandeLangue onChoisir={choisirLangue} />
           <p
             className={`text-petit ${perso ? 'text-texte-barre-laterale' : 'text-texte-aide'}`}
           >{`v${VERSION} · ${COMMIT}`}</p>
@@ -174,8 +190,8 @@ export function Layout({
       <Dialog
         ouvert={dialogueMdp}
         onOuvertChange={setDialogueMdp}
-        titre="Changer mon mot de passe"
-        description="Saisissez votre mot de passe actuel, puis le nouveau."
+        titre={t('Changer mon mot de passe')}
+        description={t('Saisissez votre mot de passe actuel, puis le nouveau.')}
       >
         <FormulaireMotDePasse
           onSucces={() => {
@@ -191,9 +207,9 @@ export function Layout({
             role="status"
             className="flex items-center justify-between gap-4 border-b border-warning bg-warning-bg px-6 py-2 text-warning"
           >
-            <span>Nouvelle version disponible</span>
+            <span>{t('Nouvelle version disponible')}</span>
             <Button variante="secondaire" onClick={() => sortir(() => window.location.reload())}>
-              Recharger
+              {t('Recharger')}
             </Button>
           </div>
         )}
@@ -231,13 +247,13 @@ export function Layout({
         {user?.role === 'administrateur' && user.mot_de_passe_origine && (
           <div className="px-6 pt-4">
             <Notification type="avertissement">
-              Le mot de passe de l’administrateur est celui d’origine : changez-le.
+              {t('Le mot de passe de l’administrateur est celui d’origine : changez-le.')}
             </Notification>
           </div>
         )}
         {mdpChange && (
           <div className="px-6 pt-4">
-            <Notification type="succes">Mot de passe changé.</Notification>
+            <Notification type="succes">{t('Mot de passe changé.')}</Notification>
           </div>
         )}
         <div className="flex-1 overflow-auto p-6">{children}</div>

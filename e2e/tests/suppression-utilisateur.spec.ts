@@ -100,8 +100,8 @@ test('E2E-879-r1 : parcours complet, base « administrateur seul », tout à l�
   await page.context().clearCookies();
   await connecterAvec(page, EMAIL);
   await page.goto(`/imputations?semaine=${S}`);
-  await caseCharge(page, '1 Étude 879', 'lun. 12/01').fill('1');
-  await caseCharge(page, '1 Étude 879', 'mar. 13/01').fill('1');
+  await caseCharge(page, '1 Étude 879', 'lun. 12 janv.').fill('1');
+  await caseCharge(page, '1 Étude 879', 'mar. 13 janv.').fill('1');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByText('Feuille enregistrée.', { exact: true })).toBeVisible();
 

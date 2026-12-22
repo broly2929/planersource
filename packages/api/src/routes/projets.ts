@@ -78,6 +78,8 @@ const copie = z.strictObject({
   sous_projets: z.boolean().default(true),
   affectations: z.boolean().default(true),
   est_modele: z.boolean().default(false),
+  // « Créer depuis un modèle » seulement (§11.3, D-490)
+  parent_id: champsProjet.parent_id.default(null),
 });
 const modification = z.strictObject({ ...champsProjet, clos: z.boolean() }).partial();
 // Ordre complet d'une fratrie (D-287, SPEC §5.10 point 6) : parent_id obligatoire (null = racines).
@@ -89,6 +91,10 @@ const ordreFratrie = z.strictObject({
 type Verdict = 'introuvable' | 'interdit';
 
 const introuvable = { erreur: 'Projet introuvable' };
+const arborescenceInvalide = {
+  erreur: 'Arborescence de projets invalide',
+  code: 'arborescence_invalide',
+};
 
 export function projetsRoutes(
   app: FastifyInstance,
@@ -122,22 +128,23 @@ export function projetsRoutes(
     }
     if (estDoublon(err)) return reply.code(409).send({ erreur: 'Code déjà utilisé' });
     if (estContrainte(err) || estReference(err)) {
-      return reply
-        .code(422)
-        .send({ erreur: 'Arborescence de projets invalide', code: 'arborescence_invalide' });
+      return reply.code(422).send(arborescenceInvalide);
     }
     throw err;
   }
 
   /** Création sous un parent (D-083 (3), (6)) : verrou de la racine, refus si le parent est clos. */
-  async function creerSousParent(db: Db, par: number, nouveau: NouveauProjet) {
-    if (nouveau.parent_id !== null) await verrouillerRacines(db, [nouveau.parent_id]);
-    const projet = await creerProjet(db, par, nouveau);
-    if (nouveau.parent_id !== null && (await projetClos(db, nouveau.parent_id))) {
+  async function sousParent<T>(db: Db, parentId: number | null, creer: () => Promise<T>) {
+    if (parentId !== null) await verrouillerRacines(db, [parentId]);
+    const cree = await creer();
+    if (parentId !== null && (await projetClos(db, parentId))) {
       throw new RefusCloture('parent_clos');
     }
-    return projet;
+    return cree;
   }
+
+  const creerSousParent = (db: Db, par: number, nouveau: NouveauProjet) =>
+    sousParent(db, nouveau.parent_id, () => creerProjet(db, par, nouveau));
 
   app.get('/api/projets', opts, async (request, reply) => {
     if (!litProjets(request.user!.role)) return reply.code(403).send({ erreur: 'Interdit' });
@@ -262,7 +269,8 @@ export function projetsRoutes(
 
   // Copie d'un projet ou d'un modèle (D-039) : 404 si la source est invisible, 400 si le corps est
   // invalide, 403 si l'utilisateur n'a pas le droit de copier (modèle : administrateur seul ;
-  // source ordinaire : droit d'écriture ; source modèle : administrateur et chef).
+  // source ordinaire : droit d'écriture ; source modèle : administrateur et chef). Puis les refus du projet
+  // parent (§11.3, D-490) : 422 hors « Créer depuis un modèle », 404 invisible, 403 sans écriture, 422 clos.
   app.post<{ Params: { id: string } }>('/api/projets/:id/copie', opts, async (request, reply) => {
     const id = identifiant(request.params.id);
     const user = request.user!;
@@ -275,17 +283,31 @@ export function projetsRoutes(
       user.role === 'administrateur' ||
       (!d.est_modele && estChef(user.role) && (acces.projet.est_modele || acces.peutEcrire));
     if (!autorise) return reply.code(403).send({ erreur: 'Interdit' });
+    // Projet parent (§11.3, D-490) : seulement d'un modèle vers un projet ordinaire. La source et le parent sont
+    // alors dans deux arbres distincts : la copie ne peut pas se parcourir elle-même.
+    if (d.parent_id !== null) {
+      if (!acces.projet.est_modele || d.est_modele) {
+        return reply.code(422).send(arborescenceInvalide);
+      }
+      const v = await verdict(request, d.parent_id, true);
+      if (v) return refuser(reply, v);
+    }
+    await entreControleEtEcriture?.('projet-copie');
     try {
-      const { projet: cree, liensExternesNonCopies } = await transaction(pool, (db) =>
-        copierProjet(db, user.id, acces.projet, d),
-      );
+      const { projet: cree, liensExternesNonCopies } = await transaction(pool, async (db) => {
+        // SEC-169 (D-490) : l'auteur, chef de la copie, est relu et verrouillé avant la racine du parent
+        if (!(await chefValide(db, user.id, d.est_modele, 'FOR KEY SHARE'))) {
+          throw new ChefInvalide();
+        }
+        return sousParent(db, d.parent_id, () => copierProjet(db, user.id, acces.projet, d));
+      });
       return reply.code(201).send({
         ...avecOtp(cree, cree.id, await lireOtpProjets(pool, user, [cree.id])),
         liens_externes_non_copies: liensExternesNonCopies,
       });
     } catch (err) {
       if (err instanceof DateApres2099) {
-        return reply.code(422).send({ erreur: 'Date validée au-delà du 31/12/2099' });
+        return reply.code(422).send({ erreur: 'Date validée au-delà du 2099/12/31' });
       }
       return traduire(err, reply);
     }

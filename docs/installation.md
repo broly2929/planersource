@@ -459,6 +459,22 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.24.0 (D-458 à D-497, D-498)
+
+- **Sauvegarde à faire avant la mise à jour** (`backup.sh`) : le premier calcul remplace, sans historique, les dates planifiées des activités closes des projets clos (D-458, D-491), et une base migrée n'est plus lue par une version plus ancienne (section 6, « En cas d'échec »).
+- Migrations 049 à 052, appliquées au démarrage, non destructives : langue de l'instance et des comptes, situation datée d'une personne, profil de congés d'un calendrier, champs libres ; aucune ligne existante réécrite. Rien à changer dans `.env`.
+- **Après la mise à jour, relancer « Calculer le planning »** : les corrections du calcul ne s'appliquent aux plannings existants qu'au prochain calcul.
+- Calcul : une activité close d'un projet clos prend les dates de son réel, et un jalon flottant placé après elle suit (D-458, D-491) ; en « Étalé entre deux éléments » et « Durée fixe », la charge est répartie dans les seules dates d'affectation de la ressource au projet (D-459, D-492). Des dates de fin peuvent changer.
+- Français et anglais (D-470 à D-472) : commande « FR / EN » dans la barre latérale et à la connexion, langue par défaut dans Paramètres. L'application reste en français tant que rien n'est changé.
+- Dates en AAAA/MM/JJ dans les écrans, les champs de saisie et les exports CSV (D-473) ; jours de la feuille de temps en « lun. 11 janv. » (D-474). Un outil qui relit les exports CSV doit accepter ce format.
+- « Efficacité » s'appelle maintenant « Montée en compétence » (D-493) : même réglage, mêmes valeurs. Liste des utilisateurs allégée ; identifiant, initiales, email, ressource et capacité restent dans les dialogues.
+- Assigner une équipe entière à une activité (D-494), dans la liste « Ressource » du dialogue d'assignation ; la charge saisie vaut pour chaque personne.
+- Pour l'administrateur : situation datée d'une personne, interne ou externe, poste, équipe (D-495) ; champs libres par personne (D-497).
+- Périodes de congés récurrentes par calendrier, prises sur le forfait annuel (D-496). Sans période saisie : aucun changement.
+- Projet créé depuis un modèle : champ « Projet parent » (D-490).
+- Affectation en masse limitée à 500 ressources, équipe comprise (D-460).
+- Plan de charge, Coûts, Pilotage, bilans et Mes tâches plus rapides, mêmes résultats (D-480).
+
 ### Notes de mise à jour 1.23.0 (D-449 à D-456, D-457)
 
 - Sauvegarde recommandée avant la mise à jour (`backup.sh`).

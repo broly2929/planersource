@@ -1288,7 +1288,7 @@ Diff `cbf9ae2..8d7e580 -- packages`, lecture seule ; `packages/api/test/affectat
 
 - **Preuve** : un `rattraperApres` par affectation créée, en série (8d7e580) ; membres d'équipe non plafonnés.
 - **Correction** : un seul rattrapage pour toutes les ressources créées (b87ac66). Plafond de la taille d'équipe : non fait (équipes créées par l'administrateur seul), backlog.
-- **Statut** : en partie corrigée.
+- **Statut** : en partie corrigée. Corrigée (D-460, 0d8d55e2, AFM-7) : 500 ressources au plus, équipe comprise.
 
 ### Lot efficacite-personne (D-451), 2026-12-21, commit audité f6a6b0e
 
@@ -1323,4 +1323,112 @@ Diff `f3f70087..d535c866`, lecture seule. Aucun bloquant ni moyen. Vérifié san
 - **Preuve** : `scripts/poser-tags.mjs` compare `GITHUB_REPOSITORY`, pas l'adresse d'`origin`.
 - **Risque** : lancé à la main avec la variable de l'archive dans un clone dont `origin` est le dépôt public, il y pousserait des tags `tests-…`. Sans effet dans GitHub Actions.
 - **Correction proposée** : comparer aussi l'adresse d'`origin`.
+- **Statut** : ouvert (backlog). Corrigée (D-461, b4f50f07, TAG-10).
+
+### Lots D-458, D-460 et D-461, 2026-12-22, commit audité b4f50f07
+
+Diff `8ec136ed..b4f50f07`, lecture seule, aucun test lancé par l'audit. Aucun bloquant ni moyen. Vérifié sans constat : SQL paramétré ; écritures du calcul dans sa transaction, annulées par un refus (CGL-16) ; refus du plafond avant toute insertion ; message d'erreur des tags sans l'adresse trouvée.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-163 | Plafond compté avant le verrou, non recontrôlé après | basse | XS |
+| SEC-164 | Chaque calcul relit les activités closes hors calcul et leurs imputations | basse | S |
+
+#### SEC-163 Plafond compté avant le verrou
+
+- **Preuve** : `packages/api/src/planning/affectations.ts` (b4f50f07) comptait l'ensemble avant `FOR KEY SHARE` ; un membre ajouté entre les deux faisait dépasser 500.
+- **Correction** : compté sur les lignes verrouillées, avant toute insertion ; 0922db63.
+- **Statut** : corrigée.
+
+#### SEC-164 Coût de la relecture des activités closes
+
+- **Preuve** : `redaterActivitesCloses` (`packages/api/src/planning/calcul.ts`) agrège les imputations de toutes les feuilles closes hors calcul à chaque calcul.
+- **Mesure** : Coût de la relecture mesuré (EXPLAIN ANALYZE, base `demo:programme`, toutes activités et tous projets clos : 305 activités, 92 940 imputations) : 27 à 30 ms par calcul.
 - **Statut** : ouvert (backlog).
+
+## Passe des lots langue-1 à langue-3 (D-470 à D-472, 2026-12-22)
+
+Lecture seule. Aucun bloquant, 1 moyen, 2 bas, corrigés dans le lot. Vérifié sans constat : langue du compte écrite pour la seule personne connectée (`strictObject`, identifiant de la session), langue de l'instance réservée à l'administrateur, contrôle d'origine, requêtes paramétrées, migration 049 sans réécriture, champs CSV protégés après traduction, interpolation sans HTML, CSP et dépendances inchangées. Seule la langue de l'instance devient publique (SPEC §8 point 12 c).
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-165 | Rechargement en boucle si le dictionnaire anglais ne se charge pas | moyenne | XS |
+| SEC-166 | Refus communs non testés sur `PATCH /api/auth/langue` | basse | XS |
+| SEC-167 | Langue gardée à la suppression d'un compte | basse | XS |
+
+- **SEC-165**, corrigé : reproduit (E2E-1104 : 40 chargements) ; `suivreLangue` ne recharge plus quand le dictionnaire de la page est injoignable ; LNGW-13, E2E-1104.
+- **SEC-166**, corrigé : LNG-14 (changement de mot de passe exigé, origine étrangère).
+- **SEC-167**, corrigé : `langue = NULL` à la suppression ; LNG-15.
+
+## Passe du lot rapidite-2 (D-480, 2026-12-22)
+
+Lecture seule, diff `2078b502..fc855619 -- packages`. Aucun bloquant de droits, 1 moyen corrigé dans le lot. Vérifié sans constat : montants (`projetsAMontants` avant toute lecture de taux et de cumuls), portée des lectures (paires exactes, modèles exclus, Mes tâches bornées à la personne), validation des feuilles sans double compte, fragments SQL interpolés constants, parcours d'ancêtres finis, bilan lu en un seul instantané.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-168 | Taux finissant le 9999-12-31 : coûts et bilans en erreur 500 | moyenne | XS |
+
+- **SEC-168**, corrigé avant tout push : `coupuresDe` (`packages/api/src/charge/lecture-mesures.ts`) calculait le lendemain du 9999-12-31, date refusée par PostgreSQL ; un seul taux de ce type bloquait les coûts et les bilans de tout périmètre contenant la ressource. Aucune coupure après cette date ; VOL-10.
+
+## Passe du lot modele-parent (D-490, 2026-12-22)
+
+Lecture seule, diff `f34c0e6c..a725f025 -- packages`. Aucun bloquant, 2 bas et un complément à SEC-120. Vérifié sans constat : droits sur le parent (mêmes que la création d'un projet), aucune fuite d'existence, parent modèle refusé par la clé étrangère, boucle de copie impossible, clôture, suppression et déplacement concurrents du parent, atomicité, corps strict et SQL paramétré.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-169 | Copie : auteur ni verrouillé ni relu avant la racine du parent | basse | XS |
+| SEC-170 | Droit sur le parent non relu après le verrou | basse | S |
+
+- **SEC-169**, corrigé : un auteur supprimé pendant sa demande laissait un projet sans chef valide (défaut antérieur au lot, reproduit par SIM-18) ; auteur relu et verrouillé en tête de transaction, 422 « Chef de projet invalide ».
+- **SEC-170**, ouvert (backlog) : même défaut à la création et à la modification d'un projet ; fenêtre étroite, intégrité seulement.
+- **SEC-120**, complément (backlog) : la copie tient la racine du parent pendant toute sa durée, et le parent clos n'est testé qu'à la fin.
+
+## Passe des lots equipe-activite, situation, profil-conges et champs-libres (D-494 à D-497, 2026-12-22)
+
+Lecture seule, diff `9ea37d0b..8006db9b -- packages`, aucun test ni base ; interblocages et 500 déduits du code, non rejoués ; seul le coût de SEC-171 est mesuré. Aucun bloquant, aucun moyen, 5 bas. Vérifié sans constat : situations et champs libres réservés à l'administrateur, lecture comprise (`requireAdmin`) ; assignation d'une équipe aux mêmes droits que l'assignation simple et l'affectation en masse (`verdictProjet`, identifiants des membres écartés jamais renvoyés) ; historique des situations et des champs sans `projet_id`, donc lu par le seul administrateur, sans aucune valeur de champ libre ; aucun export ni autre route ne lit ces tables ; `Cache-Control: no-store` et `detail` retiré du journal ; corps stricts et bornés (dates 2000 à 2099, 30 champs, 500 caractères, 12 périodes, 500 membres) ; SQL paramétré ; refus sans écriture (transaction) ; plafonds et chevauchements contrôlés sous verrou ; migrations 050 à 052 sans perte de données.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-171 | Tranches de congés recalculées par ressource, serveur occupé pendant le calcul | basse | S |
+| SEC-172 | Interblocages : situation ou champ libre contre modification d'utilisateur ou suppression d'équipe | basse | S |
+| SEC-173 | Statut et poste gardés, et modifiables, après la suppression de la personne | basse | S |
+| SEC-174 | Caractère NUL dans un nom de champ, une valeur ou un poste : 500 | basse | XS |
+| SEC-175 | Assignation d'une équipe : mode de l'activité lu hors transaction | basse | XS |
+
+#### SEC-171 Coût des tranches de congés
+
+- **Preuve** : `packages/api/src/planning/calcul.ts:58` appelle `tranchesConges` (`packages/api/src/planning/conges-previsionnels.ts:220`) par ressource et par mois découpé, sur 121 mois ; les jours ouvrés et les poids du calendrier y sont refaits à chaque fois.
+- **Mesure** : fonctions du dépôt lancées seules (script temporaire, 340 ressources, 121 mois, meilleur de 4 passes) : 19 ms sans profil, 180 ms avec le profil Q de la SPEC, 810 ms avec 12 périodes sur 12 mois, 1 044 ms avec en plus 28 jours de congé par an.
+- **Risque** : calcul synchrone ; toutes les requêtes attendent pendant ce temps, à chaque calcul lancé par un chef. Borné par les 12 périodes, proportionnel au nombre de ressources.
+- **Correction proposée** : par calendrier et par mois, calculer une fois la liste des jours ouvrés, leur période et leur poids (comme SEC-152) ; ne garder par ressource que les absences.
+- **Statut** : ouvert (backlog).
+
+#### SEC-172 Interblocages
+
+- **Preuve** : (a) `packages/api/src/planning/situations.ts:71` et `:94` verrouillent la personne, puis l'historique demande l'auteur ; en face, `packages/api/src/routes/utilisateurs.ts:143` et `supprimerUtilisateur` verrouillent les administrateurs, puis la personne. Même défaut, antérieur, dans `packages/api/src/planning/taux.ts:228` et `efficacites.ts`. (b) `situations.ts` : personne puis équipe ; `supprimerEquipe` (`packages/api/src/routes/equipes.ts`) : équipe puis membres. (c) `supprimerChamp` (`packages/api/src/planning/champs-libres.ts`) : valeurs puis auteur ; `supprimerUtilisateur` : administrateurs puis valeurs.
+- **Risque** : deux administrateurs agissent en même temps ; PostgreSQL annule une des deux demandes (40P01), réponse 500, rien d'écrit. Aucune corruption.
+- **Correction proposée** : `verrouillerAuteur` en tête des transactions de situation et de champ libre (règle (a) et (c)) ; pour (b), équipe verrouillée avant la personne. À étendre aux taux et aux efficacités. Voir aussi SEC-131 : l'assignation d'une équipe, comme l'affectation en masse, tient l'auteur et plusieurs membres.
+- **Statut** : corrigé (3fb2f4a4, SIM-20) pour les situations et les champs libres ; ouvert pour les taux et les efficacités (backlog).
+
+#### SEC-173 Situation gardée après suppression
+
+- **Preuve** : `packages/api/src/planning/suppression-utilisateur.ts` efface les valeurs des champs libres, pas `situation`. `situations.ts:94` ignore le résultat de `lireRessource` : `PATCH` et `DELETE /api/situations/:id` restent acceptés pour une personne supprimée (ou qui n'est plus ressource), alors que `GET` et `POST` par personne répondent 404.
+- **Risque** : minimisation : interne ou externe et poste conservés sans usage, sans écran pour les voir ; un changement d'équipe modifie les coûts passés d'une personne supprimée.
+- **Correction proposée** : dans `modifierSituation`, refuser quand `lireRessource` renvoie null (404) ou une non-ressource (422), et 404 à la suppression d'une période d'une personne supprimée. À la suppression de la personne, effacer `statut` et `poste` et garder dates et équipe, utiles aux coûts passés : à arbitrer par le porteur (comme SEC-156). L'historique garde ces valeurs dans tous les cas.
+- **Statut** : corrigé (3fb2f4a4, SIT-8) pour les refus ; statut et poste gardés à la suppression, à arbitrer par le porteur.
+
+#### SEC-174 Caractère NUL
+
+- **Preuve** : `packages/api/src/routes/champs-libres.ts` (`nom`, `valeur`) et `packages/api/src/routes/situations.ts` (`poste`) ne refusent pas `\u0000`, que PostgreSQL rejette. Même famille que SEC-68.
+- **Risque** : 500 au lieu de 400, administrateur seul, base inchangée.
+- **Correction proposée** : refus des caractères de contrôle, comme `SANS_CONTROLE` de `packages/api/src/routes/arretes.ts:23` ; 400.
+- **Statut** : corrigé (3fb2f4a4, SIT-8, CHL-6).
+
+#### SEC-175 Mode lu hors transaction
+
+- **Preuve** : `packages/api/src/routes/assignations.ts:162` lit le mode par le pool, avant la transaction, sans relecture ; même schéma, antérieur, en `:197`.
+- **Risque** : si l'activité quitte REGUL ou ETAL entre la lecture et l'écriture, toute l'équipe reçoit une charge depuis le taux dans un mode qui l'interdit. Fenêtre étroite, intégrité seulement.
+- **Correction proposée** : relire le mode dans la transaction, ligne `activite` verrouillée (`FOR SHARE`), avant toute insertion.
+- **Statut** : corrigé (3fb2f4a4, SIM-19) pour l'assignation d'une équipe ; ouvert pour l'assignation simple (backlog).
+
+Remarques, sans constat : (1) avec `affecter`, coché par défaut à l'écran, un chef fait entrer d'un geste toute une équipe dans sa portée, donc dans sa lecture des taux ; il le pouvait déjà par l'affectation en masse (D-450). (2) AEQ-5 ne teste ni le leader métier ni le contrôleur de gestion sur la nouvelle route : ajoutés (AEQ-7).

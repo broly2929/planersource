@@ -477,7 +477,7 @@ describe('« Par équipe » : filtre, replis, export (SPEC §12.7 point 42 b, h,
   it('RGE-9 : fichiers de RGC-5 (Charge, administrateur) et RGC-6 (Coût, Chef C), à l’octet', () => {
     const fichier = (lignes: string[]) => `﻿${lignes.join('\r\n')}\r\n`;
     const entete =
-      'Équipe;Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027';
+      'Équipe;Ressource;Projet;Activité;2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07;2027/08;2027/09;2027/10;2027/11;2027/12';
     const charge = lignesExport(tableau('equipe'), []);
     expect(produireCsv(charge.entetes, charge.lignes)).toBe(
       fichier([

@@ -136,9 +136,9 @@ test('E2E-766-r1 : repère « Après » au début de la barre du successeur : no
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(0);
   // FD puis FF : date de fin ; DD : date de début
   const attendu: [string, string][] = [
-    ['FD', 'Après Étude amont (PDP-A), fin le 08/01/2027'],
-    ['FF', 'Après Étude amont (PDP-A), fin le 08/01/2027'],
-    ['DD', 'Après Étude amont (PDP-A), début le 04/01/2027'],
+    ['FD', 'Après Étude amont (PDP-A), fin le 2027/01/08'],
+    ['FF', 'Après Étude amont (PDP-A), fin le 2027/01/08'],
+    ['DD', 'Après Étude amont (PDP-A), début le 2027/01/04'],
   ];
   for (const [type, texte] of attendu) {
     const patch = await request.patch(`/api/dependances/${m.lien.id}`, { data: { type } });
@@ -248,7 +248,7 @@ test('E2E-770 : clic sur un repère modifiable : dialogue du lien, modification 
   expect([apres.type, apres.delai]).toEqual(['DD', 2]);
   await expect(repere(page, m.lien.id)).toHaveAttribute(
     'aria-label',
-    'Après Étude amont (PDP-A), début le 04/01/2027',
+    'Après Étude amont (PDP-A), début le 2027/01/04',
   );
   // suppression : annuler la confirmation ne supprime rien
   await repere(page, m.lien.id).click();

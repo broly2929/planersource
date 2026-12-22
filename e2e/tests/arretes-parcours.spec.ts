@@ -82,7 +82,7 @@ test('E2E-914-r2 : parcours complet, base « administrateur seul », tout à l�
   await dr.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(dr).toHaveCount(0);
   await expect(page.getByLabel('Bilan', { exact: true }).locator('option:checked')).toHaveText(
-    'Fin novembre (30/11/2026)',
+    'Fin novembre (2026/11/30)',
   );
   const table = page.getByRole('table', { name: 'Bilan', exact: true });
   const alice = table.locator('tbody tr').filter({ hasText: RESSOURCE }).first();

@@ -97,7 +97,8 @@ export async function supprimerUtilisateur(
 
     await db.query(
       `UPDATE utilisateur
-          SET supprime_le = now(), actif = false, login = NULL, email = NULL, mot_de_passe_hash = NULL
+          SET supprime_le = now(), actif = false, login = NULL, email = NULL, mot_de_passe_hash = NULL,
+              langue = NULL
         WHERE id = $1`,
       [id],
     );
@@ -110,6 +111,8 @@ export async function supprimerUtilisateur(
     // SEC-150 (D-435) : périmètre et case d'un contrôleur de gestion effacés (suppression logique, pas de cascade).
     await db.query('DELETE FROM controleur_perimetre WHERE utilisateur_id = $1', [id]);
     await db.query('DELETE FROM controleur_reglage WHERE utilisateur_id = $1', [id]);
+    // Champs libres (SPEC §3, D-497 point 2) : données personnelles, effacées avec la personne.
+    await db.query('DELETE FROM valeur_champ_libre WHERE utilisateur_id = $1', [id]);
     const objet = { id, nom: avant.nom, role: avant.role };
     await enregistrer(db, { utilisateurId: par, entite: 'utilisateur', avant: objet, apres: null });
     return { statut: 'ok' as const, jetons: sessions.rows.map((s) => s.jeton_hash) };

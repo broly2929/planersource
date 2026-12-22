@@ -7,6 +7,7 @@ import {
   type LibellesPropres,
 } from '@planersource/engine';
 import type pg from 'pg';
+import type { Langue } from '../langue/index.js';
 
 /**
  * Paramètres de l'instance en mémoire (SPEC §8 « Paramètres (param, D-374) » point 0, D-376).
@@ -37,6 +38,8 @@ export interface EtatParametres {
   libelles: LibellesPropres | null;
   /** Mois de début de l'exercice fiscal (point 11), 1 (janvier) à 12. */
   exercice_debut: number;
+  /** Langue par défaut de l'instance (point 12). */
+  langue: Langue;
 }
 
 /** Les trois libellés effectifs de l'état (défauts pour les absents). */
@@ -51,6 +54,7 @@ export const ETAT_DEFAUT: EtatParametres = {
   couleurs: null,
   libelles: null,
   exercice_debut: 1,
+  langue: 'fr',
 };
 
 interface Ligne {
@@ -67,11 +71,12 @@ interface Ligne {
   couleurs: Couleurs | null;
   libelles: LibellesPropres | null;
   exercice_debut: number;
+  langue: Langue;
 }
 
 export const COLONNES_PARAMETRES = `nom_organisation, monnaie::text AS monnaie, bandeau_texte,
   to_char(bandeau_fin, 'YYYY-MM-DD') AS bandeau_fin, logo_clair, logo_clair_type, logo_clair_version,
-  logo_sombre, logo_sombre_type, logo_sombre_version, couleurs, libelles, exercice_debut`;
+  logo_sombre, logo_sombre_type, logo_sombre_version, couleurs, libelles, exercice_debut, langue`;
 
 export function etatDeLigne(l: Ligne): EtatParametres {
   return {
@@ -92,6 +97,7 @@ export function etatDeLigne(l: Ligne): EtatParametres {
     couleurs: l.couleurs,
     libelles: l.libelles,
     exercice_debut: l.exercice_debut,
+    langue: l.langue,
   };
 }
 

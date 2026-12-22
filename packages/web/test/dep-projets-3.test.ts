@@ -31,12 +31,12 @@ const lien = (champs: Partial<LienExterne> = {}): LienExterne => ({
 
 describe('DPW-1 : libellé du repère (SPEC §6 dep-projets point 3)', () => {
   it('« Après » en FD et en FF : date de fin de l’autre élément', () => {
-    expect(libelleRepere(lien({ type: 'FD' }))).toBe('Après Étude (PRJ-P), fin le 08/01/2027');
-    expect(libelleRepere(lien({ type: 'FF' }))).toBe('Après Étude (PRJ-P), fin le 08/01/2027');
+    expect(libelleRepere(lien({ type: 'FD' }))).toBe('Après Étude (PRJ-P), fin le 2027/01/08');
+    expect(libelleRepere(lien({ type: 'FF' }))).toBe('Après Étude (PRJ-P), fin le 2027/01/08');
   });
 
   it('« Après » en DD : date de début de l’autre élément', () => {
-    expect(libelleRepere(lien({ type: 'DD' }))).toBe('Après Étude (PRJ-P), début le 04/01/2027');
+    expect(libelleRepere(lien({ type: 'DD' }))).toBe('Après Étude (PRJ-P), début le 2027/01/04');
   });
 
   it('« Après » sans date planifiée de l’autre élément : sans date', () => {
@@ -52,10 +52,10 @@ describe('DPW-1 : libellé du repère (SPEC §6 dep-projets point 3)', () => {
       fin_planifiee: '2027-01-06',
     });
     expect(libelleRepere(lien({ type: 'FD', autre: jalon }))).toBe(
-      'Après Étude (PRJ-P), fin le 06/01/2027',
+      'Après Étude (PRJ-P), fin le 2027/01/06',
     );
     expect(libelleRepere(lien({ type: 'DD', autre: jalon }))).toBe(
-      'Après Étude (PRJ-P), début le 06/01/2027',
+      'Après Étude (PRJ-P), début le 2027/01/06',
     );
   });
 

@@ -1,4 +1,5 @@
-// Lot affectation-masse (D-450) : affecter plusieurs ressources, ou une équipe, à un projet. AFM-1 à AFM-6.
+// Lot affectation-masse (D-450) : affecter plusieurs ressources, ou une équipe, à un projet. AFM-1 à AFM-6 ;
+// AFM-7 (D-460).
 // Valeurs attendues recopiées de SPEC §3 « Affectation en masse (affectation-masse, D-450) ».
 // Révision -r1 (SEC-158) : `ignorees` est un nombre (SPEC point 6).
 import { describe, expect, it } from 'vitest';
@@ -208,5 +209,45 @@ describe('affectation en masse (SPEC §3, D-450, AFM-n)', () => {
     await refusSansEffet(ctx, TABLES, 404, () =>
       appel(ctx, m.chef).post(`/api/projets/${m.p.id + 1000}/affectations/lot`, c),
     );
+  });
+
+  it('AFM-7 : plus de 500 ressources à affecter : 422, base inchangée ; 500 : 201', async () => {
+    const m = await monde(ctx);
+    const creerEquipe = async (nom: string, n: number) => {
+      const r = await appel(ctx, m.admin).post('/api/equipes', { nom });
+      expect(r.statusCode).toBe(201);
+      const id = (corps(r) as { id: number }).id;
+      // membres copiés de Dan (ressource active) en une requête
+      const { rows: cols } = await ctx.pool.query<{ c: string }>(
+        `SELECT quote_ident(column_name) AS c FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'utilisateur'
+            AND column_name NOT IN ('id', 'login', 'email', 'equipe_id') AND is_generated = 'NEVER'`,
+      );
+      const liste = cols.map((x) => x.c).join(', ');
+      const { rows } = await ctx.pool.query<{ id: number }>(
+        `INSERT INTO utilisateur (login, equipe_id, ${liste})
+         SELECT $1 || g, $2, ${liste} FROM utilisateur, generate_series(1, $3::int) g
+          WHERE id = $4 RETURNING id`,
+        [`${nom.toLowerCase()}-`, id, n, m.dan.id],
+      );
+      return { id, membres: rows.map((x) => x.id) };
+    };
+    const grande = await creerEquipe('Grande', 501);
+    const pleine = await creerEquipe('Pleine', 500);
+    for (const c of [
+      { equipe_id: grande.id },
+      { equipe_id: pleine.id, ressource_ids: [m.dan.id] },
+    ]) {
+      await refusSansEffet(ctx, TABLES, 422, () => appel(ctx, m.chef).post(url(m), c));
+      expect((await appel(ctx, m.chef).post(url(m), c)).json()).toEqual({
+        erreur: 'Affectation limitée à 500 ressources à la fois',
+      });
+    }
+    const res = await appel(ctx, m.chef).post(url(m), {
+      equipe_id: pleine.id,
+      ressource_ids: [pleine.membres[0]],
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(201);
+    expect(creees(res)).toHaveLength(500);
   });
 });

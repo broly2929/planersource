@@ -1,3 +1,4 @@
+import { t } from './langue';
 import { champsDuMode, type ChampsDuMode } from './champsActivite';
 
 /** Élément du planning d'un projet (GET /api/projets/:id/planning). */
@@ -13,7 +14,7 @@ export interface OptionListe {
   label: string;
 }
 
-export const LIBELLE_RACINE = 'Aucune (racine)';
+export const LIBELLE_RACINE = t('Aucune (racine)');
 
 /** Descendants d'un élément, à tous les niveaux. */
 export function descendantsDe(lignes: LigneArbo[], id: number): Set<number> {

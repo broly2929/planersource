@@ -13,6 +13,7 @@ import {
   J,
   jal,
   jalon,
+  projet,
   tache,
   trav,
 } from './helpers.js';
@@ -241,5 +242,50 @@ describe('mode ETAL, entrée (SPEC §5.1, D-296)', () => {
     expect(activite(close, 1).debut).toBeNull();
     const asap = calculer(base({ borneApres: 99, borneAvant: 98 }));
     expect(dates(asap, 1)).toEqual([J(4), J(4)]);
+  });
+});
+
+/** CT-27 à CT-29 (SPEC §4 point 12 et §5.6 « ETAL », D-459) : cible bornée par l'affectation au projet. */
+describe('mode ETAL, dates d’affectation (D-459)', () => {
+  const affecte = (alice: { debut?: string; fin?: string }) => ({
+    projets: [projet(1, { affectations: [{ ressourceId: ALICE, taux: 10000, ...alice }] })],
+    elements: JALONS,
+  });
+
+  it('CT-27 : taux 50 %, charge depuis le taux, Alice affectée du 01/01 au 15/01 : charge 2,5 j, 0,5 j/jour du 11 au 15/01', () => {
+    const s = calculer(
+      entree({
+        taches: [x(J1, J2, ALICE, 0, { taux: 5000, ...VRAI })],
+        ...affecte({ debut: '2027-01-01', fin: J(15) }),
+      }),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2.5), charge: cs(2.5) });
+    expect(trav(s, 1)).toEqual(at({ 11: 50, 12: 50, 13: 50, 14: 50, 15: 50 }));
+    expect(activite(s, 1).drapeaux).toEqual([]);
+    expect(s.avertissements).toEqual([]);
+  });
+
+  it('CT-28 : charge saisie de 2 j, taux 100 %, même affectation : 0,4 j/jour du 11 au 15/01', () => {
+    const s = calculer(
+      entree({
+        taches: [x(J1, J2, ALICE, 2)],
+        ...affecte({ debut: '2027-01-01', fin: J(15) }),
+      }),
+    );
+    expect(trav(s, 1)).toEqual(at({ 11: 40, 12: 40, 13: 40, 14: 40, 15: 40 }));
+    expect(activite(s, 1).drapeaux).toEqual([]);
+    expect(s.avertissements).toEqual([]);
+  });
+
+  it('CT-29 : CT-27, Alice affectée à partir du 18/01 : charge 2 j, 0,5 j/jour du 18 au 21/01', () => {
+    const s = calculer(
+      entree({
+        taches: [x(J1, J2, ALICE, 0, { taux: 5000, ...VRAI })],
+        ...affecte({ debut: J(18) }),
+      }),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2), charge: cs(2) });
+    expect(trav(s, 1)).toEqual(at({ 18: 50, 19: 50, 20: 50, 21: 50 }));
+    expect(activite(s, 1).drapeaux).toEqual([]);
   });
 });

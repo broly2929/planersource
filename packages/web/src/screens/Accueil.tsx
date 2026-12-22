@@ -1,3 +1,4 @@
+import { nomUtilisateur, t } from '../langue';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { chargeDepuisTauxPermise, imputationAutoPermise } from '../chargeTaux';
 import { CelluleCout } from '../gantt/CelluleCout';
@@ -306,11 +307,11 @@ function GanttGlobal() {
       const c = contenus.get(p.id);
       const texte =
         !c || c.statut === 'chargement'
-          ? 'Chargement du contenu…'
+          ? t('Chargement du contenu…')
           : c.statut === 'erreur'
-            ? 'Impossible de charger le contenu du projet.'
+            ? t('Impossible de charger le contenu du projet.')
             : c.elements.length === 0 && sousProjets(visibles, p.id).length === 0
-              ? 'Aucune activité ni jalon.'
+              ? t('Aucune activité ni jalon.')
               : null;
       return texte ? { type: 'message', cle: `m${p.id}`, texte, profondeur: profondeur + 1 } : null;
     };
@@ -328,11 +329,11 @@ function GanttGlobal() {
   const libelles = libellesProjets(visibles);
   const peutEcrire = new Set(visibles.filter((p) => p.peut_ecrire).map((p) => p.id));
 
-  if (etat.statut === 'chargement') return <Chargement libelle="Chargement des projets…" />;
+  if (etat.statut === 'chargement') return <Chargement libelle={t('Chargement des projets…')} />;
   if (etat.statut === 'erreur') {
-    return <Notification type="erreur">Impossible de charger les projets.</Notification>;
+    return <Notification type="erreur">{t('Impossible de charger les projets.')}</Notification>;
   }
-  if (visibles.length === 0) return <Vide>Aucun projet à afficher.</Vide>;
+  if (visibles.length === 0) return <Vide>{t('Aucun projet à afficher.')}</Vide>;
 
   /** Valeur d'une colonne ajoutée (D-216 (6)) : lignes d'éléments seulement, lignes de projet vides. */
   const valeurElement =
@@ -353,23 +354,23 @@ function GanttGlobal() {
   const colonnesAjoutees: (Colonne<LigneEcran> & { id: string })[] = [
     {
       id: 'charge',
-      titre: 'Charge',
+      titre: t('Charge'),
       cellule: chargeActivite((e) => formaterNombre(e.charge_assignee ?? null)),
     },
     {
       id: 'avancement',
-      titre: 'Avancement',
+      titre: t('Avancement'),
       cellule: chargeActivite((e) => formaterAvancement(e.avancement ?? null)),
     },
     {
       id: 'reel',
-      titre: 'Réel',
+      titre: t('Réel'),
       cellule: chargeActivite((e) => formaterNombre(e.charge_reelle ?? null)),
     },
-    { id: 'vendu', titre: 'Vendu', cellule: vendu((e) => e.charge_vendue) },
+    { id: 'vendu', titre: t('Vendu'), cellule: vendu((e) => e.charge_vendue) },
     {
       id: 'marge',
-      titre: 'Marge',
+      titre: t('Marge'),
       cellule: vendu((e) => e.marge),
       // Clé absente sur un projet en lecture (D-149 (4)) : jamais en couleur flag.
       classeCelluleLigne: (l) =>
@@ -382,7 +383,7 @@ function GanttGlobal() {
     },
     {
       id: 'cout_planifie',
-      titre: 'Coût planifié',
+      titre: t('Coût planifié'),
       cellule: valeurElement((e) =>
         e.type === 'activite' ? (
           <CelluleCout montant={e.cout_planifie} manquant={e.taux_manquant} />
@@ -393,7 +394,7 @@ function GanttGlobal() {
     },
     {
       id: 'cout_reel',
-      titre: 'Coût à terminaison',
+      titre: t('Coût à terminaison'),
       cellule: valeurElement((e) =>
         e.type === 'activite' ? (
           <CelluleCout montant={e.cout_reel} manquant={e.taux_manquant} />
@@ -406,7 +407,7 @@ function GanttGlobal() {
   const colonnes = disposition.colonnes<LigneEcran>([
     {
       id: 'nom',
-      titre: 'Nom',
+      titre: t('Nom'),
       cellule: (l) => {
         if (l.type === 'message') {
           return (
@@ -446,7 +447,7 @@ function GanttGlobal() {
                 <>
                   {' '}
                   <span className="ml-2 shrink-0 align-middle">
-                    <Badge statut="neutre">Jalon</Badge>
+                    <Badge statut="neutre">{t('Jalon')}</Badge>
                   </span>
                 </>
               )}
@@ -464,7 +465,7 @@ function GanttGlobal() {
             {ordre.controles(p, true)}
             <BoutonIcone
               serre
-              libelle={`${ouvert ? 'Replier' : 'Déplier'} ${p.nom}`}
+              libelle={`${ouvert ? t('Replier') : t('Déplier')} ${p.nom}`}
               icone={ouvert ? ChevronDown : ChevronRight}
               aria-expanded={ouvert}
               onClick={() => basculer(p.id)}
@@ -482,7 +483,7 @@ function GanttGlobal() {
     },
     {
       id: 'debut',
-      titre: 'Début',
+      titre: t('Début'),
       cellule: (l) =>
         l.type === 'projet'
           ? formaterDate(l.projet.debut_planifie)
@@ -492,7 +493,7 @@ function GanttGlobal() {
     },
     {
       id: 'fin',
-      titre: 'Fin',
+      titre: t('Fin'),
       cellule: (l) =>
         l.type === 'projet'
           ? formaterDate(l.projet.fin_planifiee)
@@ -502,7 +503,7 @@ function GanttGlobal() {
     },
     {
       id: 'ressources',
-      titre: 'Ressources',
+      titre: t('Ressources'),
       serree: true, // comme le Gantt d'un projet : texte de l'en-tête entier à 96 px (D-385)
       cellule: (l) =>
         l.type === 'element' && l.element.type === 'activite' ? (
@@ -530,13 +531,13 @@ function GanttGlobal() {
     ...colonnesAjoutees,
     {
       id: 'notes',
-      titre: 'Notes',
+      titre: t('Notes'),
       titreCellule: (l) => (l.type === 'element' ? (l.element.notes ?? undefined) : undefined),
       cellule: (l) => (l.type === 'element' ? <CelluleNotes notes={l.element.notes} /> : null),
     },
     {
       id: 'drapeaux',
-      titre: 'Drapeaux',
+      titre: t('Drapeaux'),
       classeEntete: CLASSE_ENTETE_DRAPEAUX,
       classeCellule: CLASSE_CELLULE_DRAPEAUX,
       cellule: (l) =>
@@ -570,24 +571,26 @@ function GanttGlobal() {
   );
 
   return (
-    <section aria-label="Gantt global" className="flex flex-col gap-4">
+    <section aria-label={t('Gantt global')} className="flex flex-col gap-4">
       {!calcule && (
         <Notification type="info">
-          Planning non calculé : aucune date planifiée pour les projets affichés.
+          {t('Planning non calculé : aucune date planifiée pour les projets affichés.')}
         </Notification>
       )}
-      {succes && <Notification type="succes">Planning calculé.</Notification>}
+      {succes && <Notification type="succes">{t('Planning calculé.')}</Notification>}
       {ordre.alerte}
       {ordre.succes}
       {erreurEdition === 'chargement' && (
-        <Notification type="erreur">Impossible de charger l’élément à modifier.</Notification>
+        <Notification type="erreur">
+          {t('Impossible de charger l’élément à modifier.')}
+        </Notification>
       )}
       {erreurEdition === 'absent' && (
-        <Notification type="erreur">Élément introuvable.</Notification>
+        <Notification type="erreur">{t('Élément introuvable.')}</Notification>
       )}
       {avertissements.length > 0 && (
         <Notification type="avertissement">
-          <p className="font-semibold">Une partie de la charge n’a pas pu être posée.</p>
+          <p className="font-semibold">{t('Une partie de la charge n’a pas pu être posée.')}</p>
           <ul>
             {avertissements.map((ligne) => (
               <li key={ligne}>{ligne}</li>
@@ -607,7 +610,7 @@ function GanttGlobal() {
           id={edition.assignation.id}
           charge={edition.assignation.charge_assignee}
           taux={edition.assignation.taux}
-          nomRessource={edition.assignation.nom}
+          nomRessource={nomUtilisateur(edition.assignation.nom)}
           nomActivite={edition.activite}
           regul={edition.regul}
           equipe={edition.equipe}
@@ -621,9 +624,9 @@ function GanttGlobal() {
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermerEdition()}
-          titre="Modifier l’activité"
+          titre={t('Modifier l’activité')}
           ample
-          description={`Modifiez ${edition.activite.nom}.`}
+          description={t('Modifiez {0}.', edition.activite.nom)}
         >
           <FormulaireActivite
             activite={edition.activite}
@@ -641,8 +644,8 @@ function GanttGlobal() {
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermerEdition()}
-          titre="Modifier le jalon"
-          description={`Modifiez ${edition.jalon.nom}.`}
+          titre={t('Modifier le jalon')}
+          description={t('Modifiez {0}.', edition.jalon.nom)}
         >
           <FormulaireJalon
             jalon={edition.jalon}
@@ -662,22 +665,22 @@ function GanttGlobal() {
         <MenuColonnes etat={disposition} />
         {calculPermis && (
           <Button variante="secondaire" onClick={() => setCalcul(true)}>
-            Calculer
+            {t('Calculer')}
           </Button>
         )}
         <Button variante="secondaire" onClick={basculerTout}>
-          {toutOuvert ? 'Tout replier' : 'Tout déplier'}
+          {toutOuvert ? t('Tout replier') : t('Tout déplier')}
         </Button>
         {calculPermis && <MentionDernierCalcul lu={dernierCalcul.lu} />}
       </div>
       <DispositionGantt
         etat={disposition}
-        propsTableau={{ 'aria-label': 'Tableau du Gantt global' }}
-        propsCalendrier={{ ref: zoneSvg, 'aria-label': 'Calendrier du Gantt global' }}
+        propsTableau={{ 'aria-label': t('Tableau du Gantt global') }}
+        propsCalendrier={{ ref: zoneSvg, 'aria-label': t('Calendrier du Gantt global') }}
         tableau={
           <Table
             compact
-            legende="Projets"
+            legende={t('Projets')}
             colonnes={colonnes}
             lignes={lignes}
             cle={cleLigne}
@@ -722,14 +725,14 @@ function CorpsAccueil() {
   }, [corrigeEffectif, chemin, recherche]);
 
   if (annuaire === null && recherche.has('ressource')) {
-    return <Chargement libelle="Chargement des projets…" />;
+    return <Chargement libelle={t('Chargement des projets…')} />;
   }
   return (
     <>
       {annuaire !== null && (
         <div className="flex items-end gap-4">
           <Select
-            label="Planning de"
+            label={t('Planning de')}
             className="w-56"
             value={ressource === null ? '' : String(ressource)}
             onChange={(e) => {
@@ -737,7 +740,7 @@ function CorpsAccueil() {
               navigate(`${chemin}${rechercheRessource(recherche, v === '' ? null : Number(v))}`);
             }}
             options={[
-              { value: '', label: 'Tous les projets' },
+              { value: '', label: t('Tous les projets') },
               ...options.map((o) => ({ value: String(o.id), label: o.nom })),
             ]}
           />
@@ -752,7 +755,7 @@ export function Accueil() {
   const { etat } = useAuth();
   const user = etat.statut === 'connecte' ? etat.user : null;
   return (
-    <Layout titre="Accueil">
+    <Layout titre={t('Accueil')}>
       <div className="flex flex-col gap-4">{user && <CorpsAccueil />}</div>
     </Layout>
   );

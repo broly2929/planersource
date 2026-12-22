@@ -66,7 +66,7 @@ test('E2E-125 : case « Initiales » décochée par défaut ; cochée, texte « 
   await expect(textes(page)).toHaveCount(1);
   await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
   await expect(
-    page.getByRole('img', { name: 'A, du 04/01/2027 au 06/01/2027', exact: true }),
+    page.getByRole('img', { name: 'A, du 2027/01/04 au 2027/01/06', exact: true }),
   ).toHaveCount(1);
 });
 

@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
@@ -44,7 +45,7 @@ export function SelecteurProjet({
       }}
     >
       <Menu.Trigger
-        title="Changer de projet"
+        title={t('Changer de projet')}
         className="-mx-1 inline-flex max-w-full items-center gap-1 rounded-ui px-1 hover:underline"
       >
         {nom}
@@ -57,10 +58,10 @@ export function SelecteurProjet({
           className="z-50 max-h-[min(32rem,calc(100vh-8rem))] min-w-64 overflow-y-auto rounded-ui border border-bordure bg-surface p-1 text-normal font-normal text-texte-fort shadow-ui"
         >
           {liste?.statut === 'chargement' && (
-            <p className="px-3 py-1 text-texte-second">Chargement…</p>
+            <p className="px-3 py-1 text-texte-second">{t('Chargement…')}</p>
           )}
           {liste?.statut === 'erreur' && (
-            <p className="px-3 py-1 text-danger">Impossible de charger les projets.</p>
+            <p className="px-3 py-1 text-danger">{t('Impossible de charger les projets.')}</p>
           )}
           <Menu.RadioGroup
             value={String(id)}

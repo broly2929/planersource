@@ -179,6 +179,17 @@ export function utilisateursRoutes(
           await client.query('ROLLBACK');
           return reply.code(409).send({ erreur: 'Utilisateur avec des taux : il reste ressource' });
         }
+        // Seule une ressource a une situation (SPEC §3, D-495 point 4).
+        const situation = await client.query(
+          'SELECT 1 FROM situation WHERE utilisateur_id = $1 LIMIT 1',
+          [id],
+        );
+        if (situation.rowCount) {
+          await client.query('ROLLBACK');
+          return reply
+            .code(409)
+            .send({ erreur: 'Utilisateur avec une situation : il reste ressource' });
+        }
       }
       const perdAdmin = avant.role === 'administrateur' && avant.actif && (desactive || roleChange);
       if (perdAdmin && (admins.rowCount ?? 0) <= 1) {

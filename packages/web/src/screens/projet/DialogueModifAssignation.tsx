@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { Dialog } from '../../components/Dialog';
@@ -103,8 +104,8 @@ export function DialogueModifAssignation({
     <Dialog
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre="Modifier l’assignation"
-      description={`Modifiez la charge et le taux de ${nomRessource} sur ${nomActivite}.`}
+      titre={t('Modifier l’assignation')}
+      description={t('Modifiez la charge et le taux de {0} sur {1}.', nomRessource, nomActivite)}
     >
       {lu.statut === 'chargement' && <Chargement />}
       {lu.statut === 'erreur' && <Notification type="erreur">{lu.texte}</Notification>}

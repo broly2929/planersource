@@ -16,6 +16,7 @@ import {
 } from '@planersource/engine';
 import { api } from './api';
 import { couleursAppliquees, poserCouleurs } from './couleurs';
+import { langueCourante, type Langue } from './langue';
 import { useMode } from './modeContexte';
 import { definirMonnaieAffichage } from './couts';
 
@@ -31,6 +32,8 @@ export interface ParametresPublics {
   libelles: Libelles;
   /** Mois de début de l'exercice fiscal (point 11, D-416), 1 à 12. */
   exercice_debut: number;
+  /** Langue par défaut de l'instance (point 12, D-470). */
+  langue: Langue;
 }
 
 const DEFAUT: ParametresPublics = {
@@ -41,6 +44,8 @@ const DEFAUT: ParametresPublics = {
   couleurs: null,
   libelles: LIBELLES_DEFAUT,
   exercice_debut: 1,
+  // Paramètres illisibles : l'écran garde sa langue.
+  langue: langueCourante(),
 };
 
 interface Valeur {

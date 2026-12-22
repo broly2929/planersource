@@ -170,10 +170,10 @@ describe('Exports CSV : fonctions pures (D-160 (2))', () => {
     expect(formaterNombre(-1).charCodeAt(0)).toBe(0x2d);
   });
 
-  it('CSV-3 : dates JJ/MM/AAAA et mois MM/AAAA', async () => {
+  it('CSV-3 : dates AAAA/MM/JJ et mois AAAA/MM', async () => {
     const { formaterDate, formaterMois } = await csv();
-    expect(formaterDate('2027-01-18')).toBe('18/01/2027');
-    expect(formaterMois('2027-01')).toBe('01/2027');
+    expect(formaterDate('2027-01-18')).toBe('2027/01/18');
+    expect(formaterMois('2027-01')).toBe('2027/01');
   });
 
   it('CSV-4 : injection de formules sur les champs texte seulement', async () => {
@@ -249,7 +249,7 @@ describe('Export des imputations : accès et période (D-160 (4))', () => {
       await imputer(ctx, ass, jour, 1);
     }
     const { lignes } = await exporter(ctx, a, adresseImp('?du=2027-01-06&au=2027-01-07'));
-    expect(lignes.slice(1).map((l) => l.split(';')[6])).toEqual(['06/01/2027', '07/01/2027']);
+    expect(lignes.slice(1).map((l) => l.split(';')[6])).toEqual(['2027/01/06', '2027/01/07']);
   });
 });
 
@@ -274,8 +274,8 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     );
     expect(lignes).toEqual([
       ENTETE_IMP,
-      'Alice;Dev;04/01/2027;Validée;P1 · Projet un;1 Analyse;06/01/2027;0,5',
-      'Carl;;04/01/2027;Brouillon;P1 · Projet un;2 Revue;06/01/2027;1',
+      'Alice;Dev;2027/01/04;Validée;P1 · Projet un;1 Analyse;2027/01/06;0,5',
+      'Carl;;2027/01/04;Brouillon;P1 · Projet un;2 Revue;2027/01/06;1',
     ]);
   });
 
@@ -296,10 +296,10 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     }
     const { lignes } = await exporter(ctx, a, adresseImp('?du=2027-01-01&au=2027-01-31'));
     expect(lignes.slice(1).map((l) => l.split(';').slice(2, 4).join(' '))).toEqual([
-      '04/01/2027 Brouillon',
-      '11/01/2027 Soumise',
-      '18/01/2027 Validée',
-      '25/01/2027 Rejetée',
+      '2027/01/04 Brouillon',
+      '2027/01/11 Soumise',
+      '2027/01/18 Validée',
+      '2027/01/25 Rejetée',
     ]);
     expect(lignes.some((l) => l.includes('à revoir'))).toBe(false);
   });
@@ -334,10 +334,10 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
       return `${c[0]} ${c[6]} ${c[4]!.split(' · ')[0]} ${c[5]}`;
     });
     expect(lu.slice(0, 4)).toEqual([
-      'Alice 05/01/2027 A-1 2 Seconde',
-      'Alice 06/01/2027 A-1 1 Première',
-      'Alice 06/01/2027 A-1 2 Seconde',
-      'Alice 06/01/2027 b-2 1 B',
+      'Alice 2027/01/05 A-1 2 Seconde',
+      'Alice 2027/01/06 A-1 1 Première',
+      'Alice 2027/01/06 A-1 2 Seconde',
+      'Alice 2027/01/06 b-2 1 B',
     ]);
     expect(lignes.slice(1).map((l) => l.split(';')[0])).toEqual([
       'Alice',
@@ -420,6 +420,6 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     await imputer(ctx, await assigner(ctx, a, p.id, eve, { nom: '=Nom' }), '2027-01-05', 1);
     await feuille(ctx, eve, '2027-01-04', 'brouillon');
     const { lignes } = await exporter(ctx, a, adresseImp('?du=2027-01-01&au=2027-01-31'));
-    expect(lignes[1]).toBe("'=Eve;'@Eq;04/01/2027;Brouillon;P20 · Nom P20;1 =Nom;05/01/2027;1");
+    expect(lignes[1]).toBe("'=Eve;'@Eq;2027/01/04;Brouillon;P20 · Nom P20;1 =Nom;2027/01/05;1");
   });
 });

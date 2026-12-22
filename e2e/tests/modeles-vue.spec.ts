@@ -676,7 +676,7 @@ test('E2E-937-r1 : colonnes partagées avec le Bilan à date ; liste « Vue » a
   await page.goto(ADRESSE);
   await expect(table(page)).toBeVisible();
   await expect(choisie(page)).toHaveText(AUCUNE);
-  await entetesDebut(page, table(page), ['Ressource', '01/2027']);
+  await entetesDebut(page, table(page), ['Ressource', '2027/01']);
   await choisir(page, 'Vue 937');
   await entetesDebut(page, table(page), ['Projet', 'Total de la période', "Code d'imputation"]);
 

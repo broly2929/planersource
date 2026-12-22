@@ -17,8 +17,8 @@ describe('Mon efficacité (D-451, EFPW-n)', () => {
     expect(
       lignesMonEfficacite([p(2, '2027-07-01', null, 1.25), p(1, '2027-01-01', '2027-06-30', 0.8)]),
     ).toEqual([
-      { id: 1, du: '01/01/2027', au: '30/06/2027', valeur: '0,8' },
-      { id: 2, du: '01/07/2027', au: '—', valeur: '1,25' },
+      { id: 1, du: '2027/01/01', au: '2027/06/30', valeur: '0,8' },
+      { id: 2, du: '2027/07/01', au: '—', valeur: '1,25' },
     ]);
     expect(lignesMonEfficacite([])).toBeNull();
     expect(AIDE_MON_EFFICACITE).toBe(

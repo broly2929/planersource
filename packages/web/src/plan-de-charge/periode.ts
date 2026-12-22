@@ -1,4 +1,5 @@
 // Période du tableau de Pilotage (SPEC §12.7 points 28, 32 à 34, D-358). Fonctions pures, aucune dépendance au DOM.
+import { t } from '../langue';
 import type { ColonneDef } from '../../../api/src/charge/tableau';
 import { decalerMois } from './logique';
 
@@ -84,7 +85,7 @@ export function libelleMenuColonne(
   colonne: Pick<ColonneDef, 'id' | 'libelleMenu'>,
   n: number,
 ): string {
-  if (colonne.id === 'ressource.disponible') return `Disponible (${n} mois)`;
-  if (colonne.id === 'ressource.ecart') return `Écart (${n} mois)`;
+  if (colonne.id === 'ressource.disponible') return t('Disponible ({0} mois)', n);
+  if (colonne.id === 'ressource.ecart') return t('Écart ({0} mois)', n);
   return colonne.libelleMenu;
 }

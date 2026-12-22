@@ -1,9 +1,11 @@
 // Grille mensuelle des absences (lot absences-grille, D-280 ; SPEC §4 « Absences et charge depuis le taux »,
 // sous-section « Grille mensuelle (absences-grille, D-280) », points 25 à 29). Logique pure.
+import { t } from '../langue';
 import { ajouterJours, jourSemaine } from '../gantt/echelle';
 import { boutonsMois, decalerMois } from '../plan-de-charge/logique';
 import type { FiltreEquipe } from '../plan-de-charge/logique';
-import { dateFr, LIBELLE_MOTIF, type Absence, type Motif } from './logique';
+import { formaterJour } from '../dates';
+import { LIBELLE_MOTIF, type Absence, type Motif } from './logique';
 
 /** Ligne de `GET /api/absences/grille?mois=` (point 29). */
 export interface LigneGrille {
@@ -14,24 +16,36 @@ export interface LigneGrille {
   jours_non_ouvres: string[];
 }
 
-export const LETTRE_MOTIF: Record<Motif, string> = { conge: 'C', formation: 'F', autre: 'A' };
+export const LETTRE_MOTIF: Record<Motif, string> = {
+  conge: t('C|congé'),
+  formation: t('F|formation'),
+  autre: t('A|autre'),
+};
 
 const MOIS = /^(\d{4})-(0[1-9]|1[0-2])$/;
-const NOMS_MOIS = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
+export const NOMS_MOIS = [
+  t('janvier'),
+  t('février'),
+  t('mars'),
+  t('avril'),
+  t('mai'),
+  t('juin'),
+  t('juillet'),
+  t('août'),
+  t('septembre'),
+  t('octobre'),
+  t('novembre'),
+  t('décembre'),
 ];
-const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const INITIALES = [
+  t('L|lundi'),
+  t('M|mardi'),
+  t('M|mercredi'),
+  t('J|jeudi'),
+  t('V|vendredi'),
+  t('S|samedi'),
+  t('D|dimanche'),
+];
 
 const moisValide = (texte: string | null): texte is string => {
   const m = texte === null ? null : MOIS.exec(texte);
@@ -175,15 +189,15 @@ export function casesRessource(
 }
 
 const PORTION_MINUSCULE: Record<Absence['portion'], string> = {
-  journee: 'journée',
-  matin: 'matin',
-  apres_midi: 'après-midi',
+  journee: t('journée'),
+  matin: t('matin'),
+  apres_midi: t('après-midi'),
 };
 
-/** Titre et nom accessible d'une case d'absence : « <Nom>, JJ/MM/AAAA, <Motif>, <portion> ». */
+/** Titre et nom accessible d'une case d'absence : « <Nom>, AAAA/MM/JJ, <Motif>, <portion> ». */
 export const libelleCase = (nom: string, absence: Absence, jour: string): string =>
-  `${nom}, ${dateFr(jour)}, ${LIBELLE_MOTIF[absence.motif]}, ${PORTION_MINUSCULE[absence.portion]}`;
+  `${nom}, ${formaterJour(jour)}, ${LIBELLE_MOTIF[absence.motif]}, ${PORTION_MINUSCULE[absence.portion]}`;
 
 /** Case d'absence non modifiable (D-283) : nom accessible de la case modifiable, plus l'indication. */
 export const libelleCaseNonModifiable = (nom: string, absence: Absence, jour: string): string =>
-  `${libelleCase(nom, absence, jour)}, non modifiable`;
+  t('{0}, non modifiable', libelleCase(nom, absence, jour));

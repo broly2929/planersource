@@ -73,7 +73,7 @@ async function nomsAffiches(page: Page): Promise<string[]> {
 }
 
 /** « 2027-01-04 » → « 04/01/2027 ». */
-const jjmmaaaa = (iso: string) => iso.split('-').reverse().join('/');
+const aaaammjj = (iso: string) => iso.replaceAll('-', '/');
 
 interface ProjetApi {
   id: number;
@@ -147,8 +147,8 @@ test('E2E-87-r2 colonnes, dates, barres de synthèse et trait du jour', async ({
   for (const code of ['P87-1', 'P87-2']) {
     const p = projets.find((x) => x.code === code)!;
     expect(p.debut_planifie && p.fin_planifiee).toBeTruthy();
-    const debut = jjmmaaaa(p.debut_planifie!);
-    const fin = jjmmaaaa(p.fin_planifiee!);
+    const debut = aaaammjj(p.debut_planifie!);
+    const fin = aaaammjj(p.fin_planifiee!);
     const nom = code === 'P87-1' ? 'Premier87' : 'Second87';
     const ligne = zone.getByRole('row').filter({ hasText: nom });
     await expect(ligne.getByRole('cell').nth(1)).toHaveText(debut);

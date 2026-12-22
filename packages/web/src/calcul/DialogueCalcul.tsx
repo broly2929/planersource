@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { phraseNombreProjets, type ReponseDernierCalcul } from './dernier';
@@ -5,7 +6,7 @@ import { messageRefus } from './logique';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Chargement } from '../components/Etat';
-import { Field } from '../components/Field';
+import { ChampDate } from '../components/ChampDate';
 import { Notification } from '../components/Notification';
 import { dateLocale } from '../gantt/echelle';
 
@@ -102,30 +103,24 @@ export function DialogueCalcul({
       sansGarde
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre="Calculer le planning"
-      description="Choisissez la date de début du calcul."
+      titre={t('Calculer le planning')}
+      description={t('Choisissez la date de début du calcul.')}
     >
-      {lecture.statut === 'chargement' && <Chargement libelle="Chargement des projets…" />}
+      {lecture.statut === 'chargement' && <Chargement libelle={t('Chargement des projets…')} />}
       {lecture.statut === 'erreur' && (
-        <Notification type="erreur">Impossible de charger les projets.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les projets.')}</Notification>
       )}
       {lecture.statut === 'ok' && (
         <form onSubmit={soumettre} className="flex flex-col gap-4">
           {erreur && <Notification type="erreur">{erreur}</Notification>}
           <p className="text-texte-fort">{phraseNombreProjets(lecture.nombre)}</p>
-          <Field
-            label="Date de début du calcul"
-            type="date"
-            required
-            value={d0}
-            onChange={(e) => setD0(e.target.value)}
-          />
+          <ChampDate label={t('Date de début du calcul')} required value={d0} onChange={setD0} />
           <div className="flex justify-end gap-2">
             <Button variante="secondaire" onClick={onFermer}>
-              Annuler
+              {t('Annuler')}
             </Button>
             <Button type="submit" enCours={enCours} disabled={d0 === ''}>
-              Calculer
+              {t('Calculer')}
             </Button>
           </div>
         </form>

@@ -139,7 +139,7 @@ describe('Congés prévisionnels (D-441)', () => {
       { conges_annuels: 1.234 },
       { conges_annuels: '10' },
       { conges_connus_jusqu_au: '2027-13-01' },
-      { conges_connus_jusqu_au: '30/06/2027' },
+      { conges_connus_jusqu_au: '2027/06/30' },
     ];
     for (const m of mauvais) {
       const libelle = JSON.stringify(m);

@@ -80,7 +80,9 @@ test('E2E-102-r1 administrateur : bouton visible, dialogue sans cases, nombre de
   await expect(
     dialogue.getByText('Tous les projets ouverts sont recalculés (4 projets).', { exact: true }),
   ).toBeVisible();
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(
+    D0_FIGE.replaceAll('-', '/'),
+  );
   await page.screenshot({ path: cheminCapture('accueil-calcul.png') });
 });
 
@@ -407,7 +409,9 @@ test('E2E-110-r5 parcours complet à l’écran jusqu’au calcul lancé depuis 
   await expect(
     dialogue.getByText('Tous les projets ouverts sont recalculés (1 projet).', { exact: true }),
   ).toBeVisible();
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(
+    D0_FIGE.replaceAll('-', '/'),
+  );
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();

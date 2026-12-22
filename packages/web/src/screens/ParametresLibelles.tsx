@@ -1,3 +1,4 @@
+import { CLES_DEFAUT, langueCourante, t } from '../langue';
 import { Fragment, useEffect, useState } from 'react';
 import {
   CLES_LIBELLES,
@@ -45,13 +46,13 @@ export function LibellesRubrique({
   const enregistrer = async () => {
     setRetour(null);
     for (const cle of modifies) {
-      const t = saisie[cle].trim();
-      if (t === '')
-        return setRetour({ type: 'erreur', texte: 'Un libellé ne peut pas être vide.' });
-      if (points(t) > LONGUEUR_MAX_LIBELLE) {
+      const texte = saisie[cle].trim();
+      if (texte === '')
+        return setRetour({ type: 'erreur', texte: t('Un libellé ne peut pas être vide.') });
+      if (points(texte) > LONGUEUR_MAX_LIBELLE) {
         return setRetour({
           type: 'erreur',
-          texte: `Un libellé ne peut pas dépasser ${LONGUEUR_MAX_LIBELLE} caractères.`,
+          texte: t('Un libellé ne peut pas dépasser {0} caractères.', LONGUEUR_MAX_LIBELLE),
         });
       }
     }
@@ -60,7 +61,7 @@ export function LibellesRubrique({
       const libelles = Object.fromEntries(modifies.map((c) => [c, saisie[c].trim()]));
       await api('/api/parametres', { method: 'PATCH', body: { libelles } });
       await surChangement();
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     } finally {
@@ -70,7 +71,7 @@ export function LibellesRubrique({
 
   return (
     <Rubrique
-      titre="Libellés"
+      titre={t('Libellés')}
       retour={retour}
       enCours={enCours}
       onSoumettre={() => void enregistrer()}
@@ -80,10 +81,18 @@ export function LibellesRubrique({
         {CHAMPS.map((cle) => (
           <Fragment key={cle}>
             <Field
-              label={LIBELLES_DEFAUT[cle]}
+              label={t(CLES_DEFAUT[cle])}
               value={saisie[cle]}
               autoComplete="off"
-              aide={`Défaut : ${LIBELLES_DEFAUT[cle]}`}
+              aide={
+                langueCourante() === 'fr'
+                  ? t('Défaut : {0}', LIBELLES_DEFAUT[cle])
+                  : t(
+                      'Défaut : {0} (affiché « {1} » en anglais)',
+                      LIBELLES_DEFAUT[cle],
+                      t(CLES_DEFAUT[cle]),
+                    )
+              }
               onChange={(e) => changer(cle, e.target.value)}
             />
             <div className="flex flex-col gap-1">
@@ -97,7 +106,7 @@ export function LibellesRubrique({
                 disabled={saisie[cle] === LIBELLES_DEFAUT[cle]}
                 onClick={() => changer(cle, LIBELLES_DEFAUT[cle])}
               >
-                {`Rétablir le défaut de ${LIBELLES_DEFAUT[cle]}`}
+                {t('Rétablir le défaut de {0}', t(CLES_DEFAUT[cle]))}
               </Button>
             </div>
           </Fragment>

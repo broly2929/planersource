@@ -51,7 +51,7 @@ export async function ouvrirValidationParMenu(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-export const LIBELLE_S = 'Semaine du 12/01/2026 au 18/01/2026';
+export const LIBELLE_S = 'Semaine du 2026/01/12 au 2026/01/18';
 export const VIDE_SEMAINE = 'Aucune feuille de temps pour cette semaine.';
 
 export const tableauValidation = (page: Page) =>

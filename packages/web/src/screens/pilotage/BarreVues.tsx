@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { Pencil, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
@@ -22,7 +23,7 @@ const ID_ENREGISTRER = 'enregistrer-vue';
 const ID_RENOMMER = 'renommer-vue';
 const ID_SUPPRIMER = 'supprimer-vue';
 const bouton = (id: string) => (): HTMLElement | null => document.getElementById(id);
-const AUCUNE = '— Aucune —';
+const AUCUNE = t('— Aucune —');
 
 type Dialogue =
   | { type: 'enregistrer' }
@@ -128,7 +129,7 @@ export function BarreVues({
       await lire();
       if (!vivant.current) return;
       setChoisi({ id: modele.id, reference: contenu });
-      setMessage({ type: 'succes', texte: `Vue ${modele.nom} mise à jour.` });
+      setMessage({ type: 'succes', texte: t('Vue {0} mise à jour.', modele.nom) });
     } catch (err) {
       if (!vivant.current) return;
       setMessage({ type: 'erreur', texte: texteRefusVue(err, 'ecriture') });
@@ -141,7 +142,7 @@ export function BarreVues({
   return (
     <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
       <Select
-        label="Vue"
+        label={t('Vue')}
         className="w-56 max-w-full"
         value={modele ? String(modele.id) : ''}
         aria-describedby={modifiee ? idModifiee : undefined}
@@ -155,7 +156,7 @@ export function BarreVues({
       />
       {modifiee && (
         <span id={idModifiee} className="pb-1.5 text-texte-fort">
-          (modifiée)
+          {t('(modifiée)')}
         </span>
       )}
       <Button
@@ -165,7 +166,7 @@ export function BarreVues({
         onClick={() => setDialogue({ type: 'enregistrer' })}
       >
         <Save aria-hidden className="size-4" />
-        Enregistrer la vue
+        {t('Enregistrer la vue')}
       </Button>
       {modele && (
         <>
@@ -178,20 +179,22 @@ export function BarreVues({
           />
         </>
       )}
-      {echecLecture && <Notification type="erreur">Impossible de charger les vues.</Notification>}
+      {echecLecture && (
+        <Notification type="erreur">{t('Impossible de charger les vues.')}</Notification>
+      )}
       {message && <Notification type={message.type}>{message.texte}</Notification>}
 
       <Dialog
         ouvert={dialogue?.type === 'enregistrer'}
         onOuvertChange={(o) => !o && setDialogue(null)}
-        titre="Enregistrer la vue"
+        titre={t('Enregistrer la vue')}
         focusRetour={bouton(ID_ENREGISTRER)}
-        description="Vue du tableau de Pilotage, pour votre compte."
+        description={t('Vue du tableau de Pilotage, pour votre compte.')}
       >
         <FormulaireVue
-          libelle="Enregistrer"
+          libelle={t('Enregistrer')}
           nomInitial=""
-          aide="Affichage, regroupement, équipe et colonnes actuels."
+          aide={t('Affichage, regroupement, équipe et colonnes actuels.')}
           envoyer={(nom) =>
             api<ModeleVue>('/api/modeles-vue', {
               method: 'POST',
@@ -213,15 +216,15 @@ export function BarreVues({
       <Dialog
         ouvert={dialogue?.type === 'renommer'}
         onOuvertChange={(o) => !o && setDialogue(null)}
-        titre="Renommer la vue"
+        titre={t('Renommer la vue')}
         focusRetour={bouton(ID_RENOMMER)}
         description={
-          dialogue?.type === 'renommer' ? `Nouveau nom de la vue ${dialogue.modele.nom}.` : ''
+          dialogue?.type === 'renommer' ? t('Nouveau nom de la vue {0}.', dialogue.modele.nom) : ''
         }
       >
         {dialogue?.type === 'renommer' && (
           <FormulaireVue
-            libelle="Renommer"
+            libelle={t('Renommer')}
             nomInitial={dialogue.modele.nom}
             envoyer={(nom) =>
               api<ModeleVue>(`/api/modeles-vue/${dialogue.modele.id}`, {
@@ -242,8 +245,8 @@ export function BarreVues({
       {dialogue?.type === 'supprimer' && (
         <Confirmation
           alerte
-          titre="Supprimer la vue ?"
-          description={`La vue ${dialogue.modele.nom} sera supprimée définitivement.`}
+          titre={t('Supprimer la vue ?')}
+          description={t('La vue {0} sera supprimée définitivement.', dialogue.modele.nom)}
           action={() =>
             api(`/api/modeles-vue/${dialogue.modele.id}`, { method: 'DELETE' }).catch((err) => {
               surRefus(err);
@@ -288,19 +291,19 @@ export function CommandesVue({
     <>
       <BoutonIcone
         id={ID_RENOMMER}
-        libelle={`Renommer la vue ${nom}`}
+        libelle={t('Renommer la vue {0}', nom)}
         icone={Pencil}
         onClick={onRenommer}
       />
       <BoutonIcone
-        libelle={`Mettre à jour la vue ${nom}`}
+        libelle={t('Mettre à jour la vue {0}', nom)}
         icone={RefreshCw}
         disabled={occupe}
         onClick={onMettreAJour}
       />
       <BoutonIcone
         id={ID_SUPPRIMER}
-        libelle={`Supprimer la vue ${nom}`}
+        libelle={t('Supprimer la vue {0}', nom)}
         icone={Trash2}
         onClick={onSupprimer}
       />
@@ -341,7 +344,7 @@ function FormulaireVue({
       onAnnuler={onAnnuler}
     >
       <Field
-        label="Nom"
+        label={t('Nom')}
         required
         maxLength={80}
         value={nom}

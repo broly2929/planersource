@@ -161,7 +161,7 @@ describe('Saisie pour autrui par l’administrateur, API (AUT-I)', () => {
     ]);
   });
 
-  it('AUT-3-r1 : pour autrui, jour au-delà de la borne (17/01/2028) : 422 jour_trop_lointain, base inchangée ; un jour futur proche est accepté (D-292)', async () => {
+  it('AUT-3-r1 : pour autrui, jour au-delà de la borne (2028/01/17) : 422 jour_trop_lointain, base inchangée ; un jour futur proche est accepté (D-292)', async () => {
     const { m, a } = await base(ctx);
     await refusePour(
       ctx,

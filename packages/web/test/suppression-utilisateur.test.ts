@@ -38,7 +38,7 @@ describe('refus de suppression (D-326)', () => {
       'Chef R ne peut pas être supprimé.',
       'Chef des projets : P1, P2',
       'Reste à faire : 2,5 j sur 2 activités : 2 Suite (P1), 1.1 Étude (P2)',
-      'Feuilles soumises non validées : semaines du 11/01/2027, 18/01/2027',
+      'Feuilles soumises non validées : semaines du 2027/01/11, 2027/01/18',
     ]);
     expect(
       lignesRefusSuppression('Bob', {

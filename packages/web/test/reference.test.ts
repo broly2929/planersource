@@ -33,14 +33,14 @@ const enPanne = {
 
 describe('Onglet Écarts : logique (D-325)', () => {
   it('REFW-1 : libellé de version, valeurs de cellule', () => {
-    expect(libelleVersion('Initiale', '2027-01-15T10:00:00.000Z')).toBe('Initiale (15/01/2027)');
-    expect(libelleVersion('Tard', '2027-01-15T23:30:00.000Z')).toBe('Tard (15/01/2027)');
+    expect(libelleVersion('Initiale', '2027-01-15T10:00:00.000Z')).toBe('Initiale (2027/01/15)');
+    expect(libelleVersion('Tard', '2027-01-15T23:30:00.000Z')).toBe('Tard (2027/01/15)');
     expect(valeurEcart(null)).toBe('—');
     expect(valeurEcart(14.5)).toBe('14,5');
     expect(valeurEcart(-1)).toBe('-1');
     expect(valeurEcart(0)).toBe('0');
     expect(valeurEcart(2.25)).toBe('2,25');
-    expect(valeurEcart('2027-01-29')).toBe('29/01/2027');
+    expect(valeurEcart('2027-01-29')).toBe('2027/01/29');
   });
 
   it('REFW-2 : projet choisi gardé par compte ; illisible, absent ou en panne : null', () => {

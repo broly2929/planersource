@@ -1,4 +1,5 @@
 // Adresse du tableau de Pilotage (SPEC §12.7 points 9 et 10, D-339). Aucune dépendance au DOM.
+import { t } from '../langue';
 import { libelleDerive, LIBELLES_DEFAUT, type Libelles } from '@planersource/engine';
 import type { Affichage, Regroupement } from '../../../api/src/charge/tableau';
 import { parametresPlan, type FiltreEquipe } from './logique';
@@ -134,9 +135,9 @@ export function optionsAffichage(
   libelles: Libelles = LIBELLES_DEFAUT,
 ): { value: Affichage; label: string }[] {
   return [
-    { value: 'charge', label: 'Charge' },
+    { value: 'charge', label: t('Charge') },
     { value: 'realise-reste', label: libelleDerive('{realise} / {reste}', libelles) },
-    ...(peutCout ? [{ value: 'cout' as const, label: 'Coût' }] : []),
+    ...(peutCout ? [{ value: 'cout' as const, label: t('Coût') }] : []),
   ];
 }
 
@@ -145,9 +146,9 @@ export function optionsRegroupement(
   onglet: OngletTableau,
 ): { value: Regroupement; label: string }[] {
   return [
-    { value: 'ressource', label: 'Par ressource' },
-    { value: 'projet', label: 'Par projet' },
-    ...(onglet === 'arretes' ? [] : [{ value: 'equipe' as const, label: 'Par équipe' }]),
+    { value: 'ressource', label: t('Par ressource') },
+    { value: 'projet', label: t('Par projet') },
+    ...(onglet === 'arretes' ? [] : [{ value: 'equipe' as const, label: t('Par équipe') }]),
   ];
 }
 
@@ -160,15 +161,15 @@ export function optionsPeriode(
 ): { value: '12' | '24' | '36' | 'exercice' | 'perso'; label: string }[] {
   if (onglet === 'arretes') {
     return [
-      { value: '12', label: '12 mois' },
-      { value: 'exercice', label: 'Exercice' },
+      { value: '12', label: t('12 mois') },
+      { value: 'exercice', label: t('Exercice') },
     ];
   }
   return [
-    { value: '12', label: '12 mois' },
-    { value: '24', label: '24 mois' },
-    { value: '36', label: '36 mois' },
-    { value: 'exercice', label: 'Exercice' },
-    { value: 'perso', label: 'Personnalisée' },
+    { value: '12', label: t('12 mois') },
+    { value: '24', label: t('24 mois') },
+    { value: '36', label: t('36 mois') },
+    { value: 'exercice', label: t('Exercice') },
+    { value: 'perso', label: t('Personnalisée') },
   ];
 }

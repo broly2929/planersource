@@ -69,7 +69,7 @@ async function entetes(t: Locator): Promise<string[]> {
   return (await t.getByRole('columnheader').allTextContents()).map((x) => x.trim());
 }
 async function moisEntetes(t: Locator): Promise<string[]> {
-  return (await entetes(t)).filter((x) => /^\d{2}\/\d{4}$/.test(x));
+  return (await entetes(t)).filter((x) => /^\d{4}\/\d{2}$/.test(x));
 }
 /** Valeur de la case (ligne dont le libellé contient `nom`, colonne d'en-tête `colonne`). */
 async function valeur(t: Locator, nom: string, colonne: string): Promise<string> {
@@ -157,18 +157,18 @@ test('E2E-1024-r1 : Paramètres « Début de l’exercice » avril à l’écran
   await expect(choisie(exercice(page))).toHaveText('Exercice 2026-2027');
   await choisirColonneTotal(page);
   const t = tableau(page);
-  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('04/2026');
+  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('2026/04');
   const mois = await moisEntetes(t);
   expect(mois).toHaveLength(12);
-  expect(mois.at(-1)).toBe('03/2027');
+  expect(mois.at(-1)).toBe('2027/03');
   expect(await valeur(t, 'Alice 1024', 'Total de la période')).toBe('2');
   expect(await valeur(t, 'Bob 1024', 'Total de la période')).toBe('1');
 
   await bouton(page, 'Exercice suivant').click();
   await expect(page).toHaveURL(/debut=2027-04&periode=exercice/);
   await expect(choisie(exercice(page))).toHaveText('Exercice 2027-2028');
-  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('04/2027');
-  expect((await moisEntetes(t)).at(-1)).toBe('03/2028');
+  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('2027/04');
+  expect((await moisEntetes(t)).at(-1)).toBe('2028/03');
   expect(await valeur(t, 'Alice 1024', 'Total de la période')).toBe('4');
   // Ressource sans charge sur la période : ligne gardée (règle actuelle de « Par ressource »), total 0.
   expect(await valeur(t, 'Bob 1024', 'Total de la période')).toBe('0');
@@ -177,7 +177,7 @@ test('E2E-1024-r1 : Paramètres « Début de l’exercice » avril à l’écran
   await expect(page).toHaveURL(/debut=2026-04&periode=exercice/);
   await exercice(page).selectOption({ label: 'Exercice 2025-2026' });
   await expect(page).toHaveURL(/debut=2025-04&periode=exercice/);
-  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('04/2025');
+  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('2025/04');
 });
 
 test('E2E-1025 : Bilan à date en « Exercice » : liste « Période », 12 mois d’avril à mars, flèches', async ({
@@ -203,17 +203,17 @@ test('E2E-1025 : Bilan à date en « Exercice » : liste « Période », 12 mois
   await periode(page).selectOption({ label: 'Exercice' });
   await expect(page).toHaveURL(/onglet=arretes&debut=2026-04&periode=exercice/);
   await expect(choisie(exercice(page))).toHaveText('Exercice 2026-2027');
-  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('04/2026');
+  await expect.poll(async () => (await moisEntetes(t))[0]).toBe('2026/04');
   const mois = await moisEntetes(t);
   expect(mois).toHaveLength(12);
-  expect(mois.at(-1)).toBe('03/2027');
-  expect(await valeur(t, 'Alice 1025', '01/2027')).toBe('2');
+  expect(mois.at(-1)).toBe('2027/03');
+  expect(await valeur(t, 'Alice 1025', '2027/01')).toBe('2');
   await bouton(page, 'Exercice suivant').click();
   await expect(page).toHaveURL(/debut=2027-04&periode=exercice/);
   await expect(choisie(exercice(page))).toHaveText('Exercice 2027-2028');
 });
 
-test('E2E-1026 : export en « Exercice 2026-2027 » : pilotage-2026-04.csv, mois 04/2026 à 03/2027 ; Bilan à date : mêmes mois', async ({
+test('E2E-1026 : export en « Exercice 2026-2027 » : pilotage-2026-04.csv, mois 2026/04 à 2027/03 ; Bilan à date : mêmes mois', async ({
   page,
   request,
 }) => {
@@ -236,10 +236,10 @@ test('E2E-1026 : export en « Exercice 2026-2027 » : pilotage-2026-04.csv, mois
     .slice(1)
     .split('\r\n')[0]!
     .split(';')
-    .filter((c) => /^\d{2}\/\d{4}$/.test(c));
+    .filter((c) => /^\d{4}\/\d{2}$/.test(c));
   expect(mois).toHaveLength(12);
-  expect(mois[0]).toBe('04/2026');
-  expect(mois.at(-1)).toBe('03/2027');
+  expect(mois[0]).toBe('2026/04');
+  expect(mois.at(-1)).toBe('2027/03');
 
   await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
   await expect(tableau(page, 'Bilan')).toBeVisible();
@@ -340,7 +340,7 @@ test('E2E-1029 : adresse : debut non aligné et fin corrigés sans rechargement 
   await expect(page).toHaveURL(
     /\/pilotage\?onglet=charge&debut=2026-07&affichage=charge&regroupement=ressource$/,
   );
-  await expect(page.getByLabel('Mois de départ', { exact: true })).toHaveValue('2026-07');
+  await expect(page.getByLabel('Mois de départ', { exact: true })).toHaveValue('2026/07');
   expect(await page.evaluate(() => (window as unknown as { marqueur?: number }).marqueur)).toBe(
     1024,
   );

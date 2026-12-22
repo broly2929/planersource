@@ -86,7 +86,7 @@ const imputations = async (ctx: TestCtx, id: number): Promise<[string, number][]
 describe('imputation à l’avance (D-292)', () => {
   const ctx = useTestApp(() => aujourdhui);
 
-  it('IFU-1 : 1 j le vendredi 08/01/2027, reste 5 j : 200, imputation écrite, reste 4 j', async () => {
+  it('IFU-1 : 1 j le vendredi 2027/01/08, reste 5 j : 200, imputation écrite, reste 4 j', async () => {
     const m = await monde(ctx);
     const res = await put(ctx, m.alice, S1, [ligne(m.assignation.id, '2027-01-08', 1)]);
     expect(res.statusCode, res.body).toBe(200);
@@ -94,7 +94,7 @@ describe('imputation à l’avance (D-292)', () => {
     expect(await resteDe(ctx, m.assignation.id)).toBe(4);
   });
 
-  it('IFU-2 : dimanche 09/01/2028 accepté ; lundi 10/01/2028 : 422 jour_trop_lointain ; charge 0 le 10/01/2028 : 200 sans écriture', async () => {
+  it('IFU-2 : dimanche 2028/01/09 accepté ; lundi 2028/01/10 : 422 jour_trop_lointain ; charge 0 le 2028/01/10 : 200 sans écriture', async () => {
     const m = await monde(ctx);
     const a = m.assignation.id;
     const ok = await put(ctx, m.alice, '2028-01-03', [ligne(a, '2028-01-09', 1)]);

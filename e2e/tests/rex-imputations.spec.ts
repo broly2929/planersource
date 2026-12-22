@@ -166,7 +166,7 @@ test('E2E-915 : ressource, Feuille de temps : « Planifié (semaine) » (2,25 / 
   }
   await expect(t.locator('tr[data-chemin="projet"]')).toHaveCount(2);
   // Saisie inchangée : nom accessible des cases.
-  await expect(caseCharge(page, '1.1 Étude', 'mar. 05/01')).toBeEnabled();
+  await expect(caseCharge(page, '1.1 Étude', 'mar. 5 janv.')).toBeEnabled();
   await page.goto(adresseFeuille(S2));
   await expect(cellules(page, m.sEtude.id).nth(2)).toHaveText('3,25');
 });
@@ -231,15 +231,15 @@ test('E2E-917 : ressource, onglet Absences : grille réduite à sa ligne, créat
   // Création par clic sur une case vide.
   await cellule('2027-01-12').getByRole('button').click();
   const d = page.getByRole('dialog', { name: 'Nouvelle absence', exact: true });
-  await expect(d.getByLabel('Du', { exact: true })).toHaveValue('2027-01-12');
+  await expect(d.getByLabel('Du', { exact: true })).toHaveValue('2027/01/12');
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
-  const nom = 'Alice Abs, 12/01/2027, Congé, journée';
+  const nom = 'Alice Abs, 2027/01/12, Congé, journée';
   const c = cellule('2027-01-12').getByRole('button', { name: nom });
   await expect(c).toHaveText('C');
   // Effet dans la Feuille de temps : case désactivée « Absence (Congé) ».
   await page.goto(adresseFeuille('2027-01-11'));
-  const caseFeuille = caseCharge(page, '1 Analyse', 'mar. 12/01');
+  const caseFeuille = caseCharge(page, '1 Analyse', 'mar. 12 janv.');
   await expect(caseFeuille).toHaveAttribute('aria-disabled', 'true');
   await expect(caseFeuille).toHaveAttribute('title', 'Absence (Congé)');
   // Modification : motif Formation.
@@ -251,12 +251,12 @@ test('E2E-917 : ressource, onglet Absences : grille réduite à sa ligne, créat
   await expect(m).toBeHidden();
   await expect(
     cellule('2027-01-12').getByRole('button', {
-      name: 'Alice Abs, 12/01/2027, Formation, journée',
+      name: 'Alice Abs, 2027/01/12, Formation, journée',
     }),
   ).toHaveText('F');
   // Suppression avec confirmation.
   await cellule('2027-01-12')
-    .getByRole('button', { name: 'Alice Abs, 12/01/2027, Formation, journée' })
+    .getByRole('button', { name: 'Alice Abs, 2027/01/12, Formation, journée' })
     .click();
   await page
     .getByRole('dialog', { name: "Modifier l'absence", exact: true })
@@ -354,7 +354,7 @@ test('E2E-918-r1 : parcours complet, base « administrateur seul », tout à l�
   await da.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(da).toBeHidden();
   await page.goto(adresseFeuille(S2));
-  await expect(caseCharge(page, '1 Étude 918', 'mar. 12/01')).toHaveAttribute(
+  await expect(caseCharge(page, '1 Étude 918', 'mar. 12 janv.')).toHaveAttribute(
     'title',
     'Absence (Congé)',
   );

@@ -110,6 +110,9 @@ export async function estRessourceActive(
   return (rowCount ?? 0) > 0;
 }
 
+/** Plafond d'une affectation en masse, cases et équipe réunies (SEC-160, D-460). */
+export const MAX_AFFECTATIONS = 500;
+
 export interface LotAffectations {
   projet_id: number;
   ressource_ids: number[];
@@ -135,7 +138,7 @@ export async function affecterEnMasse(
   db: Db,
   par: number,
   d: LotAffectations,
-): Promise<ResultatLot | 'equipe_inconnue' | 'ressource_inactive'> {
+): Promise<ResultatLot | 'equipe_inconnue' | 'trop_de_ressources' | 'ressource_inactive'> {
   if (d.equipe_id !== null) {
     const eq = await db.query('SELECT 1 FROM equipe WHERE id = $1 FOR KEY SHARE', [d.equipe_id]);
     if (!eq.rowCount) return 'equipe_inconnue';
@@ -148,12 +151,14 @@ export async function affecterEnMasse(
     [d.ressource_ids, d.equipe_id],
   );
   const actives = new Set(personnes.filter((p) => p.active).map((p) => p.id));
-  if (d.ressource_ids.some((id) => !actives.has(id))) return 'ressource_inactive';
   const membres = personnes.filter((p) => p.membre);
   const ignorees = membres.filter((m) => !m.active).length;
   const voulues = [
     ...new Set([...d.ressource_ids, ...membres.filter((m) => m.active).map((m) => m.id)]),
   ].sort((x, y) => x - y);
+  // SEC-163 : compté sur les lignes verrouillées
+  if (voulues.length > MAX_AFFECTATIONS) return 'trop_de_ressources';
+  if (d.ressource_ids.some((id) => !actives.has(id))) return 'ressource_inactive';
   const { rows: deja } = await db.query<{ ressource_id: number }>(
     'SELECT ressource_id FROM affectation_projet WHERE projet_id = $1 AND ressource_id = ANY($2::int[])',
     [d.projet_id, voulues],

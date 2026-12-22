@@ -43,7 +43,7 @@ describe('Lot 6c : copie (D-149 (6))', () => {
     expect(await lirePlanning(ctx, m.admin, m.projet.id)).toEqual(avant);
   });
 
-  it('CPY-2 : date_client 2099-12-25 décalée de 16 jours (au-delà du 31/12/2099) : 422, rien créé', async () => {
+  it('CPY-2 : date_client 2099-12-25 décalée de 16 jours (au-delà du 2099/12/31) : 422, rien créé', async () => {
     const m = await source(ctx, '2099-12-25');
     const av = await empreinte(ctx);
     const res = await appel(ctx, m.admin).post(copie(m.projet.id), {

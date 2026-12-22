@@ -1,11 +1,14 @@
+import { t } from '../langue';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
+import { CommandeLangue } from '../components/CommandeLangue';
 import { CommandeMode } from '../components/CommandeMode';
 import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
 import { LogoApplication } from '../components/LogoApplication';
+import { afficherEn } from '../langue';
 import { useParametres } from '../parametres';
 import { navigate } from '../router';
 
@@ -27,10 +30,10 @@ export function Connexion() {
     } catch (err) {
       setErreur(
         err instanceof ApiError && err.status === 401
-          ? 'Identifiant ou mot de passe incorrect.'
+          ? t('Identifiant ou mot de passe incorrect.')
           : err instanceof ApiError && err.status === 429
-            ? 'Trop de tentatives de connexion. Réessayez dans quelques minutes.'
-            : 'Connexion impossible pour le moment. Réessayez.',
+            ? t('Trop de tentatives de connexion. Réessayez dans quelques minutes.')
+            : t('Connexion impossible pour le moment. Réessayez.'),
       );
       setEnCours(false);
     }
@@ -47,17 +50,17 @@ export function Connexion() {
           <LogoApplication fixe="clair" className="h-16 w-auto max-w-full object-contain" />
           {organisation && <p className="font-semibold text-texte-fort">{organisation}</p>}
         </div>
-        <h1 className="text-titre font-semibold">Connexion</h1>
+        <h1 className="text-titre font-semibold">{t('Connexion')}</h1>
         {erreur && <Notification type="erreur">{erreur}</Notification>}
         <Field
-          label="Identifiant"
+          label={t('Identifiant')}
           autoComplete="username"
           required
           value={identifiant}
           onChange={(e) => setIdentifiant(e.target.value)}
         />
         <Field
-          label="Mot de passe"
+          label={t('Mot de passe')}
           type="password"
           autoComplete="current-password"
           required
@@ -65,9 +68,10 @@ export function Connexion() {
           onChange={(e) => setMotDePasse(e.target.value)}
         />
         <Button type="submit" enCours={enCours}>
-          Se connecter
+          {t('Se connecter')}
         </Button>
         <CommandeMode />
+        <CommandeLangue onChoisir={afficherEn} />
       </form>
     </main>
   );

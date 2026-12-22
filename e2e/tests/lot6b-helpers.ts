@@ -35,7 +35,7 @@ export const titreMesTaches = (page: Page) =>
 export const tableauMesTaches = (page: Page) => page.getByRole('table', { name: 'Mes tâches' });
 
 /** AAAA-MM-JJ → JJ/MM/AAAA. */
-export const jjmmaaaa = (jour: string): string => jour.split('-').reverse().join('/');
+export const aaaammjj = (jour: string): string => jour.replaceAll('-', '/');
 
 /** Charges assignées (texte SQL) des assignations de l'utilisateur d'email `email`, relues en base. */
 export async function chargesEnBase(email: string): Promise<string[]> {

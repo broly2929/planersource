@@ -171,11 +171,11 @@ async function ouvrirLiens(page: Page, m: Monde, options: { email?: string; zoom
   await page.goto(gantt(m.projet.id, options.zoom));
   await expect(barre(page, m.a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   await expect(barre(page, m.b.id)).toHaveAttribute(
     'aria-label',
-    'Tâche B, du 18/01/2027 au 22/01/2027',
+    'Tâche B, du 2027/01/18 au 2027/01/22',
   );
   await expect(barre(page, m.j.id)).toHaveCount(1);
   await expect(barreSp(page, m.s.id)).toHaveCount(1);
@@ -220,7 +220,7 @@ test('E2E-171-r1 : connecteur sur A, B et J seulement, jour et semaine, pour le 
   await page.goto(gantt(m.projet.id));
   await expect(barre(page, m.a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   await expect(connecteurs(page)).toHaveCount(0);
 });
@@ -443,11 +443,11 @@ test('E2E-178-r2 : clic sur un lien au zoom mois ouvre le dialogue ; sans droit 
   await page.goto(gantt(m.projet.id));
   await expect(barre(page, m.a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   await expect(barre(page, m.b.id)).toHaveAttribute(
     'aria-label',
-    'Tâche B, du 18/01/2027 au 22/01/2027',
+    'Tâche B, du 2027/01/18 au 2027/01/22',
   );
   await expect(liens(page)).toHaveCount(1);
   const q = await pointLien(page, m.a.id);

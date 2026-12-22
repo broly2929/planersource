@@ -1,3 +1,5 @@
+import { t } from './langue';
+import type { Langue } from './langue';
 import { noterVersionServeur } from './version';
 
 export type Role =
@@ -20,14 +22,16 @@ export interface Utilisateur {
   mot_de_passe_origine?: boolean;
   /** Changement de mot de passe exigé à la prochaine action (D-254). */
   doit_changer_mot_de_passe: boolean;
+  /** Langue choisie (compte connecté seulement, D-470) ; null = langue de l'instance. */
+  langue?: Langue | null;
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
-  administrateur: 'Administrateur',
-  chef_de_projet: 'Chef de projet',
-  leader_metier: 'Leader métier',
-  ressource: 'Ressource',
-  controleur_gestion: 'Contrôleur de gestion',
+  administrateur: t('Administrateur'),
+  chef_de_projet: t('Chef de projet'),
+  leader_metier: t('Leader métier'),
+  ressource: t('Ressource'),
+  controleur_gestion: t('Contrôleur de gestion'),
 };
 
 /** Rôles à droits de chef (SPEC §2, D-265) : chef de projet et leader métier. */

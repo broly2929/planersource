@@ -168,7 +168,7 @@ async function verifierDispo(page: Page) {
   for (const i of [0, 1]) await expect(lignes.nth(i).getByRole('cell').first()).toHaveText('21');
 }
 
-test('E2E-899 : Plan de charge, Synthèse : ressource repliée, ligne « Disponible » visible (21 en 01/2027)', async ({
+test('E2E-899 : Plan de charge, Synthèse : ressource repliée, ligne « Disponible » visible (21 en 2027/01)', async ({
   page,
   request,
 }) => {

@@ -9,6 +9,7 @@
 //     `temps_restant_unique` : « Cette ressource a déjà une activité au temps restant. » ;
 //   - Feuille de temps : badge « Automatique », cases `title` « Imputation automatique (temps restant) ».
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { libelleJour } from './lot4b-helpers.js';
 import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
@@ -44,9 +45,6 @@ const plus = (d: Date, n: number) => {
   x.setDate(x.getDate() + n);
   return x;
 };
-const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-const libelleJour = (d: Date) =>
-  `${JOURS[d.getDay()]} ${deux(d.getDate())}/${deux(d.getMonth() + 1)}`;
 const ouvre = (d: Date) => d.getDay() >= 1 && d.getDay() <= 5;
 
 async function projet(request: APIRequestContext, code: string, nom: string, chefId: number) {
@@ -161,7 +159,7 @@ test('E2E-1038 : parcours du porteur : « Temps restant » choisi à l’écran 
   }
   await page.goto(`/pilotage?onglet=charge&debut=${mois}&affichage=charge&regroupement=ressource`);
   const t = page.getByRole('table', { name: 'Plan de charge' });
-  const entete = `${mois.slice(5)}/${mois.slice(0, 4)}`;
+  const entete = mois.replace('-', '/');
   await expect(t.getByRole('columnheader', { name: entete, exact: true })).toBeVisible();
   const entetes = (await t.getByRole('columnheader').allTextContents()).map((x) => x.trim());
   const i = entetes.indexOf(entete);

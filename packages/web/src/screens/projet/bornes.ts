@@ -1,8 +1,9 @@
+import { messageServeur, t } from '../../langue';
 import { ApiError } from '../../api';
 import { ancetresDe, descendantsDe, type LigneArbo, type OptionListe } from '../../saisieActivites';
 
 /** Bornes « Après » et « Avant » d'une activité étalée dans le dialogue (SPEC §6 Affichage 17, D-299). */
-export const LIBELLE_CHOIX_BORNE = 'Choisir un élément';
+export const LIBELLE_CHOIX_BORNE = t('Choisir un élément');
 const NBSP = ' ';
 
 /** Les deux listes ne sont affichées qu'en mode Étalé. */
@@ -91,7 +92,7 @@ export function texteBornesRetirees(
   const apres = nom(apresInitial);
   const avant = nom(avantInitial);
   if (apres === undefined || avant === undefined) return null;
-  return `Les bornes (après ${apres}, avant ${avant}) seront retirées à l'enregistrement.`;
+  return t("Les bornes (après {0}, avant {1}) seront retirées à l'enregistrement.", apres, avant);
 }
 
 /** Bornes envoyées : les deux en mode Étalé, aucune sinon (l'API les remet à null, SPEC §3). */
@@ -117,6 +118,7 @@ const CODES_BORNES = ['bornes_requises', 'mode_incompatible', 'borne_invalide'];
  */
 export function texteRefusBornes(err: unknown, modeEtal: boolean): string | null {
   if (!(err instanceof ApiError) || err.status !== 422 || !err.erreur) return null;
-  if (err.code !== undefined) return CODES_BORNES.includes(err.code) ? err.erreur : null;
-  return modeEtal ? err.erreur : null;
+  if (err.code !== undefined)
+    return CODES_BORNES.includes(err.code) ? messageServeur(err.erreur) : null;
+  return modeEtal ? messageServeur(err.erreur) : null;
 }

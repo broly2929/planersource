@@ -30,7 +30,7 @@ const MODE_ASAP = 'Dès que possible';
 const AIDE_ETAL =
   'Charge répartie également sur chaque jour ouvré entre la fin de « Après » et le début de « Avant ».';
 const NOM_BARRE =
-  'Accompagnement, du 11/01/2027 au 21/01/2027, après Jalon Après, avant Jalon Avant';
+  'Accompagnement, du 2027/01/11 au 2027/01/21, après Jalon Après, avant Jalon Avant';
 const TITRE_ACTIVITE = 'Modifier l’activité';
 const CASE_TAUX = 'Charge depuis le taux';
 

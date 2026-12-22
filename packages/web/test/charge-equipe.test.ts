@@ -13,11 +13,11 @@ import { MODES_PLANIFICATION, aideMode, libelleMode } from '../src/modes';
 import { MOTIF_RESTE_EQUIPE, motifResteCalcule } from '../src/resteActivite';
 
 describe('Mode « Charge d’équipe » (D-447, points 1 à 3)', () => {
-  it('CEW-1 : option « Charge d’équipe », en dernier, avec son aide', () => {
+  it('CEW-1-r1 : option « Charge d’équipe », en dernier, avec son aide', () => {
     expect(MODES_PLANIFICATION.at(-1)?.code).toBe('EQUIPE');
     expect(libelleMode('EQUIPE')).toBe("Charge d'équipe");
     expect(aideMode('EQUIPE')).toBe(
-      'Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur efficacité.',
+      'Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur montée en compétence.',
     );
   });
 
@@ -73,7 +73,7 @@ describe('Efficacité d’une ressource (D-447, point 4)', () => {
     }
   });
 
-  it('EFW-2 : textes des refus', () => {
+  it('EFW-2-r1 : textes des refus', () => {
     expect(
       texteRefusEfficacite(
         new ApiError(
@@ -82,7 +82,7 @@ describe('Efficacité d’une ressource (D-447, point 4)', () => {
           'efficacite_chevauchement',
         ),
       ),
-    ).toBe('Cette période chevauche une autre efficacité.');
+    ).toBe('Cette période chevauche une autre montée en compétence.');
     expect(texteRefusEfficacite(new ApiError(422, 'La date de fin précède la date de début'))).toBe(
       'La date de fin précède la date de début.',
     );
@@ -90,7 +90,7 @@ describe('Efficacité d’une ressource (D-447, point 4)', () => {
       'Données invalides : vérifiez les champs.',
     );
     expect(texteRefusEfficacite(new ApiError(404, 'Efficacité introuvable'))).toBe(
-      "Cette efficacité n'existe plus.",
+      "Cette montée en compétence n'existe plus.",
     );
     expect(texteRefusEfficacite(new Error('x'))).toBe(
       'Opération impossible pour le moment. Réessayez.',

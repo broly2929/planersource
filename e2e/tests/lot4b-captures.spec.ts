@@ -55,12 +55,12 @@ test('E2E-245 : captures de l’écran Feuille de temps (sans assertion fonction
   await photographier(page, 'brouillon');
 
   // Dépassement : lundi 0,5 + 0,25 + 0,5 = 1,25 > 1.
-  await caseCharge(page, '1 Tâche A', 'lun. 12/01').fill('1');
+  await caseCharge(page, '1 Tâche A', 'lun. 12 janv.').fill('1');
   await photographier(page, 'depassement');
 
   // Valeurs invalides.
-  await caseCharge(page, '1 Tâche A', 'mar. 13/01').fill('abc');
-  await caseCharge(page, '1 Tâche B', 'mer. 14/01').fill('11');
+  await caseCharge(page, '1 Tâche A', 'mar. 13 janv.').fill('abc');
+  await caseCharge(page, '1 Tâche B', 'mer. 14 janv.').fill('11');
   await photographier(page, 'invalide');
 
   // Soumise, puis rejetée.

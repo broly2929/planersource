@@ -1,10 +1,15 @@
+import { t } from '../../langue';
 import { useState } from 'react';
 import { api } from '../../api';
 import { Case } from '../../components/Case';
 import { Dialog } from '../../components/Dialog';
+import { ChampDate } from '../../components/ChampDate';
 import { Field } from '../../components/Field';
+import { Notification } from '../../components/Notification';
+import { Select } from '../../components/Select';
+import { optionsProjetParent, type ProjetArbre } from '../../projets/arbre';
 import { navigate } from '../../router';
-import { CODE_UTILISE, FormulaireDialogue } from './commun';
+import { CODE_UTILISE, FormulaireDialogue, useListe } from './commun';
 
 export interface SourceCopie {
   id: number;
@@ -24,6 +29,40 @@ export const effacerAvisCopie = () => {
   avisCopie.liensNonCopies = 0;
 };
 
+/** « Projet parent » d'une création depuis un modèle (§11.3, D-490) : les choix arrivent sans retarder le formulaire. */
+function ChampProjetParent({
+  valeur,
+  onChange,
+}: {
+  valeur: string;
+  onChange: (valeur: string) => void;
+}) {
+  const [liste] = useListe<ProjetArbre[]>('/api/projets');
+  return (
+    <>
+      {liste.statut === 'erreur' && (
+        <Notification type="erreur">{t('Impossible de charger les projets.')}</Notification>
+      )}
+      <Select
+        label={t('Projet parent')}
+        value={valeur}
+        disabled={liste.statut === 'chargement'}
+        onChange={(e) => onChange(e.target.value)}
+        options={[
+          {
+            value: '',
+            label:
+              liste.statut === 'chargement'
+                ? t('Chargement des projets…')
+                : t('Aucun (projet racine)'),
+          },
+          ...optionsProjetParent(liste.statut === 'ok' ? liste.donnees : []),
+        ]}
+      />
+    </>
+  );
+}
+
 function FormulaireCopie({
   source,
   depuisModele,
@@ -35,15 +74,16 @@ function FormulaireCopie({
   admin: boolean;
   onAnnuler: () => void;
 }) {
-  const [nom, setNom] = useState(`Copie de ${source.nom}`);
+  const [nom, setNom] = useState(t('Copie de {0}', source.nom));
   const [code, setCode] = useState('');
   const [debut, setDebut] = useState(source.date_debut);
   const [sousProjets, setSousProjets] = useState(true);
   const [affectations, setAffectations] = useState(true);
   const [modele, setModele] = useState(false);
+  const [parent, setParent] = useState('');
   return (
     <FormulaireDialogue
-      libelle={depuisModele ? 'Créer' : 'Copier'}
+      libelle={depuisModele ? t('Créer') : t('Copier')}
       envoyer={() =>
         api<{ id: number; liens_externes_non_copies?: number }>(`/api/projets/${source.id}/copie`, {
           method: 'POST',
@@ -54,6 +94,7 @@ function FormulaireCopie({
             sous_projets: sousProjets,
             affectations,
             est_modele: modele,
+            ...(parent === '' ? {} : { parent_id: Number(parent) }),
           },
         })
       }
@@ -64,31 +105,27 @@ function FormulaireCopie({
       }}
       onAnnuler={onAnnuler}
       conflit={CODE_UTILISE}
+      cible="projet"
     >
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
-      <Field label="Code" required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field
-        label="Date de début"
-        type="date"
-        required
-        value={debut}
-        onChange={(e) => setDebut(e.target.value)}
-      />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
+      {depuisModele && <ChampProjetParent valeur={parent} onChange={setParent} />}
+      <ChampDate label={t('Date de début')} required value={debut} onChange={setDebut} />
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-semibold text-texte-fort">Options</legend>
+        <legend className="mb-1 font-semibold text-texte-fort">{t('Options')}</legend>
         <Case
-          label="Inclure les sous-projets"
+          label={t('Inclure les sous-projets')}
           checked={sousProjets}
           onChange={(e) => setSousProjets(e.target.checked)}
         />
         <Case
-          label="Copier les affectations et assignations"
+          label={t('Copier les affectations et assignations')}
           checked={affectations}
           onChange={(e) => setAffectations(e.target.checked)}
         />
         {admin && !depuisModele && (
           <Case
-            label="Enregistrer comme modèle"
+            label={t('Enregistrer comme modèle')}
             checked={modele}
             onChange={(e) => setModele(e.target.checked)}
           />
@@ -114,8 +151,10 @@ export function DialogueCopie({
     <Dialog
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre={depuisModele ? `Créer un projet depuis ${source.nom}` : `Copier ${source.nom}`}
-      description="Renseignez le nom, le code et la date de début de la copie."
+      titre={
+        depuisModele ? t('Créer un projet depuis {0}', source.nom) : t('Copier {0}', source.nom)
+      }
+      description={t('Renseignez le nom, le code et la date de début de la copie.')}
     >
       <FormulaireCopie
         source={source}

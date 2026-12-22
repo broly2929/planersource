@@ -1,3 +1,4 @@
+import { t } from './langue';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { aujourdhui, formatMontant } from './couts';
@@ -42,11 +43,11 @@ export function useTauxDuJour(actif: boolean): {
   }, [actif, version]);
   const recharger = useCallback(() => setVersion((v) => v + 1), []);
   const texte = (id: number) => {
-    const t = valeurs.get(id);
-    if (!t || t.montant === null) return '—';
-    return t.source === 'equipe'
-      ? `${formatMontant(t.montant)} (équipe)`
-      : formatMontant(t.montant);
+    const taux = valeurs.get(id);
+    if (!taux || taux.montant === null) return '—';
+    return taux.source === 'equipe'
+      ? t('{0} (équipe)', formatMontant(taux.montant))
+      : formatMontant(taux.montant);
   };
   return { texte, recharger };
 }

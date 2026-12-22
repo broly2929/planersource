@@ -1,3 +1,4 @@
+import { messageServeur, t } from '../langue';
 import { useState } from 'react';
 import { ApiError } from '../api';
 import { Button } from './Button';
@@ -7,13 +8,14 @@ import { Notification } from './Notification';
 /** Texte du refus d'une suppression ; `borne_etalee` : message de l'API, qui nomme l'activité étalée (D-299). */
 export function messageRefusSuppression(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 422 && err.code === 'borne_etalee' && err.erreur) return err.erreur;
-    if (err.status === 403) return 'Vous n’avez pas le droit d’effectuer cette suppression.';
-    if (err.status === 404) return 'Cet élément n’existe plus.';
-    if (err.status === 409) return 'Suppression refusée : cet élément est encore utilisé.';
-    if (err.status === 422) return 'Suppression refusée : elle enfreint une règle du planning.';
+    if (err.status === 422 && err.code === 'borne_etalee' && err.erreur)
+      return messageServeur(err.erreur);
+    if (err.status === 403) return t('Vous n’avez pas le droit d’effectuer cette suppression.');
+    if (err.status === 404) return t('Cet élément n’existe plus.');
+    if (err.status === 409) return t('Suppression refusée : cet élément est encore utilisé.');
+    if (err.status === 422) return t('Suppression refusée : elle enfreint une règle du planning.');
   }
-  return 'Suppression impossible pour le moment. Réessayez.';
+  return t('Suppression impossible pour le moment. Réessayez.');
 }
 
 /**
@@ -26,9 +28,9 @@ export function Confirmation({
   action,
   onSucces,
   onAnnuler,
-  titre = `Supprimer ${nom} ?`,
-  description = 'Cette action est définitive.',
-  libelleConfirmer = 'Supprimer',
+  titre = t('Supprimer {0} ?', nom),
+  description = t('Cette action est définitive.'),
+  libelleConfirmer = t('Supprimer'),
   variante = 'danger',
   messageErreur = messageRefusSuppression,
   focusRetour,
@@ -84,7 +86,7 @@ export function Confirmation({
         )}
         <div className="flex justify-end gap-2">
           <Button variante="secondaire" onClick={onAnnuler} data-focus-initial>
-            Annuler
+            {t('Annuler')}
           </Button>
           <Button variante={variante} onClick={confirmer} enCours={enCours}>
             {libelleConfirmer}

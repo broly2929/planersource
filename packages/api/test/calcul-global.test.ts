@@ -1,11 +1,13 @@
-// Lot calcul-global (D-318) : calcul global, droits, corps strict, dernier calcul. CGL-1 à CGL-11, CGL-13 (D-456).
-// Valeurs attendues recopiées de SPEC §6 « Calcul global (calcul-global, D-318) », cas CG-1 à CG-8
+// Lot calcul-global (D-318) : calcul global, droits, corps strict, dernier calcul. CGL-1 à CGL-11, CGL-13 (D-456),
+// CGL-14 à CGL-18 (D-458), CGL-19 à CGL-23 (D-491).
+// Valeurs attendues recopiées de SPEC §6 « Calcul global (calcul-global, D-318) », cas CG-1 à CG-17
 // (jeu de 5.5 : D0 = lundi 04/01/2027, Alice et Bob 1 j/jour, affectations à 100 %).
 import { describe, expect, it } from 'vitest';
 import { buildApp, type AppDeps } from '../src/app.js';
+import { redaterJalonsClos } from '../src/planning/jalons-clos.js';
 import { testConfig, useTestApp, type TestCtx } from './helpers.js';
 import { affecter, appel, corps, creerActeur, creerProjet, type Acteur } from './lot1-helpers.js';
-import { creerActivite, creerDependance } from './lot1-t2-helpers.js';
+import { creerActivite, creerDependance, creerJalon } from './lot1-t2-helpers.js';
 import {
   calculer,
   datesActivite,
@@ -328,6 +330,270 @@ describe('Calcul global : date du serveur par défaut (D-318 point 3)', () => {
     expect(res.statusCode, res.body).toBe(200);
     expect(corps(res).d0).toBe(D0);
     expect(await travail(ctx, ta.assignation.id)).toEqual(plein(4, 5, 6));
+  });
+});
+
+describe('Calcul global : dates des activités closes d’un projet clos (D-458)', () => {
+  const ctx = useTestApp();
+
+  /** CG-9 jusqu'à la clôture de P3, sans calcul après le premier ; `reel` : jours de janvier imputés sur a3. */
+  async function donneesCg9(reel: number[], sousProjet = false) {
+    const a = await acteurs(ctx);
+    const p1 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
+    const q = sousProjet ? await creerProjet(ctx, a.admin, { chef_id: a.c1.id }) : null;
+    if (q) await creerJalon(ctx, a.admin, q.id, { type: 'fixe', date_validee: '2027-01-08' });
+    const p3 = await creerProjet(ctx, a.admin, {
+      chef_id: a.c1.id,
+      ...(q ? { parent_id: q.id } : {}),
+    });
+    await affecter(ctx, p1.id, a.bob.id);
+    await affecter(ctx, p3.id, a.alice.id);
+    const g = await creerActivite(ctx, a.admin, p3.id);
+    const a3 = await tache(ctx, a.admin, p3.id, a.alice.id, 4, { parent_id: g.id });
+    const b = await tache(ctx, a.admin, p1.id, a.bob.id, 2);
+    await creerDependance(ctx, a.admin, p1.id, a3.activite.id, b.activite.id);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await travail(ctx, a3.assignation.id)).toEqual(plein(4, 5, 6, 7));
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(8, 11));
+    if (reel.length > 0) {
+      await imputer(ctx, a.alice, D0, [
+        {
+          assignation_id: a3.assignation.id,
+          imputations: jours(...reel).map((jour) => ({ jour, charge: 1 })),
+        },
+      ]);
+    }
+    const api = appel(ctx, a.admin);
+    for (const [adresse, corpsClos] of [
+      [`/api/activites/${a3.activite.id}`, { close: true }],
+      [`/api/activites/${g.id}`, { close: true }],
+      [`/api/projets/${p3.id}`, { clos: true }],
+      ...(q ? [[`/api/projets/${q.id}`, { clos: true }] as const] : []),
+    ] as const) {
+      expect((await api.patch(adresse, corpsClos)).statusCode, adresse).toBe(200);
+    }
+    return { a, p1, p3, q, g, a3, b };
+  }
+
+  const dates = (debut: string | null, fin: string | null) => ({
+    debut_planifie: debut,
+    fin_planifiee: fin,
+  });
+
+  it('CGL-14 : CG-9, dates de l’activité, de sa parente et du projet = réel ; successeur d’un autre projet avancé', async () => {
+    const { a, p3, g, a3, b } = await donneesCg9([4, 5]);
+    for (let passe = 1; passe <= 2; passe += 1) {
+      expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+      const attendu = dates('2027-01-04', '2027-01-05');
+      for (const id of [a3.activite.id, g.id]) {
+        expect(await datesActivite(ctx, id), `calcul ${passe}`).toEqual({
+          ...attendu,
+          drapeaux: [],
+        });
+      }
+      expect(await datesProjet(ctx, p3.id), `calcul ${passe}`).toEqual(attendu);
+      expect(await travail(ctx, b.assignation.id), `calcul ${passe}`).toEqual(plein(6, 7));
+    }
+  });
+
+  it('CGL-15 : CG-10, aucun réel : aucune date, dépendance ignorée', async () => {
+    const { a, p3, g, a3, b } = await donneesCg9([]);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    const attendu = dates(null, null);
+    for (const id of [a3.activite.id, g.id]) {
+      expect(await datesActivite(ctx, id)).toEqual({ ...attendu, drapeaux: [] });
+    }
+    expect(await datesProjet(ctx, p3.id)).toEqual(attendu);
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(4, 5));
+  });
+
+  it('CGL-16 : CG-11, calcul refusé (422) : planifié périmé et dates inchangés', async () => {
+    const { a, p1, a3 } = await donneesCg9([4, 5]);
+    const fautive = await creerActivite(ctx, a.admin, p1.id);
+    await ctx.pool.query("UPDATE activite SET mode = 'ETAL' WHERE id = $1", [fautive.id]);
+    const avant = await empreinte(ctx);
+    const res = await calculer(ctx, a.admin, calcul);
+    expect(res.statusCode).toBe(422);
+    expect(corps(res)).toEqual({
+      erreur: 'Calcul impossible',
+      code: 'entree_invalide',
+      ids: [fautive.id],
+    });
+    expect(await empreinte(ctx)).toEqual(avant);
+    expect(await travail(ctx, a3.assignation.id)).toEqual(plein(4, 5, 6, 7));
+    expect(await datesActivite(ctx, a3.activite.id)).toMatchObject(
+      dates('2027-01-04', '2027-01-07'),
+    );
+  });
+
+  it('CGL-18 : CG-13, projet parent clos réagrégé, sous-projet et jalon compris', async () => {
+    const { a, p3, q } = await donneesCg9([4, 5], true);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await datesProjet(ctx, p3.id)).toEqual(dates('2027-01-04', '2027-01-05'));
+    expect(await datesProjet(ctx, q!.id)).toEqual(dates('2027-01-04', '2027-01-08'));
+  });
+
+  it('CGL-17 : CG-12, activité close d’un modèle : planifié et dates épargnés', async () => {
+    const a = await acteurs(ctx);
+    const m = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
+    await affecter(ctx, m.id, a.alice.id);
+    const t = await tache(ctx, a.admin, m.id, a.alice.id, 2);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    await ctx.pool.query('UPDATE projet SET est_modele = true WHERE id = $1', [m.id]);
+    await ctx.pool.query('UPDATE activite SET close = true WHERE id = $1', [t.activite.id]);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await travail(ctx, t.assignation.id)).toEqual(plein(4, 5));
+    const attendu = dates('2027-01-04', '2027-01-05');
+    expect(await datesActivite(ctx, t.activite.id)).toMatchObject(attendu);
+    expect(await datesProjet(ctx, m.id)).toEqual(attendu);
+  });
+});
+
+describe('Calcul global : jalons flottants d’un projet clos (D-491)', () => {
+  const ctx = useTestApp();
+
+  const dateJalon = async (id: number) =>
+    (
+      await ctx.pool.query<{ d: string | null }>(
+        'SELECT date_planifiee::text AS d FROM jalon WHERE id = $1',
+        [id],
+      )
+    ).rows[0]!.d;
+
+  /** CG-14, CG-15 (`chaine`) ou CG-17 (`parente`), jusqu'à la clôture de P3 ; `reel` : jours de janvier imputés sur a3. */
+  async function donnees(reel: number[], chaine = false, parente = false) {
+    const a = await acteurs(ctx);
+    const p1 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
+    const p3 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
+    await affecter(ctx, p1.id, a.bob.id);
+    await affecter(ctx, p3.id, a.alice.id);
+    const g = await creerActivite(ctx, a.admin, p3.id);
+    const a3 = await tache(ctx, a.admin, p3.id, a.alice.id, 4, { parent_id: g.id });
+    const g1 = parente ? await creerActivite(ctx, a.admin, p1.id) : null;
+    const x = g1 ? await tache(ctx, a.admin, p1.id, a.bob.id, 2, { parent_id: g1.id }) : null;
+    if (g1) await tache(ctx, a.admin, p1.id, a.bob.id, 1, { parent_id: g1.id });
+    const b = await tache(ctx, a.admin, p1.id, a.bob.id, 2);
+    const j = await creerJalon(ctx, a.admin, p3.id);
+    await creerDependance(ctx, a.admin, p3.id, a3.activite.id, j.id);
+    if (g1 && x) {
+      const k = await creerJalon(ctx, a.admin, p3.id);
+      await creerDependance(ctx, a.admin, p3.id, g1.id, j.id);
+      await creerDependance(ctx, a.admin, p3.id, x.activite.id, k.id);
+    }
+    const g2 = chaine ? await creerActivite(ctx, a.admin, p3.id) : null;
+    const j2 = g2 ? await creerJalon(ctx, a.admin, p3.id, { parent_id: g2.id }) : null;
+    const j3 = chaine
+      ? await creerJalon(ctx, a.admin, p3.id, { date_validee: '2027-01-12' })
+      : null;
+    if (j2) await creerDependance(ctx, a.admin, p3.id, j.id, j2.id, { delai: 1 });
+    await creerDependance(ctx, a.admin, p1.id, (j2 ?? j).id, b.activite.id);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await dateJalon(j.id)).toBe('2027-01-07');
+    if (!chaine) expect(await travail(ctx, b.assignation.id)).toEqual(plein(8, 11));
+    if (reel.length > 0) {
+      await imputer(ctx, a.alice, D0, [
+        {
+          assignation_id: a3.assignation.id,
+          imputations: jours(...reel).map((jour) => ({ jour, charge: 1 })),
+        },
+      ]);
+    }
+    const api = appel(ctx, a.admin);
+    for (const id of [a3.activite.id, g.id, ...(g2 ? [g2.id] : [])]) {
+      expect((await api.patch(`/api/activites/${id}`, { close: true })).statusCode).toBe(200);
+    }
+    expect((await api.patch(`/api/projets/${p3.id}`, { clos: true })).statusCode).toBe(200);
+    return { a, p3, a3, b, j, g2, j2, j3 };
+  }
+
+  it('CGL-19 : CG-14, jalon ramené à la fin réelle, successeur d’un autre projet avancé', async () => {
+    const { a, p3, b, j } = await donnees([4, 5]);
+    for (let passe = 1; passe <= 2; passe += 1) {
+      expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+      expect(await dateJalon(j.id), `calcul ${passe}`).toBe('2027-01-05');
+      expect(await datesProjet(ctx, p3.id), `calcul ${passe}`).toEqual({
+        debut_planifie: '2027-01-04',
+        fin_planifiee: '2027-01-05',
+      });
+      expect(await travail(ctx, b.assignation.id), `calcul ${passe}`).toEqual(plein(6, 7));
+    }
+  });
+
+  it('CGL-20 : CG-15, chaîne de jalons, parente et projet réagrégés, jalon sans lien inchangé', async () => {
+    const { a, p3, b, j, g2, j2, j3 } = await donnees([4, 5], true);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect([await dateJalon(j.id), await dateJalon(j2!.id), await dateJalon(j3!.id)]).toEqual([
+      '2027-01-05',
+      '2027-01-06',
+      '2027-01-12',
+    ]);
+    expect(await datesActivite(ctx, g2!.id)).toMatchObject({
+      debut_planifie: '2027-01-06',
+      fin_planifiee: '2027-01-06',
+    });
+    expect(await datesProjet(ctx, p3.id)).toEqual({
+      debut_planifie: '2027-01-04',
+      fin_planifiee: '2027-01-12',
+    });
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(7, 8));
+  });
+
+  it('CGL-21 : CG-16, aucun réel : jalon au début du projet', async () => {
+    const { a, a3, b, j } = await donnees([]);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await datesActivite(ctx, a3.activite.id)).toMatchObject({
+      debut_planifie: null,
+      fin_planifiee: null,
+    });
+    expect(await dateJalon(j.id)).toBe('2027-01-04');
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(5, 6));
+  });
+
+  it('CGL-22 : CG-17, prédécesseur parente d’un projet calculé : ses dates enregistrées', async () => {
+    const { a, p3, b, j } = await donnees([4, 5], false, true);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await dateJalon(j.id)).toBe('2027-01-06');
+    expect(await datesProjet(ctx, p3.id)).toEqual({
+      debut_planifie: '2027-01-04',
+      fin_planifiee: '2027-01-06',
+    });
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(7, 8));
+  });
+
+  it('CGL-23 : longue chaîne de jalons redatée sans débordement de pile', async () => {
+    const nb = 5000;
+    const element = (id: number, flottant: boolean, jour: string) => ({
+      id,
+      parent_id: null,
+      hors_calcul: true,
+      flottant,
+      date_validee: null,
+      debut: jour,
+      fin: jour,
+      debut_projet: D0,
+    });
+    // identifiants décroissants le long de la chaîne : le premier jalon atteint dépend de tous les autres
+    const reponses: unknown[][] = [
+      Array.from({ length: nb }, (_, i) =>
+        // le jalon suivant de la chaîne, et l'activité corrigée
+        [...new Set([i + 2, nb + 1])].map((predecesseur_id) => ({
+          predecesseur_id,
+          successeur_id: i + 1,
+          type: 'FD',
+          delai: 0,
+        })),
+      ).flat(),
+      [
+        ...Array.from({ length: nb }, (_, i) => element(i + 1, true, '2027-01-07')),
+        element(nb + 1, false, '2027-01-05'),
+      ],
+      [{ id: 1, jours: [1, 2, 3, 4, 5], feries: [] }],
+      [],
+    ];
+    const db = { query: () => Promise.resolve({ rows: reponses.shift() }) };
+    const changes = await redaterJalonsClos(db as never, [], [nb + 1]);
+    expect(changes).toHaveLength(nb);
+    expect(reponses).toEqual([]);
   });
 });
 

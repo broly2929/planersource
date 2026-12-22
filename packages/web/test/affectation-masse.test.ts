@@ -75,4 +75,17 @@ describe('affectation en masse, écran (D-450, AFW-n)', () => {
     expect(filtrerRessources(liste, 'eve', [3]).map((u) => u.id)).toEqual([1, 3]);
     expect(filtrerRessources(liste, '  ', []).map((u) => u.id)).toEqual([1, 2, 3]);
   });
+
+  it('AFW-4 : plafond de 500 ressources, refus du serveur et cases cochées (D-460)', () => {
+    const PLAFOND = '500 ressources au plus à la fois.';
+    expect(
+      texteRefusMasse(new ApiError(422, 'Affectation limitée à 500 ressources à la fois')),
+    ).toBe(PLAFOND);
+    const coches = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    const saisie = { equipe: '', taux: '100', debut: '', fin: '' };
+    expect(corpsAffectationMasse({ ...saisie, coches: coches(501) })).toEqual({ erreur: PLAFOND });
+    expect(corpsAffectationMasse({ ...saisie, coches: coches(500) })).toEqual({
+      corps: { ressource_ids: coches(500), taux: 100 },
+    });
+  });
 });

@@ -46,7 +46,7 @@ const table = (page: Page) => page.getByRole('table', { name: 'Plan de charge' }
 const entetes = async (page: Page) =>
   (await table(page).getByRole('columnheader').allTextContents()).map((t) => t.trim());
 const moisEntetes = async (page: Page) =>
-  (await entetes(page)).filter((t) => /^\d{2}\/\d{4}$/.test(t));
+  (await entetes(page)).filter((t) => /^\d{4}\/\d{2}$/.test(t));
 const periode = (page: Page) => page.getByLabel('Période', { exact: true });
 const de = (page: Page) => page.getByLabel('De', { exact: true });
 const a = (page: Page) => page.getByLabel('À', { exact: true });
@@ -161,8 +161,8 @@ test('E2E-940-r1 : parcours complet, base « administrateur seul », tout à l�
     return moisEntetes(page);
   })();
   expect(mois).toHaveLength(24);
-  expect(mois[0]).toBe('01/2027');
-  expect(mois[23]).toBe('12/2028');
+  expect(mois[0]).toBe('2027/01');
+  expect(mois[23]).toBe('2028/12');
   expect(await entetes(page)).toContain('Total de la période');
   const ligne = table(page).locator('tbody tr').filter({ hasText: 'Projet 940' }).first();
   await expect(ligne.locator('td').first()).toHaveText('4');
@@ -188,8 +188,8 @@ test('E2E-941 : « Personnalisée » : De et À, saisie valide, saisies invalide
   await expect(moisDepart(page)).toBeVisible();
   await periode(page).selectOption({ label: 'Personnalisée' });
   await expect(moisDepart(page)).toHaveCount(0);
-  await expect(de(page)).toHaveValue('2027-01');
-  await expect(a(page)).toHaveValue('2027-12');
+  await expect(de(page)).toHaveValue('2027/01');
+  await expect(a(page)).toHaveValue('2027/12');
   expect(await moisEntetes(page)).toHaveLength(12);
 
   await a(page).fill('2028-03');
@@ -255,7 +255,7 @@ test('E2E-943 : Exporter CSV porte fin : pilotage-2027-01-2028-12.csv à 24 mois
   expect(t24.suggestedFilename()).toBe('pilotage-2027-01-2028-12.csv');
   const texte = await readFile((await t24.path())!, 'utf8');
   const entete = texte.slice(1).split('\r\n')[0]!.split(';');
-  expect(entete.filter((c) => /^\d{2}\/\d{4}$/.test(c))).toHaveLength(24);
+  expect(entete.filter((c) => /^\d{4}\/\d{2}$/.test(c))).toHaveLength(24);
 
   await periode(page).selectOption({ label: '12 mois' });
   await expect(lienExport(page)).not.toHaveAttribute('href', /fin=/);
@@ -292,7 +292,7 @@ test('E2E-944-r2 : adresse : fin invalide, inversé, de 37 mois ou égal à debu
   await expect(choisie(page)).toHaveText('36 mois');
   await changerAdresse(page, `${ADRESSE}&fin=2028-06`);
   await expect(choisie(page)).toHaveText('Personnalisée');
-  await expect(a(page)).toHaveValue('2028-06');
+  await expect(a(page)).toHaveValue('2028/06');
   await expect.poll(async () => (await moisEntetes(page)).length).toBe(18);
   expect(param(page, 'fin')).toBe('2028-06');
   expect(await marque()).toBe(1);
@@ -319,9 +319,9 @@ test('E2E-945-r4 : Bilan à date : liste « 12 mois », 12 mois, fin conservé e
   await expect(page).toHaveURL(/fin=2028-12/);
   const moisBilan = (await tableBilan.getByRole('columnheader').allTextContents())
     .map((t) => t.trim())
-    .filter((t) => /^\d{2}\/\d{4}$/.test(t));
+    .filter((t) => /^\d{4}\/\d{2}$/.test(t));
   expect(moisBilan).toHaveLength(12);
-  expect(moisBilan[0]).toBe('01/2027');
+  expect(moisBilan[0]).toBe('2027/01');
   await expect(lienExport(page)).not.toHaveAttribute('href', /fin=/);
 
   await bouton(page, 'Mois suivant').click();
@@ -336,7 +336,7 @@ test('E2E-945-r4 : Bilan à date : liste « 12 mois », 12 mois, fin conservé e
   await expect(table(page)).toBeVisible();
   await expect(choisie(page)).toHaveText('24 mois');
   expect(await moisEntetes(page)).toHaveLength(24);
-  expect((await moisEntetes(page))[0]).toBe('02/2027');
+  expect((await moisEntetes(page))[0]).toBe('2027/02');
 });
 
 test('E2E-946 : modèle de vue appliqué : période inchangée ; un changement de période n’affiche pas « (modifiée) » ; un autre changement l’affiche', async ({
@@ -539,22 +539,23 @@ test('E2E-1007 : « Mois de départ » tapé au clavier : mois complet appliqué
   await page.goto(ADRESSE);
   await expect(table(page)).toBeVisible();
   const champ = moisDepart(page);
-  await expect(champ).toHaveValue('2027-01');
-  await expect.poll(async () => (await moisEntetes(page))[0]).toBe('01/2027');
+  await expect(champ).toHaveValue('2027/01');
+  await expect.poll(async () => (await moisEntetes(page))[0]).toBe('2027/01');
 
-  // Frappe au clavier, segment par segment : mois 03 puis année 2027.
+  // Frappe au clavier : année 2027 puis mois 03, la barre s'ajoute (D-473). La case est d'abord vidée.
+  await champ.fill('');
   await champ.focus();
-  await page.keyboard.type('032027');
-  await expect(champ).toHaveValue('2027-03');
+  await page.keyboard.type('202703');
+  await expect(champ).toHaveValue('2027/03');
   await expect.poll(() => param(page, 'debut')).toBe('2027-03');
-  await expect.poll(async () => (await moisEntetes(page))[0]).toBe('03/2027');
+  await expect.poll(async () => (await moisEntetes(page))[0]).toBe('2027/03');
   expect((await moisEntetes(page)).length).toBe(12);
 
-  // Segment effacé (valeur incomplète), puis sortie de la case : retour au mois appliqué, rien envoyé, aucun message.
+  // Dernier chiffre effacé (valeur incomplète), puis sortie de la case : retour au mois appliqué, rien envoyé, aucun message.
   await champ.focus();
   await page.keyboard.press('Backspace');
   await champ.blur();
-  await expect(champ).toHaveValue('2027-03');
+  await expect(champ).toHaveValue('2027/03');
   expect(param(page, 'debut')).toBe('2027-03');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

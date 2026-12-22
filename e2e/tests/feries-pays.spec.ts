@@ -47,7 +47,7 @@ test('E2E-1059 : France 2027 pré-remplie sur un nouveau calendrier ; onglet Cal
     '10 jours fériés ajoutés, 0 déjà présents.',
   );
   await expect(tableau(page).locator('tbody tr')).toHaveCount(10);
-  await expect(tableau(page).locator('tbody tr').filter({ hasText: '2027-03-29' })).toContainText(
+  await expect(tableau(page).locator('tbody tr').filter({ hasText: '2027/03/29' })).toContainText(
     'Lundi de Pâques',
   );
 

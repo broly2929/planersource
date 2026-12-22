@@ -8,7 +8,7 @@ import { MOT_DE_PASSE, connecterAvec, preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer } from './lot3b-helpers.js';
 import { allerA, lireGantt, ouvrirCalendriers, ouvrirEquipes } from './lot3c-helpers.js';
 import { creerEquipeParEcran, options } from './lot6a-helpers.js';
-import { jjmmaaaa, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { aaaammjj, remettreAdminSeul6b } from './lot6b-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -39,7 +39,7 @@ const canaux = (couleur: string): number[] => (couleur.match(/\d+(\.\d+)?/g) ?? 
 async function dates(request: APIRequestContext, projetId: number, nom: string) {
   const e = (await lireGantt(request, projetId)).elements.find((x) => x.nom === nom)!;
   expect(e.debut_planifie, `${nom} calculée`).toBeTruthy();
-  return { debut: jjmmaaaa(e.debut_planifie!), fin: jjmmaaaa(e.fin_planifiee!) };
+  return { debut: aaaammjj(e.debut_planifie!), fin: aaaammjj(e.fin_planifiee!) };
 }
 
 interface Monde {

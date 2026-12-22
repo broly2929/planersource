@@ -64,16 +64,16 @@ describe('Jours en surcharge du Gantt (lot 3g)', () => {
 
   it('GEO-35 : texte de l’annonce : aucun jour, un jour, cinq jours, six jours (« et 1 autre »), sept jours (« et 2 autres »)', () => {
     expect(texteSurcharge([])).toBe('');
-    expect(texteSurcharge(['2027-01-09'])).toBe(', jours en surcharge : 09/01/2027');
+    expect(texteSurcharge(['2027-01-09'])).toBe(', jours en surcharge : 2027/01/09');
     const cinq = ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09'];
     expect(texteSurcharge(cinq)).toBe(
-      ', jours en surcharge : 05/01/2027, 06/01/2027, 07/01/2027, 08/01/2027, 09/01/2027',
+      ', jours en surcharge : 2027/01/05, 2027/01/06, 2027/01/07, 2027/01/08, 2027/01/09',
     );
     expect(texteSurcharge([...cinq, '2027-01-10'])).toBe(
-      ', jours en surcharge : 05/01/2027, 06/01/2027, 07/01/2027, 08/01/2027, 09/01/2027 et 1 autre',
+      ', jours en surcharge : 2027/01/05, 2027/01/06, 2027/01/07, 2027/01/08, 2027/01/09 et 1 autre',
     );
     expect(texteSurcharge([...cinq, '2027-01-10', '2027-01-11'])).toBe(
-      ', jours en surcharge : 05/01/2027, 06/01/2027, 07/01/2027, 08/01/2027, 09/01/2027 et 2 autres',
+      ', jours en surcharge : 2027/01/05, 2027/01/06, 2027/01/07, 2027/01/08, 2027/01/09 et 2 autres',
     );
   });
 });

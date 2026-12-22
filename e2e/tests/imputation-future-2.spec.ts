@@ -30,7 +30,7 @@ const A = '1 Tâche A';
 const JEUDI = '2027-01-07T10:00:00';
 const SAMEDI = '2027-01-09T10:00:00';
 const S27 = '2027-01-04';
-const TEXTE_SOUMISSION = 'Soumission possible à partir du 09/01/2027.';
+const TEXTE_SOUMISSION = 'Soumission possible à partir du 2027/01/09.';
 const AU_DELA = 'Au-delà de 52 semaines';
 
 test.beforeEach(async ({ page }) => {
@@ -50,12 +50,12 @@ async function ouvrirAlice(page: Page, semaine = S27) {
 
 /** Alice saisit 1 j le vendredi 08/01/2027 et enregistre. */
 async function saisirEtEnregistrer(page: Page) {
-  await caseCharge(page, A, 'ven. 08/01').fill('1');
+  await caseCharge(page, A, 'ven. 8 janv.').fill('1');
   await bouton(page, 'Enregistrer').click();
   await expect(page.getByText('Feuille enregistrée.')).toBeVisible();
 }
 
-test('E2E-749-r2 : navigateur jeudi 07/01/2027 : vendredi 08/01 saisissable, en-tête « à venir » ; jeudi sans cette mention ; saisie 1 j le 08/01, « Feuille enregistrée. », reste diminué de 1', async ({
+test('E2E-749-r2 : navigateur jeudi 2027/01/07 : vendredi 08/01 saisissable, en-tête « à venir » ; jeudi sans cette mention ; saisie 1 j le 08/01, « Feuille enregistrée. », reste diminué de 1', async ({
   page,
   request,
   playwright,
@@ -68,22 +68,24 @@ test('E2E-749-r2 : navigateur jeudi 07/01/2027 : vendredi 08/01 saisissable, en-
   await expect(enteteJour(page, '2027-01-07')).not.toContainText('à venir');
   // D-295 (1) : nom accessible de l'en-tête d'un jour futur « <jour>, à venir » ; celui des cases est inchangé.
   await expect(
-    page.getByRole('columnheader', { name: 'ven. 08/01, à venir', exact: true }),
+    page.getByRole('columnheader', { name: 'ven. 8 janv., à venir', exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'jeu. 07/01', exact: true })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: `${A}, ven. 08/01`, exact: true })).toBeVisible();
-  await expect(caseCharge(page, A, 'jeu. 07/01')).toBeEnabled();
-  await expect(caseCharge(page, A, 'ven. 08/01')).toBeEnabled();
+  await expect(page.getByRole('columnheader', { name: 'jeu. 7 janv.', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: `${A}, ven. 8 janv.`, exact: true }),
+  ).toBeVisible();
+  await expect(caseCharge(page, A, 'jeu. 7 janv.')).toBeEnabled();
+  await expect(caseCharge(page, A, 'ven. 8 janv.')).toBeEnabled();
   await expect(reste).toHaveText('5');
   await saisirEtEnregistrer(page);
-  await expect(caseCharge(page, A, 'ven. 08/01')).toHaveValue('1');
+  await expect(caseCharge(page, A, 'ven. 8 janv.')).toHaveValue('1');
   await expect(reste).toHaveText('4');
   const f = await lireFeuilleApi(await sessionDe(playwright, EMAIL_ALICE), S27);
   expect(f.lignes[0]!.imputations).toEqual([{ jour: '2027-01-08', charge: 1 }]);
   expect(f.lignes[0]!.reste).toBe(4);
 });
 
-test('E2E-750 : après enregistrement, « Soumettre » désactivé avec « Soumission possible à partir du 09/01/2027. » relié par aria-describedby ; navigateur au 09/01/2027 (serveur à la date réelle) : bouton actif, refus imputation_future, base inchangée', async ({
+test('E2E-750 : après enregistrement, « Soumettre » désactivé avec « Soumission possible à partir du 2027/01/09. » relié par aria-describedby ; navigateur au 2027/01/09 (serveur à la date réelle) : bouton actif, refus imputation_future, base inchangée', async ({
   page,
   request,
   playwright,
@@ -101,7 +103,7 @@ test('E2E-750 : après enregistrement, « Soumettre » désactivé avec « Soumi
 
   await page.clock.setFixedTime(SAMEDI);
   await page.reload();
-  await expect(caseCharge(page, A, 'ven. 08/01')).toHaveValue('1');
+  await expect(caseCharge(page, A, 'ven. 8 janv.')).toHaveValue('1');
   await expect(page.getByText(TEXTE_SOUMISSION, { exact: true })).toHaveCount(0);
   await expect(soumettre).toBeEnabled();
   await soumettre.click();
@@ -112,7 +114,7 @@ test('E2E-750 : après enregistrement, « Soumettre » désactivé avec « Soumi
   expect(f.feuille.statut).toBe('brouillon');
 });
 
-test('E2E-751 : semaine du 03/01/2028 : dimanche 09/01/2028 saisissable, « Semaine suivante » désactivé ; semaine du 10/01/2028 par l’adresse : cases désactivées, title « Au-delà de 52 semaines », adresse gardée', async ({
+test('E2E-751 : semaine du 2028/01/03 : dimanche 2028/01/09 saisissable, « Semaine suivante » désactivé ; semaine du 2028/01/10 par l’adresse : cases désactivées, title « Au-delà de 52 semaines », adresse gardée', async ({
   page,
   request,
 }) => {
@@ -121,13 +123,13 @@ test('E2E-751 : semaine du 03/01/2028 : dimanche 09/01/2028 saisissable, « Sema
   await expect(bouton(page, 'Semaine suivante')).toBeEnabled();
   await bouton(page, 'Semaine suivante').click();
   await expect(page).toHaveURL(adresseFeuille('2028-01-03'));
-  await expect(caseCharge(page, A, 'dim. 09/01')).toBeEnabled();
-  await expect(caseCharge(page, A, 'lun. 03/01')).toBeEnabled();
+  await expect(caseCharge(page, A, 'dim. 9 janv.')).toBeEnabled();
+  await expect(caseCharge(page, A, 'lun. 3 janv.')).toBeEnabled();
   await expect(bouton(page, 'Semaine suivante')).toBeDisabled();
 
   await page.goto(adresseFeuille('2028-01-10'));
   await expect(page).toHaveURL(adresseFeuille('2028-01-10'));
-  for (const jour of ['lun. 10/01', 'mar. 11/01', 'dim. 16/01']) {
+  for (const jour of ['lun. 10 janv.', 'mar. 11 janv.', 'dim. 16 janv.']) {
     const c = caseCharge(page, A, jour);
     await expect(c).toBeDisabled();
     await expect(c).toHaveAttribute('title', AU_DELA);
@@ -152,12 +154,12 @@ test('E2E-752-r1 : jour futur d’absence en journée : case non saisissable, ti
   });
   expect(r.status(), await r.text()).toBe(201);
   await ouvrirAlice(page);
-  const absente = caseCharge(page, A, 'ven. 08/01');
+  const absente = caseCharge(page, A, 'ven. 8 janv.');
   await expect(absente).toHaveAttribute('title', 'Absence (Congé)');
   await expect(absente).toHaveAttribute('aria-disabled', 'true');
   await absente.fill('1').catch(() => undefined);
   await expect(absente).toHaveValue('');
-  await expect(caseCharge(page, A, 'sam. 09/01')).toBeEnabled();
+  await expect(caseCharge(page, A, 'sam. 9 janv.')).toBeEnabled();
 });
 
 test('E2E-753 : administrateur saisissant pour Alice : cases futures saisissables, « Soumettre » désactivé avec le même texte', async ({
@@ -186,7 +188,7 @@ test('E2E-754-r2 : parcours à l’écran : Alice saisit un jour futur et enregi
   const m = await monde4b(request, { avecB: false });
   await calculer(request, [m.p.id]);
   await ouvrirAlice(page);
-  await caseCharge(page, A, 'ven. 08/01').fill('1');
+  await caseCharge(page, A, 'ven. 8 janv.').fill('1');
   await bouton(page, 'Enregistrer').click();
   await expect(page.getByText('Feuille enregistrée.')).toBeVisible();
   // D-324 : le reste n'est plus saisi par la ressource ; l'administrateur le met à 0

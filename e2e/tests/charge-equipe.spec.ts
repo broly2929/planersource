@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(remettreAdminSeul6b);
 
 const MOTIF = 'Charge et reste calculés depuis la charge commune à chaque calcul.';
-const CHEVAUCHEMENT = 'Cette période chevauche une autre efficacité.';
+const CHEVAUCHEMENT = 'Cette période chevauche une autre montée en compétence.';
 
 async function ouvrirPlanning(page: Page, projetId: number) {
   await page.goto(`/projets/${projetId}`);
@@ -86,12 +86,12 @@ async function verifierCharges(page: Page, attendu: Record<string, string>) {
   await d.getByRole('button', { name: 'Annuler' }).click();
 }
 
-const regionEfficacite = (d: Locator) => d.getByRole('region', { name: 'Efficacité' });
+const regionEfficacite = (d: Locator) => d.getByRole('region', { name: 'Montée en compétence' });
 
 async function ajouterEfficacite(r: Locator, debut: string, valeur: string) {
   await r.getByLabel('Du', { exact: true }).fill(debut);
   await r.getByLabel('Valeur', { exact: true }).fill(valeur);
-  await r.getByRole('button', { name: "Ajouter l'efficacité" }).click();
+  await r.getByRole('button', { name: 'Ajouter la montée en compétence' }).click();
 }
 
 test('E2E-1061-r2 : CEE-1 : activité « Charge d’équipe » créée à l’écran, assignée depuis l’onglet « Charge » ; calcul : Alice 3 j, Bob 3 j', async ({
@@ -106,7 +106,7 @@ test('E2E-1061-r2 : CEE-1 : activité « Charge d’équipe » créée à l’é
   await verifierCharges(page, { 'Alice E2E1061': '3 j', 'Bob E2E1061': '3 j' });
 });
 
-test('E2E-1062-r2 : CEE-2 : efficacité 0,5 de Bob dans « Modifier Bob » ; calcul : Alice 4 j, Bob 4 j', async ({
+test('E2E-1062-r3 : CEE-2 : montée en compétence 0,5 de Bob dans « Modifier Bob » ; calcul : Alice 4 j, Bob 4 j', async ({
   page,
   request,
 }) => {
@@ -118,16 +118,16 @@ test('E2E-1062-r2 : CEE-2 : efficacité 0,5 de Bob dans « Modifier Bob » ; cal
   await page.getByRole('button', { name: 'Modifier Bob E2E1062', exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Modifier Bob E2E1062' });
   const r = regionEfficacite(d);
-  await expect(r.getByText('Aucune efficacité.')).toBeVisible();
+  await expect(r.getByText('Aucune montée en compétence.')).toBeVisible();
   await ajouterEfficacite(r, '2026-01-01', '0,5');
-  await verifierLigne(r, ['01/01/2026', '—', '0,5']);
+  await verifierLigne(r, ['2026/01/01', '—', '0,5']);
   await d.getByRole('button', { name: 'Annuler' }).click();
   await page.goto(`/projets/${m.projet.id}`);
   await calculer(page);
   await verifierCharges(page, { 'Alice E2E1062': '4 j', 'Bob E2E1062': '4 j' });
 });
 
-test('E2E-1063-r2 : CEE-3 : efficacité saisie par le chef depuis l’onglet Affectations ; chevauchement refusé ; pas de bouton sur sa propre ligne', async ({
+test('E2E-1063-r3 : CEE-3 : montée en compétence saisie par le chef depuis l’onglet Affectations ; chevauchement refusé ; pas de bouton sur sa propre ligne', async ({
   page,
   request,
 }) => {
@@ -141,7 +141,7 @@ test('E2E-1063-r2 : CEE-3 : efficacité saisie par le chef depuis l’onglet Aff
   await page.getByRole('tab', { name: 'Affectations', exact: true }).click();
   // tableau chargé (bouton de Bob visible) avant de constater l'absence sur la ligne du chef
   const deBob = page.getByRole('button', {
-    name: "Modifier l'efficacité de Bob E2E1063",
+    name: 'Modifier la montée en compétence de Bob E2E1063',
     exact: true,
   });
   await expect(deBob).toBeVisible();
@@ -149,16 +149,19 @@ test('E2E-1063-r2 : CEE-3 : efficacité saisie par le chef depuis l’onglet Aff
     page.getByRole('button', { name: "Modifier l'affectation de Chef E2E1063" }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: "Modifier l'efficacité de Chef E2E1063", exact: true }),
+    page.getByRole('button', {
+      name: 'Modifier la montée en compétence de Chef E2E1063',
+      exact: true,
+    }),
   ).toHaveCount(0);
   await deBob.click();
-  const d = page.getByRole('dialog', { name: 'Efficacité de Bob E2E1063' });
+  const d = page.getByRole('dialog', { name: 'Montée en compétence de Bob E2E1063' });
   const r = regionEfficacite(d);
   await ajouterEfficacite(r, '2026-01-01', '0,5');
-  await verifierLigne(r, ['01/01/2026', '—', '0,5']);
+  await verifierLigne(r, ['2026/01/01', '—', '0,5']);
   await ajouterEfficacite(r, '2026-02-01', '0,8');
   await expect(r.getByRole('alert')).toHaveText(CHEVAUCHEMENT);
-  await verifierLigne(r, ['01/01/2026', '—', '0,5']);
+  await verifierLigne(r, ['2026/01/01', '—', '0,5']);
 });
 
 test('E2E-1064 : modification d’une assignation d’équipe (onglet « Charge ») : charge et reste en lecture seule, taux seul enregistré', async ({

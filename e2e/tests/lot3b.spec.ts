@@ -54,8 +54,8 @@ test('E2E-33-r1 : onglet Gantt de DEP-1 calculé : adresse, barres, ligne du tab
     .getByRole('row')
     .filter({ has: page.getByRole('cell', { name: 'A', exact: true }) });
   await expect(ligneA).toContainText('Dès que possible');
-  await expect(ligneA).toContainText('04/01/2027');
-  await expect(ligneA).toContainText('06/01/2027');
+  await expect(ligneA).toContainText('2027/01/04');
+  await expect(ligneA).toContainText('2027/01/06');
   await expect(ligneA.getByRole('cell', { name: '3', exact: true })).toBeVisible();
   await expect(ligneA).toContainText('0 %');
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(1);
@@ -265,12 +265,12 @@ test('E2E-39 : noms accessibles des barres et du jalon', async ({ page, request 
   await page.goto(gantt(p));
 
   await expect(
-    page.getByRole('img', { name: 'A, du 04/01/2027 au 06/01/2027', exact: true }),
+    page.getByRole('img', { name: 'A, du 2027/01/04 au 2027/01/06', exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole('img', { name: /^ALAP-3, du 04\/01\/2027 au 08\/01\/2027, retard$/ }),
+    page.getByRole('img', { name: /^ALAP-3, du 2027\/01\/04 au 2027\/01\/08, retard$/ }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole('img', { name: 'Jalon libre, le 06/01/2027', exact: true }),
+    page.getByRole('img', { name: 'Jalon libre, le 2027/01/06', exact: true }),
   ).toHaveCount(1);
 });

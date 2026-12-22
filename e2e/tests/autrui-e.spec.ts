@@ -43,8 +43,8 @@ import {
 } from './autrui-e-helpers.js';
 
 const A = '1 Tâche A';
-const LUN = 'lun. 12/01';
-const MAR = 'mar. 13/01';
+const LUN = 'lun. 12 janv.';
+const MAR = 'mar. 13 janv.';
 const ENREGISTREE = 'Feuille enregistrée.';
 
 test.beforeEach(async ({ page }) => {

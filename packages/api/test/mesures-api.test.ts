@@ -137,7 +137,7 @@ describe('Données fines étendues : mesures=oui (SPEC §12.7 point 4)', () => {
   });
 
   // Révision ARM-2-r1 (D-343, tag `tests-arretes-1-r2`) : chaque activité porte `parents` ([] : aucune activité parente).
-  it('ARM-2-r1 : administrateur, J = 20/02/2027 : date de lecture, projets, activités, mesures (ARC-2, ARC-4, ARC-5)', async () => {
+  it('ARM-2-r1 : administrateur, J = 2027/02/20 : date de lecture, projets, activités, mesures (ARC-2, ARC-4, ARC-5)', async () => {
     const m = await monde(J_DIRECT);
     const f = await lire(ctx, m.adm, '?debut=2027-01&mesures=oui');
     expect(f.date_lecture).toBe('2027-02-20');
@@ -231,7 +231,7 @@ describe('Données fines étendues : mesures=oui (SPEC §12.7 point 4)', () => {
     ]);
   });
 
-  it('ARM-3 : les mesures dépendent de la date du jour (ARC-1 à J = 15/02/2027) et portent sur toute la vie, paires de `lignes` seules', async () => {
+  it('ARM-3 : les mesures dépendent de la date du jour (ARC-1 à J = 2027/02/15) et portent sur toute la vie, paires de `lignes` seules', async () => {
     const m = await monde(J_FEVRIER);
     const f = await lire(ctx, m.adm, '?debut=2027-01&mesures=oui');
     expect(f.date_lecture).toBe('2027-02-15');

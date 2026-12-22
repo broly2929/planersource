@@ -1,11 +1,14 @@
+import { nombreAffiche, t } from '../langue';
 import { Pencil, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api } from '../api';
 import { BoutonIcone } from '../components/BoutonIcone';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
 import { Dialog } from '../components/Dialog';
+import { ChampDate } from '../components/ChampDate';
 import { Field } from '../components/Field';
+import { saisieRefusee } from '../components/saisies-refusees';
 import { Notification } from '../components/Notification';
 import {
   AIDE_EFFICACITE,
@@ -53,23 +56,11 @@ function ChampsPeriode({
   const invalide = valeur.trim() !== '' && analyserEfficacite(valeur) === null;
   return (
     <div className="flex flex-wrap items-start gap-2">
-      <Field
-        className="w-40"
-        label="Du"
-        type="date"
-        value={debut}
-        onChange={(e) => setDebut(e.target.value)}
-      />
-      <Field
-        className="w-40"
-        label="Au"
-        type="date"
-        value={fin}
-        onChange={(e) => setFin(e.target.value)}
-      />
+      <ChampDate className="w-40" label={t('Du')} value={debut} onChange={setDebut} />
+      <ChampDate className="w-40" label={t('Au')} value={fin} onChange={setFin} />
       <Field
         className="w-36"
-        label="Valeur"
+        label={t('Valeur')}
         inputMode="decimal"
         value={valeur}
         onChange={(e) => setValeur(e.target.value)}
@@ -97,8 +88,10 @@ export function SectionEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
   const pret = debut !== '' && analyserEfficacite(valeur) !== null;
   const periodes = ctl.liste.statut === 'ok' ? ctl.liste.donnees : [];
 
+  const ajout = useRef<HTMLDivElement>(null);
+
   const ajouter = async () => {
-    if (!pret) return;
+    if (!pret || saisieRefusee(ajout.current)) return;
     setErreur(null);
     setEnCours(true);
     try {
@@ -121,33 +114,35 @@ export function SectionEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
       className="flex flex-col gap-2 border-t border-bordure pt-4"
     >
       <h3 id={idTitre} className="font-semibold text-texte">
-        Efficacité
+        {t('Montée en compétence')}
       </h3>
       <p id={idAide} className="text-petit text-texte-aide">
         {AIDE_EFFICACITE}
       </p>
       {ctl.liste.statut === 'erreur' && (
-        <Notification type="erreur">Impossible de charger les efficacités.</Notification>
+        <Notification type="erreur">
+          {t('Impossible de charger les montées en compétence.')}
+        </Notification>
       )}
       {ctl.liste.statut === 'ok' && periodes.length === 0 && (
-        <p className="text-petit text-texte-aide">Aucune efficacité.</p>
+        <p className="text-petit text-texte-aide">{t('Aucune montée en compétence.')}</p>
       )}
       {periodes.length > 0 && (
         <table className="w-full text-left">
-          <caption className="sr-only">Efficacité</caption>
+          <caption className="sr-only">{t('Montée en compétence')}</caption>
           <thead>
             <tr className="border-b border-bordure text-texte-second">
               <th scope="col" className="py-1 pr-2 font-semibold">
-                Du
+                {t('Du')}
               </th>
               <th scope="col" className="py-1 pr-2 font-semibold">
-                Au
+                {t('Au')}
               </th>
               <th scope="col" className="py-1 pr-2 text-right font-semibold">
-                Valeur
+                {t('Valeur')}
               </th>
               <th scope="col" className="py-1 text-right font-semibold">
-                Actions
+                {t('Actions')}
               </th>
             </tr>
           </thead>
@@ -160,12 +155,12 @@ export function SectionEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
                 <td className="py-1">
                   <span className="flex justify-end gap-1">
                     <BoutonIcone
-                      libelle={`Modifier l'efficacité du ${formaterDate(e.debut)}`}
+                      libelle={t('Modifier la montée en compétence du {0}', formaterDate(e.debut))}
                       icone={Pencil}
                       onClick={() => ctl.setEdition(e)}
                     />
                     <BoutonIcone
-                      libelle={`Supprimer l'efficacité du ${formaterDate(e.debut)}`}
+                      libelle={t('Supprimer la montée en compétence du {0}', formaterDate(e.debut))}
                       icone={Trash2}
                       onClick={() => ctl.setSuppression(e)}
                     />
@@ -177,6 +172,7 @@ export function SectionEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
         </table>
       )}
       <div
+        ref={ajout}
         className="flex flex-col gap-2 rounded-ui border border-bordure bg-surface-alt p-3"
         onKeyDown={(e) => {
           // Entrée dans un champ d'ajout : ajoute la période, n'envoie pas le formulaire englobant.
@@ -201,7 +197,7 @@ export function SectionEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
             enCours={enCours}
             disabled={!pret}
           >
-            Ajouter l'efficacité
+            {t('Ajouter la montée en compétence')}
           </Button>
         </div>
       </div>
@@ -223,10 +219,10 @@ function FormulaireModifEfficacite({
 }) {
   const [debut, setDebut] = useState(efficacite.debut);
   const [fin, setFin] = useState(efficacite.fin ?? '');
-  const [valeur, setValeur] = useState(String(efficacite.valeur).replace('.', ','));
+  const [valeur, setValeur] = useState(nombreAffiche(efficacite.valeur));
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       inactif={debut === '' || analyserEfficacite(valeur) === null}
       envoyer={() => api(chemin, { method: 'PATCH', body: corpsPeriode(debut, fin, valeur) })}
       onSucces={onSucces}
@@ -253,8 +249,8 @@ export function DialoguesEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && ctl.setEdition(null)}
-          titre="Modifier l'efficacité"
-          description="Modifiez la période et la valeur."
+          titre={t('Modifier la montée en compétence')}
+          description={t('Modifiez la période et la valeur.')}
         >
           <FormulaireModifEfficacite
             efficacite={ctl.edition}
@@ -269,7 +265,7 @@ export function DialoguesEfficacite({ ctl }: { ctl: EfficacitesCtl }) {
       )}
       {ctl.suppression && (
         <Confirmation
-          nom={`l'efficacité du ${formaterDate(ctl.suppression.debut)}`}
+          nom={t('la montée en compétence du {0}', formaterDate(ctl.suppression.debut))}
           action={() => api(ctl.chemin(ctl.suppression!), { method: 'DELETE' })}
           onSucces={() => {
             ctl.setSuppression(null);
@@ -297,8 +293,8 @@ export function DialogueEfficacite({
     <Dialog
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre={`Efficacité de ${nom}`}
-      description="Périodes et valeurs d'efficacité, enregistrées une à une."
+      titre={t('Montée en compétence de {0}', nom)}
+      description={t('Périodes et valeurs de montée en compétence, enregistrées une à une.')}
     >
       <SectionEfficacite ctl={ctl} />
       <DialoguesEfficacite ctl={ctl} />

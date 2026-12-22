@@ -37,7 +37,7 @@ const barre = (page: Page, id: number) => page.locator(`svg [data-element-id="${
 const mention = (page: Page) =>
   page.getByRole('status').filter({ hasText: /^(Dernier calcul : |Aucun calcul$)/ });
 const mentionDe = (nom: string) =>
-  new RegExp(`^Dernier calcul : \\d{2}/\\d{2}/\\d{4} à \\d{2}:\\d{2}, par ${nom}$`);
+  new RegExp(`^Dernier calcul : \\d{4}/\\d{2}/\\d{2} à \\d{2}:\\d{2}, par ${nom}$`);
 const caseAuto = (page: Page) =>
   page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true });
 const planningCalcule = (page: Page) => notification(page, 'Planning calculé.');
@@ -86,26 +86,26 @@ test('E2E-846 : CG-1, le chef de P2 calcule depuis le Gantt de P2 ; dates de P1 
   await page.goto(gantt(m.p2.id));
   await expect(barre(page, m.a2.id)).toHaveAttribute(
     'aria-label',
-    `a2 ${s}, du 04/01/2027 au 05/01/2027`,
+    `a2 ${s}, du 2027/01/04 au 2027/01/05`,
   );
   await calculerParEcran(page);
   await expect(barre(page, m.a2.id)).toHaveAttribute(
     'aria-label',
-    `a2 ${s}, du 06/01/2027 au 07/01/2027`,
+    `a2 ${s}, du 2027/01/06 au 2027/01/07`,
   );
   await page.goto(gantt(m.p1.id));
   await expect(barre(page, m.a1.id)).toHaveAttribute(
     'aria-label',
-    `a1 ${s}, du 04/01/2027 au 05/01/2027`,
+    `a1 ${s}, du 2027/01/04 au 2027/01/05`,
   );
   await page.goto('/?zoom=jour');
   await expect(barre(page, m.a1.id)).toHaveAttribute(
     'aria-label',
-    `a1 ${s}, du 04/01/2027 au 05/01/2027`,
+    `a1 ${s}, du 2027/01/04 au 2027/01/05`,
   );
   await expect(barre(page, m.a2.id)).toHaveAttribute(
     'aria-label',
-    `a2 ${s}, du 06/01/2027 au 07/01/2027`,
+    `a2 ${s}, du 2027/01/06 au 2027/01/07`,
   );
 });
 
@@ -139,7 +139,7 @@ test('E2E-847 : dialogue sans cases ni « Tout cocher », phrase avec N (sous-pr
   await expect(dialogue.getByRole('checkbox')).toHaveCount(0);
   await expect(dialogue.getByRole('button', { name: 'Tout cocher' })).toHaveCount(0);
   await expect(dialogue.getByRole('button', { name: 'Tout décocher' })).toHaveCount(0);
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue('2027-01-06');
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue('2027/01/06');
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect(dialogue).toBeHidden();
   await expect(planningCalcule(page)).toBeVisible();
@@ -197,7 +197,7 @@ test('E2E-849 : case « Recalcul automatique » absente, préférence supprimée
   });
   await page.goto(gantt(p.id));
   const b = barre(page, a.id);
-  await expect(b).toHaveAttribute('aria-label', `Tâche ${s}, du 11/01/2027 au 15/01/2027`);
+  await expect(b).toHaveAttribute('aria-label', `Tâche ${s}, du 2027/01/11 au 2027/01/15`);
   await expect(boutonsCalculer(page).first()).toBeVisible();
   await expect(caseAuto(page)).toHaveCount(0);
   expect(await page.evaluate((cle) => localStorage.getItem(cle), CLE)).toBeNull();
@@ -232,7 +232,7 @@ test('E2E-850 : le leader métier et l’administrateur calculent depuis l’Acc
   await expect(mention(page)).toHaveText(mentionDe(`Leader ${s}`));
   await expect(barre(page, m.a1.id)).toHaveAttribute(
     'aria-label',
-    `a1 ${s}, du 04/01/2027 au 05/01/2027`,
+    `a1 ${s}, du 2027/01/04 au 2027/01/05`,
   );
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
@@ -263,7 +263,7 @@ test('E2E-851 : chef sur un projet dont il n’est pas chef : « Calculer » vis
   await calculerParEcran(page);
   await expect(barre(page, m.a1.id)).toHaveAttribute(
     'aria-label',
-    `a1 ${s}, du 04/01/2027 au 05/01/2027`,
+    `a1 ${s}, du 2027/01/04 au 2027/01/05`,
   );
 });
 

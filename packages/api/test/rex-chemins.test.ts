@@ -87,7 +87,7 @@ describe('Chemin des parents : API (SPEC points 1 à 3)', () => {
 describe('Exports inchangés avec des parents (SPEC point 3)', () => {
   const ctx = useTestApp(() => J_FEVRIER);
   const BOM = '﻿';
-  const MOIS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`).join(
+  const MOIS = Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`).join(
     ';',
   );
   const ZEROS = ';0;0;0;0;0;0;0;0;0;0;0';
@@ -148,10 +148,10 @@ describe('Exports inchangés avec des parents (SPEC point 3)', () => {
     expect(l).toHaveLength(1 + 4);
     expect(r.body).not.toMatch(/Phase|Lot|Sous-lot/);
     expect(l.slice(1).map((x) => x.split(';').slice(0, 5))).toEqual([
-      ['CH1 · Alpha', '', '1.1 Étude', 'Alice', '01/2027'],
-      ['CH1 · Alpha', '', '1.2 Maquette', 'Alice', '01/2027'],
-      ['CH1 · Alpha', '', '2.1.1 Test', 'Alice', '01/2027'],
-      ['CH2 · Beta', '', '1 Réalisation', 'Alice', '01/2027'],
+      ['CH1 · Alpha', '', '1.1 Étude', 'Alice', '2027/01'],
+      ['CH1 · Alpha', '', '1.2 Maquette', 'Alice', '2027/01'],
+      ['CH1 · Alpha', '', '2.1.1 Test', 'Alice', '2027/01'],
+      ['CH2 · Beta', '', '1 Réalisation', 'Alice', '2027/01'],
     ]);
   });
 });

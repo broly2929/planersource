@@ -12,7 +12,7 @@ import { activiteMan, journee, JANV, poser, saisiesEnBase } from './lot2e-helper
 const copie = (id: number) => `/api/projets/${id}/copie`;
 const cible = (nom: string): Corps => ({ nom, code: nom, date_debut: '2027-02-01' });
 
-describe('Copie : saisies manuelles et borne du 31/12/2099 (lot 2e-I)', () => {
+describe('Copie : saisies manuelles et borne du 2099/12/31 (lot 2e-I)', () => {
   const ctx = useTestApp();
 
   it('COPIE-14 : COPIE-5, partie saisie : la copie de P (activité MAN assignée, saisies d’Alice) n’a aucune saisie ; celles de P sont inchangées', async () => {
@@ -41,7 +41,7 @@ describe('Copie : saisies manuelles et borne du 31/12/2099 (lot 2e-I)', () => {
     expect(await saisiesEnBase(ctx)).toEqual(saisies);
   });
 
-  it('COPIE-15 : une date validée d’activité ou de jalon décalée au-delà du 31/12/2099 → 422, rien de créé ; décalée au 31/12/2099 exactement → 201', async () => {
+  it('COPIE-15 : une date validée d’activité ou de jalon décalée au-delà du 2099/12/31 → 422, rien de créé ; décalée au 2099/12/31 exactement → 201', async () => {
     const m = await creerMonde(ctx);
     const api = appel(ctx, m.admin);
     await creerActivite(ctx, m.admin, m.projet.id, { fin_valide: '2099-12-31' });

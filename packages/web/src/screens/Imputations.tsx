@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { aDroitsDeChef } from '../api';
 import { useAuth } from '../auth';
 import { FournisseurOnglets } from '../components/Onglets';
@@ -36,16 +37,16 @@ export function Imputations() {
       <FeuilleTemps />
     );
   const onglets = [
-    ...(feuille ? [{ valeur: 'feuille', titre: 'Feuille de temps' }] : []),
-    ...(validation ? [{ valeur: 'validation', titre: 'Validation' }] : []),
-    ...(absences ? [{ valeur: 'absences', titre: 'Absences' }] : []),
+    ...(feuille ? [{ valeur: 'feuille', titre: t('Feuille de temps') }] : []),
+    ...(validation ? [{ valeur: 'validation', titre: t('Validation') }] : []),
+    ...(absences ? [{ valeur: 'absences', titre: t('Absences') }] : []),
   ];
   if (onglets.length < 2) return contenu;
   const { semaine } = semaineAffichee(recherche.get('semaine'), aujourdhuiLocal());
   return (
     <FournisseurOnglets
       etat={{
-        libelle: 'Sections des imputations',
+        libelle: t('Sections des imputations'),
         onglets,
         actif,
         changer: (v) =>

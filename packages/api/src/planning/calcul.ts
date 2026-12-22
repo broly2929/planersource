@@ -5,8 +5,11 @@ import { joursAbsence, type JourAbsence, type Portion } from './absences.js';
 import {
   abattementConges,
   anneePrevisionnelle,
+  tranchesConges,
+  type PeriodeConges,
   type AnneePrevisionnelle,
 } from './conges-previsionnels.js';
+import { redaterJalonsClos } from './jalons-clos.js';
 import { listerMois } from './plan-de-charge.js';
 
 /** Années de l'horizon du calcul (D-440 ; avant : 3 ans, D-042 (5)). */
@@ -40,7 +43,12 @@ interface CalendrierLu {
   feries: string[];
   forfait: number;
   bascule: string | null;
+  profil: PeriodeConges[];
 }
+
+/** Une période du profil commence ou finit dans le mois AAAA-MM : l'abattement y est donné par tranches (D-496). */
+const decoupe = (profil: PeriodeConges[], mois: string): boolean =>
+  profil.some((p) => p.du.startsWith(mois.slice(5)) || p.au.startsWith(mois.slice(5)));
 
 /**
  * Congés prévisionnels donnés au moteur (D-455, SPEC §4 « Congés prévisionnels dans le calcul », point 1) : par
@@ -62,7 +70,7 @@ function abattementsDe(
     const annees = (annee: number): AnneePrevisionnelle => {
       let a = lues.get(annee);
       if (!a) {
-        a = anneePrevisionnelle(annee, c.bascule, c.jours, feries);
+        a = anneePrevisionnelle(annee, c.bascule, c.jours, feries, c.profil, c.forfait);
         lues.set(annee, a);
       }
       return a;
@@ -82,6 +90,20 @@ function abattementsDe(
       resultat.set(
         r.id,
         mois.flatMap((m, i) => {
+          const poids = annees(Number(m.slice(0, 4))).profil?.poids;
+          if (poids && charges[i]! > 0 && decoupe(c.profil, m)) {
+            return tranchesConges(
+              m,
+              charges[i]!,
+              c.bascule,
+              c.profil,
+              poids,
+              (absences.get(r.id) ?? []).filter((a) => a.jour.startsWith(m)),
+              r.capacite,
+              c.jours,
+              feries,
+            );
+          }
           const premier = `${m}-01`;
           const debut = apres !== null && apres > premier ? apres : premier;
           return charges[i]! > 0 ? [{ debut, fin: finDeMois(m), charge: charges[i]! }] : [];
@@ -122,9 +144,11 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
     est_defaut: boolean;
     forfait: number;
     bascule: string | null;
+    profil: PeriodeConges[];
   }>(
     `SELECT c.id, c.jours_travailles::int[] AS jours, c.est_defaut,
             (c.conges_annuels * 100)::int AS forfait, c.conges_connus_jusqu_au::text AS bascule,
+            c.profil_conges AS profil,
             COALESCE((SELECT array_agg(f.jour::text ORDER BY f.jour)
                         FROM calendrier_ferie f WHERE f.calendrier_id = c.id), '{}') AS feries
        FROM calendrier c ORDER BY c.id`,
@@ -453,6 +477,73 @@ async function purgerPlanifieClos(db: Db): Promise<void> {
   );
 }
 
+/**
+ * Dates planifiées des activités closes hors calcul (D-458, SPEC §6 « Calcul global » point 1) : comme dans le moteur
+ * (§5.1), bornes du travail réel d'une feuille close, aucune date sans réel, drapeaux vides ; puis agrégation (§5.8)
+ * des activités parentes et des projets hors calcul au-dessus des seules feuilles corrigées et de leurs jalons. Avant la lecture des
+ * prédécesseurs externes ; modèles exceptés.
+ */
+async function redaterActivitesCloses(db: Db, effectifs: number[]): Promise<void> {
+  const { rows } = await db.query<{ id: number }>(
+    `UPDATE activite SET debut_planifie = r.debut, fin_planifiee = r.fin, drapeaux = '{}'
+       FROM (SELECT a.id, min(i.jour) AS debut, max(i.jour) AS fin
+               FROM activite a
+               JOIN element e ON e.id = a.id
+               JOIN projet p ON p.id = e.projet_id
+               LEFT JOIN assignation s ON s.activite_id = a.id
+               LEFT JOIN imputation i ON i.assignation_id = s.id
+              WHERE a.close AND NOT p.est_modele AND NOT (p.id = ANY($1))
+                AND NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = a.id)
+              GROUP BY a.id) r
+      WHERE activite.id = r.id
+        AND (activite.debut_planifie IS DISTINCT FROM r.debut
+             OR activite.fin_planifiee IS DISTINCT FROM r.fin OR activite.drapeaux <> '{}')
+      RETURNING activite.id`,
+    [effectifs],
+  );
+  if (rows.length === 0) return;
+  const feuilles = rows.map((r) => r.id);
+  // jalons flottants placés après elles (D-491), avant l'agrégation
+  const corrigees = [...feuilles, ...(await redaterJalonsClos(db, effectifs, feuilles))];
+  await db.query(
+    `WITH RECURSIVE parents (id) AS (
+       SELECT parent_id FROM element WHERE id = ANY($1) AND parent_id IS NOT NULL
+       UNION
+       SELECT e.parent_id FROM element e JOIN parents p ON e.id = p.id WHERE e.parent_id IS NOT NULL),
+     sous (racine, id) AS (
+       SELECT id, id FROM parents
+       UNION ALL
+       SELECT s.racine, e.id FROM element e JOIN sous s ON e.parent_id = s.id)
+     UPDATE activite SET debut_planifie = r.debut, fin_planifiee = r.fin
+       FROM (SELECT s.racine, min(COALESCE(a.debut_planifie, j.date_planifiee)) AS debut,
+                    max(COALESCE(a.fin_planifiee, j.date_planifiee)) AS fin
+               FROM sous s LEFT JOIN activite a ON a.id = s.id LEFT JOIN jalon j ON j.id = s.id
+              WHERE NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = s.id)
+              GROUP BY s.racine) r
+      WHERE activite.id = r.racine`,
+    [corrigees],
+  );
+  await db.query(
+    `WITH RECURSIVE touches (id) AS (
+       SELECT projet_id FROM element WHERE id = ANY($1)
+       UNION
+       SELECT p.parent_id FROM projet p JOIN touches t ON p.id = t.id WHERE p.parent_id IS NOT NULL),
+     sous (racine, id) AS (
+       SELECT id, id FROM touches WHERE NOT (id = ANY($2))
+       UNION ALL
+       SELECT s.racine, p.id FROM projet p JOIN sous s ON p.parent_id = s.id)
+     UPDATE projet SET debut_planifie = r.debut, fin_planifiee = r.fin
+       FROM (SELECT s.racine, min(COALESCE(a.debut_planifie, j.date_planifiee)) AS debut,
+                    max(COALESCE(a.fin_planifiee, j.date_planifiee)) AS fin
+               FROM sous s JOIN element e ON e.projet_id = s.id
+               LEFT JOIN activite a ON a.id = e.id LEFT JOIN jalon j ON j.id = e.id
+              WHERE NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = e.id)
+              GROUP BY s.racine) r
+      WHERE projet.id = r.racine`,
+    [corrigees, effectifs],
+  );
+}
+
 /** Écriture des résultats (D-044 7) : purge, insertion et mises à jour en bloc ; rien n'est historisé. */
 async function ecrire(db: Db, effectifs: number[], sortie: Sortie): Promise<void> {
   await db.query(
@@ -563,6 +654,7 @@ export interface Reponse {
 export async function lancerCalcul(db: Db, utilisateurId: number, d0: string): Promise<Reponse> {
   await purgerPlanifieClos(db);
   const effectifs = await ensembleCalcule(db);
+  await redaterActivitesCloses(db, effectifs);
   const reponse = { d0, horizon: horizonDe(d0), projets: effectifs, ignores: [] as never[] };
   let resultat: Reponse = { ...reponse, lignes: 0, avertissements: [] };
   if (effectifs.length > 0) {

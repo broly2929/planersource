@@ -29,7 +29,7 @@ test('E2E-809 : captures de la Feuille de temps à 1440 et 1024 px (sans asserti
   await page.getByText('Choisissez une ressource.').waitFor();
   await photographier(page, 'choix');
   await page.goto(adresseAutrui(S, m.alice.id));
-  const c = caseCharge(page, '1 Tâche A', 'lun. 12/01');
+  const c = caseCharge(page, '1 Tâche A', 'lun. 12 janv.');
   await c.waitFor();
   await photographier(page, 'feuille');
   await c.click();

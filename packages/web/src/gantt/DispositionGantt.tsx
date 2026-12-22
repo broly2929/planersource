@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import {
   useCallback,
   useEffect,
@@ -155,7 +156,7 @@ export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
       <Menu.Trigger asChild ref={bouton}>
         <Button variante="secondaire">
           <Columns3 aria-hidden className="size-4" />
-          Colonnes
+          {t('Colonnes')}
         </Button>
       </Menu.Trigger>
       <Menu.Portal>
@@ -189,7 +190,7 @@ export function MenuColonnes({ etat }: { etat: EtatDisposition }) {
             onSelect={etat.retablir}
             className="flex h-8 cursor-default items-center rounded-ui pr-3 pl-9 whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte"
           >
-            Rétablir l'affichage par défaut
+            {t("Rétablir l'affichage par défaut")}
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>
@@ -279,7 +280,7 @@ function PoigneeColonne({
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
-      aria-label={`Largeur de la colonne ${titre}`}
+      aria-label={t('Largeur de la colonne {0}', titre)}
       aria-valuenow={actuelle ?? undefined}
       aria-valuemin={minimum}
       onKeyDown={surTouche}
@@ -521,7 +522,7 @@ export function DispositionGantt({
         role="separator"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label="Largeur du tableau"
+        aria-label={t('Largeur du tableau')}
         aria-valuenow={largeur ?? undefined}
         aria-valuemin={TABLEAU_MIN}
         aria-valuemax={maximum}

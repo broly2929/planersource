@@ -18,7 +18,7 @@ import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
 
 const LEADER = 'leader_metier' as unknown as Role;
-const DATE = /^\d{2}\/\d{2}\/\d{4}$/;
+const DATE = /^\d{4}\/\d{2}\/\d{2}$/;
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();

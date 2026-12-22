@@ -13,19 +13,19 @@ const largeur = (p: { debut: string; fin: string }, zoom: 'jour' | 'semaine' | '
   (joursEntre(p.debut, p.fin) + 1) * PX_PAR_JOUR[zoom];
 
 describe('GEO-10 : extension de plage', () => {
-  it('jour, 1300 px : fin au 28/02/2027, largeur 1344', () => {
+  it('jour, 1300 px : fin au 2027/02/28, largeur 1344', () => {
     const p = etendrePlage(PLAGE, 1300, 'jour');
     expect(p).toEqual({ debut: '2027-01-04', fin: '2027-02-28' });
     expect(largeur(p, 'jour')).toBe(1344);
   });
 
-  it('semaine, 1300 px : fin au 20/06/2027, largeur 1344', () => {
+  it('semaine, 1300 px : fin au 2027/06/20, largeur 1344', () => {
     const p = etendrePlage(PLAGE, 1300, 'semaine');
     expect(p).toEqual({ debut: '2027-01-04', fin: '2027-06-20' });
     expect(largeur(p, 'semaine')).toBe(1344);
   });
 
-  it('mois, 1300 px : fin au 28/11/2027, largeur 1316', () => {
+  it('mois, 1300 px : fin au 2027/11/28, largeur 1316', () => {
     const p = etendrePlage(PLAGE, 1300, 'mois');
     expect(p).toEqual({ debut: '2027-01-04', fin: '2027-11-28' });
     expect(largeur(p, 'mois')).toBe(1316);

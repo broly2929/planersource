@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useMemo } from 'react';
 import {
   regrouperParChemin,
@@ -105,13 +106,15 @@ export function PlanningRessource({ id }: { id: number }) {
     [etatAbsences, plage],
   );
 
-  if (etat.statut === 'chargement') return <Chargement libelle="Chargement du planning…" />;
+  if (etat.statut === 'chargement') return <Chargement libelle={t('Chargement du planning…')} />;
   if (etat.statut === 'erreur') {
     return (
-      <Notification type="erreur">Impossible de charger le planning de la ressource.</Notification>
+      <Notification type="erreur">
+        {t('Impossible de charger le planning de la ressource.')}
+      </Notification>
     );
   }
-  if (lignes.length === 0) return <Vide>Aucune tâche pour cette ressource.</Vide>;
+  if (lignes.length === 0) return <Vide>{t('Aucune tâche pour cette ressource.')}</Vide>;
 
   // Colonnes resserrées (un pas de marge, sauf Drapeaux) : le tableau tient dans les 4/5 à 1024 px. Une ligne de
   // chemin n'a aucune valeur : les cellules ne sont rendues que pour une activité (D-343).
@@ -145,7 +148,7 @@ export function PlanningRessource({ id }: { id: number }) {
         // D-430 : le nom de l'activité mène au Gantt du projet, dialogue de l'activité ouvert (D-426) ; marge
         // ordinaire (non resserrée) pour que le texte ne colle pas au bord du tableau.
         id: 'activite',
-        titre: 'Activité',
+        titre: t('Activité'),
         large: true,
         cellule: (l) =>
           l.projet && l.activite ? (
@@ -160,14 +163,14 @@ export function PlanningRessource({ id }: { id: number }) {
             <span className="text-texte-second">{celluleActivite(l)}</span>
           ),
       },
-      { id: 'debut', titre: 'Début', cellule: (l) => formaterDate(l.debut_planifie) },
-      { id: 'fin', titre: 'Fin', cellule: (l) => formaterDate(l.fin_planifiee) },
-      { id: 'assigne', titre: 'Assigné', cellule: (l) => formaterNombre(l.charge_assignee) },
-      { id: 'reel', titre: 'Réel', cellule: (l) => formaterNombre(l.charge_reelle) },
+      { id: 'debut', titre: t('Début'), cellule: (l) => formaterDate(l.debut_planifie) },
+      { id: 'fin', titre: t('Fin'), cellule: (l) => formaterDate(l.fin_planifiee) },
+      { id: 'assigne', titre: t('Assigné'), cellule: (l) => formaterNombre(l.charge_assignee) },
+      { id: 'reel', titre: t('Réel'), cellule: (l) => formaterNombre(l.charge_reelle) },
       { id: 'reste', titre: mots.reste, cellule: (l) => formaterNombre(l.reste_a_faire) },
       {
         id: 'drapeaux',
-        titre: 'Drapeaux',
+        titre: t('Drapeaux'),
         classeEntete: CLASSE_ENTETE_DRAPEAUX,
         classeCellule: CLASSE_CELLULE_DRAPEAUX,
         cellule: (l) => (l.drapeaux.length > 0 ? <Drapeaux drapeaux={l.drapeaux} /> : null),
@@ -191,10 +194,10 @@ export function PlanningRessource({ id }: { id: number }) {
   );
 
   return (
-    <section aria-label="Planning de la ressource" className="flex flex-col gap-4">
+    <section aria-label={t('Planning de la ressource')} className="flex flex-col gap-4">
       {datees.length === 0 && (
         <Notification type="info">
-          Planning non calculé : aucune date planifiée pour les tâches affichées.
+          {t('Planning non calculé : aucune date planifiée pour les tâches affichées.')}
         </Notification>
       )}
       <div className="flex items-center gap-4">
@@ -203,12 +206,15 @@ export function PlanningRessource({ id }: { id: number }) {
       </div>
       <DispositionGantt
         etat={disposition}
-        propsTableau={{ 'aria-label': 'Tableau du planning de la ressource' }}
-        propsCalendrier={{ ref: zoneSvg, 'aria-label': 'Calendrier du planning de la ressource' }}
+        propsTableau={{ 'aria-label': t('Tableau du planning de la ressource') }}
+        propsCalendrier={{
+          ref: zoneSvg,
+          'aria-label': t('Calendrier du planning de la ressource'),
+        }}
         tableau={
           <Table
             compact
-            legende="Tâches de la ressource"
+            legende={t('Tâches de la ressource')}
             colonnes={colonnes}
             lignes={affichees}
             cle={cleAffichee}

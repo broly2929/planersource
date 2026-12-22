@@ -37,7 +37,7 @@ async function cellulesMois(page: Page, ligne: ReturnType<Page['locator']>) {
   return { tds, premier: n - 12 };
 }
 
-test('E2E-951-r1 : Bilan à date, mois de départ 12/2026 avant le premier mois figé : « Disponible » à « — » en 12/2026, valeurs figées ensuite, cellule de la ressource sans disponible ni écart', async ({
+test('E2E-951-r1 : Bilan à date, mois de départ 2026/12 avant le premier mois figé : « Disponible » à « — » en 2026/12, valeurs figées ensuite, cellule de la ressource sans disponible ni écart', async ({
   page,
   request,
 }) => {
@@ -64,8 +64,8 @@ test('E2E-951-r1 : Bilan à date, mois de départ 12/2026 avant le premier mois 
   await expect(bilan(page)).toBeVisible();
   const mois = (await bilan(page).getByRole('columnheader').allTextContents())
     .map((x) => x.trim())
-    .filter((x) => /^\d{2}\/\d{4}$/.test(x));
-  expect(mois[0]).toBe('12/2026');
+    .filter((x) => /^\d{4}\/\d{2}$/.test(x));
+  expect(mois[0]).toBe('2026/12');
   expect(mois).toHaveLength(12);
 
   const disponible = bilan(page)

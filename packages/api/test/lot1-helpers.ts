@@ -28,7 +28,7 @@ export async function creerActeur(
 /** Appels HTTP de l'API, avec le cookie d'un acteur ou sans session. */
 export function appel(ctx: TestCtx, acteur?: Acteur) {
   const call = (
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     payload?: Corps,
   ): Promise<LightMyRequestResponse> =>
@@ -42,6 +42,7 @@ export function appel(ctx: TestCtx, acteur?: Acteur) {
     get: (url: string) => call('GET', url),
     post: (url: string, payload?: Corps) => call('POST', url, payload ?? {}),
     patch: (url: string, payload: Corps) => call('PATCH', url, payload),
+    put: (url: string, payload: Corps) => call('PUT', url, payload),
     delete: (url: string) => call('DELETE', url),
   };
 }

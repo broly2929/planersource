@@ -72,7 +72,7 @@ test('E2E-5-r1 : l’administrateur crée un calendrier avec un jour férié', a
   await ferie.getByLabel('Date').fill('2027-05-01');
   await ferie.getByLabel('Libellé').fill('Fête du travail');
   await ferie.getByRole('button', { name: 'Ajouter' }).click();
-  await expect(page.getByRole('row', { name: /2027-05-01.*Fête du travail/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /2027\/05\/01.*Fête du travail/ })).toBeVisible();
 });
 
 test('E2E-6-r2 : l’administrateur crée un projet (code, chef, début)', async ({

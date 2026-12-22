@@ -1,6 +1,7 @@
 {
   "authentification": [
     "e2e-build.spec.ts",
+    "langue.spec.ts",
     "login.spec.ts",
     "lot3b-connexion.spec.ts",
     "lot5b.spec.ts",
@@ -16,6 +17,7 @@
     "version.spec.ts"
   ],
   "utilisateurs-equipes-calendriers": [
+    "dates.spec.ts",
     "efficacite-personne.spec.ts",
     "absences-grille.spec.ts",
     "absences-suite.spec.ts",
@@ -50,11 +52,16 @@
     "securite-2.spec.ts",
     "suppression-utilisateur.spec.ts",
     "taux-2.spec.ts",
+    "situations.spec.ts",
+    "champs-libres.spec.ts",
+    "profil-conges.spec.ts",
     "libelles.spec.ts",
     "conges-previsionnels.spec.ts",
     "feries-pays.spec.ts"
   ],
   "projets": [
+    "modele-parent.spec.ts",
+    "equipe-activite.spec.ts",
     "affectation-masse.spec.ts",
     "bornes-affectation.spec.ts",
     "charge-equipe.spec.ts",

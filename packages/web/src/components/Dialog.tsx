@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import {
@@ -234,7 +235,7 @@ export function Dialog({
               <RadixDialog.Title className="text-titre font-semibold">{titre}</RadixDialog.Title>
             </div>
             <RadixDialog.Close
-              aria-label="Fermer"
+              aria-label={t('Fermer')}
               className="rounded-ui p-1 text-texte-aide hover:bg-surface-entete"
             >
               <X aria-hidden className="size-4" />
@@ -246,9 +247,9 @@ export function Dialog({
           <Controle.Provider value={controle.current}>{children}</Controle.Provider>
           {confirmation && (
             <Confirmation
-              titre="Abandonner les modifications ?"
-              description="Les modifications non enregistrées seront perdues."
-              libelleConfirmer="Abandonner"
+              titre={t('Abandonner les modifications ?')}
+              description={t('Les modifications non enregistrées seront perdues.')}
+              libelleConfirmer={t('Abandonner')}
               action={async () => undefined}
               onSucces={() => {
                 fermerConfirmation();

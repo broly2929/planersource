@@ -33,7 +33,7 @@ import { fermerEnAbandonnant } from './garde-dialogue-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const TITRE_ACTIVITE = 'Modifier l’activité';
-const BARRE_Q = 'Tâche Q, du 11/01/2027 au 13/01/2027';
+const BARRE_Q = 'Tâche Q, du 2027/01/11 au 2027/01/13';
 const T_PARENT_ASSIGNE = 'Une activité avec des ressources assignées ne peut pas avoir d’enfant.';
 const T_PARENT_CLOS = 'Le projet ou l’activité parente est clos.';
 const NOUVELLE_ACTIVITE = 'Nouvelle activité';
@@ -772,7 +772,7 @@ test('E2E-205 : dialogue de copie du Gantt : titre, valeurs préremplies, case �
   const d = page.getByRole('dialog', { name: 'Copier Projet E2E205', exact: true });
   await expect(d).toBeVisible();
   await expect(d.getByLabel('Nom')).toHaveValue('Copie de Projet E2E205');
-  await expect(d.getByLabel('Date de début')).toHaveValue('2027-01-04');
+  await expect(d.getByLabel('Date de début')).toHaveValue('2027/01/04');
   await expect(d.getByRole('checkbox', { name: 'Enregistrer comme modèle' })).toHaveCount(0);
   await d.getByRole('button', { name: 'Annuler' }).click();
   await expect(d).toHaveCount(0);

@@ -8,16 +8,14 @@ export function formaterNombre(n: number): string {
   return String(arrondi === 0 ? 0 : arrondi).replace('.', ',');
 }
 
-/** AAAA-MM-JJ → JJ/MM/AAAA. */
+/** AAAA-MM-JJ → AAAA/MM/JJ. */
 export function formaterDate(jour: string): string {
-  const [a, m, j] = jour.split('-');
-  return `${j}/${m}/${a}`;
+  return jour.replaceAll('-', '/');
 }
 
-/** AAAA-MM → MM/AAAA. */
+/** AAAA-MM → AAAA/MM. */
 export function formaterMois(mois: string): string {
-  const [a, m] = mois.split('-');
-  return `${m}/${a}`;
+  return mois.replace('-', '/');
 }
 
 /**

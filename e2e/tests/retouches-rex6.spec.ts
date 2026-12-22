@@ -92,7 +92,7 @@ test('E2E-558-r1 : « Nouveau modèle » : date de début préremplie à la date
   await page.getByRole('button', { name: 'Nouveau modèle' }).click();
   const d = page.getByRole('dialog', { name: 'Nouveau modèle' });
   const champ = d.getByLabel('Date de début', { exact: true });
-  await expect(champ).toHaveValue('2027-01-06');
+  await expect(champ).toHaveValue('2027/01/06');
   await expect(champ).toHaveAttribute('required', '');
   await expect(d.getByText(AIDE_MODELE, { exact: true })).toBeVisible();
   await expect(champ).toHaveAccessibleDescription(AIDE_MODELE);
@@ -172,7 +172,7 @@ test('E2E-561 : Gantt, dialogue d’un lien : libellés des types et aide selon 
   await page.goto(`/projets/${m.projet.id}?onglet=gantt&zoom=jour`);
   await expect(barre(page, m.a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   await expect(page.locator('svg [data-lien-id]')).toHaveCount(1);
   const b = (await barre(page, m.a.id).boundingBox())!;
@@ -214,7 +214,7 @@ test('E2E-562-r3 : « Modifier l’activité » : « Début planifié » et « F
   expect(yFinPlanifiee).toBeGreaterThanOrEqual(yDebutPlanifie);
 });
 
-test('E2E-563 : « Modifier l’activité » avant et après « Calculer » : « — » puis dates planifiées JJ/MM/AAAA à jour', async ({
+test('E2E-563 : « Modifier l’activité » avant et après « Calculer » : « — » puis dates planifiées AAAA/MM/JJ à jour', async ({
   page,
   request,
 }) => {
@@ -236,8 +236,8 @@ test('E2E-563 : « Modifier l’activité » avant et après « Calculer » : «
   await page.getByRole('tab', { name: 'Planning' }).click();
   await page.getByRole('button', { name: 'Modifier Tâche A', exact: true }).click();
   const d2 = page.getByRole('dialog', { name: 'Modifier l’activité' });
-  await expect(d2.locator('[data-planifie="debut"]')).toHaveText('11/01/2027');
-  await expect(d2.locator('[data-planifie="fin"]')).toHaveText('15/01/2027');
+  await expect(d2.locator('[data-planifie="debut"]')).toHaveText('2027/01/11');
+  await expect(d2.locator('[data-planifie="fin"]')).toHaveText('2027/01/15');
 });
 
 /** Accueil : chef, projet « Projet <s> » avec « Tâche A » (Alice, initiales « AL »), calculé. */
@@ -354,14 +354,14 @@ test('E2E-568-r1 : logo depuis la Feuille de temps avec une saisie non enregistr
   await page.goto(adresseFeuille(S));
   await expect(page.getByRole('heading', { name: 'Feuille de temps', level: 1 })).toBeVisible();
   const ecritures = ecouterEcritures(page);
-  await caseCharge(page, '1 Tâche A', 'lun. 12/01').fill('1');
+  await caseCharge(page, '1 Tâche A', 'lun. 12 janv.').fill('1');
   const logo = page.getByRole('link', { name: 'PlanerSource', exact: true });
   await logo.click();
   await expect(confirmation(page)).toBeVisible();
   await confirmation(page).getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(confirmation(page)).toHaveCount(0);
   await expect(page).toHaveURL(adresseFeuille(S));
-  await expect(caseCharge(page, '1 Tâche A', 'lun. 12/01')).toHaveValue('1');
+  await expect(caseCharge(page, '1 Tâche A', 'lun. 12 janv.')).toHaveValue('1');
 
   await logo.click();
   await cliquerDansConfirmation(

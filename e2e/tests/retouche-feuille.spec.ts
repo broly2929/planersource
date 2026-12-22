@@ -15,7 +15,7 @@ import {
 } from './autrui-e-helpers.js';
 
 const A = '1 Tâche A';
-const LUN = 'lun. 12/01';
+const LUN = 'lun. 12 janv.';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul4b();

@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
 import { Button } from '../../components/Button';
 import { TEXTES_AIDE, type EtatAide, type EvenementAide, type OngletAide } from './aide-logique';
@@ -60,7 +61,7 @@ export function AideOnglet({
     <div ref={racine} className="relative">
       <Button
         variante="secondaire"
-        aria-label={`Aide : ${titre}`}
+        aria-label={t('Aide : {0}', titre)}
         aria-expanded={ouvert}
         aria-controls={ouvert ? id : undefined}
         onClick={() => envoyer({ type: 'basculer', onglet })}

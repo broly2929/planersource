@@ -1,3 +1,5 @@
+import type { Langue } from '../langue/index.js';
+
 export type Role =
   'administrateur' | 'chef_de_projet' | 'leader_metier' | 'ressource' | 'controleur_gestion';
 
@@ -44,3 +46,11 @@ export function toPublicUser(row: UtilisateurRow) {
     doit_changer_mot_de_passe: row.doit_changer_mot_de_passe,
   };
 }
+
+/** Colonnes d'une session : celles du compte, plus sa langue (SPEC §8 point 12 c), absente des listes d'utilisateurs. */
+export const SESSION_COLUMNS = `${USER_COLUMNS}, langue`;
+
+export type SessionRow = UtilisateurRow & { langue: Langue | null };
+
+/** Compte connecté, rendu par la connexion et par `GET /api/auth/me`. */
+export const toSessionUser = (row: SessionRow) => ({ ...toPublicUser(row), langue: row.langue });

@@ -62,7 +62,7 @@ const nonNuls = <T extends { mois: string }>(l: T[]) =>
   );
 
 describe('Mesures et valorisation, fonctions pures (SPEC §12.7, arretes-1)', () => {
-  it('ARC-1 : A1 × Alice, lecture 15/02/2027 : mois en jours et en euros, mesures de la paire', () => {
+  it('ARC-1 : A1 × Alice, lecture 2027/02/15 : mois en jours et en euros, mesures de la paire', () => {
     const j = jours(A1, '2027-02-15');
     expect(nonNuls(j.mois)).toEqual([
       { mois: '2027-01', realise: 1, realise_non_valide: 0, reste: 0 },
@@ -107,7 +107,7 @@ describe('Mesures et valorisation, fonctions pures (SPEC §12.7, arretes-1)', ()
     });
   });
 
-  it('ARC-2 : A2 × Dave, lecture 15/02/2027 : 07/2027 sans taux, marqué incomplet', () => {
+  it('ARC-2 : A2 × Dave, lecture 2027/02/15 : 2027/07 sans taux, marqué incomplet', () => {
     const j = jours(A2, '2027-02-15');
     expect(nonNuls(j.mois)).toEqual([
       { mois: '2027-01', realise: 2, realise_non_valide: 0, reste: 0 },
@@ -157,7 +157,7 @@ describe('Mesures et valorisation, fonctions pures (SPEC §12.7, arretes-1)', ()
     ).toEqual({ vendu: 9, ecart_terminaison: 0.5 });
   });
 
-  it('ARC-4 : lecture 20/02/2027, A1 × Alice : réalisé à date 3, non validé 2, reste 1,5 ; charge par mois inchangée', () => {
+  it('ARC-4 : lecture 2027/02/20, A1 × Alice : réalisé à date 3, non validé 2, reste 1,5 ; charge par mois inchangée', () => {
     const j = jours(A1, '2027-02-20');
     expect(j.vie).toEqual({ realise: 3, realise_non_valide: 2, reste: 1.5, terminaison: 4.5 });
     const e = euros(A1, '2027-02-20', ALICE, DEV).vie;

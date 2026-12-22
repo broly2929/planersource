@@ -26,7 +26,7 @@ const entetePlan = (annee: number, mois: number): string =>
     'Activité',
     ...Array.from({ length: 12 }, (_, i) => {
       const t = annee * 12 + (mois - 1) + i;
-      return `${String((t % 12) + 1).padStart(2, '0')}/${Math.floor(t / 12)}`;
+      return `${Math.floor(t / 12)}/${String((t % 12) + 1).padStart(2, '0')}`;
     }),
   ].join(';');
 const ZEROS = '0;0;0;0;0;0;0;0;0;0;0;0';
@@ -129,7 +129,7 @@ test('E2E-383-r4 : Plan de charge, « Exporter CSV » : fichier selon les filtre
   await listeEquipe(page).selectOption({ label: 'Alpha 6F' });
   await page.getByLabel('Mois de départ').fill('2027-05');
   await expect(page).toHaveURL(/[?&]debut=2027-05/);
-  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('05/2027');
+  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('2027/05');
   const url = page.url();
   const filtre = await telecharger(page, exportPlan(page));
   expect(filtre.nom).toBe('pilotage-2027-05.csv');
@@ -154,10 +154,10 @@ test('E2E-384 : Validation, dialogue « Exporter les imputations » : champs pr�
   await ouvrirValidation(page);
   await ouvrirExport(page).click();
   await expect(dialogue(page)).toBeVisible();
-  await expect(champDu(page)).toHaveAttribute('type', 'date');
-  await expect(champAu(page)).toHaveAttribute('type', 'date');
-  await expect(champDu(page)).toHaveValue('2026-01-12');
-  await expect(champAu(page)).toHaveValue('2026-01-18');
+  await expect(champDu(page)).toHaveAttribute('placeholder', 'AAAA/MM/JJ');
+  await expect(champAu(page)).toHaveAttribute('placeholder', 'AAAA/MM/JJ');
+  await expect(champDu(page)).toHaveValue('2026/01/12');
+  await expect(champAu(page)).toHaveValue('2026/01/18');
   expect(await options(dialogue(page).getByLabel('Équipe', { exact: true }))).toEqual([
     'Toutes',
     'Sans équipe',
@@ -169,18 +169,18 @@ test('E2E-384 : Validation, dialogue « Exporter les imputations » : champs pr�
   expect(fichier.nom).toBe('imputations-2026-01-12-2026-01-18.csv');
   expect(fichier.lignes[0]).toBe(ENTETE_IMP);
   expect(fichier.lignes).toContain(
-    'Alice 4B;;12/01/2026;Soumise;P4B · Projet P4B;1 Tâche A;12/01/2026;1,5',
+    'Alice 4B;;2026/01/12;Soumise;P4B · Projet P4B;1 Tâche A;2026/01/12;1,5',
   );
   expect(fichier.lignes).toContain(
-    'Alice 4B;;12/01/2026;Soumise;Q4B · Projet Q4B;1 Tâche B;13/01/2026;1',
+    'Alice 4B;;2026/01/12;Soumise;Q4B · Projet Q4B;1 Tâche B;2026/01/13;1',
   );
   await expect(dialogue(page)).toHaveCount(0);
   await expect(ouvrirExport(page)).toBeFocused();
 
   await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click();
   await ouvrirExport(page).click();
-  await expect(champDu(page)).toHaveValue('2026-01-19');
-  await expect(champAu(page)).toHaveValue('2026-01-25');
+  await expect(champDu(page)).toHaveValue('2026/01/19');
+  await expect(champAu(page)).toHaveValue('2026/01/25');
 });
 
 test('E2E-385 : dialogue d’export : période invalide, 366 jours acceptés, 367 refusés, Échap sans téléchargement', async ({
@@ -246,7 +246,7 @@ test('E2E-386-r3 : chef de projet : projets nommés sans « Autres projets » (D
   );
   expect(imputations.lignes).toEqual([
     ENTETE_IMP,
-    'Alice 4B;;12/01/2026;Soumise;P4B · Projet P4B;1 Tâche A;12/01/2026;1,5',
+    'Alice 4B;;2026/01/12;Soumise;P4B · Projet P4B;1 Tâche A;2026/01/12;1,5',
   ]);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
@@ -335,7 +335,7 @@ test('E2E-387-r8 : parcours complet à l’écran (administrateur seul) : entit�
   await connecterAvec(page, EMAIL_RES);
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Feuille de temps', level: 1 })).toBeVisible();
-  await caseCharge(page, ACTIVITE, 'lun. 12/01').fill('1');
+  await caseCharge(page, ACTIVITE, 'lun. 12 janv.').fill('1');
   await bouton(page, 'Enregistrer').click();
   await expect(statutOk(page, 'Feuille enregistrée.')).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
@@ -359,6 +359,6 @@ test('E2E-387-r8 : parcours complet à l’écran (administrateur seul) : entit�
   expect(imputations.nom).toBe('imputations-2026-01-12-2026-01-18.csv');
   expect(imputations.lignes).toEqual([
     ENTETE_IMP,
-    'Ressource 6F;Équipe 6F;12/01/2026;Brouillon;6F · Projet 6F;1 Tâche 6F;12/01/2026;1',
+    'Ressource 6F;Équipe 6F;2026/01/12;Brouillon;6F · Projet 6F;1 Tâche 6F;2026/01/12;1',
   ]);
 });

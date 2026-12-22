@@ -119,21 +119,24 @@ test('E2E-909-r1 : l’administrateur enregistre un arrêté à l’écran (date
   const d = dialogue(page);
   await expect(d.getByText('Tous les projets.')).toBeVisible();
   // Date préremplie et bornée à la date du navigateur (06/01/2027) ; date future : bouton désactivé.
-  await expect(d.getByLabel('Date du bilan')).toHaveValue('2027-01-06');
-  await expect(d.getByLabel('Date du bilan')).toHaveAttribute('max', '2027-01-06');
+  await expect(d.getByLabel('Date du bilan')).toHaveValue('2027/01/06');
   await expect(d.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
   await d.getByLabel('Nom').fill(`Fin novembre ${s}`);
   await d.getByLabel('Date du bilan').fill('2027-01-07');
+  await d.getByLabel('Date du bilan').blur();
+  await expect(d.getByText('Valeur attendue entre 2000/01/01 et 2027/01/06.')).toBeVisible();
   await expect(d.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+  // Sélecteur ouvert sur une date refusée, puis date juste tapée : le champ porteur du calendrier ne bloque rien (D-473).
+  await d.getByRole('button', { name: 'Ouvrir le sélecteur' }).click();
   await d.getByLabel('Date du bilan').fill(A_PASSE);
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
 
   // Nouvel arrêté choisi, liste relue, en-tête, tableau.
-  await expect(liste(page).locator('option:checked')).toHaveText(`Fin novembre ${s} (30/11/2026)`);
+  await expect(liste(page).locator('option:checked')).toHaveText(`Fin novembre ${s} (2026/11/30)`);
   await expect(page).toHaveURL(/onglet=arretes&debut=2027-01.*&arrete=\d+/);
   await expect(
-    page.getByText(/^Bilan au 30\/11\/2026, enregistré le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2} par /),
+    page.getByText(/^Bilan au 2026\/11\/30, enregistré le \d{4}\/\d{2}\/\d{2} à \d{2}:\d{2} par /),
   ).toContainText(NOM_ADMIN);
   await expect(table(page)).toBeVisible();
   await expect(cellules(ligne(page, `Alice ${s}`).first()).nth(1)).toHaveText('2');
@@ -167,7 +170,7 @@ test('E2E-910-r1 : chef de projet : onglet présent, arrêté de l’administrat
   await connecterAvec(page, `chef-${s}@ar.test`);
   await page.goto(ADRESSE);
   await expect(page.getByRole('tab', { name: 'Bilan à date', exact: true })).toBeVisible();
-  await expect(liste(page).locator('option:checked')).toHaveText(`Admin ${s} (30/11/2026)`);
+  await expect(liste(page).locator('option:checked')).toHaveText(`Admin ${s} (2026/11/30)`);
   await expect(table(page)).toBeVisible();
   await expect(ligne(page, `Alice ${s}`).first()).toBeVisible();
   await expect(ligne(page, `Bob ${s}`).first()).toBeVisible();
@@ -178,10 +181,12 @@ test('E2E-910-r1 : chef de projet : onglet présent, arrêté de l’administrat
   const d = dialogue(page);
   await expect(d.getByText('Les projets dont vous êtes chef.')).toBeVisible();
   await d.getByLabel('Nom').fill(`Chef ${s}`);
+  // Sélecteur ouvert sur une date refusée, puis date juste tapée : le champ porteur du calendrier ne bloque rien (D-473).
+  await d.getByRole('button', { name: 'Ouvrir le sélecteur' }).click();
   await d.getByLabel('Date du bilan').fill(A_PASSE);
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
-  await expect(liste(page).locator('option:checked')).toHaveText(`Chef ${s} (30/11/2026)`);
+  await expect(liste(page).locator('option:checked')).toHaveText(`Chef ${s} (2026/11/30)`);
   expect(id).toBeGreaterThan(0);
 
   // Un chef sans aucun projet : « Aucun projet pour ce bilan. ».
@@ -212,7 +217,7 @@ test('E2E-911-r3 : « Exporter l’arrêté (CSV) » et « Exporter CSV » : adr
   );
   expect(
     l[1]!.startsWith(
-      `TA1-${s} · Projet un ${s};;1 Analyse ${s};Alice ${s};01/2027;0;2;2;0;1200;1200;;;non;non`,
+      `TA1-${s} · Projet un ${s};;1 Analyse ${s};Alice ${s};2027/01;0;2;2;0;1200;1200;;;non;non`,
     ),
   ).toBe(true);
   expect(l).toHaveLength(5);
@@ -244,7 +249,7 @@ test('E2E-912-r1 : suppression par l’administrateur avec confirmation ; le plu
   const recent = await arrete(request, `Récent ${s}`, A_PASSE);
   await loginAsAdmin(page);
   await page.goto(`${ADRESSE}&arrete=999999`);
-  await expect(liste(page).locator('option:checked')).toHaveText(`Récent ${s} (30/11/2026)`);
+  await expect(liste(page).locator('option:checked')).toHaveText(`Récent ${s} (2026/11/30)`);
   await expect(page).toHaveURL(new RegExp(`arrete=${recent}`));
   await expect(table(page)).toBeVisible();
 
@@ -255,7 +260,7 @@ test('E2E-912-r1 : suppression par l’administrateur avec confirmation ; le plu
   await expect(c.getByText(`Le bilan Récent ${s} sera supprimé définitivement.`)).toBeVisible();
   await c.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(c).toHaveCount(0);
-  await expect(liste(page).locator('option:checked')).toHaveText(`Ancien ${s} (01/11/2026)`);
+  await expect(liste(page).locator('option:checked')).toHaveText(`Ancien ${s} (2026/11/01)`);
   await expect(page).toHaveURL(new RegExp(`arrete=${ancien}`));
 
   await page.getByRole('button', { name: `Supprimer le bilan Ancien ${s}`, exact: true }).click();

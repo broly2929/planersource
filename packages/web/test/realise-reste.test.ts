@@ -200,18 +200,18 @@ describe('RRW-2 : tableau « Réalisé / Reste », « Par projet »', () => {
 });
 
 describe('RRW-3 : export du tableau « Réalisé / Reste »', () => {
-  it('en-têtes « MM/AAAA Réalisé » et « MM/AAAA Reste » ; valeurs numériques ; ni « Disponible » ni « Écart »', () => {
+  it('en-têtes « AAAA/MM Réalisé » et « AAAA/MM Reste » ; valeurs numériques ; ni « Disponible » ni « Écart »', () => {
     const { entetes, lignes } = lignesExport(tableau('realise-reste', 'ressource'), []);
     expect(entetes).toEqual([
       'Ressource',
       'Projet',
       'Activité',
-      '01/2027 Réalisé',
-      '01/2027 Reste',
-      '02/2027 Réalisé',
-      '02/2027 Reste',
-      '03/2027 Réalisé',
-      '03/2027 Reste',
+      '2027/01 Réalisé',
+      '2027/01 Reste',
+      '2027/02 Réalisé',
+      '2027/02 Reste',
+      '2027/03 Réalisé',
+      '2027/03 Reste',
     ]);
     expect(lignes[0]).toEqual(['Alice', '', '', 1.25, 0, 0, 0.5, 0, 2]);
     expect(lignes).toHaveLength(8);

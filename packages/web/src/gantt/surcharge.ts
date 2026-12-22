@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import {
   DECALAGE_BARRE,
   HAUTEUR_BARRE,
@@ -49,6 +50,6 @@ export function texteSurcharge(jours: string[]): string {
   if (jours.length === 0) return '';
   const listes = jours.slice(0, MAX_ANNONCE).map(formaterDate).join(', ');
   const reste = jours.length - MAX_ANNONCE;
-  const suite = reste <= 0 ? '' : reste === 1 ? ' et 1 autre' : ` et ${reste} autres`;
-  return `, jours en surcharge : ${listes}${suite}`;
+  const suite = reste <= 0 ? '' : reste === 1 ? t(' et 1 autre') : t(' et {0} autres', reste);
+  return t(', jours en surcharge : {0}{1}', listes, suite);
 }

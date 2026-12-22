@@ -1,3 +1,5 @@
+import { formaterJour } from './dates';
+import { t } from './langue';
 /**
  * Bornes de l'affectation au projet dans « Assigner une ressource » (D-449, SPEC §4 « Absences et charge depuis le
  * taux » point 15) : rien n'est planifié ni imputé hors de ces dates (§5.4, §4 point 33). Aucun blocage.
@@ -13,21 +15,19 @@ export interface CandidatAssignation {
   bornes: BornesAffectation;
 }
 
-const jjmmaaaa = (iso: string): string => {
-  const [a, m, j] = iso.split('-');
-  return `${j}/${m}/${a}`;
-};
-
 /** Texte sous la liste « Ressource » ; null sans affectation ou sans borne. */
 export function texteBornesAffectation(b: BornesAffectation | undefined): string | null {
   if (!b || (!b.date_debut && !b.date_fin)) return null;
   const periode =
     b.date_debut && b.date_fin
-      ? `du ${jjmmaaaa(b.date_debut)} au ${jjmmaaaa(b.date_fin)}`
+      ? t('du {0} au {1}', formaterJour(b.date_debut), formaterJour(b.date_fin))
       : b.date_debut
-        ? `à partir du ${jjmmaaaa(b.date_debut)}`
-        : `jusqu'au ${jjmmaaaa(b.date_fin as string)}`;
-  return `Affectation au projet : ${periode}. Rien n'est planifié ni imputé hors de ces dates.`;
+        ? t('à partir du {0}', formaterJour(b.date_debut))
+        : t("jusqu'au {0}", formaterJour(b.date_fin as string));
+  return t(
+    "Affectation au projet : {0}. Rien n'est planifié ni imputé hors de ces dates.",
+    periode,
+  );
 }
 
 /**

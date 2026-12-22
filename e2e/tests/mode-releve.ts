@@ -33,6 +33,8 @@ export async function releverEcran(page: Page): Promise<Releve> {
         if (el.closest('[role=group][aria-label="Mode d’affichage"]')) continue;
         // Bouton « Changer de projet » du titre de la fiche (D-437) : absent de la référence, écarté (SMB-5-r6).
         if (el.closest('h1 [title="Changer de projet"]')) continue;
+        // Bouton « Ouvrir le sélecteur » des champs de date (D-473) : absent de la référence, écarté (SMB-5-r7).
+        if (el.closest('[title="Ouvrir le sélecteur"]')) continue;
         const r = el.getBoundingClientRect();
         if (el.tagName !== 'BODY' && (r.width === 0 || r.height === 0)) continue;
         const balise = el.tagName.toLowerCase();
@@ -47,7 +49,7 @@ export async function releverEcran(page: Page): Promise<Releve> {
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 30)
-          .replace(/(Dernier calcul : )\d{2}\/\d{2}\/\d{4}/, '$1JJ/MM/AAAA');
+          .replace(/(Dernier calcul : )\d{4}\/\d{2}\/\d{2}/, '$1AAAA/MM/JJ');
         const base = `${balise}|${el.getAttribute('role') ?? ''}|${texte}`;
         const rang = rangs.get(base) ?? 0;
         rangs.set(base, rang + 1);

@@ -1,3 +1,5 @@
+import { formaterJour } from '../dates';
+import { t } from '../langue';
 import { FilePlus, Pencil, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { ChampOtp } from '../components/ChampOtp';
@@ -8,6 +10,7 @@ import { BoutonIcone } from '../components/BoutonIcone';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Chargement, Vide } from '../components/Etat';
+import { ChampDate } from '../components/ChampDate';
 import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
@@ -34,37 +37,37 @@ function colonnes(
   onModifier: (m: Modele) => void,
 ): Colonne<Modele>[] {
   return [
-    { titre: 'Code', cellule: (m) => m.code },
+    { titre: t('Code'), cellule: (m) => m.code },
     {
-      titre: 'Nom',
+      titre: t('Nom'),
       cellule: (m) => (
         <Link to={`/projets/${m.id}`} className="text-accent underline hover:text-accent-hover">
           {m.nom}
         </Link>
       ),
     },
-    { titre: 'Début', cellule: (m) => m.date_debut },
+    { titre: t('Début'), cellule: (m) => formaterJour(m.date_debut) },
     ...(onCreer
       ? [
           {
-            titre: 'Actions',
+            titre: t('Actions'),
             cellule: (m: Modele) => (
               <span className="inline-flex gap-1">
                 {m.peut_ecrire && (
                   <BoutonIcone
-                    libelle={`Modifier ${m.nom}`}
+                    libelle={t('Modifier {0}', m.nom)}
                     icone={Pencil}
                     onClick={() => onModifier(m)}
                   />
                 )}
                 <Button
                   variante="secondaire"
-                  aria-label={`Créer un projet depuis ${m.nom}`}
-                  title={`Créer un projet depuis ${m.nom}`}
+                  aria-label={t('Créer un projet depuis {0}', m.nom)}
+                  title={t('Créer un projet depuis {0}', m.nom)}
                   onClick={() => onCreer(m)}
                 >
                   <FilePlus aria-hidden className="size-4" />
-                  Créer un projet
+                  {t('Créer un projet')}
                 </Button>
               </span>
             ),
@@ -83,7 +86,7 @@ function FormulaireModele({ onCree, onAnnuler }: { onCree: () => void; onAnnuler
   const [otp, setOtp] = useState('');
   return (
     <FormulaireDialogue
-      libelle="Créer"
+      libelle={t('Créer')}
       envoyer={() =>
         api('/api/modeles', {
           method: 'POST',
@@ -94,20 +97,20 @@ function FormulaireModele({ onCree, onAnnuler }: { onCree: () => void; onAnnuler
       onAnnuler={onAnnuler}
       conflit={CODE_UTILISE}
     >
-      <Field label="Code" required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
       <div className="flex flex-col gap-1">
-        <Field
-          label="Date de début"
-          type="date"
+        <ChampDate
+          label={t('Date de début')}
           required
           value={debut}
-          onChange={(e) => setDebut(e.target.value)}
+          onChange={setDebut}
           aria-describedby={idAide}
         />
         <p id={idAide} className="text-petit text-texte-aide">
-          Date de référence : à la copie, les dates du modèle sont décalées de l’écart entre cette
-          date et la date de début du nouveau projet.
+          {t(
+            'Date de référence : à la copie, les dates du modèle sont décalées de l’écart entre cette date et la date de début du nouveau projet.',
+          )}
         </p>
       </div>
       <ChampOtp valeur={otp} onChange={setOtp} aide={null} />
@@ -128,27 +131,27 @@ export function Modeles() {
 
   return (
     <Layout
-      titre="Modèles"
+      titre={t('Modèles')}
       actions={
         admin && (
           <Button onClick={() => setDialogue(true)}>
             <Plus aria-hidden className="size-4" />
-            Nouveau modèle
+            {t('Nouveau modèle')}
           </Button>
         )
       }
     >
       <Onglets>
-        {etat.statut === 'chargement' && <Chargement libelle="Chargement des modèles…" />}
+        {etat.statut === 'chargement' && <Chargement libelle={t('Chargement des modèles…')} />}
         {etat.statut === 'erreur' && (
-          <Notification type="erreur">Impossible de charger les modèles.</Notification>
+          <Notification type="erreur">{t('Impossible de charger les modèles.')}</Notification>
         )}
         {etat.statut === 'ok' && etat.donnees.length === 0 && (
-          <Vide>Aucun modèle pour le moment.</Vide>
+          <Vide>{t('Aucun modèle pour le moment.')}</Vide>
         )}
         {etat.statut === 'ok' && etat.donnees.length > 0 && (
           <Table
-            legende="Liste des modèles"
+            legende={t('Liste des modèles')}
             colonnes={colonnes(peutCreer ? setACopier : null, setAModifier)}
             lignes={etat.donnees}
             sansRessource={(m) => m.sans_ressource === true}
@@ -176,8 +179,8 @@ export function Modeles() {
         <Dialog
           ouvert={dialogue}
           onOuvertChange={setDialogue}
-          titre="Nouveau modèle"
-          description="Renseignez le code, le nom et la date de début."
+          titre={t('Nouveau modèle')}
+          description={t('Renseignez le code, le nom et la date de début.')}
         >
           <FormulaireModele
             onAnnuler={() => setDialogue(false)}

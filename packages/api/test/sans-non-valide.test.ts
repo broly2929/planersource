@@ -28,9 +28,9 @@ describe('Export du tableau sans « Dont non validé » (SPEC §12.7 points 8 et
       'Ressource',
       'Réalisé à date',
       'Reste à faire',
-      '01/2027',
-      '02/2027',
-      '03/2027',
+      '2027/01',
+      '2027/02',
+      '2027/03',
     ]);
     expect(charge.body).not.toMatch(/non valid/i);
     // ARC-4 : paire A1 × Alice à J = 20/02/2027, réalisé à date 3 (dont 2 non validés, donnée gardée), reste 1,5.
@@ -52,10 +52,10 @@ describe('Export du tableau sans « Dont non validé » (SPEC §12.7 points 8 et
       'Ressource',
       'Réalisé à date',
       'Reste à faire',
-      '01/2027 Réalisé',
-      '01/2027 Reste',
-      '02/2027 Réalisé',
-      '02/2027 Reste',
+      '2027/01 Réalisé',
+      '2027/01 Reste',
+      '2027/02 Réalisé',
+      '2027/02 Reste',
     ]);
     expect(rr.body).not.toMatch(/non valid/i);
     for (const l of lignes(rr.body).filter((x) => x !== '')) {
@@ -71,9 +71,9 @@ describe('Export du tableau sans « Dont non validé » (SPEC §12.7 points 8 et
       'Projet',
       'Activité',
       'Réalisé à date',
-      '01/2027',
-      '02/2027',
-      '03/2027',
+      '2027/01',
+      '2027/02',
+      '2027/03',
     ]);
   });
 
@@ -84,7 +84,7 @@ describe('Export du tableau sans « Dont non validé » (SPEC §12.7 points 8 et
       `/api/pilotage/export?debut=2027-01&affichage=charge&regroupement=projet&colonnes=mesure.realise,mesure.reste,mesure.terminaison&arrete=${a.id}`,
     );
     expect(r.statusCode, r.body).toBe(200);
-    const mois = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`);
+    const mois = Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`);
     expect(lignes(r.body)).toEqual([
       `Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;${mois.join(';')}`,
       'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',

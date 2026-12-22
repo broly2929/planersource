@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { CircleCheck, Pencil, UserMinus, UserPlus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
@@ -33,11 +34,20 @@ import {
   texteBornesAffectation,
   type CandidatAssignation,
 } from '../../bornesAffectation';
+import {
+  corpsEquipe,
+  equipeChoisie,
+  optionsEquipes,
+  texteRefusEquipe,
+  texteSuccesEquipe,
+  type ResultatEquipe,
+} from '../../assignationEquipe';
+import { Notification } from '../../components/Notification';
 import { MOTIF_RESTE_EQUIPE, motifResteCalcule } from '../../resteActivite';
 import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
 import { CaseImputationAuto } from './CaseImputationAuto';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
-import { useLibelles } from '../../libelles';
+import { resteAFaire, useLibelles } from '../../libelles';
 
 /** Assignation d'une activité, telle que la liste `GET /api/projets/:id/assignations`. */
 export interface AssignationActivite {
@@ -60,14 +70,14 @@ type Dialogue =
   | { kind: 'finir' };
 
 /** Confirmation de « Activité finie » (D-324, SPEC §6 « Reste à faire par assignation » point 8). */
-export const TITRE_FINIR = "Terminer l'activité ?";
-export const TEXTE_FINIR = "Les restes à faire passent à 0 et l'activité est close.";
+export const TITRE_FINIR = t("Terminer l'activité ?");
+export const TEXTE_FINIR = t("Les restes à faire passent à 0 et l'activité est close.");
 
 /** Texte d'un refus de « Activité finie ». */
 function texteRefusFinir(err: unknown): string {
   if (err instanceof ApiError && err.status === 422) {
-    if (err.code === 'activite_close') return "L'activité est déjà close.";
-    if (err.code === 'parent_clos') return "Le projet ou l'activité parente est clos.";
+    if (err.code === 'activite_close') return t("L'activité est déjà close.");
+    if (err.code === 'parent_clos') return t("Le projet ou l'activité parente est clos.");
   }
   return messageErreur(err);
 }
@@ -104,8 +114,12 @@ export function useChargeActivite({
   const [liste, recharger] = useListe<AssignationActivite[]>(
     `/api/projets/${projetId}/assignations`,
   );
-  const [affectations] = useListe<Affectation[]>(`/api/projets/${projetId}/affectations`);
+  const [affectations, rechargerAffectations] = useListe<Affectation[]>(
+    `/api/projets/${projetId}/affectations`,
+  );
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  // D-494 : résultat de l'assignation d'une équipe, effacé au geste suivant
+  const [succes, setSucces] = useState<string | null>(null);
   const lignes = (liste.statut === 'ok' ? liste.donnees : []).filter(
     (a) => a.activite_id === activiteId,
   );
@@ -117,8 +131,10 @@ export function useChargeActivite({
     nomRessource,
   );
   const apres = () => {
+    setSucces(null);
     setDialogue(null);
     recharger();
+    rechargerAffectations();
     rafraichir();
     onChangement();
   };
@@ -126,10 +142,18 @@ export function useChargeActivite({
     lignes,
     nomActivite,
     nomRessource,
-    ouvrir: setDialogue,
+    ouvrir: (d: Dialogue) => {
+      setSucces(null);
+      setDialogue(d);
+    },
     dialogue,
     fermer: () => setDialogue(null),
     apres,
+    succes,
+    assignee: (message: string | null) => {
+      apres();
+      setSucces(message);
+    },
     candidats,
     regul: chargeDepuisTauxPermise(mode),
     autoPermise: imputationAutoPermise(mode),
@@ -156,32 +180,37 @@ export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
   const { lignes, nomActivite, nomRessource } = ctl;
   return (
     <section className="flex flex-col gap-2">
+      {ctl.succes && <Notification type="succes">{ctl.succes}</Notification>}
       <Table<AssignationActivite>
-        legende="Assignations de l’activité"
+        legende={t('Assignations de l’activité')}
         cle={(a) => a.id}
         lignes={lignes}
         colonnes={[
-          { titre: 'Ressource', cellule: (a) => nomRessource(a.ressource_id) },
-          { titre: 'Taux', cellule: (a) => `${a.taux} %`, ...NUMERIQUE },
-          { titre: 'Charge assignée', cellule: (a) => jours(a.charge_assignee), ...NUMERIQUE },
-          { titre: 'Réel', cellule: (a) => jours(a.charge_reelle), ...NUMERIQUE },
+          { titre: t('Ressource'), cellule: (a) => nomRessource(a.ressource_id) },
+          { titre: t('Taux'), cellule: (a) => `${a.taux} %`, ...NUMERIQUE },
+          { titre: t('Charge assignée'), cellule: (a) => jours(a.charge_assignee), ...NUMERIQUE },
+          { titre: t('Réel'), cellule: (a) => jours(a.charge_reelle), ...NUMERIQUE },
           {
-            titre: `${libelles.reste} à faire`,
+            titre: resteAFaire(libelles),
             cellule: (a) => jours(a.reste_a_faire),
             ...NUMERIQUE,
           },
           {
-            titre: 'Actions',
+            titre: t('Actions'),
             classeEntete: 'w-24',
             cellule: (a) => (
               <span className="flex gap-1">
                 <BoutonIcone
-                  libelle={`Modifier l'assignation de ${nomRessource(a.ressource_id)} à ${nomActivite}`}
+                  libelle={t(
+                    "Modifier l'assignation de {0} à {1}",
+                    nomRessource(a.ressource_id),
+                    nomActivite,
+                  )}
                   icone={Pencil}
                   onClick={() => ctl.ouvrir({ kind: 'edition', assignation: a })}
                 />
                 <BoutonIcone
-                  libelle={`Retirer ${nomRessource(a.ressource_id)} de ${nomActivite}`}
+                  libelle={t('Retirer {0} de {1}', nomRessource(a.ressource_id), nomActivite)}
                   icone={UserMinus}
                   onClick={() => ctl.ouvrir({ kind: 'retrait', assignation: a })}
                 />
@@ -191,18 +220,18 @@ export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
         ]}
       />
       {lignes.length === 0 && (
-        <p className="text-petit text-texte-aide">Aucune ressource assignée.</p>
+        <p className="text-petit text-texte-aide">{t('Aucune ressource assignée.')}</p>
       )}
       <div className="flex items-center justify-between gap-2">
         <BoutonIcone
-          libelle={`Assigner une ressource à ${nomActivite}`}
+          libelle={t('Assigner une ressource à {0}', nomActivite)}
           icone={UserPlus}
           onClick={() => ctl.ouvrir({ kind: 'assigner' })}
         />
         {!ctl.close && (
           <Button variante="secondaire" onClick={() => ctl.ouvrir({ kind: 'finir' })}>
             <CircleCheck aria-hidden className="size-4" />
-            Activité finie
+            {t('Activité finie')}
           </Button>
         )}
       </div>
@@ -219,8 +248,8 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
       <Dialog
         ouvert
         onOuvertChange={(o) => !o && ctl.fermer()}
-        titre="Assigner une ressource"
-        description={`Assignez une ressource affectée au projet à ${nomActivite}.`}
+        titre={t('Assigner une ressource')}
+        description={t('Assignez une ressource affectée au projet à {0}.', nomActivite)}
       >
         <FormulaireAssignation
           activiteId={ctl.activiteId}
@@ -228,7 +257,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
           autoPermise={ctl.autoPermise}
           equipe={ctl.equipe}
           candidats={ctl.candidats}
-          onSucces={ctl.apres}
+          onSucces={ctl.assignee}
           onAnnuler={ctl.fermer}
         />
       </Dialog>
@@ -239,7 +268,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
       <Confirmation
         titre={TITRE_FINIR}
         description={TEXTE_FINIR}
-        libelleConfirmer="Activité finie"
+        libelleConfirmer={t('Activité finie')}
         variante="primaire"
         action={() => api(`/api/activites/${ctl.activiteId}/finir`, { method: 'POST', body: {} })}
         messageErreur={texteRefusFinir}
@@ -275,7 +304,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
   }
   return (
     <Confirmation
-      nom={`l’assignation de ${nomRessource(a.ressource_id)} à ${nomActivite}`}
+      nom={t('l’assignation de {0} à {1}', nomRessource(a.ressource_id), nomActivite)}
       action={() => api(`/api/assignations/${a.id}`, { method: 'DELETE' })}
       onSucces={ctl.apres}
       onAnnuler={ctl.fermer}
@@ -300,7 +329,8 @@ export function FormulaireAssignation({
   candidats: CandidatAssignation[];
   /** activité « Charge d'équipe » (D-447 point 3) : pas de champ de charge, 0 envoyé */
   equipe?: boolean;
-  onSucces: () => void;
+  /** texte à notifier quand une équipe a été assignée (D-494), sinon null */
+  onSucces: (message: string | null) => void;
   onAnnuler: () => void;
 }) {
   const [ressource, setRessource] = useState('');
@@ -312,15 +342,25 @@ export function FormulaireAssignation({
   const [depuisTaux, setDepuisTaux] = useState(false);
   const [auto, setAuto] = useState(false);
   const [mode, setMode] = useState<ModeAuto>('taux');
+  // D-494 : une équipe choisie dans la liste, tous ses membres assignés d'un coup
+  const [equipes] = useListe<{ id: number; nom: string }[]>('/api/equipes');
+  const equipeId = equipeChoisie(ressource);
+  const [affecter, setAffecter] = useState(true);
   // D-423 point 52 : « Temps restant » décoche et masque la charge depuis le taux ; charge calculée
   const etat = { depuisTaux, auto, mode };
   const reste = tempsRestant(etat);
   const calculee = depuisTaux || reste;
   return (
-    <FormulaireDialogue
-      libelle="Assigner"
-      envoyer={() =>
-        api(`/api/activites/${activiteId}/assignations`, {
+    <FormulaireDialogue<unknown>
+      libelle={t('Assigner')}
+      envoyer={() => {
+        if (equipeId !== null) {
+          return api<ResultatEquipe>(`/api/activites/${activiteId}/assignations/lot`, {
+            method: 'POST',
+            body: corpsEquipe({ equipeId, charge, taux, depuisTaux, affecter }, equipe),
+          });
+        }
+        return api(`/api/activites/${activiteId}/assignations`, {
           method: 'POST',
           body: {
             ressource_id: Number(ressource),
@@ -330,20 +370,28 @@ export function FormulaireAssignation({
             // D-418 point 41, D-423 point 52 : envoyée si cochée, avec son mode
             ...corpsAutoCreation(etat),
           },
-        })
-      }
-      texteErreur={texteRefusAssignation}
-      onSucces={onSucces}
+        });
+      }}
+      texteErreur={equipeId === null ? texteRefusAssignation : texteRefusEquipe}
+      onSucces={(r) => onSucces(equipeId === null ? null : texteSuccesEquipe(r as ResultatEquipe))}
       onAnnuler={onAnnuler}
     >
       <Select
-        label="Ressource"
+        label={t('Ressource')}
         required
         value={ressource}
-        onChange={(e) => setRessource(e.target.value)}
+        onChange={(e) => {
+          setRessource(e.target.value);
+          // pas d'imputation automatique pour une équipe (D-494)
+          if (equipeChoisie(e.target.value) !== null) {
+            setAuto(false);
+            setMode('taux');
+          }
+        }}
         options={[
-          { value: '', label: 'Choisir une ressource' },
+          { value: '', label: t('Choisir une ressource') },
           ...candidats.map(({ value, label }) => ({ value, label })),
+          ...optionsEquipes(equipes.statut === 'ok' ? equipes.donnees : []),
         ]}
         aria-describedby={bornes ? idBornes : undefined}
       />
@@ -351,6 +399,13 @@ export function FormulaireAssignation({
         <p id={idBornes} className="text-petit text-texte-aide">
           {bornes}
         </p>
+      )}
+      {equipeId !== null && (
+        <Case
+          label={t('Affecter aussi au projet les membres qui n’y sont pas')}
+          checked={affecter}
+          onChange={(e) => setAffecter(e.target.checked)}
+        />
       )}
       {regul && caseChargeTauxVisible(etat) && (
         <Case
@@ -362,7 +417,7 @@ export function FormulaireAssignation({
           }}
         />
       )}
-      {autoPermise && (
+      {autoPermise && equipeId === null && (
         <CaseImputationAuto
           coche={auto}
           onChange={(c) => {
@@ -383,7 +438,7 @@ export function FormulaireAssignation({
         <p className="text-petit text-texte-aide">{MOTIF_RESTE_EQUIPE}</p>
       ) : (
         <Field
-          label="Charge assignée (j)"
+          label={equipeId === null ? t('Charge assignée (j)') : t('Charge par personne (j)')}
           aide={reste ? AIDE_CHARGE_RESTE : depuisTaux ? AIDE_CHARGE_TAUX : AIDE_CHARGE}
           type="number"
           required={!calculee}

@@ -153,7 +153,7 @@ describe('imputation automatique, API (SPEC §4 D-418, IA-13 à IA-22)', () => {
     expect(identique.statusCode, identique.body).toBe(200);
   });
 
-  it('IAU-17 : arrêté après une journée non rattrapée : réalisé 3 j en 01/2027 (IA-17)', async () => {
+  it('IAU-17 : arrêté après une journée non rattrapée : réalisé 3 j en 2027/01 (IA-17)', async () => {
     horloge.jour = j(14);
     const m = await jeuIA(ctx);
     cree(m);
@@ -181,7 +181,7 @@ describe('imputation automatique, API (SPEC §4 D-418, IA-13 à IA-22)', () => {
     ).toBe(3);
   });
 
-  it('IAU-18 : plan de charge et coûts : 01/2027 réalisé 6 j, coût réalisé 3 000 € ; 02/2027 réalisé 0 (IA-18)', async () => {
+  it('IAU-18 : plan de charge et coûts : 2027/01 réalisé 6 j, coût réalisé 3 000 € ; 2027/02 réalisé 0 (IA-18)', async () => {
     horloge.jour = '2027-02-03';
     const m = await jeuIA(ctx, {
       avant: (b) => poserTaux(ctx, b.alice.id, [['2027-01-01', null, 500]]),
@@ -495,7 +495,7 @@ describe('imputation automatique, corrections @securite (D-418, SEC-124, SEC-125
     expect(await imputations(ctx, m.id)).toEqual(auto(OUVRES_04_15, '0.30'));
   });
 
-  it('IAU-28 : fenêtre bornée au 01/01/2000 (SEC-124)', async () => {
+  it('IAU-28 : fenêtre bornée au 2000/01/01 (SEC-124)', async () => {
     horloge.jour = '1999-12-26';
     const m = await jeuIA(ctx);
     cree(m);

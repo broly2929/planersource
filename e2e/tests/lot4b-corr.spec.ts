@@ -18,7 +18,7 @@ import {
 } from './lot4b-helpers.js';
 
 const A = '1 Tâche A';
-const MAR = 'mar. 13/01';
+const MAR = 'mar. 13 janv.';
 const CHARGE_INVALIDE = 'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.';
 const FOND_NEUTRE = 'rgb(243, 244, 246)';
 const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
@@ -100,7 +100,7 @@ test('E2E-293 : 1440 px : navigation, semaine, statut et actions sur une même l
     bouton(page, 'Semaine précédente'),
     bouton(page, 'Cette semaine'),
     bouton(page, 'Semaine suivante'),
-    page.getByText('Semaine du 12/01/2026 au 18/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/12 au 2026/01/18', { exact: true }),
     statutFeuille(page),
     bouton(page, 'Enregistrer'),
     bouton(page, 'Soumettre'),
@@ -145,7 +145,7 @@ test('E2E-295-r1 : valeur invalide : message sous le tableau, ligne de hauteur i
   expect(id, 'aria-errormessage').toBeTruthy();
   const ligne = page.locator(`[id="${id}"]`);
   await expect(ligne).toHaveCount(1);
-  await expect(ligne).toHaveText(`mar. 13/01 · ${A} : ${CHARGE_INVALIDE}`);
+  await expect(ligne).toHaveText(`mar. 13 janv. · ${A} : ${CHARGE_INVALIDE}`);
   await expect(tableauFeuille(page).getByText(CHARGE_INVALIDE)).toHaveCount(0);
   const tableau = await boite(conteneur(page));
   expect((await boite(ligne)).y).toBeGreaterThanOrEqual(tableau.y + tableau.height);
@@ -211,7 +211,7 @@ test('E2E-298 : liste des erreurs de case : région aria-live polite présente d
   const c = caseCharge(page, A, MAR);
   await c.fill('abc');
   await expect(region).toHaveCount(1);
-  await expect(region).toContainText(`mar. 13/01 · ${A} : ${CHARGE_INVALIDE}`);
+  await expect(region).toContainText(`mar. 13 janv. · ${A} : ${CHARGE_INVALIDE}`);
   await c.fill('0,25');
   await expect(region).toHaveCount(1);
   await expect(region).toBeEmpty();

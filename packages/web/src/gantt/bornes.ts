@@ -1,9 +1,10 @@
+import { t } from '../langue';
 import { datesLigne, rectLigne, type ElementGantt, type LigneSvg } from './GanttSvg';
 import { pointsLien, type Point } from './liens';
 import type { Zoom } from './echelle';
 
 /** Bornes d'une activité étalée dans le Gantt (SPEC §6 Affichage 7, 12 et tableau des gestes, D-299). */
-export const TITRE_BARRE_ETALEE = 'Dates fixées par les bornes';
+export const TITRE_BARRE_ETALEE = t('Dates fixées par les bornes');
 
 /** Trait de borne : élément étalé, côté, tracé orthogonal sans flèche. */
 export interface TraitBorne {

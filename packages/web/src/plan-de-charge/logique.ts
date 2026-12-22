@@ -1,4 +1,7 @@
 // Logique pure de l'écran Plan de charge (lot 6d, D-154, D-155). Aucune dépendance au DOM.
+import { formaterMois } from '../dates';
+import { nomUtilisateur, t } from '../langue';
+import { estSupprime } from '../../../api/src/langue/textes';
 import { formaterNombre } from '../gantt/libelles';
 import { formaterJours } from '../gantt/vendu';
 
@@ -54,8 +57,8 @@ export function decalerMois(debut: string, n: number): string {
 /** AAAA-MM-JJ → AAAA-MM. */
 export const moisDe = (jour: string): string => jour.slice(0, 7);
 
-/** AAAA-MM → MM/AAAA. */
-export const enteteMois = (mois: string): string => `${mois.slice(5, 7)}/${mois.slice(0, 4)}`;
+/** AAAA-MM → AAAA/MM. */
+export const enteteMois = (mois: string): string => formaterMois(mois);
 
 /** Boutons « Mois précédent » et « Mois suivant » permis (bornes 2000-01 et 2099-12, D-155 (3)). */
 export function boutonsMois(debut: string): { precedent: boolean; suivant: boolean } {
@@ -70,7 +73,7 @@ export function formaterCharge1(n: number): string {
 
 /** « <nom> (inactif) » pour un utilisateur inactif ; un utilisateur supprimé garde « <nom> (supprimé) » seul (D-326). */
 export const libelleRessource = (nom: string, actif: boolean): string =>
-  actif || nom.endsWith(' (supprimé)') ? nom : `${nom} (inactif)`;
+  actif || estSupprime(nom) ? nomUtilisateur(nom) : t('{0} (inactif)', nom);
 
 /** Texte, title et indicateur de surcharge d'une cellule de ressource (D-154 (9)). */
 export function cellulePlan(m: { charge: number; disponible: number; ecart: number }): {
@@ -80,7 +83,12 @@ export function cellulePlan(m: { charge: number; disponible: number; ecart: numb
 } {
   return {
     texte: formaterCharge1(m.charge),
-    titre: `Charge ${formaterJours(m.charge)} j, disponible ${formaterJours(m.disponible)} j, écart ${formaterJours(m.ecart)} j`,
+    titre: t(
+      'Charge {0} j, disponible {1} j, écart {2} j',
+      formaterJours(m.charge),
+      formaterJours(m.disponible),
+      formaterJours(m.ecart),
+    ),
     surcharge: m.ecart < 0,
   };
 }

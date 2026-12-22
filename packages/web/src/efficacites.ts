@@ -1,3 +1,4 @@
+import { t } from './langue';
 import { ApiError } from './api';
 import { formaterDate, formaterNombre } from './gantt/libelles';
 
@@ -10,9 +11,10 @@ export interface Efficacite {
   valeur: number;
 }
 
-export const AIDE_EFFICACITE =
-  "Facultatif. 1 par défaut. Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j.";
-export const VALEUR_INVALIDE = 'Valeur invalide (0,01 à 10).';
+export const AIDE_EFFICACITE = t(
+  "Facultatif. 1 par défaut. Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j.",
+);
+export const VALEUR_INVALIDE = t('Valeur invalide (0,01 à 10).');
 
 /** Champ saisi → valeur de 0,01 à 10, deux décimales au plus (virgule ou point) ; sinon null. */
 export function analyserEfficacite(texte: string): number | null {
@@ -25,19 +27,20 @@ export function analyserEfficacite(texte: string): number | null {
 /** Texte d'un refus de l'API sur une efficacité. */
 export function texteRefusEfficacite(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 409) return 'Cette période chevauche une autre efficacité.';
+    if (err.status === 409) return t('Cette période chevauche une autre montée en compétence.');
     if (err.status === 422 && err.erreur === 'La date de fin précède la date de début') {
-      return 'La date de fin précède la date de début.';
+      return t('La date de fin précède la date de début.');
     }
-    if (err.status === 400) return 'Données invalides : vérifiez les champs.';
-    if (err.status === 404) return "Cette efficacité n'existe plus.";
+    if (err.status === 400) return t('Données invalides : vérifiez les champs.');
+    if (err.status === 404) return t("Cette montée en compétence n'existe plus.");
   }
-  return 'Opération impossible pour le moment. Réessayez.';
+  return t('Opération impossible pour le moment. Réessayez.');
 }
 
 /** Section « Mon efficacité » de « Mes tâches » (D-451, SEC-156, SPEC §5.6 « Efficacité lue par la personne » point 3). */
-export const AIDE_MON_EFFICACITE =
-  "Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j. 1 hors de ces périodes.";
+export const AIDE_MON_EFFICACITE = t(
+  "Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j. 1 hors de ces périodes.",
+);
 
 /** Lignes du tableau, triées par début ; null sans période (section absente). */
 export function lignesMonEfficacite(

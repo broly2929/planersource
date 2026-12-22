@@ -1,3 +1,4 @@
+import { nombreAffiche, t } from './langue';
 import {
   estCouleurHexa,
   fondsSelection,
@@ -136,76 +137,81 @@ export function choisirLogo(
   return sombre ? defauts.sombre : defauts.clair;
 }
 
-const nombre = (n: number): string => String(n).replace('.', ',');
+const nombre = (n: number): string => nombreAffiche(n);
 /** Rapport tronqué à une décimale : un rapport en dessous du seuil ne s'affiche jamais égal à lui. */
 const rapportAffiche = (r: number): string => nombre(Math.floor(r * 10) / 10);
 
 const TEXTE_ZONE: Partial<Record<ZoneCouleur, string>> = {
-  barre_laterale: 'Le texte de la barre latérale',
-  barre_active: 'Le texte de l’élément actif de la barre latérale',
-  bandeau_titre: 'Le texte du bandeau de titre',
-  accent: 'Le texte des boutons principaux',
+  barre_laterale: t('Le texte de la barre latérale'),
+  barre_active: t('Le texte de l’élément actif de la barre latérale'),
+  bandeau_titre: t('Le texte du bandeau de titre'),
+  accent: t('Le texte des boutons principaux'),
 };
 
 const ROLE_CENTRE: Record<string, string> = {
-  texte: 'le texte',
-  'texte-fort': 'le texte fort',
-  'texte-second': 'le texte secondaire',
-  'texte-aide': 'le texte d’aide',
-  'texte-discret': 'le texte discret',
-  accent: 'l’accent',
-  danger: 'les erreurs',
-  flag: 'les alertes',
-  warning: 'les avertissements',
-  barres_gantt: 'les barres du Gantt',
-  'trait-accent': 'les traits d’accent',
-  'trait-warning': 'la ligne du jour',
-  'gantt-sous-projet': 'les traits de sous-projet',
-  'gantt-jalon': 'les jalons',
-  'gantt-lien': 'les liens du Gantt',
-  'gantt-close-trait': 'les traits des lignes closes',
+  texte: t('le texte'),
+  'texte-fort': t('le texte fort'),
+  'texte-second': t('le texte secondaire'),
+  'texte-aide': t('le texte d’aide'),
+  'texte-discret': t('le texte discret'),
+  accent: t('l’accent'),
+  danger: t('les erreurs'),
+  flag: t('les alertes'),
+  warning: t('les avertissements'),
+  barres_gantt: t('les barres du Gantt'),
+  'trait-accent': t('les traits d’accent'),
+  'trait-warning': t('la ligne du jour'),
+  'gantt-sous-projet': t('les traits de sous-projet'),
+  'gantt-jalon': t('les jalons'),
+  'gantt-lien': t('les liens du Gantt'),
+  'gantt-close-trait': t('les traits des lignes closes'),
 };
 const FOND_CENTRE: Record<RoleFondCentre, string> = {
-  fond: 'le fond de page',
-  surface: 'les cadres',
-  'surface-alt': 'les lignes alternées',
-  'surface-entete': 'les en-têtes de tableaux',
+  fond: t('le fond de page'),
+  surface: t('les cadres'),
+  'surface-alt': t('les lignes alternées'),
+  'surface-entete': t('les en-têtes de tableaux'),
 };
 
 function messageDe(e: EchecContraste): string {
-  const chiffres = `(${rapportAffiche(e.rapport)}:1, ${nombre(e.seuil)}:1 requis)`;
+  const chiffres = t('({0}:1, {1}:1 requis)', rapportAffiche(e.rapport), nombre(e.seuil));
   const sur =
     e.sur === 'lignes_groupe'
-      ? 'les lignes de groupe'
+      ? t('les lignes de groupe')
       : e.sur === 'fond_accent'
-        ? 'les fonds de survol'
-        : 'le blanc';
+        ? t('les fonds de survol')
+        : t('le blanc');
   if (e.code === 'contraste_centre') {
-    const role = ROLE_CENTRE[e.role ?? ''] ?? 'le texte';
+    const role = ROLE_CENTRE[e.role ?? ''] ?? t('le texte');
     const fond = FOND_CENTRE[(e.sur as RoleFondCentre) ?? 'fond'];
-    return `La teinte du centre rend ${role} peu lisible sur ${fond} ${chiffres}.`;
+    return t('La teinte du centre rend {0} peu lisible sur {1} {2}.', role, fond, chiffres);
   }
   if (e.code === 'contraste_texte') {
-    return `${TEXTE_ZONE[e.zone as ZoneCouleur] ?? 'Le texte'} manque de contraste ${chiffres}.`;
+    return t(
+      '{0} manque de contraste {1}.',
+      TEXTE_ZONE[e.zone as ZoneCouleur] ?? t('Le texte'),
+      chiffres,
+    );
   }
-  if (e.code === 'contraste_accent') return `L’accent manque de contraste sur ${sur} ${chiffres}.`;
-  return `Les barres du Gantt manquent de contraste sur ${sur} ${chiffres}.`;
+  if (e.code === 'contraste_accent')
+    return t('L’accent manque de contraste sur {0} {1}.', sur, chiffres);
+  return t('Les barres du Gantt manquent de contraste sur {0} {1}.', sur, chiffres);
 }
 
 /** Refus 422 de contraste du serveur : message nommant la zone fautive (`code` et `zone` de la réponse). */
 export function messageRefusContraste(code: string, zone: string | undefined): string {
-  if (code === 'contraste_centre') return 'Contraste insuffisant : la teinte du centre.';
+  if (code === 'contraste_centre') return t('Contraste insuffisant : la teinte du centre.');
   const texte = zone ? TEXTE_ZONE[zone as ZoneCouleur] : undefined;
   const sujet =
     code === 'contraste_texte' && texte
       ? texte
       : code === 'contraste_accent'
-        ? 'L’accent'
+        ? t('L’accent')
         : code === 'contraste_barres'
-          ? 'Les barres du Gantt'
+          ? t('Les barres du Gantt')
           : null;
-  if (!sujet) return 'Contraste insuffisant.';
-  return `Contraste insuffisant : ${sujet.charAt(0).toLowerCase()}${sujet.slice(1)}.`;
+  if (!sujet) return t('Contraste insuffisant.');
+  return t('Contraste insuffisant : {0}{1}.', sujet.charAt(0).toLowerCase(), sujet.slice(1));
 }
 
 /** Messages en clair, un par règle violée, dans l'ordre de la SPEC. */

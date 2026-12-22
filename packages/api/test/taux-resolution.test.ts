@@ -139,7 +139,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     }
   });
 
-  it('TRS-3 : cas TRS-H : Dave passé de Dev à Ops, 300 equipe au 15/02/2027 et au 15/07/2027', async () => {
+  it('TRS-3 : cas TRS-H : Dave passé de Dev à Ops, 300 equipe au 2027/02/15 et au 2027/07/15', async () => {
     const m = await creerMondeTaux(ctx);
     await passerAOps(ctx, m);
     for (const date of ['2027-02-15', '2027-07-15']) {
@@ -148,7 +148,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     }
   });
 
-  it('TRS-4 : cas TRS-I : Gantt de PT au 15/02/2027 (A1, A2, totaux)', async () => {
+  it('TRS-4 : cas TRS-I : Gantt de PT au 2027/02/15 (A1, A2, totaux)', async () => {
     const m = await mondeCouts(ctx);
     const g = await gantt(m);
     expect(cout(element(g, m.a1.id))).toEqual(coutAttendu(800, 1000, 1400, false));
@@ -156,7 +156,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     expect(cout(g.projet.totaux)).toEqual(coutAttendu(2800, 1400, 3400, false));
   });
 
-  it('TRS-5 : cas TRS-J : jour 15/07/2027, A2 et projet en taux manquant', async () => {
+  it('TRS-5 : cas TRS-J : jour 2027/07/15, A2 et projet en taux manquant', async () => {
     jour = '2027-07-15';
     const m = await mondeCouts(ctx);
     const g = await gantt(m);
@@ -164,7 +164,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     expect(g.projet.totaux.taux_manquant).toBe(true);
   });
 
-  it('TRS-6 : cas TRS-K : Dave passé à Ops, A2 au 15/02/2027', async () => {
+  it('TRS-6 : cas TRS-K : Dave passé à Ops, A2 au 2027/02/15', async () => {
     const m = await mondeCouts(ctx);
     await passerAOps(ctx, m);
     const g = await gantt(m);
@@ -268,7 +268,7 @@ describe('Lot taux-1 : taux résolu et coûts (SPEC §12.6, D-258)', () => {
     );
     expect(res.statusCode, res.body).toBe(200);
     const attendu = [
-      "Projet;Activité;Ressource;Code d'imputation;Total de la période;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027",
+      "Projet;Activité;Ressource;Code d'imputation;Total de la période;2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07;2027/08;2027/09;2027/10;2027/11;2027/12",
       'PT · Projet T;;;;2000;1000;600;400;0;0;0;0;0;0;0;0;0',
       'PT · Projet T;1 A1;;;1200;600;600;0;0;0;0;0;0;0;0;0;0',
       'PT · Projet T;1 A1;Alice;;1200;600;600;0;0;0;0;0;0;0;0;0;0',

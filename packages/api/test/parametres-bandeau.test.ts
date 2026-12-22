@@ -44,7 +44,7 @@ describe("Bandeau d'information (SPEC §8 point 5)", () => {
     const refus = (corps: object, l: string) =>
       refusParametres(ctx, 400, () => patcher(ctx, adm, corps), l);
     await refus({ bandeau_fin: '2027-02-30' }, 'jour inexistant');
-    await refus({ bandeau_fin: '15/02/2027' }, 'format');
+    await refus({ bandeau_fin: '2027/02/15' }, 'format');
     await refus({ bandeau_fin: 20270215 }, 'type');
     await refus({ bandeau_fin: '' }, 'chaîne vide');
     expect((await patcher(ctx, adm, { bandeau_fin: '2027-03-01' })).json()).toMatchObject({

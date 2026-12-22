@@ -295,7 +295,7 @@ test('E2E-1023 : « Exporter CSV » en « Par équipe » : fichier égal à GET 
   ).text();
   expect(contenu).toBe(attendu);
   const l = contenu.slice(1, -2).split('\r\n');
-  expect(l[0]!.startsWith('Équipe;Ressource;Projet;Activité;01/2027')).toBe(true);
+  expect(l[0]!.startsWith('Équipe;Ressource;Projet;Activité;2027/01')).toBe(true);
   expect(l).toContain('alpha;;;;12;0;0;0;0;0;0;0;0;0;0;0');
   expect(l).toContain('Zeta;Chloé;P3 · Projet trois;1 Étude;10;2;0;0;0;0;0;0;0;0;0;0');
 });

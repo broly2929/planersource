@@ -7,7 +7,7 @@ import { creerMonde, empreinte } from './lot2a-helpers.js';
 const TROP_TARD = '2100-01-01';
 const BORNE = '2099-12-31';
 
-describe('Reprises du lot 2d (lot 2e-0, D-056 R3) : dates validées bornées au 31/12/2099', () => {
+describe('Reprises du lot 2d (lot 2e-0, D-056 R3) : dates validées bornées au 2099/12/31', () => {
   const ctx = useTestApp();
 
   it('ACT-22 : activité, création et PATCH avec debut_valide ou fin_valide au 2100-01-01 → 400, base inchangée ; 2099-12-31 accepté', async () => {

@@ -10,6 +10,7 @@ import { produireCsv } from '../export/csv.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { AppDeps } from '../app.js';
 import { roleVoitMontants } from '../droits/montants.js';
+import { libellesDans, textesRequete } from '../langue/serveur.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
@@ -141,6 +142,9 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
     ) {
       return reply.code(400).send({ erreur: 'Données invalides' });
     }
+    const parametres = await app.parametres.lire();
+    const textes = textesRequete(user, parametres);
+    const libelles = libellesDans(textes, libellesDeEtat(parametres));
     // Tableau d'un arrêté (point 9) : mêmes colonnes et mêmes lignes, sur la photo figée (404 : inconnu, mal formé,
     // invisible).
     if (arrete !== undefined) {
@@ -164,14 +168,11 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
             : [{ id: r.equipe_id, nom: r.equipe_nom }],
         ),
         finances: affichage === 'cout',
+        textes,
         // Un mois sans disponible figé reste vide, jamais recalculé (§12.7 point 30, D-360).
         disponiblesFiges: true,
       });
-      const { entetes, lignes } = lignesExport(
-        tableau,
-        ids,
-        libellesDeEtat(await app.parametres.lire()),
-      );
+      const { entetes, lignes } = lignesExport(tableau, ids, libelles);
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header('Content-Disposition', enteteFichier(`arrete-${id}-${nomPeriode(p)}.csv`))
@@ -193,12 +194,9 @@ export function planDeChargeRoutes(app: FastifyInstance, { pool, aujourdhui }: A
       couts,
       equipes,
       finances: affichage === 'cout',
+      textes,
     });
-    const { entetes, lignes } = lignesExport(
-      tableau,
-      ids,
-      libellesDeEtat(await app.parametres.lire()),
-    );
+    const { entetes, lignes } = lignesExport(tableau, ids, libelles);
     return reply
       .header('Content-Type', 'text/csv; charset=utf-8')
       .header('Content-Disposition', enteteFichier(`pilotage-${nomPeriode(p)}.csv`))

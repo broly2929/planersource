@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { api } from '../../api';
@@ -71,7 +72,11 @@ export function useDependancesActivite(
           }))
       : [];
   const nomLien = (d: Dep) =>
-    `la dépendance ${d.externe ? (d.externe.autre?.nom ?? 'un autre projet') : nom(d.predecesseur_id)} → ${nom(d.successeur_id)}`;
+    t(
+      'la dépendance {0} → {1}',
+      d.externe ? (d.externe.autre?.nom ?? t('un autre projet')) : nom(d.predecesseur_id),
+      nom(d.successeur_id),
+    );
   const optionsProjets = optionsProjetsDependance(
     projetId,
     projets.statut === 'ok' ? projets.donnees : [],
@@ -125,7 +130,7 @@ function optionsProjetsDependance(
   const exclu = !courant || !parId.has(courantId) || sousClos(courant);
   const autres = exclu ? [] : projets.filter((p) => p.id === courantId || !sousClos(p));
   const liste = exclu ? (courant ? [courant] : []) : autres;
-  if (liste.length === 0) return [{ value: String(courantId), label: 'Projet courant' }];
+  if (liste.length === 0) return [{ value: String(courantId), label: t('Projet courant') }];
   return [...liste].sort((a, b) => a.code.localeCompare(b.code)).map(libelle);
 }
 
@@ -147,17 +152,17 @@ function Rangee({
   return (
     <li className="flex items-center justify-between gap-2">
       <span className="min-w-0 break-words">
-        {nomAutre} · {libelleType(d.type)} · délai {d.delai}
+        {nomAutre} · {libelleType(d.type)} {t('· délai')} {d.delai}
       </span>
       {modifiable && (
         <span className="flex gap-1">
           <BoutonIcone
-            libelle={`Modifier ${nomDep}`}
+            libelle={t('Modifier {0}', nomDep)}
             icone={Pencil}
             onClick={() => ctl.setEdition(d)}
           />
           <BoutonIcone
-            libelle={`Supprimer ${nomDep}`}
+            libelle={t('Supprimer {0}', nomDep)}
             icone={Trash2}
             onClick={() => ctl.setSuppression(d)}
           />
@@ -176,7 +181,7 @@ function GroupeExterne({ ctl, liste }: { ctl: DependancesCtl; liste: Dep[] }) {
       <h4 id={idTitre} className="font-semibold text-texte text-petit">
         {autre
           ? `${ctl.nomProjet(autre.projet_id) ?? autre.projet_code} (${autre.projet_code})`
-          : 'Autre projet'}
+          : t('Autre projet')}
       </h4>
       <ul className="flex flex-col gap-1">
         {liste.map((d) => (
@@ -184,7 +189,7 @@ function GroupeExterne({ ctl, liste }: { ctl: DependancesCtl; liste: Dep[] }) {
             key={d.id}
             ctl={ctl}
             d={d}
-            nomAutre={d.externe?.autre?.nom ?? 'Autre projet'}
+            nomAutre={d.externe?.autre?.nom ?? t('Autre projet')}
             modifiable={d.externe?.peut_modifier === true}
           />
         ))}
@@ -195,7 +200,7 @@ function GroupeExterne({ ctl, liste }: { ctl: DependancesCtl; liste: Dep[] }) {
 
 function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
   const pred = sens === 'predecesseur';
-  const titre = pred ? 'Prédécesseurs' : 'Successeurs';
+  const titre = pred ? t('Prédécesseurs') : t('Successeurs');
   const idTitre = useId();
   const [autre, setAutre] = useState('');
   const [type, setType] = useState('FD');
@@ -229,7 +234,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
   useEffect(() => {
     if (autre !== '' && !retenu) setAutre('');
   }, [autre, retenu]);
-  const options = [{ value: '', label: 'Choisir un élément' }, ...candidats];
+  const options = [{ value: '', label: t('Choisir un élément') }, ...candidats];
   const groupesMap = new Map<number, Dep[]>();
   for (const d of externes) {
     const cle = d.externe?.autre?.projet_id ?? 0;
@@ -239,7 +244,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
 
   const ajouter = async () => {
     if (autre === '') {
-      setErreur('Choisissez un élément.');
+      setErreur(t('Choisissez un élément.'));
       return;
     }
     setErreur(null);
@@ -259,7 +264,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
       setDelai('0');
       ctl.apres();
     } catch (err) {
-      setErreur(messageErreur(err, 'Cette dépendance existe déjà.', 'element'));
+      setErreur(messageErreur(err, t('Cette dépendance existe déjà.'), 'element'));
     } finally {
       setEnCours(false);
     }
@@ -271,7 +276,9 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
         {titre}
       </h3>
       {rangees.length === 0 && externes.length === 0 ? (
-        <p className="text-petit text-texte-aide">Aucun {pred ? 'prédécesseur' : 'successeur'}.</p>
+        <p className="text-petit text-texte-aide">
+          {t('Aucun')} {pred ? t('prédécesseur') : t('successeur')}.
+        </p>
       ) : (
         <>
           {rangees.length > 0 && (
@@ -304,7 +311,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
       >
         {pred && (
           <Select
-            label="Projet"
+            label={t('Projet')}
             value={projet === '' ? String(ctl.projetId) : projet}
             onChange={(e) => {
               setProjet(e.target.value);
@@ -314,7 +321,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
           />
         )}
         <Select
-          label={`${pred ? 'Prédécesseur' : 'Successeur'} à ajouter`}
+          label={t('{0} à ajouter', pred ? t('Prédécesseur') : t('Successeur'))}
           value={autre}
           onChange={(e) => setAutre(e.target.value)}
           options={options}
@@ -325,8 +332,8 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
           </div>
           <Field
             className="w-44 shrink-0"
-            label="Délai (j)"
-            aide="Effet sur le planning : oui (jours ouvrés)."
+            label={t('Délai (j)')}
+            aide={t('Effet sur le planning : oui (jours ouvrés).')}
             type="number"
             step="1"
             value={delai}
@@ -335,7 +342,7 @@ function Section({ ctl, sens }: { ctl: DependancesCtl; sens: Sens }) {
         </div>
         <div>
           <Button variante="secondaire" onClick={() => void ajouter()} enCours={enCours}>
-            {`Ajouter un ${pred ? 'prédécesseur' : 'successeur'}`}
+            {t('Ajouter un {0}', pred ? t('prédécesseur') : t('successeur'))}
           </Button>
         </div>
       </div>
@@ -362,8 +369,8 @@ export function DialoguesDependances({ ctl }: { ctl: DependancesCtl }) {
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && ctl.setEdition(null)}
-          titre="Modifier la dépendance"
-          description="Modifiez le type et le délai."
+          titre={t('Modifier la dépendance')}
+          description={t('Modifiez le type et le délai.')}
         >
           <FormulaireModifDependance
             id={ctl.edition.id}

@@ -1,4 +1,5 @@
 import type { Db } from '../db/erreurs.js';
+import { nomDans, TEXTES_FR, type CleServeur, type Textes } from '../langue/textes.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { lireWbsProjets } from '../planning/arbre-wbs.js';
 import { projetsEcrits } from '../planning/feuilles.js';
@@ -7,7 +8,7 @@ import { MAX_ID } from '../planning/identifiant.js';
 import type { Acteur } from '../planning/projets.js';
 import { formaterDate, produireCsv, type Champ } from './csv.js';
 
-const ENTETES = [
+const ENTETES: CleServeur[] = [
   'Ressource',
   'Équipe',
   'Semaine',
@@ -18,7 +19,7 @@ const ENTETES = [
   'Charge',
 ];
 
-const STATUTS: Record<string, string> = {
+const STATUTS: Record<string, CleServeur> = {
   brouillon: 'Brouillon',
   soumise: 'Soumise',
   validee: 'Validée',
@@ -50,8 +51,10 @@ export async function exporterImputations(
   du: string,
   au: string,
   filtre: FiltreEquipe,
+  textes: Textes = TEXTES_FR,
 ): Promise<string> {
-  if (filtre.genre === 'equipe' && filtre.id > MAX_ID) return produireCsv(ENTETES, []);
+  const entetes = ENTETES.map((cle) => textes.t(cle));
+  if (filtre.genre === 'equipe' && filtre.id > MAX_ID) return produireCsv(entetes, []);
   const params: unknown[] = [du, au];
   const conditions: string[] = [];
   const ecrits = await projetsEcrits(db, acteur);
@@ -98,14 +101,14 @@ export async function exporterImputations(
       info(x).ordre - info(y).ordre,
   );
   const lignes: Champ[][] = rows.map((r) => [
-    r.ressource,
+    nomDans(r.ressource, textes),
     r.equipe ?? '',
     formaterDate(r.lundi),
-    STATUTS[r.statut ?? 'brouillon'] ?? 'Brouillon',
+    textes.t(STATUTS[r.statut ?? 'brouillon'] ?? 'Brouillon'),
     `${r.code} · ${r.projet_nom}`,
     `${info(r).wbs} ${r.activite_nom}`,
     formaterDate(r.jour),
     Number(r.charge),
   ]);
-  return produireCsv(ENTETES, lignes);
+  return produireCsv(entetes, lignes);
 }

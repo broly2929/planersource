@@ -1,3 +1,4 @@
+import { messageServeur, t } from '../langue';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { Button } from '../components/Button';
@@ -65,10 +66,12 @@ export function SectionPerimetre({ utilisateurId }: { utilisateurId: number | st
         method: 'PUT',
         body: { projets: [...coches].sort((a, b) => a - b), peut_enregistrer_arretes: arretes },
       });
-      setRetour({ type: 'succes', texte: 'Périmètre enregistré.' });
+      setRetour({ type: 'succes', texte: t('Périmètre enregistré.') });
     } catch (err) {
       const texte =
-        err instanceof ApiError && err.erreur ? err.erreur : 'Enregistrement impossible.';
+        err instanceof ApiError && err.erreur
+          ? messageServeur(err.erreur)
+          : t('Enregistrement impossible.');
       setRetour({ type: 'erreur', texte });
     } finally {
       setEnCours(false);
@@ -78,18 +81,18 @@ export function SectionPerimetre({ utilisateurId }: { utilisateurId: number | st
   return (
     <div className="border-t border-bordure pt-4">
       <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 font-semibold text-texte">Périmètre</legend>
-        {lecture.statut === 'chargement' && <Chargement libelle="Chargement du périmètre…" />}
+        <legend className="mb-2 font-semibold text-texte">{t('Périmètre')}</legend>
+        {lecture.statut === 'chargement' && <Chargement libelle={t('Chargement du périmètre…')} />}
         {lecture.statut === 'erreur' && (
-          <Notification type="erreur">Impossible de charger le périmètre.</Notification>
+          <Notification type="erreur">{t('Impossible de charger le périmètre.')}</Notification>
         )}
         {lecture.statut === 'ok' && (
           <>
             <p className="text-petit text-texte-aide">
-              Montants visibles sur les projets cochés et leurs sous-projets.
+              {t('Montants visibles sur les projets cochés et leurs sous-projets.')}
             </p>
             {lecture.racines.length === 0 && (
-              <p className="text-petit text-texte-aide">Aucun projet.</p>
+              <p className="text-petit text-texte-aide">{t('Aucun projet.')}</p>
             )}
             <div className="-m-1 flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
               {lecture.racines.map((p) => (
@@ -102,7 +105,7 @@ export function SectionPerimetre({ utilisateurId }: { utilisateurId: number | st
               ))}
             </div>
             <Case
-              label="Peut enregistrer des bilans"
+              label={t('Peut enregistrer des bilans')}
               checked={arretes}
               onChange={(e) => {
                 setRetour(null);
@@ -111,7 +114,7 @@ export function SectionPerimetre({ utilisateurId }: { utilisateurId: number | st
             />
             <div>
               <Button variante="secondaire" onClick={() => void enregistrer()} enCours={enCours}>
-                Enregistrer le périmètre
+                {t('Enregistrer le périmètre')}
               </Button>
             </div>
             <div aria-live="polite">

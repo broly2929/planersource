@@ -111,7 +111,7 @@ test('E2E-640 : « Recharger » avec modifications non enregistrées : confirmat
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
   await expect(page).toHaveURL(adresseFeuille(S));
   const A = '1 Tâche A';
-  const LUN = 'lun. 12/01';
+  const LUN = 'lun. 12 janv.';
   await caseCharge(page, A, LUN).fill('1');
   await expect(bandeau(page)).toBeVisible();
   await page.evaluate(() => {

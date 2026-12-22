@@ -1,20 +1,21 @@
+import { t } from '../langue';
 // Exercice fiscal du Pilotage et du Bilan à date (SPEC §12.7 points 43 à 46, §8 « Paramètres (param, D-374) » point 11 ;
 // D-416). Fonctions pures, aucune dépendance au DOM. `d` : mois de début de l'exercice, 1 (janvier) à 12.
 
 /** Noms des mois, de janvier (indice 0) à décembre. */
 export const NOMS_MOIS = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
+  t('janvier'),
+  t('février'),
+  t('mars'),
+  t('avril'),
+  t('mai'),
+  t('juin'),
+  t('juillet'),
+  t('août'),
+  t('septembre'),
+  t('octobre'),
+  t('novembre'),
+  t('décembre'),
 ] as const;
 
 const PREMIERE_ANNEE = 2000;
@@ -41,10 +42,10 @@ export const dernierMoisExercice = (annee: number, d: number): string =>
 
 /** « Exercice A » (début en janvier), sinon « Exercice A-(A+1) ». */
 export const libelleExercice = (annee: number, d: number): string =>
-  d === 1 ? `Exercice ${annee}` : `Exercice ${annee}-${annee + 1}`;
+  d === 1 ? t('Exercice {0}', annee) : t('Exercice {0}-{1}', annee, annee + 1);
 
 /** « Fin : <mois> » : le mois précédant le début (décembre pour janvier). */
-export const libelleFin = (d: number): string => `Fin : ${NOMS_MOIS[(d + 10) % 12]}`;
+export const libelleFin = (d: number): string => t('Fin : {0}', NOMS_MOIS[(d + 10) % 12]!);
 
 /** Bornes du point 43 : année de début de 2000 à 2099. */
 export const exerciceValide = (annee: number): boolean =>

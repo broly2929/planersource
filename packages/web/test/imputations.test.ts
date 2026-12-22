@@ -125,20 +125,20 @@ describe('Semaine (D-120 (4), (5), (6))', () => {
     ]);
   });
 
-  it('FTE-5 : libelleSemaine : « Semaine du JJ/MM/AAAA au JJ/MM/AAAA »', () => {
-    expect(libelleSemaine(S)).toBe('Semaine du 11/01/2027 au 17/01/2027');
-    expect(libelleSemaine('2026-12-28')).toBe('Semaine du 28/12/2026 au 03/01/2027');
+  it('FTE-5 : libelleSemaine : « Semaine du AAAA/MM/JJ au AAAA/MM/JJ »', () => {
+    expect(libelleSemaine(S)).toBe('Semaine du 2027/01/11 au 2027/01/17');
+    expect(libelleSemaine('2026-12-28')).toBe('Semaine du 2026/12/28 au 2027/01/03');
   });
 
-  it('FTE-6 : libelleJour : « lun. 11/01 » … « dim. 17/01 »', () => {
+  it('FTE-6 : libelleJour : « lun. 11 janv. » … « dim. 17 janv. »', () => {
     expect(JOURS.map(libelleJour)).toEqual([
-      'lun. 11/01',
-      'mar. 12/01',
-      'mer. 13/01',
-      'jeu. 14/01',
-      'ven. 15/01',
-      'sam. 16/01',
-      'dim. 17/01',
+      'lun. 11 janv.',
+      'mar. 12 janv.',
+      'mer. 13 janv.',
+      'jeu. 14 janv.',
+      'ven. 15 janv.',
+      'sam. 16 janv.',
+      'dim. 17 janv.',
     ]);
   });
 
@@ -348,7 +348,7 @@ describe('imputation-future-2 (D-294) : jours à venir de la feuille de temps', 
     expect(borneImputation('2027-01-11')).toBe('2028-01-16');
   });
 
-  it('IFW-3 : etatJour (navigateur 07/01/2027) : courant jusqu’au 07/01, à venir jusqu’au 09/01/2028, au-delà ensuite', () => {
+  it('IFW-3 : etatJour (navigateur 2027/01/07) : courant jusqu’au 07/01, à venir jusqu’au 2028/01/09, au-delà ensuite', () => {
     expect(etatJour('2027-01-06', '2027-01-07')).toBe('courant');
     expect(etatJour('2027-01-07', '2027-01-07')).toBe('courant');
     expect(etatJour('2027-01-08', '2027-01-07')).toBe('a_venir');
@@ -375,7 +375,7 @@ describe('imputation-future-2 (D-294) : jours à venir de la feuille de temps', 
     expect(soumissionPossibleA([ligne([{ jour: '2027-01-08', charge: 0 }])], a)).toBeNull();
     expect(soumissionPossibleA([], a)).toBeNull();
     expect(texteSoumissionPossible('2027-01-09')).toBe(
-      'Soumission possible à partir du 09/01/2027.',
+      'Soumission possible à partir du 2027/01/09.',
     );
   });
 

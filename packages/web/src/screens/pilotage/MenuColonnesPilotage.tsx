@@ -1,3 +1,4 @@
+import { textesEcran, t } from '../../langue';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown, ChevronUp, Columns3 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -49,13 +50,13 @@ export function MenuColonnesPilotage({
     setCible(null);
   }, [cible]);
 
-  const proposees = colonnesProposees(affichage, finances, useLibelles());
+  const proposees = colonnesProposees(affichage, finances, useLibelles(), textesEcran());
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild ref={bouton}>
         <Button variante="secondaire">
           <Columns3 aria-hidden className="size-4" />
-          Colonnes
+          {t('Colonnes')}
         </Button>
       </Menu.Trigger>
       <Menu.Portal>
@@ -93,7 +94,7 @@ export function MenuColonnesPilotage({
                       actions.current.set(`${c.id}:${sens}`, el);
                     }}
                     disabled={!peutDeplacer(choix, c.id, sens)}
-                    aria-label={`${sens === -1 ? 'Monter' : 'Descendre'} ${libelle}`}
+                    aria-label={`${sens === -1 ? t('Monter') : t('Descendre')} ${libelle}`}
                     onSelect={(e) => {
                       e.preventDefault();
                       const suite = deplacerColonne(choix, c.id, sens);
@@ -114,7 +115,7 @@ export function MenuColonnesPilotage({
           })}
           <Menu.Separator className="my-1 h-px bg-surface-forte" />
           <Menu.Item onSelect={onRetablir} className={`${ITEM} pr-3 pl-9`}>
-            Rétablir l'affichage par défaut
+            {t("Rétablir l'affichage par défaut")}
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>

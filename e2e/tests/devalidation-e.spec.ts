@@ -55,7 +55,7 @@ test.afterEach(remettreAdminSeul4b);
 const VOIR = 'Voir la feuille de Alice 4B';
 const VALIDER = 'Valider la feuille de Alice 4B';
 const REJETER = 'Rejeter la feuille de Alice 4B';
-const LUN = 'lun. 12/01';
+const LUN = 'lun. 12 janv.';
 
 const deconnecter = async (page: Page) => {
   await page.getByRole('button', { name: 'Se déconnecter' }).click();

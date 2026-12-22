@@ -10,6 +10,7 @@
 //   - Feuille de temps et dialogue « Voir » : badge « Automatique » sur la ligne ; cases `title` « Imputation
 //     automatique », `aria-disabled="true"` dans la Feuille de temps.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { libelleJour } from './lot4b-helpers.js';
 import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
@@ -38,9 +39,6 @@ const plus = (d: Date, n: number) => {
   x.setDate(x.getDate() + n);
   return x;
 };
-const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-const libelleJour = (d: Date) =>
-  `${JOURS[d.getDay()]} ${deux(d.getDate())}/${deux(d.getMonth() + 1)}`;
 const ouvre = (d: Date) => d.getDay() >= 1 && d.getDay() <= 5;
 
 async function monde(request: APIRequestContext) {
@@ -122,7 +120,7 @@ test('E2E-1030-r2 : parcours : le chef coche la case dans le dialogue du Plannin
   }
   await page.goto(`/pilotage?onglet=charge&debut=${mois}&affichage=charge&regroupement=ressource`);
   const t = page.getByRole('table', { name: 'Plan de charge' });
-  const entete = `${mois.slice(5)}/${mois.slice(0, 4)}`;
+  const entete = mois.replace('-', '/');
   // Révision E2E-1030-r1 (D-271) : en-têtes lus après l'affichage du tableau (lecture asynchrone)
   await expect(t.getByRole('columnheader', { name: entete, exact: true })).toBeVisible();
   const entetes = (await t.getByRole('columnheader').allTextContents()).map((x) => x.trim());

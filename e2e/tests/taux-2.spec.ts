@@ -174,10 +174,10 @@ test('E2E-684 : onglet Équipes, « Taux de <nom> » : dialogue, aide, « Fermer
   await expect(d).toBeVisible();
   await ajouterTaux(r, '2027-02-01', '', '1234,5');
   await expect(lignesTaux(r)).toHaveCount(2);
-  await expect(lignesTaux(r).nth(0)).toContainText('01/01/2027');
-  await expect(lignesTaux(r).nth(0)).toContainText('31/01/2027');
+  await expect(lignesTaux(r).nth(0)).toContainText('2027/01/01');
+  await expect(lignesTaux(r).nth(0)).toContainText('2027/01/31');
   await expect(lignesTaux(r).nth(0)).toContainText(euro('600,00'));
-  await expect(lignesTaux(r).nth(1)).toContainText('01/02/2027');
+  await expect(lignesTaux(r).nth(1)).toContainText('2027/02/01');
   await expect(lignesTaux(r).nth(1).locator('td').nth(1)).toHaveText('—');
   await expect(lignesTaux(r).nth(1)).toContainText(`1${NBSP}234,50${NBSP}€`);
   expect((await tauxEquipe(request, equipeId)).map((t) => [t.debut, t.fin, t.montant])).toEqual([
@@ -201,7 +201,7 @@ test('E2E-685 : dialogue de l’équipe : modification d’un taux, suppression 
   await loginAsAdmin(page);
   const d = await ouvrirTauxEquipe(page, 'Dev 685');
   const r = regionTaux(d);
-  await r.getByRole('button', { name: 'Modifier le taux du 01/01/2027' }).click();
+  await r.getByRole('button', { name: 'Modifier le taux du 2027/01/01' }).click();
   const m = page.getByRole('dialog', { name: 'Modifier le taux' });
   await expect(m).toBeVisible();
   await expect(m.getByLabel('Montant (€)')).toHaveValue('600');
@@ -209,19 +209,19 @@ test('E2E-685 : dialogue de l’équipe : modification d’un taux, suppression 
   await m.getByLabel('Montant (€)').fill('650,25');
   await m.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(m).toBeHidden();
-  await expect(lignesTaux(r).nth(0)).toContainText('31/03/2027');
+  await expect(lignesTaux(r).nth(0)).toContainText('2027/03/31');
   await expect(lignesTaux(r).nth(0)).toContainText(euro('650,25'));
   const [t] = await tauxEquipe(request, equipeId);
   expect([t!.debut, t!.fin, t!.montant]).toEqual(['2027-01-01', '2027-03-31', 650.25]);
 
-  await r.getByRole('button', { name: 'Supprimer le taux du 01/01/2027' }).click();
-  let c = page.getByRole('dialog', { name: 'Supprimer le taux du 01/01/2027 ?' });
+  await r.getByRole('button', { name: 'Supprimer le taux du 2027/01/01' }).click();
+  let c = page.getByRole('dialog', { name: 'Supprimer le taux du 2027/01/01 ?' });
   await expect(c).toBeVisible();
   await c.getByRole('button', { name: 'Annuler' }).click();
   await expect(c).toBeHidden();
   expect(await tauxEquipe(request, equipeId)).toHaveLength(1);
-  await r.getByRole('button', { name: 'Supprimer le taux du 01/01/2027' }).click();
-  c = page.getByRole('dialog', { name: 'Supprimer le taux du 01/01/2027 ?' });
+  await r.getByRole('button', { name: 'Supprimer le taux du 2027/01/01' }).click();
+  c = page.getByRole('dialog', { name: 'Supprimer le taux du 2027/01/01 ?' });
   await c.getByRole('button', { name: 'Supprimer' }).click();
   await expect(c).toBeHidden();
   await expect(lignesTaux(r)).toHaveCount(0);
@@ -459,7 +459,7 @@ test('E2E-693 : liste des utilisateurs relue après un taux ajouté dans « Modi
   await page.getByRole('tab', { name: 'Équipes', exact: true }).click();
   await page.getByRole('button', { name: `Taux de ${m.equipe.nom}`, exact: true }).click();
   const d = dialogueEquipe(page, m.equipe.nom);
-  await d.getByRole('button', { name: 'Modifier le taux du 01/01/2027' }).click();
+  await d.getByRole('button', { name: 'Modifier le taux du 2027/01/01' }).click();
   const mod = page.getByRole('dialog', { name: 'Modifier le taux' });
   await mod.getByLabel('Montant (€)').fill('450');
   await mod.getByRole('button', { name: 'Enregistrer' }).click();

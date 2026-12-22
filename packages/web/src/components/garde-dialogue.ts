@@ -49,14 +49,16 @@ export function modifie(reference: Instantane | null, courant: Instantane): bool
 
 /** Champs saisissables d'un conteneur du DOM (formulaire ou contenu de dialogue). */
 export function champsDe(racine: ParentNode): ChampBrut[] {
-  return Array.from(racine.querySelectorAll('input, select, textarea')).map((el) => {
-    const champ = el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-    return {
-      id: champ.id,
-      type: champ.type,
-      value: champ.value,
-      checked: champ instanceof HTMLInputElement ? champ.checked : false,
-      disabled: champ.disabled,
-    };
-  });
+  return Array.from(racine.querySelectorAll('input:not([data-selecteur]), select, textarea')).map(
+    (el) => {
+      const champ = el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+      return {
+        id: champ.id,
+        type: champ.type,
+        value: champ.value,
+        checked: champ instanceof HTMLInputElement ? champ.checked : false,
+        disabled: champ.disabled,
+      };
+    },
+  );
 }

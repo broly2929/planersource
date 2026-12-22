@@ -12,9 +12,10 @@ import {
   setSessionCookie,
 } from '../auth/session.js';
 import type { SessionsOrigine } from '../auth/session.js';
-import { toPublicUser, USER_COLUMNS, type UtilisateurRow } from '../auth/user.js';
+import { SESSION_COLUMNS, toSessionUser, type SessionRow } from '../auth/user.js';
 import { hashPassword } from '../auth/password.js';
 import type { AppDeps } from '../app.js';
+import { LANGUES } from '../langue/index.js';
 
 /** Longueur maximale d'un identifiant de connexion (SEC-90, D-407) : au-delà, même réponse qu'un identifiant inconnu. */
 const LONGUEUR_IDENTIFIANT_MAX = 254;
@@ -59,6 +60,7 @@ function journaliserConnexion(
   else request.log.warn(entree, 'connexion');
 }
 
+const langueBody = z.strictObject({ langue: z.enum(LANGUES).nullable() });
 const changementBody = z.object({ actuel: z.string(), nouveau: z.string().min(1) });
 
 export function authRoutes(
@@ -93,8 +95,8 @@ export function authRoutes(
         .header('Retry-After', String(verdict.retryAfter))
         .send({ erreur: 'Trop de tentatives' });
     }
-    const { rows } = await pool.query<UtilisateurRow & { mot_de_passe_hash: string }>(
-      `SELECT ${USER_COLUMNS}, mot_de_passe_hash FROM utilisateur WHERE login = $1 AND actif`,
+    const { rows } = await pool.query<SessionRow & { mot_de_passe_hash: string }>(
+      `SELECT ${SESSION_COLUMNS}, mot_de_passe_hash FROM utilisateur WHERE login = $1 AND actif`,
       [identifiant],
     );
     const row = rows[0];
@@ -117,7 +119,7 @@ export function authRoutes(
     const origine =
       row.role === 'administrateur' && row.login === 'admin' && body.data.mot_de_passe === 'admin';
     marquerOrigine(sessionsOrigine, token, origine);
-    return { ...toPublicUser(row), mot_de_passe_origine: origine };
+    return { ...toSessionUser(row), mot_de_passe_origine: origine };
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
@@ -185,6 +187,18 @@ export function authRoutes(
       { evenement: 'changement_mot_de_passe', utilisateur: moi.id, ip, resultat: 'succes' },
       'changement de mot de passe',
     );
+    return reply.code(204).send();
+  });
+
+  // Langue de son propre compte (SPEC §8 point 12 c) : préférence d'affichage, null = langue de l'instance.
+  app.patch('/api/auth/langue', async (request, reply) => {
+    if (!request.user) return reply.code(401).send({ erreur: 'Non authentifié' });
+    const body = langueBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
+    await pool.query('UPDATE utilisateur SET langue = $2 WHERE id = $1', [
+      request.user.id,
+      body.data.langue,
+    ]);
     return reply.code(204).send();
   });
 

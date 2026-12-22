@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { Coins, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, type Utilisateur } from '../api';
@@ -21,9 +22,12 @@ export interface Equipe {
   nom: string;
 }
 
-const DOUBLON = 'Cette équipe existe déjà.';
-const UTILISEE = "Cette équipe a des membres : retirez-les d'abord.";
-const A_DES_TAUX = "Cette équipe a des taux : supprimez-les d'abord.";
+const DOUBLON = t('Cette équipe existe déjà.');
+const UTILISEE = t("Cette équipe a des membres : retirez-les d'abord.");
+const DANS_SITUATION = t(
+  "Cette équipe figure dans la situation d'une personne : modifiez-la d'abord.",
+);
+const A_DES_TAUX = t("Cette équipe a des taux : supprimez-les d'abord.");
 
 type Liste =
   | { statut: 'chargement' }
@@ -33,11 +37,14 @@ type Liste =
 /** Texte du refus d'une suppression : 409 = équipe portée par au moins un utilisateur. */
 function messageSuppression(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.status === 409 && err.erreur === 'Équipe utilisée dans une situation') {
+      return DANS_SITUATION;
+    }
     if (err.status === 409) return err.erreur === 'Équipe avec des taux' ? A_DES_TAUX : UTILISEE;
-    if (err.status === 404) return 'Cette équipe n’existe plus.';
-    if (err.status === 403) return 'Vous n’avez pas le droit d’effectuer cette suppression.';
+    if (err.status === 404) return t('Cette équipe n’existe plus.');
+    if (err.status === 403) return t('Vous n’avez pas le droit d’effectuer cette suppression.');
   }
-  return 'Suppression impossible pour le moment. Réessayez.';
+  return t('Suppression impossible pour le moment. Réessayez.');
 }
 
 /** Création (sans `equipe`) ou renommage d'une équipe. */
@@ -53,7 +60,7 @@ function FormulaireEquipe({
   const [nom, setNom] = useState(equipe?.nom ?? '');
   return (
     <FormulaireDialogue
-      libelle={equipe ? 'Enregistrer' : 'Créer'}
+      libelle={equipe ? t('Enregistrer') : t('Créer')}
       envoyer={() =>
         api(equipe ? `/api/equipes/${equipe.id}` : '/api/equipes', {
           method: equipe ? 'PATCH' : 'POST',
@@ -65,7 +72,7 @@ function FormulaireEquipe({
       conflit={DOUBLON}
     >
       <Field
-        label="Nom"
+        label={t('Nom')}
         required
         maxLength={100}
         value={nom}
@@ -104,8 +111,8 @@ export function OngletEquipes() {
           statut: 'erreur',
           message:
             err instanceof ApiError && err.status === 403
-              ? 'Accès réservé aux administrateurs.'
-              : 'Impossible de charger les équipes.',
+              ? t('Accès réservé aux administrateurs.')
+              : t('Impossible de charger les équipes.'),
         }),
       );
   }, []);
@@ -115,26 +122,30 @@ export function OngletEquipes() {
   const membres = liste.statut === 'ok' ? liste.membres : new Map<number, number>();
   const tauxDuJour = liste.statut === 'ok' ? liste.taux : new Map<number, string>();
   const colonnes: Colonne<Equipe>[] = [
-    { titre: 'Nom', cellule: (e) => e.nom },
-    { titre: 'Membres', cellule: (e) => membres.get(e.id) ?? 0 },
+    { titre: t('Nom'), cellule: (e) => e.nom },
+    { titre: t('Membres'), cellule: (e) => membres.get(e.id) ?? 0 },
     {
-      titre: 'Taux du jour',
+      titre: t('Taux du jour'),
       classeEntete: 'text-right',
       classeCellule: 'text-right tabular-nums',
       cellule: (e) => tauxDuJour.get(e.id) ?? '—',
     },
     {
-      titre: 'Actions',
+      titre: t('Actions'),
       cellule: (e) => (
         <div className="flex gap-2">
           <BoutonIcone
-            libelle={`Renommer ${e.nom}`}
+            libelle={t('Renommer {0}', e.nom)}
             icone={Pencil}
             onClick={() => setARenommer(e)}
           />
-          <BoutonIcone libelle={`Taux de ${e.nom}`} icone={Coins} onClick={() => setTauxDe(e)} />
           <BoutonIcone
-            libelle={`Supprimer ${e.nom}`}
+            libelle={t('Taux de {0}', e.nom)}
+            icone={Coins}
+            onClick={() => setTauxDe(e)}
+          />
+          <BoutonIcone
+            libelle={t('Supprimer {0}', e.nom)}
             icone={Trash2}
             onClick={() => setASupprimer(e)}
           />
@@ -153,17 +164,17 @@ export function OngletEquipes() {
       <div className="flex justify-end">
         <Button onClick={() => setCreation(true)} disabled={liste.statut !== 'ok'}>
           <Plus aria-hidden className="size-4" />
-          Nouvelle équipe
+          {t('Nouvelle équipe')}
         </Button>
       </div>
-      {liste.statut === 'chargement' && <Chargement libelle="Chargement des équipes…" />}
+      {liste.statut === 'chargement' && <Chargement libelle={t('Chargement des équipes…')} />}
       {liste.statut === 'erreur' && <Notification type="erreur">{liste.message}</Notification>}
       {liste.statut === 'ok' && liste.equipes.length === 0 && (
-        <Vide>Aucune équipe pour le moment.</Vide>
+        <Vide>{t('Aucune équipe pour le moment.')}</Vide>
       )}
       {liste.statut === 'ok' && liste.equipes.length > 0 && (
         <Table
-          legende="Liste des équipes"
+          legende={t('Liste des équipes')}
           colonnes={colonnes}
           lignes={liste.equipes}
           cle={(e) => e.id}
@@ -172,8 +183,8 @@ export function OngletEquipes() {
       <Dialog
         ouvert={creation}
         onOuvertChange={setCreation}
-        titre="Nouvelle équipe"
-        description="Nommez l’équipe à créer."
+        titre={t('Nouvelle équipe')}
+        description={t('Nommez l’équipe à créer.')}
       >
         <FormulaireEquipe
           onAnnuler={() => setCreation(false)}
@@ -183,8 +194,8 @@ export function OngletEquipes() {
       <Dialog
         ouvert={aRenommer !== null}
         onOuvertChange={(ouvert) => !ouvert && setARenommer(null)}
-        titre={aRenommer ? `Renommer ${aRenommer.nom}` : 'Renommer l’équipe'}
-        description="Modifiez le nom de l’équipe."
+        titre={aRenommer ? t('Renommer {0}', aRenommer.nom) : t('Renommer l’équipe')}
+        description={t('Modifiez le nom de l’équipe.')}
       >
         {aRenommer && (
           <FormulaireEquipe
@@ -196,7 +207,7 @@ export function OngletEquipes() {
       </Dialog>
       {tauxDe && (
         <DialogueTaux
-          titre={`Taux de l'équipe ${tauxDe.nom}`}
+          titre={t("Taux de l'équipe {0}", tauxDe.nom)}
           aide={AIDE_TAUX_EQUIPE}
           cible="equipe"
           id={tauxDe.id}

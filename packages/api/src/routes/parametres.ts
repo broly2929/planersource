@@ -19,6 +19,7 @@ import { loadUser, type SessionsOrigine } from '../auth/session.js';
 import { transaction } from '../db/transaction.js';
 import { gererErreur } from '../journal.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { LANGUES } from '../langue/index.js';
 import {
   adresseLogo,
   COLONNES_PARAMETRES,
@@ -111,6 +112,8 @@ const modification = z
     libelles,
     // Début de l'exercice fiscal (point 11 c) : mois entier de 1 à 12.
     exercice_debut: z.number().int().min(1).max(12),
+    // Langue par défaut de l'instance (point 12 c).
+    langue: z.enum(LANGUES),
   })
   .partial()
   .refine((o) => Object.values(o).some((v) => v !== undefined));
@@ -129,6 +132,7 @@ function corpsAdmin(e: EtatParametres) {
     couleurs: e.couleurs,
     libelles: libellesDeEtat(e),
     exercice_debut: e.exercice_debut,
+    langue: e.langue,
   };
 }
 
@@ -146,6 +150,7 @@ function corpsPublic(e: EtatParametres, jour: string) {
     couleurs: e.couleurs,
     libelles: libellesDeEtat(e),
     exercice_debut: e.exercice_debut,
+    langue: e.langue,
   };
 }
 
@@ -162,6 +167,7 @@ function pourHistorique(e: EtatParametres) {
     couleurs: e.couleurs,
     libelles: e.libelles,
     exercice_debut: e.exercice_debut,
+    langue: e.langue,
   };
 }
 

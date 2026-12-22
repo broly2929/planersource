@@ -262,7 +262,7 @@ test('E2E-360 : dialogue de jalon : champ « Date client » (modification), enre
   await ouvrirGantt(page, m.projet.id);
   await barre(page, j.id).dblclick();
   const depuisGantt = page.getByRole('dialog', { name: 'Modifier le jalon' });
-  await expect(depuisGantt.getByLabel('Date client')).toHaveValue('2027-02-10');
+  await expect(depuisGantt.getByLabel('Date client')).toHaveValue('2027/02/10');
   await depuisGantt.getByLabel('Date client').fill('');
   await depuisGantt.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(depuisGantt).toHaveCount(0);
@@ -416,7 +416,7 @@ test('E2E-363-r2 : jalon à date client : losange, texte d’écart, badge « Cl
   await expect(badge).toHaveAttribute('title', 'Engagement client dépassé');
   await expect(barre(page, retard.id)).toHaveAttribute(
     'aria-label',
-    'Dépassé 363, le 08/01/2027, date client 06/01/2027, écart +2 j, engagement client dépassé',
+    'Dépassé 363, le 2027/01/08, date client 2027/01/06, écart +2 j, engagement client dépassé',
   );
 
   await expect(losangeClient(page, tenu.id)).toHaveCount(1);
@@ -429,11 +429,11 @@ test('E2E-363-r2 : jalon à date client : losange, texte d’écart, badge « Cl
   ).toHaveCount(0);
   await expect(barre(page, tenu.id)).toHaveAttribute(
     'aria-label',
-    'Tenu 363, le 08/01/2027, date client 11/01/2027, écart −3 j',
+    'Tenu 363, le 2027/01/08, date client 2027/01/11, écart −3 j',
   );
 });
 
-test('E2E-364 : la plage du Gantt inclut la date client (08/03/2027, au-delà des autres dates)', async ({
+test('E2E-364 : la plage du Gantt inclut la date client (2027/03/08, au-delà des autres dates)', async ({
   page,
   request,
 }) => {
@@ -485,7 +485,7 @@ test('E2E-365-r3 : témoin, chef de projet en lecture seule : ni colonnes, ni r�
   await expect(page.locator('svg [data-date-client]')).toHaveCount(0);
   await expect(page.locator('svg [data-ecart-client]')).toHaveCount(0);
   await expect(page.getByText('Client', { exact: true })).toHaveCount(0);
-  await expect(barre(page, j.id)).toHaveAttribute('aria-label', 'Jalon 365, le 08/01/2027');
+  await expect(barre(page, j.id)).toHaveAttribute('aria-label', 'Jalon 365, le 2027/01/08');
   await ouvrirPlanning(page, m.projet.id);
   await expect(page.getByRole('cell', { name: 'Jalon 365', exact: true })).toBeVisible();
   expect(corpsLus.length).toBeGreaterThanOrEqual(2);

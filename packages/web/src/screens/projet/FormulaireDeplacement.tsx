@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useState } from 'react';
 import { api } from '../../api';
 import { Select } from '../../components/Select';
@@ -48,14 +49,14 @@ export function FormulaireDeplacement({
   const [parent, setParent] = useState(initial);
   const exclus = descendants(lignes, ligne.id);
   const options = [
-    { value: '', label: 'Racine du projet' },
+    { value: '', label: t('Racine du projet') },
     ...lignes
       .filter((l) => l.type === 'activite' && l.id !== ligne.id && !exclus.has(l.id))
       .map((l) => ({ value: String(l.id), label: `${l.wbs} ${l.nom}` })),
   ];
   return (
     <FormulaireDialogue
-      libelle="Déplacer"
+      libelle={t('Déplacer')}
       envoyer={() =>
         api(`/api/elements/${ligne.id}/deplacer`, {
           method: 'POST',
@@ -68,7 +69,7 @@ export function FormulaireDeplacement({
       texteErreur={texteRefusDeplacement}
     >
       <Select
-        label="Activité parente"
+        label={t('Activité parente')}
         value={parent}
         onChange={(e) => setParent(e.target.value)}
         options={options}

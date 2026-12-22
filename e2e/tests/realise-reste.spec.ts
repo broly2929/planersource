@@ -34,7 +34,7 @@ function mois(n: number): string {
   const t = d.getFullYear() * 12 + d.getMonth() + n;
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
 }
-const mmaaaa = (m: string): string => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
+const aaaamm = (m: string): string => m.replace('-', '/');
 
 async function sql(requetes: [string, unknown[]][]): Promise<void> {
   const client = new pg.Client({ connectionString: exigerBaseTest(process.env) });
@@ -121,7 +121,7 @@ test('E2E-999 : Pilotage, bascule « Réalisé / Reste » : deux sous-colonnes d
   // En-têtes : « MM/AAAA » couvre deux colonnes, puis « Réalisé » et « Reste » sous chacun.
   const mensuels = table(page).locator('thead th[colspan="2"]');
   await expect(mensuels).toHaveCount(6);
-  expect(await textes(mensuels)).toEqual([-2, -1, 0, 1, 2, 3].map((n) => mmaaaa(mois(n))));
+  expect(await textes(mensuels)).toEqual([-2, -1, 0, 1, 2, 3].map((n) => aaaamm(mois(n))));
   await expect(table(page).getByRole('columnheader', { name: 'Réalisé', exact: true })).toHaveCount(
     6,
   );
@@ -170,7 +170,7 @@ test('E2E-999 : Pilotage, bascule « Réalisé / Reste » : deux sous-colonnes d
   const l = texte.slice(1, -2).split('\r\n');
   expect(l[0]).toBe(
     `Ressource;Projet;Activité;${[-2, -1, 0, 1, 2, 3]
-      .flatMap((n) => [`${mmaaaa(mois(n))} Réalisé`, `${mmaaaa(mois(n))} Reste`])
+      .flatMap((n) => [`${aaaamm(mois(n))} Réalisé`, `${aaaamm(mois(n))} Reste`])
       .join(';')}`,
   );
   expect(l[1]).toBe(`Alice ${s};;;1;0;0;0;1;2;0;0;0;3;0;0`);

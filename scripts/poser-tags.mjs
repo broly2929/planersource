@@ -71,10 +71,27 @@ function poser(tags) {
   return erreurs;
 }
 
+/**
+ * Adresses d'`origin` (`url`, `pushurl`) telles qu'écrites dans la configuration, hors redirection `insteadOf` :
+ * toutes doivent désigner le dépôt attendu (SEC-162, D-461).
+ */
+function origineAttendue(depot) {
+  const lire = (cle) =>
+    git('config', '--get-all', `remote.origin.${cle}`).stdout.split('\n').filter(Boolean);
+  const urls = lire('url');
+  const attendue = `https://github.com/${depot}`;
+  return (
+    urls.length > 0 &&
+    [...urls, ...lire('pushurl')].every((u) => u === attendue || u === `${attendue}.git`)
+  );
+}
+
 function executer(mode) {
   if (!Object.hasOwn(DEPOTS, mode ?? '')) return ['usage : poser-tags.mjs archive | version'];
   if (process.env.GITHUB_REPOSITORY !== DEPOTS[mode])
     return [`mode ${mode} réservé au dépôt ${DEPOTS[mode]}`];
+  if (!origineAttendue(DEPOTS[mode]))
+    return [`adresse d'origin différente du dépôt attendu ${DEPOTS[mode]}`];
   if (mode === 'version') {
     const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
     if (!/^\d+\.\d+\.\d+$/.test(version)) return [`version inattendue : ${version}`];

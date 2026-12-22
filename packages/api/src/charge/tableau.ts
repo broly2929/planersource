@@ -1,17 +1,22 @@
 /**
  * Tableau unique de Pilotage (SPEC §12.7 points 6 à 9, D-339) : regroupements, colonnes, cellules et lignes d'export.
- * Module PUR et SANS DÉPENDANCE : importé par l'API (export du tableau) et par le front (écran), pour que l'écran et
- * le fichier partagent les mêmes lignes, dans le même ordre (point 9). Aucun accès base, réseau, horloge ni DOM.
+ * Module PUR : importé par l'API (export du tableau) et par le front (écran), pour que l'écran et le fichier partagent
+ * les mêmes lignes, dans le même ordre (point 9). Aucun accès base, réseau, horloge ni DOM ; les textes d'une autre
+ * langue sont fournis par l'appelant (D-472).
  * Les sommes se font en entiers (centièmes de jour, centimes) : un montant agrégé est la somme des montants de ses
  * lignes, chacune arrondie au centime (D-339 (0)).
  */
 
+import { formaterDate, formaterMois } from '../export/csv.js';
 import {
   formaterMonnaie,
   libelleDerive,
+  type CleLibelle,
   LIBELLES_DEFAUT,
   type Libelles,
 } from '@planersource/engine';
+import { estSupprime, nomDans, TEXTES_FR, type CleServeur, type Textes } from '../langue/textes.js';
+import type { Langue } from '../langue/index.js';
 import type { Parent } from './chemin.js';
 
 /** Mode du tableau : `realise-reste` (D-399, §12.7 point 41) : jours, deux cases par mois (réalisé, reste). */
@@ -131,6 +136,8 @@ export interface EntreeTableau {
   disponiblesFiges?: boolean | undefined;
   /** Monnaie de l'instance (SPEC §8 « Paramètres (param, D-374) » point 4, D-376) ; absente : EUR. */
   monnaie?: string | undefined;
+  /** Textes et formats de la langue (SPEC §8 point 12, D-472) ; absents : français. */
+  textes?: Textes | undefined;
 }
 
 export interface CelluleMois {
@@ -213,6 +220,8 @@ export interface Tableau {
   total: LigneTableau | null;
   /** Monnaie des montants du tableau (D-376) ; absente : EUR. */
   monnaie?: string;
+  /** Langue des libellés et des titres (D-472) ; absente : français. */
+  textes?: Textes;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -221,30 +230,26 @@ export interface Tableau {
 const MOINS = '−';
 const VIDE = '—';
 
-const enNombre = (n: number): string => String(n).replace('.', ',');
+const enNombre = (n: number, langue: Langue): string =>
+  langue === 'fr' ? String(n).replace('.', ',') : String(n);
 const arrondi2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** Jours à 2 décimales au plus, virgule, moins typographique si négatif. */
-export function formaterJours(n: number): string {
+export function formaterJours(n: number, langue: Langue = 'fr'): string {
   const a = arrondi2(Math.abs(n));
-  return n < 0 && a > 0 ? `${MOINS}${enNombre(a)}` : enNombre(a);
+  return n < 0 && a > 0 ? `${MOINS}${enNombre(a, langue)}` : enNombre(a, langue);
 }
 
 /** Charge d'une cellule : 1 décimale, demi vers le haut en valeur absolue, jamais « -0 » (D-285). */
-export function formaterCharge1(n: number): string {
+export function formaterCharge1(n: number, langue: Langue = 'fr'): string {
   const a = Math.round((Math.abs(n) + 1e-9) * 10) / 10;
-  return enNombre(n < 0 && a > 0 ? -a : a);
+  return enNombre(n < 0 && a > 0 ? -a : a, langue);
 }
 
 /** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant le symbole (D-376 : monnaie). */
-export function formaterMontant(n: number, monnaie?: string): string {
-  return formaterMonnaie(n, monnaie);
+export function formaterMontant(n: number, monnaie?: string, langue: Langue = 'fr'): string {
+  return formaterMonnaie(n, monnaie, langue);
 }
-
-/** AAAA-MM-JJ → JJ/MM/AAAA. */
-const jjmmaaaa = (jour: string): string => jour.split('-').reverse().join('/');
-/** AAAA-MM → MM/AAAA. */
-const mmaaaa = (mois: string): string => `${mois.slice(5, 7)}/${mois.slice(0, 4)}`;
 
 /** Somme de montants déjà arrondis au centime, sans dérive flottante (D-339 (0)). */
 export function sommeCentimes(valeurs: number[]): number {
@@ -270,8 +275,8 @@ function comparerWbs(x: string, y: string): number {
   return a.length - b.length;
 }
 
-const libelleRessource = (nom: string, actif: boolean): string =>
-  actif || nom.endsWith(' (supprimé)') ? nom : `${nom} (inactif)`;
+const libelleRessource = (nom: string, actif: boolean, x: Textes): string =>
+  actif || estSupprime(nom) ? nomDans(nom, x) : x.t('{0} (inactif)', nom);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Construction.
@@ -328,12 +333,15 @@ function ajouter(c: Cumul, p: Paire): void {
 
 export function construireTableau(e: EntreeTableau): Tableau {
   const { affichage, regroupement, charge } = e;
+  const x = e.textes ?? TEXTES_FR;
+  const jours = (v: number): string => formaterJours(v, x.langue);
+  const charge1 = (v: number): string => formaterCharge1(v, x.langue);
   const cout = affichage === 'cout';
   const rr = affichage === 'realise-reste';
   const n = charge.mois.length;
   const indexMois = new Map(charge.mois.map((m, i) => [m, i]));
   const unite = (v: number): number => v / 100;
-  const euros = (v: number): string => formaterMontant(v, e.monnaie);
+  const euros = (v: number): string => formaterMontant(v, e.monnaie, x.langue);
 
   // Paires : charge non nulle dans les mois affichés ; en Coût, seules celles de la portée financière.
   const cleP = (r: number, el: number): string => `${r}:${el}`;
@@ -479,41 +487,50 @@ export function construireTableau(e: EntreeTableau): Tableau {
           valeur,
           texte: euros(valeur),
           incomplet: c.incM[i]!,
-          titre: `Réalisé ${euros(unite(c.realiseM[i]!))}, reste ${euros(unite(c.resteM[i]!))}`,
+          titre: x.t(
+            'Réalisé {0}, reste {1}',
+            euros(unite(c.realiseM[i]!)),
+            euros(unite(c.resteM[i]!)),
+          ),
           alerte: false,
         };
       }
       const r = ctx.ressource;
       return {
         valeur,
-        texte: formaterCharge1(valeur),
+        texte: charge1(valeur),
         incomplet: false,
         titre: r?.sans?.[i]
-          ? `Charge ${formaterJours(valeur)} j`
+          ? x.t('Charge {0} j', jours(valeur))
           : r
-            ? `Charge ${formaterJours(valeur)} j, disponible ${formaterJours(unite(r.dispo[i]!))} j, écart ${formaterJours(unite(r.ecart[i]!))} j`
+            ? x.t(
+                'Charge {0} j, disponible {1} j, écart {2} j',
+                jours(valeur),
+                jours(unite(r.dispo[i]!)),
+                jours(unite(r.ecart[i]!)),
+              )
             : null,
         alerte: r !== undefined && r.sans?.[i] !== true && r.ecart[i]! < 0,
       };
     });
 
   /** Cellules du mode « Réalisé / Reste » : 1 décimale, vide si nul, `title` à 2 décimales (§12.7 point 41 b). */
-  const cellulesRR = (valeurs: number[], mot: 'Réalisé' | 'Reste'): CelluleMois[] =>
+  const cellulesRR = (valeurs: number[], cle: 'Réalisé {0} j' | 'Reste {0} j'): CelluleMois[] =>
     valeurs.map((v) => {
       const valeur = unite(v);
       return {
         valeur,
-        texte: v === 0 ? '' : formaterCharge1(valeur),
+        texte: v === 0 ? '' : charge1(valeur),
         incomplet: false,
-        titre: v === 0 ? null : `${mot} ${formaterJours(valeur)} j`,
+        titre: v === 0 ? null : x.t(cle, jours(valeur)),
         alerte: false,
       };
     });
   /** Pose les cellules de mois d'une ligne : une série par mode, deux séries en « Réalisé / Reste ». */
   const poserMois = (l: LigneTableau, c: Cumul, ctx: Parameters<typeof cellules>[1]): void => {
     if (rr) {
-      l.mois = cellulesRR(c.realiseM, 'Réalisé');
-      l.moisReste = cellulesRR(c.resteM, 'Reste');
+      l.mois = cellulesRR(c.realiseM, 'Réalisé {0} j');
+      l.moisReste = cellulesRR(c.resteM, 'Reste {0} j');
     } else {
       l.mois = cellules(c, ctx);
     }
@@ -634,7 +651,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     l.projet = {
       code: p.code,
       otp: p.otp_effectif,
-      chef: p.chef,
+      chef: p.chef === null ? null : nomDans(p.chef, x),
       debut: p.debut_planifie,
       fin: p.fin_planifiee,
       clos: p.clos,
@@ -672,7 +689,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     complete: boolean,
   ): LigneTableau => {
     const r = ressources.get(id)!;
-    const l = base(cle, 'ressource', parent, profondeur, libelleRessource(r.nom, r.actif));
+    const l = base(cle, 'ressource', parent, profondeur, libelleRessource(r.nom, r.actif, x));
     const c = cumulDe(ps);
     const d = dispo.get(id) ?? Array.from({ length: n }, () => 0);
     const ecart = c.jours.map((j, i) => d[i]! - j);
@@ -718,22 +735,22 @@ export function construireTableau(e: EntreeTableau): Tableau {
     profondeur: number,
     avant: string[],
   ): void => {
-    const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
+    const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif, x);
     const cr = parent === null ? `r:${rid}` : `${parent}/r:${rid}`;
     lier(ligneRessource(cr, parent, profondeur, rid, mes, [...avant, nomR, '', ''], true));
     if (!cout && !rr) {
       const d = dispo.get(rid) ?? Array.from({ length: n }, () => 0);
-      const l = base(`d:${rid}`, 'disponible', parent, profondeur, 'Disponible');
+      const l = base(`d:${rid}`, 'disponible', parent, profondeur, x.t('Disponible'));
       l.ressource_id = rid;
       const sans = sansFige(rid);
       l.mois = d.map((v, k) => ({
         valeur: unite(v),
-        texte: sans?.[k] === true ? VIDE : formaterCharge1(unite(v)),
+        texte: sans?.[k] === true ? VIDE : charge1(unite(v)),
         incomplet: false,
         titre: null,
         alerte: false,
       }));
-      l.export = [...avant, nomR, 'Disponible', ''];
+      l.export = [...avant, nomR, x.t('Disponible'), ''];
       l.sansDisponible = sansFige(rid);
       lier(l);
     }
@@ -785,7 +802,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
       groupes.set(q, [...(groupes.get(q) ?? []), rid]);
     }
     const nomEquipe = (q: number | null): string =>
-      q === null ? 'Sans équipe' : (equipes.get(q) ?? `Équipe ${q}`);
+      q === null ? x.t('Sans équipe') : (equipes.get(q) ?? x.t('Équipe {0}', q));
     const ordre = [...groupes.keys()]
       .filter((q): q is number => q !== null)
       .sort((x, y) => comparer(nomEquipe(x), nomEquipe(y)) || x - y);
@@ -818,15 +835,15 @@ export function construireTableau(e: EntreeTableau): Tableau {
       };
       lier(l);
       if (!cout && !rr) {
-        const ld = base(`d${cq}`, 'disponible', null, 0, 'Disponible');
+        const ld = base(`d${cq}`, 'disponible', null, 0, x.t('Disponible'));
         ld.mois = d.map((v, k) => ({
           valeur: unite(v),
-          texte: sans?.[k] === true ? VIDE : formaterCharge1(unite(v)),
+          texte: sans?.[k] === true ? VIDE : charge1(unite(v)),
           incomplet: false,
           titre: null,
           alerte: false,
         }));
-        ld.export = [nomQ, 'Disponible', '', ''];
+        ld.export = [nomQ, x.t('Disponible'), '', ''];
         ld.sansDisponible = sans;
         lier(ld);
       }
@@ -853,7 +870,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
         const la = pa.get(el)!;
         lier(ligneActivite(ca, cp, 1, el, la, [nomP, libelleActivite(el), '']));
         for (const rid of ressourcesTriees(new Set(la.map((p) => p.r)))) {
-          const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif);
+          const nomR = libelleRessource(ressources.get(rid)!.nom, ressources.get(rid)!.actif, x);
           lier(
             ligneRessource(
               `${ca}/r:${rid}`,
@@ -871,10 +888,10 @@ export function construireTableau(e: EntreeTableau): Tableau {
     // « Total » : somme des lignes de projet (chacune déjà sommée en entiers).
     const c = cumulVide(n);
     for (const p of toutes) ajouter(c, p);
-    const t = base('total', 'total', null, 0, 'Total');
+    const t = base('total', 'total', null, 0, x.t('Total'));
     poserMois(t, c, {});
     t.mesure = mesureDe(c, null, null);
-    t.export = ['Total', '', ''];
+    t.export = [x.t('Total'), '', ''];
     total = t;
   }
 
@@ -885,6 +902,7 @@ export function construireTableau(e: EntreeTableau): Tableau {
     lignes,
     total,
     ...(e.monnaie === undefined ? {} : { monnaie: e.monnaie }),
+    ...(e.textes === undefined ? {} : { textes: e.textes }),
   };
 }
 
@@ -971,19 +989,33 @@ export function colonnesProposees(
   affichage: Affichage,
   finances: boolean,
   libelles: Libelles = LIBELLES_DEFAUT,
+  textes: Textes = TEXTES_FR,
 ): ColonneDef[] {
-  return catalogueAvec(libelles).filter(
+  return catalogueAvec(libelles, textes).filter(
     (c) => (affichage === 'cout' || !c.euros) && (finances || !c.financier),
   );
 }
 
-/** Catalogue dont les libellés dérivés suivent les libellés renommables (D-400) ; les autres colonnes sont inchangées. */
-export function catalogueAvec(libelles: Libelles): ColonneDef[] {
-  if (libelles === LIBELLES_DEFAUT) return CATALOGUE;
+/** Libellé d'une colonne : dérivé des libellés renommables (D-400), dans la langue des textes (D-472). */
+function libelleDe(c: ColonneDef, libelles: Libelles, textes: Textes): string {
+  if (c.gabarit === undefined) return textes.t(c.libelle as CleServeur);
+  // Libellé laissé à son défaut : la phrase entière est traduite (« Effective charge code »).
+  const cle = /\{([a-z_]+?)(?:_milieu)?\}/.exec(c.gabarit)![1] as CleLibelle;
+  return libelles[cle] === textes.t(LIBELLES_DEFAUT[cle] as CleServeur)
+    ? textes.t(c.libelle as CleServeur)
+    : libelleDerive(textes.t(c.gabarit as CleServeur), libelles);
+}
+
+/**
+ * Catalogue dont les libellés dérivés suivent les libellés renommables (D-400), déjà dans la langue des textes (D-472) ;
+ * en français, les autres colonnes sont inchangées.
+ */
+export function catalogueAvec(libelles: Libelles, textes: Textes = TEXTES_FR): ColonneDef[] {
+  if (libelles === LIBELLES_DEFAUT && textes.langue === 'fr') return CATALOGUE;
   return CATALOGUE.map((c) => {
-    if (c.gabarit === undefined) return c;
-    const libelle = libelleDerive(c.gabarit, libelles);
-    return { ...c, libelle, libelleMenu: libelle };
+    const libelle = libelleDe(c, libelles, textes);
+    const libelleMenu = c.gabarit === undefined ? textes.t(c.libelleMenu as CleServeur) : libelle;
+    return { ...c, libelle, libelleMenu };
   });
 }
 
@@ -1056,8 +1088,11 @@ const texteSeul = (v: string | null): CelluleColonne =>
 
 export function celluleColonne(t: Tableau, l: LigneTableau, id: string): CelluleColonne {
   const cout = t.affichage === 'cout';
-  const f = (v: number): string => (cout ? formaterMontant(v, t.monnaie) : formaterJours(v));
-  const date = (v: string | null): CelluleColonne => texteSeul(v === null ? null : jjmmaaaa(v));
+  const x = t.textes ?? TEXTES_FR;
+  const jours = (v: number): string => formaterJours(v, x.langue);
+  const montant = (v: number): string => formaterMontant(v, t.monnaie, x.langue);
+  const f = (v: number): string => (cout ? montant(v) : jours(v));
+  const date = (v: string | null): CelluleColonne => texteSeul(v === null ? null : formaterDate(v));
   const m = l.mesure;
   switch (id) {
     case 'ressource.equipe':
@@ -1066,7 +1101,10 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
       const taux = l.ressource?.taux;
       if (!cout || !taux) return sansObjet();
       return {
-        texte: `${formaterMontant(taux.montant, t.monnaie)} (${taux.source === 'propre' ? 'propre' : 'équipe'})`,
+        texte: x.t(
+          taux.source === 'propre' ? '{0} (propre)' : '{0} (équipe)',
+          montant(taux.montant),
+        ),
         alerte: false,
         incomplet: false,
         csv: [taux.montant],
@@ -1075,7 +1113,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
     case 'ressource.disponible':
       return l.ressource && t.regroupement !== 'projet' && !l.sansDisponible?.some(Boolean)
         ? {
-            texte: formaterJours(l.ressource.disponible),
+            texte: jours(l.ressource.disponible),
             alerte: false,
             incomplet: false,
             csv: [l.ressource.disponible],
@@ -1084,7 +1122,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
     case 'ressource.ecart':
       return l.ressource && t.regroupement !== 'projet' && !l.sansDisponible?.some(Boolean)
         ? {
-            texte: formaterJours(l.ressource.ecart),
+            texte: jours(l.ressource.ecart),
             alerte: l.ressource.ecart < 0,
             incomplet: false,
             csv: [l.ressource.ecart],
@@ -1103,10 +1141,10 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
     case 'projet.clos':
       return l.projet
         ? {
-            texte: l.projet.clos ? 'Oui' : '',
+            texte: l.projet.clos ? x.t('Oui') : '',
             alerte: false,
             incomplet: false,
-            csv: [l.projet.clos ? 'oui' : ''],
+            csv: [l.projet.clos ? x.t('oui') : ''],
           }
         : sansObjet();
     case 'activite.wbs':
@@ -1150,7 +1188,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
           : null;
       return v === null || v === undefined
         ? sansObjet()
-        : { texte: formaterJours(v), alerte: false, incomplet: false, csv: [v] };
+        : { texte: jours(v), alerte: false, incomplet: false, csv: [v] };
     }
     case 'mesure.ecart_terminaison': {
       const v =
@@ -1159,7 +1197,7 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
           : null;
       return v === null || v === undefined
         ? sansObjet()
-        : { texte: formaterJours(v), alerte: v < 0, incomplet: false, csv: [v] };
+        : { texte: jours(v), alerte: v < 0, incomplet: false, csv: [v] };
     }
     default:
       return sansObjet();
@@ -1170,12 +1208,16 @@ export function celluleColonne(t: Tableau, l: LigneTableau, id: string): Cellule
  * Libellé d'une colonne pour une période de `n` mois (§12.7 point 34) : « Disponible (N mois) » et « Écart (N mois) » ;
  * les autres libellés ne changent pas.
  */
-export function libelleColonne(id: string, n = 12, libelles: Libelles = LIBELLES_DEFAUT): string {
-  if (id === 'ressource.disponible') return `Disponible (${n} mois)`;
-  if (id === 'ressource.ecart') return `Écart (${n} mois)`;
+export function libelleColonne(
+  id: string,
+  n = 12,
+  libelles: Libelles = LIBELLES_DEFAUT,
+  textes: Textes = TEXTES_FR,
+): string {
+  if (id === 'ressource.disponible') return textes.t('Disponible ({0} mois)', n);
+  if (id === 'ressource.ecart') return textes.t('Écart ({0} mois)', n);
   const c = PAR_ID.get(id);
-  if (!c) return id;
-  return c.gabarit === undefined ? c.libelle : libelleDerive(c.gabarit, libelles);
+  return c ? libelleDe(c, libelles, textes) : id;
 }
 
 /** En-têtes du fichier pour une colonne : un seul, le non validé n'étant plus exporté dans ce tableau (D-402). */
@@ -1183,15 +1225,20 @@ export const entetesColonne = (
   id: string,
   n = 12,
   libelles: Libelles = LIBELLES_DEFAUT,
-): string[] => [libelleColonne(id, n, libelles)];
+  textes: Textes = TEXTES_FR,
+): string[] => [libelleColonne(id, n, libelles, textes)];
 
-/** En-têtes et lignes du fichier : une ligne par ligne du tableau tout déplié, dans l'ordre de l'écran. */
+/**
+ * En-têtes et lignes du fichier : une ligne par ligne du tableau tout déplié, dans l'ordre de l'écran, dans la langue du
+ * tableau (`libelles` déjà dans cette langue).
+ */
 export function lignesExport(
   t: Tableau,
   colonnes: string[],
   libelles: Libelles = LIBELLES_DEFAUT,
 ): { entetes: string[]; lignes: Champ[][] } {
-  const niveaux =
+  const x = t.textes ?? TEXTES_FR;
+  const niveaux: CleServeur[] =
     t.regroupement === 'ressource'
       ? ['Ressource', 'Projet', 'Activité']
       : t.regroupement === 'equipe'
@@ -1199,15 +1246,15 @@ export function lignesExport(
         : ['Projet', 'Activité', 'Ressource'];
   const rr = t.affichage === 'realise-reste';
   const entetes = [
-    ...niveaux,
-    ...colonnes.flatMap((id) => entetesColonne(id, t.mois.length, libelles)),
-    // « Réalisé / Reste » : deux colonnes par mois, « MM/AAAA Réalisé » puis « MM/AAAA Reste » (§12.7 point 41 e).
+    ...niveaux.map((cle) => x.t(cle)),
+    ...colonnes.flatMap((id) => entetesColonne(id, t.mois.length, libelles, x)),
+    // « Réalisé / Reste » : deux colonnes par mois, « AAAA/MM Réalisé » puis « AAAA/MM Reste » (§12.7 point 41 e).
     ...(rr
       ? t.mois.flatMap((m) => [
-          `${mmaaaa(m)} ${libelles.realise}`,
-          `${mmaaaa(m)} ${libelles.reste}`,
+          `${formaterMois(m)} ${libelles.realise}`,
+          `${formaterMois(m)} ${libelles.reste}`,
         ])
-      : t.mois.map(mmaaaa)),
+      : t.mois.map(formaterMois)),
   ];
   const ligneDe = (l: LigneTableau, valeurs: Champ[]): Champ[] => [
     ...l.export,
@@ -1230,8 +1277,11 @@ export function lignesExport(
     // D-340 : export seulement (l'écran n'affiche pas cette ligne) : « Écart » = disponible − charge de la ressource.
     const charge = t.lignes[i - 1]!.mois;
     // Le marqueur « Disponible » suit le dernier niveau nommé (deuxième champ, ou troisième sous une équipe, D-415).
-    const k = l.export.lastIndexOf('Disponible');
-    const ecart: LigneTableau = { ...l, export: l.export.map((x, i) => (i === k ? 'Écart' : x)) };
+    const k = l.export.lastIndexOf(x.t('Disponible'));
+    const ecart: LigneTableau = {
+      ...l,
+      export: l.export.map((v, i) => (i === k ? x.t('Écart') : v)),
+    };
     lignes.push(
       ligneDe(
         ecart,

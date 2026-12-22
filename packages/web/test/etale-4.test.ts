@@ -61,7 +61,7 @@ const AFFICHEES: LigneGantt[] = [etale, avant];
 describe('Nom accessible complet, borne non affichée (ETW-12)', () => {
   it('ETW-12 : noms lus dans les données du projet, même si « Après » n’est pas dans les lignes affichées', () => {
     expect(nomAccessible(etale, false, AFFICHEES, NOMS)).toBe(
-      'Accompagnement, du 11/01/2027 au 21/01/2027, après Mise en service, avant Revue finale',
+      'Accompagnement, du 2027/01/11 au 2027/01/21, après Mise en service, avant Revue finale',
     );
     expect(nomsBornes(etale, AFFICHEES, NOMS)).toEqual({
       apres: 'Mise en service',
@@ -69,7 +69,7 @@ describe('Nom accessible complet, borne non affichée (ETW-12)', () => {
     });
     // Ligne seule : aucune borne affichée, noms toujours donnés par les données.
     expect(nomAccessible(etale, false, [etale], NOMS)).toBe(
-      'Accompagnement, du 11/01/2027 au 21/01/2027, après Mise en service, avant Revue finale',
+      'Accompagnement, du 2027/01/11 au 2027/01/21, après Mise en service, avant Revue finale',
     );
   });
 
@@ -82,7 +82,7 @@ describe('Nom accessible complet, borne non affichée (ETW-12)', () => {
     const incomplet = new Map(NOMS);
     incomplet.delete(1);
     expect(nomAccessible(etale, false, AFFICHEES, incomplet)).toBe(
-      'Accompagnement, du 11/01/2027 au 21/01/2027',
+      'Accompagnement, du 2027/01/11 au 2027/01/21',
     );
   });
 });

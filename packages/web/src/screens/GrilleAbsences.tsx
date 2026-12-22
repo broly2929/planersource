@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { api } from '../api';
@@ -24,12 +25,13 @@ import {
   type CaseJour,
   type LigneGrille,
 } from '../absences/grille';
-import { dateFr, type Absence, type Motif } from '../absences/logique';
+import { formaterJour } from '../dates';
+import { type Absence, type Motif } from '../absences/logique';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
 import { Dialog } from '../components/Dialog';
-import { Field } from '../components/Field';
+import { ChampDate } from '../components/ChampDate';
 import { Chargement, Vide } from '../components/Etat';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
@@ -48,7 +50,11 @@ const COULEUR_MOTIF: Record<Motif, string> = {
   formation: 'bg-success text-texte-inverse',
   autre: 'bg-warning text-texte-inverse',
 };
-const NOM_MOTIF: Record<Motif, string> = { conge: 'Congé', formation: 'Formation', autre: 'Autre' };
+const NOM_MOTIF: Record<Motif, string> = {
+  conge: t('Congé'),
+  formation: t('Formation'),
+  autre: t('Autre'),
+};
 const TEINTE_NON_OUVRE = 'bg-surface-forte';
 const CASE = 'flex h-8 items-center justify-center text-petit font-semibold';
 
@@ -117,13 +123,13 @@ export function GrilleAbsences() {
             }
           />
           <Select
-            label="Ressource"
+            label={t('Ressource')}
             value={ressource === null ? '' : String(ressource)}
             onChange={(e) =>
               navigate(adresse(mois, equipe, e.target.value === '' ? null : Number(e.target.value)))
             }
             options={[
-              { value: '', label: 'Toutes' },
+              { value: '', label: t('Toutes') },
               ...deLEquipe.map((l) => ({ value: String(l.id), label: l.nom })),
             ]}
           />
@@ -136,13 +142,13 @@ export function GrilleAbsences() {
         onClick={() => navigate(adresse(moisPrecedent(mois), equipe, ressource))}
       >
         <ChevronLeft aria-hidden className="size-4" />
-        Mois précédent
+        {t('Mois précédent')}
       </Button>
       <Button
         variante="secondaire"
         onClick={() => navigate(adresse(moisDe(aujourdhuiLocal()), equipe, ressource))}
       >
-        Ce mois
+        {t('Ce mois')}
       </Button>
       <Button
         variante="secondaire"
@@ -150,27 +156,27 @@ export function GrilleAbsences() {
         disabled={!permis.suivant}
         onClick={() => navigate(adresse(moisSuivant(mois), equipe, ressource))}
       >
-        Mois suivant
+        {t('Mois suivant')}
         <ChevronRight aria-hidden className="size-4" />
       </Button>
       <p className="flex h-8 items-center px-1 font-semibold whitespace-nowrap">
         {titreMois(mois)}
       </p>
-      <Field
+      <ChampDate
         key={mois}
-        label="Aller au mois"
+        label={t('Aller au mois')}
         type="month"
         min={MOIS_MIN}
         max={MOIS_MAX}
-        defaultValue={mois}
-        onChange={(e) => {
-          const cible = moisSaisi(e.target.value);
+        value={mois}
+        onChange={(v) => {
+          const cible = moisSaisi(v);
           if (cible !== null) navigate(adresse(cible, equipe, ressource));
         }}
       />
       <Button disabled={ecrivables.length === 0} onClick={nouvelle}>
         <Plus aria-hidden className="size-4" />
-        Nouvelle absence
+        {t('Nouvelle absence')}
       </Button>
     </div>
   );
@@ -179,17 +185,17 @@ export function GrilleAbsences() {
   const chargement = grille.statut === 'chargement' || absences.statut === 'chargement';
 
   return (
-    <Layout titre="Absences">
+    <Layout titre={t('Absences')}>
       <Onglets>
         <Redirect to={adresse(mois, equipe, ressource)} when={aCorriger} />
         <div className="flex min-w-0 flex-col gap-4">
           {barre}
           {erreur ? (
-            <Notification type="erreur">Impossible de charger les absences.</Notification>
+            <Notification type="erreur">{t('Impossible de charger les absences.')}</Notification>
           ) : chargement ? (
-            <Chargement libelle="Chargement des absences…" />
+            <Chargement libelle={t('Chargement des absences…')} />
           ) : visibles.length === 0 ? (
-            <Vide>Aucune ressource.</Vide>
+            <Vide>{t('Aucune ressource.')}</Vide>
           ) : (
             <>
               <Tableau
@@ -207,11 +213,11 @@ export function GrilleAbsences() {
           <Dialog
             ouvert
             onOuvertChange={(o) => !o && setDialogue(null)}
-            titre={dialogue.type === 'creation' ? 'Nouvelle absence' : "Modifier l'absence"}
+            titre={dialogue.type === 'creation' ? t('Nouvelle absence') : t("Modifier l'absence")}
             description={
               dialogue.type === 'creation'
-                ? 'Renseignez la période, la portion et le motif.'
-                : 'Modifiez la période, la portion ou le motif.'
+                ? t('Renseignez la période, la portion et le motif.')
+                : t('Modifiez la période, la portion ou le motif.')
             }
           >
             <FormulaireAbsence
@@ -229,7 +235,7 @@ export function GrilleAbsences() {
               supprimer={
                 dialogue.type === 'edition' ? (
                   <Button variante="danger" onClick={() => setSuppression(dialogue.absence)}>
-                    Supprimer
+                    {t('Supprimer')}
                   </Button>
                 ) : undefined
               }
@@ -241,7 +247,7 @@ export function GrilleAbsences() {
         {suppression && (
           <Confirmation
             alerte
-            nom={`l'absence du ${dateFr(suppression.debut)}`}
+            nom={t("l'absence du {0}", formaterJour(suppression.debut))}
             action={() => api(`/api/absences/${suppression.id}`, { method: 'DELETE' })}
             onSucces={fermer}
             onAnnuler={() => setSuppression(null)}
@@ -263,15 +269,15 @@ function SelectEquipe({
   const [equipes] = useListe<Equipe[]>('/api/equipes');
   return (
     <Select
-      label="Équipe"
+      label={t('Équipe')}
       value={valeurEquipe(equipe)}
       onChange={(e) => {
         const v = e.target.value;
         onChoix(v === '' ? 'toutes' : v === 'aucune' ? 'aucune' : Number(v));
       }}
       options={[
-        { value: '', label: 'Toutes' },
-        { value: 'aucune', label: 'Sans équipe' },
+        { value: '', label: t('Toutes') },
+        { value: 'aucune', label: t('Sans équipe') },
         ...(equipes.statut === 'ok' ? equipes.donnees : []).map((e) => ({
           value: String(e.id),
           label: e.nom,
@@ -298,7 +304,7 @@ function Tableau({
   return (
     <div className="overflow-x-auto rounded-ui border border-bordure bg-surface">
       <table
-        aria-label={`Absences de ${nomMois(mois)}`}
+        aria-label={t('Absences de {0}', nomMois(mois))}
         className="w-max border-separate border-spacing-0 text-petit"
       >
         <thead>
@@ -307,7 +313,7 @@ function Tableau({
               scope="col"
               className="sticky left-0 z-10 w-40 min-w-40 border-b border-bordure bg-surface-alt px-2 py-1 text-left font-semibold"
             >
-              Ressource
+              {t('Ressource')}
             </th>
             {jours.map((j) => (
               <th
@@ -408,7 +414,7 @@ function Cellule({
         {vide && !c.nonOuvre && ligne.peut_ecrire && (
           <button
             type="button"
-            aria-label={`${ligne.nom}, ${dateFr(c.jour)}, aucune absence`}
+            aria-label={t('{0}, {1}, aucune absence', ligne.nom, formaterJour(c.jour))}
             onClick={() => onCreer(ligne.id, c.jour)}
             className="h-8 w-full hover:bg-accent-bg"
           />
@@ -421,7 +427,10 @@ function Cellule({
 function Legende() {
   const motifs: Motif[] = ['conge', 'formation', 'autre'];
   return (
-    <ul aria-label="Légende" className="flex flex-wrap gap-x-4 gap-y-1 text-petit text-texte-fort">
+    <ul
+      aria-label={t('Légende')}
+      className="flex flex-wrap gap-x-4 gap-y-1 text-petit text-texte-fort"
+    >
       {motifs.map((m) => (
         <li key={m} className="flex items-center gap-1">
           <span
@@ -438,7 +447,7 @@ function Legende() {
           aria-hidden
           className={`size-6 rounded-ui border border-bordure-champ ${TEINTE_NON_OUVRE}`}
         />
-        Jour non travaillé
+        {t('Jour non travaillé')}
       </li>
     </ul>
   );

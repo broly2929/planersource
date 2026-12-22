@@ -1,3 +1,4 @@
+import { messageServeur, t } from '../langue';
 import { useState } from 'react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -7,7 +8,7 @@ import { LogOut } from 'lucide-react';
 import { navigate, sortir } from '../router';
 import { FormulaireDialogue } from './projet/commun';
 
-const CONFIRMATION_DIFFERENTE = 'La confirmation ne correspond pas.';
+const CONFIRMATION_DIFFERENTE = t('La confirmation ne correspond pas.');
 
 /** Formulaire de changement de mot de passe, commun au dialogue et à la page imposée (D-254). */
 export function FormulaireMotDePasse({
@@ -23,19 +24,19 @@ export function FormulaireMotDePasse({
   const [confirmation, setConfirmation] = useState('');
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       valider={() => (confirmation !== nouveau ? CONFIRMATION_DIFFERENTE : null)}
       envoyer={() => changerMotDePasse(actuel, nouveau)}
       onSucces={onSucces}
       {...(onAnnuler ? { onAnnuler } : {})}
       texteErreur={(err) =>
         err instanceof ApiError && err.erreur
-          ? err.erreur
-          : 'Opération impossible pour le moment. Réessayez.'
+          ? messageServeur(err.erreur)
+          : t('Opération impossible pour le moment. Réessayez.')
       }
     >
       <Field
-        label="Mot de passe actuel"
+        label={t('Mot de passe actuel')}
         type="password"
         autoComplete="current-password"
         required
@@ -43,7 +44,7 @@ export function FormulaireMotDePasse({
         onChange={(e) => setActuel(e.target.value)}
       />
       <Field
-        label="Nouveau mot de passe"
+        label={t('Nouveau mot de passe')}
         type="password"
         autoComplete="new-password"
         required
@@ -51,7 +52,7 @@ export function FormulaireMotDePasse({
         onChange={(e) => setNouveau(e.target.value)}
       />
       <Field
-        label="Confirmation"
+        label={t('Confirmation')}
         type="password"
         autoComplete="new-password"
         required
@@ -67,9 +68,9 @@ export function ChangementMotDePasse() {
   const { logout } = useAuth();
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-6">
-      <h1 className="text-titre font-semibold">Changez votre mot de passe</h1>
+      <h1 className="text-titre font-semibold">{t('Changez votre mot de passe')}</h1>
       <p className="text-texte-aide">
-        Vous devez choisir un nouveau mot de passe avant d’utiliser l’application.
+        {t('Vous devez choisir un nouveau mot de passe avant d’utiliser l’application.')}
       </p>
       {/* Le succès bascule l'état : l'application normale remplace cette page, à l'arrivée du rôle
           (D-256 : « / », que « / » renvoie vers /mes-taches pour le rôle ressource, comme après la connexion). */}
@@ -80,7 +81,7 @@ export function ChangementMotDePasse() {
           onClick={() => sortir(() => void logout().catch(() => undefined))}
         >
           <LogOut aria-hidden className="size-4" />
-          Se déconnecter
+          {t('Se déconnecter')}
         </Button>
       </div>
     </main>

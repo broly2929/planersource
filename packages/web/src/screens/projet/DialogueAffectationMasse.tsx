@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useAnnuaire } from '../../annuaire';
@@ -12,6 +13,7 @@ import { Button } from '../../components/Button';
 import { Case } from '../../components/Case';
 import { ChampTaux } from '../../components/ChampTaux';
 import { Dialog } from '../../components/Dialog';
+import { ChampDate } from '../../components/ChampDate';
 import { Field } from '../../components/Field';
 import { Select } from '../../components/Select';
 import { FormulaireDialogue } from './commun';
@@ -65,11 +67,13 @@ export function DialogueAffectationMasse({
     <Dialog
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre="Affecter plusieurs ressources"
-      description="Cochez des ressources, ou choisissez une équipe : ses membres sont affectés à l’instant, sans lien avec l’équipe."
+      titre={t('Affecter plusieurs ressources')}
+      description={t(
+        'Cochez des ressources, ou choisissez une équipe : ses membres sont affectés à l’instant, sans lien avec l’équipe.',
+      )}
     >
       <FormulaireDialogue<ResultatMasse>
-        libelle="Affecter"
+        libelle={t('Affecter')}
         valider={() => ('erreur' in choix ? choix.erreur : null)}
         envoyer={() =>
           api<ResultatMasse>(`/api/projets/${projetId}/affectations/lot`, {
@@ -82,21 +86,25 @@ export function DialogueAffectationMasse({
         onAnnuler={onFermer}
       >
         <Select
-          label="Équipe"
+          label={t('Équipe')}
           value={equipe}
           onChange={(e) => setEquipe(e.target.value)}
           options={[
-            { value: '', label: 'Aucune' },
+            { value: '', label: t('Aucune') },
             ...equipes.map((e) => ({ value: String(e.id), label: e.nom })),
           ]}
         />
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-semibold text-texte-fort">Ressources</legend>
+          <legend className="mb-1 font-semibold text-texte-fort">{t('Ressources')}</legend>
           {candidates.length === 0 ? (
-            <p className="text-petit text-texte-aide">Aucune ressource à affecter.</p>
+            <p className="text-petit text-texte-aide">{t('Aucune ressource à affecter.')}</p>
           ) : (
             <>
-              <Field label="Filtrer" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
+              <Field
+                label={t('Filtrer')}
+                value={filtre}
+                onChange={(e) => setFiltre(e.target.value)}
+              />
               <div className="flex gap-2">
                 <Button
                   type="button"
@@ -105,7 +113,7 @@ export function DialogueAffectationMasse({
                     setCoches((c) => [...new Set([...c, ...visibles.map((u) => u.id)])])
                   }
                 >
-                  Tout cocher
+                  {t('Tout cocher')}
                 </Button>
                 <Button
                   type="button"
@@ -114,12 +122,12 @@ export function DialogueAffectationMasse({
                     setCoches((c) => c.filter((x) => !visibles.some((u) => u.id === x)))
                   }
                 >
-                  Tout décocher
+                  {t('Tout décocher')}
                 </Button>
               </div>
               {visibles.length === 0 && (
                 <p role="status" className="text-petit text-texte-aide">
-                  Aucune ressource ne correspond au filtre.
+                  {t('Aucune ressource ne correspond au filtre.')}
                 </p>
               )}
               <div className="flex max-h-64 flex-col gap-1 overflow-y-auto p-1">
@@ -136,18 +144,8 @@ export function DialogueAffectationMasse({
           )}
         </fieldset>
         <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_AFFECTATION} />
-        <Field
-          label="Date de début"
-          type="date"
-          value={debut}
-          onChange={(e) => setDebut(e.target.value)}
-        />
-        <Field
-          label="Date de fin"
-          type="date"
-          value={fin}
-          onChange={(e) => setFin(e.target.value)}
-        />
+        <ChampDate label={t('Date de début')} value={debut} onChange={setDebut} />
+        <ChampDate label={t('Date de fin')} value={fin} onChange={setFin} />
       </FormulaireDialogue>
     </Dialog>
   );

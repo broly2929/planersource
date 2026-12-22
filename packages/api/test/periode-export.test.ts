@@ -40,7 +40,7 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
     expect(r.body.startsWith(BOM)).toBe(true);
     expect(r.body).toBe(
       fichier([
-        'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027',
+        'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07',
         'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1',
         'PT · Projet test;1 Conception;;2;2,5;4,5;1;2,5;1;0;0;0;0',
         'PT · Projet test;1 Conception;Alice;2;2,5;4,5;1;2,5;1;0;0;0;0',
@@ -53,7 +53,7 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
     );
   });
 
-  it('PEX-2-r1 : tableau en direct, période sans charge (04/2027 à 06/2027) : `pilotage-2027-04-2027-06.csv`, en-tête seul', async () => {
+  it('PEX-2-r1 : tableau en direct, période sans charge (2027/04 à 2027/06) : `pilotage-2027-04-2027-06.csv`, en-tête seul', async () => {
     const m = await monde();
     const r = await sansEffet(ctx, 200, () =>
       exporter(
@@ -66,12 +66,12 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
     );
     expect(r.body).toBe(
       fichier([
-        'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;04/2027;05/2027;06/2027',
+        'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;2027/04;2027/05;2027/06',
       ]),
     );
   });
 
-  it('PEX-3 : arrêté de ARC-1, 12/2026 à 02/2027 : « Disponible (3 mois) » et « Écart (3 mois) » ; mois sans disponible figé vide', async () => {
+  it('PEX-3 : arrêté de ARC-1, 2026/12 à 2027/02 : « Disponible (3 mois) » et « Écart (3 mois) » ; mois sans disponible figé vide', async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const r = await sansEffet(ctx, 200, () =>
@@ -85,7 +85,7 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
     );
     expect(r.body).toBe(
       fichier([
-        'Ressource;Projet;Activité;Disponible (3 mois);Écart (3 mois);12/2026;01/2027;02/2027',
+        'Ressource;Projet;Activité;Disponible (3 mois);Écart (3 mois);2026/12;2027/01;2027/02',
         'Alice;;;;;0;1;2,5',
         'Alice;Disponible;;;;;21;20',
         'Alice;Écart;;;;;20;17,5',
@@ -156,8 +156,8 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
       'Total de la période',
     ]);
     expect(entetes).toHaveLength(6 + 36);
-    expect(entetes[6]).toBe('01/2027');
-    expect(entetes[41]).toBe('12/2029');
+    expect(entetes[6]).toBe('2027/01');
+    expect(entetes[41]).toBe('2029/12');
     for (const l of lignes.slice(1, -1)) expect(l.split(';')).toHaveLength(6 + 36);
     // Dave : 2 + 1 (03/2027) + 1 (07/2027) + 1 (05/2028) = 5 sur 36 mois ; Alice : 1 + 2,5 + 1 = 4,5.
     expect(ligne(r.body, 'Dave;;;')!.split(';')[5]).toBe('5');
@@ -206,7 +206,7 @@ describe('Export du tableau avec `fin` (SPEC §12.7 points 29 à 31)', () => {
       'Disponible (1 mois)',
       'Écart (1 mois)',
       'Total de la période',
-      '03/2027',
+      '2027/03',
     ]);
 
     // Coût, « Par projet » : même nom et mêmes colonnes de mois.

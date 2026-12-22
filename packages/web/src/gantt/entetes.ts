@@ -1,3 +1,5 @@
+import { MOIS_COURTS } from '../dates';
+import { t } from '../langue';
 import {
   PX_PAR_JOUR,
   ajouterJours,
@@ -15,32 +17,18 @@ export interface CelluleEntete {
 }
 
 const MOIS = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
-const MOIS_COURTS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
+  t('janvier'),
+  t('février'),
+  t('mars'),
+  t('avril'),
+  t('mai'),
+  t('juin'),
+  t('juillet'),
+  t('août'),
+  t('septembre'),
+  t('octobre'),
+  t('novembre'),
+  t('décembre'),
 ];
 
 /** Numéro de semaine ISO 8601. */
@@ -119,7 +107,7 @@ export function entetes(
       plage,
       zoom,
       (d) => dateDuJour(numeroJour(d) - jourSemaine(d)),
-      (d) => `S${String(semaineIso(d)).padStart(2, '0')}`,
+      (d) => t('S{0}', String(semaineIso(d)).padStart(2, '0')),
     ),
   };
 }

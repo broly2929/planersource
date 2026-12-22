@@ -1,11 +1,14 @@
+import { nombreAffiche, t } from '../langue';
 import { Pencil, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { BoutonIcone } from '../components/BoutonIcone';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
 import { Dialog } from '../components/Dialog';
+import { ChampDate } from '../components/ChampDate';
 import { Field } from '../components/Field';
+import { saisieRefusee } from '../components/saisies-refusees';
 import { Notification } from '../components/Notification';
 import { analyserMontant, formatMontant, symboleCourant, type Taux } from '../couts';
 import { formaterDate } from '../gantt/libelles';
@@ -16,10 +19,10 @@ import { FormulaireDialogue, useListe } from './projet/commun';
  * partagée, dans « Modifier <nom> », « Taux de <nom> » ou « Taux de l'équipe <nom> ».
  */
 
-export const CHEVAUCHEMENT = 'Cette période chevauche un autre taux.';
-export const FIN_AVANT_DEBUT = 'La date de fin précède la date de début.';
-export const AIDE_FORMULAIRE = 'Facultatif. Sert au calcul des coûts.';
-const MONTANT_INVALIDE = 'Montant invalide.';
+export const CHEVAUCHEMENT = t('Cette période chevauche un autre taux.');
+export const FIN_AVANT_DEBUT = t('La date de fin précède la date de début.');
+export const AIDE_FORMULAIRE = t('Facultatif. Sert au calcul des coûts.');
+const MONTANT_INVALIDE = t('Montant invalide.');
 
 /** Texte d'un refus de l'API sur un taux. */
 function texteRefusTaux(err: unknown): string {
@@ -28,10 +31,10 @@ function texteRefusTaux(err: unknown): string {
     if (err.status === 422 && err.erreur === 'La date de fin précède la date de début') {
       return FIN_AVANT_DEBUT;
     }
-    if (err.status === 400) return 'Données invalides : vérifiez les champs.';
-    if (err.status === 404) return 'Ce taux n’existe plus.';
+    if (err.status === 400) return t('Données invalides : vérifiez les champs.');
+    if (err.status === 404) return t('Ce taux n’existe plus.');
   }
-  return 'Opération impossible pour le moment. Réessayez.';
+  return t('Opération impossible pour le moment. Réessayez.');
 }
 
 /** État partagé par la section (dans le formulaire) et les dialogues (hors du formulaire). */
@@ -66,23 +69,11 @@ function ChampsPeriode({
   const invalide = montant.trim() !== '' && analyserMontant(montant) === null;
   return (
     <div className="flex flex-wrap items-start gap-2">
-      <Field
-        className="w-40"
-        label="Du"
-        type="date"
-        value={debut}
-        onChange={(e) => setDebut(e.target.value)}
-      />
-      <Field
-        className="w-40"
-        label="Au"
-        type="date"
-        value={fin}
-        onChange={(e) => setFin(e.target.value)}
-      />
+      <ChampDate className="w-40" label={t('Du')} value={debut} onChange={setDebut} />
+      <ChampDate className="w-40" label={t('Au')} value={fin} onChange={setFin} />
       <Field
         className="w-36"
-        label={`Montant (${symboleCourant()})`}
+        label={t('Montant ({0})', symboleCourant())}
         inputMode="decimal"
         value={montant}
         onChange={(e) => setMontant(e.target.value)}
@@ -110,8 +101,10 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
   const pret = debut !== '' && analyserMontant(montant) !== null;
   const taux = ctl.liste.statut === 'ok' ? ctl.liste.donnees : [];
 
+  const ajout = useRef<HTMLDivElement>(null);
+
   const ajouter = async () => {
-    if (!pret) return;
+    if (!pret || saisieRefusee(ajout.current)) return;
     setErreur(null);
     setEnCours(true);
     try {
@@ -137,53 +130,55 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
       className="flex flex-col gap-2 border-t border-bordure pt-4"
     >
       <h3 id={idTitre} className="font-semibold text-texte">
-        Taux journaliers
+        {t('Taux journaliers')}
       </h3>
       <p id={idAide} className="text-petit text-texte-aide">
         {aide}
       </p>
       {ctl.liste.statut === 'erreur' && (
-        <Notification type="erreur">Impossible de charger les taux.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les taux.')}</Notification>
       )}
       {ctl.liste.statut === 'ok' && taux.length === 0 && (
-        <p className="text-petit text-texte-aide">Aucun taux.</p>
+        <p className="text-petit text-texte-aide">{t('Aucun taux.')}</p>
       )}
       {taux.length > 0 && (
         <table className="w-full text-left">
-          <caption className="sr-only">Taux journaliers</caption>
+          <caption className="sr-only">{t('Taux journaliers')}</caption>
           <thead>
             <tr className="border-b border-bordure text-texte-second">
               <th scope="col" className="py-1 pr-2 font-semibold">
-                Du
+                {t('Du')}
               </th>
               <th scope="col" className="py-1 pr-2 font-semibold">
-                Au
+                {t('Au')}
               </th>
               <th scope="col" className="py-1 pr-2 text-right font-semibold">
-                Montant
+                {t('Montant')}
               </th>
               <th scope="col" className="py-1 text-right font-semibold">
-                Actions
+                {t('Actions')}
               </th>
             </tr>
           </thead>
           <tbody>
-            {taux.map((t) => (
-              <tr key={t.id} className="border-b border-surface-entete">
-                <td className="py-1 pr-2">{formaterDate(t.debut)}</td>
-                <td className="py-1 pr-2">{formaterDate(t.fin)}</td>
-                <td className="py-1 pr-2 text-right tabular-nums">{formatMontant(t.montant)}</td>
+            {taux.map((periode) => (
+              <tr key={periode.id} className="border-b border-surface-entete">
+                <td className="py-1 pr-2">{formaterDate(periode.debut)}</td>
+                <td className="py-1 pr-2">{formaterDate(periode.fin)}</td>
+                <td className="py-1 pr-2 text-right tabular-nums">
+                  {formatMontant(periode.montant)}
+                </td>
                 <td className="py-1">
                   <span className="flex justify-end gap-1">
                     <BoutonIcone
-                      libelle={`Modifier le taux du ${formaterDate(t.debut)}`}
+                      libelle={t('Modifier le taux du {0}', formaterDate(periode.debut))}
                       icone={Pencil}
-                      onClick={() => ctl.setEdition(t)}
+                      onClick={() => ctl.setEdition(periode)}
                     />
                     <BoutonIcone
-                      libelle={`Supprimer le taux du ${formaterDate(t.debut)}`}
+                      libelle={t('Supprimer le taux du {0}', formaterDate(periode.debut))}
                       icone={Trash2}
-                      onClick={() => ctl.setSuppression(t)}
+                      onClick={() => ctl.setSuppression(periode)}
                     />
                   </span>
                 </td>
@@ -193,6 +188,7 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
         </table>
       )}
       <div
+        ref={ajout}
         className="flex flex-col gap-2 rounded-ui border border-bordure bg-surface-alt p-3"
         onKeyDown={(e) => {
           // Entrée dans un champ d'ajout : ajoute le taux, n'envoie pas le formulaire de l'utilisateur.
@@ -217,7 +213,7 @@ export function SectionTaux({ ctl, aide = AIDE_FORMULAIRE }: { ctl: TauxCtl; aid
             enCours={enCours}
             disabled={!pret}
           >
-            Ajouter le taux
+            {t('Ajouter le taux')}
           </Button>
         </div>
       </div>
@@ -239,10 +235,10 @@ function FormulaireModifTaux({
 }) {
   const [debut, setDebut] = useState(taux.debut);
   const [fin, setFin] = useState(taux.fin ?? '');
-  const [montant, setMontant] = useState(String(taux.montant).replace('.', ','));
+  const [montant, setMontant] = useState(nombreAffiche(taux.montant));
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       inactif={debut === '' || analyserMontant(montant) === null}
       envoyer={() => api(chemin, { method: 'PATCH', body: corpsPeriode(debut, fin, montant) })}
       onSucces={onSucces}
@@ -269,8 +265,8 @@ export function DialoguesTaux({ ctl }: { ctl: TauxCtl }) {
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && ctl.setEdition(null)}
-          titre="Modifier le taux"
-          description="Modifiez la période et le montant."
+          titre={t('Modifier le taux')}
+          description={t('Modifiez la période et le montant.')}
         >
           <FormulaireModifTaux
             taux={ctl.edition}
@@ -285,7 +281,7 @@ export function DialoguesTaux({ ctl }: { ctl: TauxCtl }) {
       )}
       {ctl.suppression && (
         <Confirmation
-          nom={`le taux du ${formaterDate(ctl.suppression.debut)}`}
+          nom={t('le taux du {0}', formaterDate(ctl.suppression.debut))}
           action={() => api(ctl.chemin(ctl.suppression!), { method: 'DELETE' })}
           onSucces={() => {
             ctl.setSuppression(null);
@@ -321,7 +317,7 @@ export function DialogueTaux({
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
       titre={titre}
-      description="Périodes et montants journaliers, enregistrés un à un."
+      description={t('Périodes et montants journaliers, enregistrés un à un.')}
     >
       <SectionTaux ctl={ctl} aide={aide} />
       <DialoguesTaux ctl={ctl} />

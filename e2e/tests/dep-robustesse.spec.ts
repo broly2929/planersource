@@ -148,7 +148,7 @@ test('E2E-812-r1 : activité étalée, parent changé : « Après » et « Avant
   await page.locator('svg[data-zoom]').waitFor();
   await expect(page.locator(`svg [data-element-id="${m.x.id}"]`)).toHaveAttribute(
     'aria-label',
-    /^X, du \d\d\/\d\d\/\d{4} au \d\d\/\d\d\/\d{4}, après A1, avant JB/,
+    /^X, du \d{4}\/\d\d\/\d\d au \d{4}\/\d\d\/\d\d, après A1, avant JB/,
   );
 });
 
@@ -190,7 +190,7 @@ test('E2E-813-r1 : planning d’une ressource : barre de l’activité étalée 
   });
   await expect(cal.getByRole('img')).toHaveCount(2);
   const etalee = cal.getByRole('img', {
-    name: /^P-E2E813 · \d+ Accompagnement, du \d\d\/\d\d\/\d{4} au \d\d\/\d\d\/\d{4}, après Jalon après, avant Jalon avant$/,
+    name: /^P-E2E813 · \d+ Accompagnement, du \d{4}\/\d\d\/\d\d au \d{4}\/\d\d\/\d\d, après Jalon après, avant Jalon avant$/,
   });
   await expect(etalee).toHaveCount(1);
   await expect(etalee).toHaveAttribute('title', 'Dates fixées par les bornes');

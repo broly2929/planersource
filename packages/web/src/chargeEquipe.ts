@@ -1,7 +1,9 @@
+import { t } from './langue';
 /** Charge commune d'une activité « Charge d'équipe » (D-447, SPEC §5.6 « EQUIPE, écrans » point 2). */
-export const CHARGE_COMMUNE_INVALIDE = 'Charge commune invalide.';
-export const AIDE_CHARGE_COMMUNE =
-  "Travail total à produire par l'équipe. Le reste se recalcule à chaque calcul : charge commune moins le réalisé de chaque ressource multiplié par son efficacité.";
+export const CHARGE_COMMUNE_INVALIDE = t('Charge commune invalide.');
+export const AIDE_CHARGE_COMMUNE = t(
+  "Travail total à produire par l'équipe. Le reste se recalcule à chaque calcul : charge commune moins le réalisé de chaque ressource multiplié par sa montée en compétence.",
+);
 
 export type AnalyseChargeCommune = { ok: true; valeur: number | null } | { ok: false };
 

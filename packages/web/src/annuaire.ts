@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type Role } from './api';
+import { nomUtilisateur } from './langue';
 
 export interface EntreeAnnuaire {
   id: number;
@@ -41,5 +42,5 @@ export function useNomsUtilisateurs(): (id: number) => string {
       annule = true;
     };
   }, []);
-  return (id) => entrees?.find((u) => u.id === id)?.nom ?? '…';
+  return (id) => nomUtilisateur(entrees?.find((u) => u.id === id)?.nom ?? '…');
 }

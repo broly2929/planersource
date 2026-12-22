@@ -1,10 +1,7 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import './index.css';
-import { App } from './App';
+import { preparerLangue } from './langue/init';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Les écrans sont chargés une fois la langue posée : un import statique serait évalué sans attendre le dictionnaire, et
+// les textes gardés dans une constante de module resteraient en français (D-472).
+await preparerLangue();
+await import('./demarrage');

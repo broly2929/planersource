@@ -160,8 +160,8 @@ describe('rex-imputations, tableau de la Feuille de temps (D-342)', () => {
 
   it('CHF-5 : total, dépassement, nom accessible des cases et saisie inchangés', () => {
     const html = rendre(LIGNES);
-    expect(html).toContain('aria-label="1.1 Étude, lun. 04/01"');
-    expect(html).toContain('aria-label="2.1.1 Test, mer. 06/01"');
+    expect(html).toContain('aria-label="1.1 Étude, lun. 4 janv."');
+    expect(html).toContain('aria-label="2.1.1 Test, mer. 6 janv."');
     expect(html).toContain('data-depassement-jour="2027-01-04"');
     expect(html).toContain('>Total<');
     expect((html.match(/<input/g) ?? []).length).toBe(LIGNES.length * 7);

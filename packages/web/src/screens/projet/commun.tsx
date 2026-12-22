@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError } from '../../api';
 import { Button } from '../../components/Button';
@@ -35,20 +36,25 @@ export function useListe<T>(chemin: string) {
   return [etat, charger, modifier] as const;
 }
 
-export const CODE_UTILISE = 'Ce code est déjà utilisé.';
-export const PARENT_IMPOSSIBLE = 'Ce projet parent n’est pas possible.';
-export const ENFANTS_PROJET = 'Ce projet a des sous-projets ou des activités non clos.';
-export const ENFANTS_ACTIVITE = 'Cette activité a des sous-activités non closes.';
-export const PARENT_CLOS_ELEMENT = 'Le projet ou l’activité parente est clos.';
-export const PARENT_CLOS_PROJET = 'Le projet parent est clos.';
-export const PARENT_ASSIGNE =
-  'Une activité avec des ressources assignées ne peut pas avoir d’enfant.';
-export const DEPENDANCE_HIERARCHIE =
-  'Une dépendance relie cet élément à l’une de ses activités parentes.';
-export const ACTIVITE_PARENTE = 'Une activité parente ne porte pas de charge vendue.';
-export const PARENT_VENDU =
-  'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.';
-export const DATES_INCOHERENTES = 'Modification refusée : la fin validée précède le début validé.';
+export const CODE_UTILISE = t('Ce code est déjà utilisé.');
+export const PARENT_IMPOSSIBLE = t('Ce projet parent n’est pas possible.');
+export const ENFANTS_PROJET = t('Ce projet a des sous-projets ou des activités non clos.');
+export const ENFANTS_ACTIVITE = t('Cette activité a des sous-activités non closes.');
+export const PARENT_CLOS_ELEMENT = t('Le projet ou l’activité parente est clos.');
+export const PARENT_CLOS_PROJET = t('Le projet parent est clos.');
+export const PARENT_ASSIGNE = t(
+  'Une activité avec des ressources assignées ne peut pas avoir d’enfant.',
+);
+export const DEPENDANCE_HIERARCHIE = t(
+  'Une dépendance relie cet élément à l’une de ses activités parentes.',
+);
+export const ACTIVITE_PARENTE = t('Une activité parente ne porte pas de charge vendue.');
+export const PARENT_VENDU = t(
+  'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.',
+);
+export const DATES_INCOHERENTES = t(
+  'Modification refusée : la fin validée précède le début validé.',
+);
 
 /** Texte d'un 422 d'après son champ `code` (D-083 (9)), ou null si le code est absent ou autre. */
 export function texteRefusCode(err: ApiError, cible: 'projet' | 'element'): string | null {
@@ -81,23 +87,23 @@ const calculEnCours = (err: unknown): boolean =>
 
 /** Texte de l'alerte d'un geste refusé (D-088 (6), D-094 (6)). */
 export function texteRefusGeste(err: unknown): string {
-  if (calculEnCours(err)) return CALCUL_EN_COURS;
+  if (calculEnCours(err)) return t(CALCUL_EN_COURS);
   if (err instanceof ApiError) {
-    if (err.status === 400) return 'Modification refusée : dates invalides.';
+    if (err.status === 400) return t('Modification refusée : dates invalides.');
     if (err.status === 422) {
-      return texteRefusCode(err, 'element') ?? 'Cette opération enfreint une règle du planning.';
+      return texteRefusCode(err, 'element') ?? t('Cette opération enfreint une règle du planning.');
     }
     if (err.status === 403 || err.status === 404) {
-      return 'Modification impossible : rechargez la page.';
+      return t('Modification impossible : rechargez la page.');
     }
   }
-  return 'Modification impossible pour le moment. Réessayez.';
+  return t('Modification impossible pour le moment. Réessayez.');
 }
 
 /** Texte de l'alerte d'un déplacement refusé (D-108 (10)) ; les autres cas : `texteRefusGeste`. */
 export function texteRefusDeplacement(err: unknown): string {
   if (err instanceof ApiError && err.status === 400) {
-    return 'Modification refusée : données invalides.';
+    return t('Modification refusée : données invalides.');
   }
   return texteRefusGeste(err);
 }
@@ -105,8 +111,8 @@ export function texteRefusDeplacement(err: unknown): string {
 /** Texte de l'alerte d'une création de lien refusée (D-104 (6)) ; les autres cas : `texteRefusGeste`. */
 export function texteRefusCreationLien(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 409) return 'Cette dépendance existe déjà.';
-    if (err.status === 400) return 'Modification refusée : données invalides.';
+    if (err.status === 409) return t('Cette dépendance existe déjà.');
+    if (err.status === 400) return t('Modification refusée : données invalides.');
   }
   return texteRefusGeste(err);
 }
@@ -119,19 +125,21 @@ export function messageErreur(
   conflit?: Conflit,
   cible?: 'projet' | 'element',
 ): string {
-  if (calculEnCours(err)) return CALCUL_EN_COURS;
+  if (calculEnCours(err)) return t(CALCUL_EN_COURS);
   if (err instanceof ApiError) {
-    if (err.status === 400) return 'Données invalides : vérifiez les champs.';
-    if (err.status === 403) return 'Vous n’avez pas le droit d’effectuer cette action.';
+    if (err.status === 400) return t('Données invalides : vérifiez les champs.');
+    if (err.status === 403) return t('Vous n’avez pas le droit d’effectuer cette action.');
     if (err.status === 409) {
-      return typeof conflit === 'function' ? conflit(err) : (conflit ?? 'Cet élément existe déjà.');
+      return typeof conflit === 'function'
+        ? conflit(err)
+        : (conflit ?? t('Cet élément existe déjà.'));
     }
     if (err.status === 422) {
       const parCode = cible ? texteRefusCode(err, cible) : null;
-      return parCode ?? 'Cette opération enfreint une règle du planning.';
+      return parCode ?? t('Cette opération enfreint une règle du planning.');
     }
   }
-  return 'Opération impossible pour le moment. Réessayez.';
+  return t('Opération impossible pour le moment. Réessayez.');
 }
 
 /** Formulaire de dialogue : erreur API affichée dans le dialogue, qui reste ouvert. */
@@ -188,7 +196,7 @@ export function FormulaireDialogue<T = unknown>({
       <div className="flex justify-end gap-2">
         {onAnnuler && (
           <Button variante="secondaire" onClick={fermer}>
-            Annuler
+            {t('Annuler')}
           </Button>
         )}
         <Button type="submit" enCours={enCours} disabled={inactif}>

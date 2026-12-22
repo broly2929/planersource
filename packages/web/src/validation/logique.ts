@@ -1,4 +1,5 @@
 // Logique pure de l'écran Validation (lot 4c, D-135 et ses précisions). Aucune dépendance au DOM.
+import { t } from '../langue';
 import type { Statut } from '../imputations/logique';
 
 /** Projet d'une feuille dans GET /api/validations (SPEC §7 API 8). */
@@ -18,7 +19,7 @@ export interface FeuilleValidation {
 }
 
 export const COMMENTAIRE_MAX = 500;
-export const AUCUNE_IMPUTATION = 'Aucune imputation';
+export const AUCUNE_IMPUTATION = t('Aucune imputation');
 
 export interface BadgeProjet {
   texte: string;
@@ -27,9 +28,10 @@ export interface BadgeProjet {
 
 /** Badge d'un projet selon sa validation, le droit de l'utilisateur et le statut de la feuille (D-135 (b)). */
 export function badgeProjet(p: ProjetValidation, statutFeuille: Statut): BadgeProjet {
-  if (p.valide) return { texte: `${p.projet_code} · Validé`, statut: 'success' };
-  if (!p.peut_valider) return { texte: `${p.projet_code} · Non autorisé`, statut: 'neutre' };
-  if (statutFeuille === 'soumise') return { texte: `${p.projet_code} · À valider`, statut: 'info' };
+  if (p.valide) return { texte: t('{0} · Validé', p.projet_code), statut: 'success' };
+  if (!p.peut_valider) return { texte: t('{0} · Non autorisé', p.projet_code), statut: 'neutre' };
+  if (statutFeuille === 'soumise')
+    return { texte: t('{0} · À valider', p.projet_code), statut: 'info' };
   return { texte: p.projet_code, statut: 'neutre' };
 }
 
@@ -67,13 +69,13 @@ export function analyserCommentaire(texte: string): {
 }
 
 export function messageRefusValidation(status: number, code?: string): string {
-  if (status === 422 && code === 'statut_invalide') return 'La feuille a changé de statut.';
+  if (status === 422 && code === 'statut_invalide') return t('La feuille a changé de statut.');
   if (status === 422 && code === 'rien_a_devalider')
-    return 'La feuille n’a plus de validation à retirer.';
-  if (status === 403) return 'Vous n’avez pas le droit d’agir sur cette feuille.';
-  if (status === 404) return 'Feuille introuvable.';
-  if (status === 400) return 'Données invalides.';
-  return 'Une erreur est survenue.';
+    return t('La feuille n’a plus de validation à retirer.');
+  if (status === 403) return t('Vous n’avez pas le droit d’agir sur cette feuille.');
+  if (status === 404) return t('Feuille introuvable.');
+  if (status === 400) return t('Données invalides.');
+  return t('Une erreur est survenue.');
 }
 
 export type ActionOrigine = 'valider' | 'rejeter' | 'devalider';

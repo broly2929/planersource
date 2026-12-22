@@ -39,17 +39,17 @@ describe('En-têtes des exports et libellés (SPEC §8 point 10 c et f)', () => 
       'ETC à faire',
       'OTP',
       'OTP effectif',
-      '01/2027 Actual',
-      '01/2027 ETC',
-      '02/2027 Actual',
-      '02/2027 ETC',
-      '03/2027 Actual',
-      '03/2027 ETC',
+      '2027/01 Actual',
+      '2027/01 ETC',
+      '2027/02 Actual',
+      '2027/02 ETC',
+      '2027/03 Actual',
+      '2027/03 ETC',
     ]);
     expect(corpsSansEntete(renomme)).toBe(corpsSansEntete(defaut));
   });
 
-  it('LIB-8-r1 : sans libellé enregistré : « Réalisé à date », « Reste à faire », « Code d’imputation », « Code d’imputation effectif », « MM/AAAA Réalisé » et « MM/AAAA Reste » ; mode Charge : mois inchangés', async () => {
+  it('LIB-8-r1 : sans libellé enregistré : « Réalisé à date », « Reste à faire », « Code d’imputation », « Code d’imputation effectif », « AAAA/MM Réalisé » et « AAAA/MM Reste » ; mode Charge : mois inchangés', async () => {
     const m = await monde();
     expect(
       entetes(
@@ -66,12 +66,12 @@ describe('En-têtes des exports et libellés (SPEC §8 point 10 c et f)', () => 
       'Reste à faire',
       "Code d'imputation",
       "Code d'imputation effectif",
-      '01/2027 Réalisé',
-      '01/2027 Reste',
-      '02/2027 Réalisé',
-      '02/2027 Reste',
-      '03/2027 Réalisé',
-      '03/2027 Reste',
+      '2027/01 Réalisé',
+      '2027/01 Reste',
+      '2027/02 Réalisé',
+      '2027/02 Reste',
+      '2027/03 Réalisé',
+      '2027/03 Reste',
     ]);
     await patcher(ctx, m.adm, { libelles: { realise: 'Actual', reste: 'ETC' } });
     expect(
@@ -86,9 +86,9 @@ describe('En-têtes des exports et libellés (SPEC §8 point 10 c et f)', () => 
       'ETC à faire',
       "Code d'imputation",
       "Code d'imputation effectif",
-      '01/2027',
-      '02/2027',
-      '03/2027',
+      '2027/01',
+      '2027/02',
+      '2027/03',
     ]);
   });
 

@@ -58,26 +58,36 @@ export async function lireLignesRetenues(
   utilisateurId: number,
 ): Promise<{ rows: Ligne[]; info: InfoWbs }> {
   const { rows } = await db.query<Ligne>(
-    `SELECT s.id AS assignation_id, p.id AS projet_id, a.id AS activite_id, p.code,
-            p.nom AS projet_nom, e.nom AS activite_nom, s.charge_assignee, s.charge_reelle,
-            s.reste_a_faire, a.debut_planifie, a.fin_planifiee, a.drapeaux
-       FROM assignation s
-       JOIN activite a ON a.id = s.activite_id
-       JOIN element e ON e.id = a.id
-       JOIN projet p ON p.id = e.projet_id
-      WHERE s.ressource_id = $1 AND NOT a.close AND NOT p.est_modele
-        AND NOT EXISTS (
-          WITH RECURSIVE chaine (id, parent_id, clos) AS (
-            SELECT id, parent_id, clos FROM projet WHERE id = p.id
-            UNION ALL
-            SELECT q.id, q.parent_id, q.clos FROM projet q JOIN chaine c ON q.id = c.parent_id)
-          SELECT 1 FROM chaine WHERE clos)
-        AND NOT EXISTS (
-          WITH RECURSIVE ancetres (id, parent_id) AS (
-            SELECT id, parent_id FROM element WHERE id = e.parent_id
-            UNION ALL
-            SELECT x.id, x.parent_id FROM element x JOIN ancetres c ON x.id = c.parent_id)
-          SELECT 1 FROM ancetres JOIN activite ac ON ac.id = ancetres.id WHERE ac.close)`,
+    // Projets fermés et ancêtres clos calculés une fois pour toutes les lignes (D-480, même méthode que Priorités).
+    `WITH RECURSIVE
+       ouvertes AS MATERIALIZED (
+         SELECT s.id AS assignation_id, p.id AS projet_id, a.id AS activite_id, p.code,
+                p.nom AS projet_nom, e.nom AS activite_nom, s.charge_assignee, s.charge_reelle,
+                s.reste_a_faire, a.debut_planifie, a.fin_planifiee, a.drapeaux, e.parent_id
+           FROM assignation s
+           JOIN activite a ON a.id = s.activite_id
+           JOIN element e ON e.id = a.id
+           JOIN projet p ON p.id = e.projet_id
+          WHERE s.ressource_id = $1 AND NOT a.close AND NOT p.est_modele),
+       chaine (projet_id, ancetre_id) AS (
+         SELECT DISTINCT projet_id, projet_id FROM ouvertes
+         UNION
+         SELECT c.projet_id, p.parent_id FROM chaine c JOIN projet p ON p.id = c.ancetre_id
+          WHERE p.parent_id IS NOT NULL),
+       fermes AS (
+         SELECT c.projet_id FROM chaine c JOIN projet p ON p.id = c.ancetre_id WHERE p.clos),
+       ascendance (parent_id, ancetre_id) AS (
+         SELECT DISTINCT parent_id, parent_id FROM ouvertes WHERE parent_id IS NOT NULL
+         UNION
+         SELECT c.parent_id, x.parent_id FROM ascendance c JOIN element x ON x.id = c.ancetre_id
+          WHERE x.parent_id IS NOT NULL),
+       sous_close AS (
+         SELECT c.parent_id FROM ascendance c JOIN activite a ON a.id = c.ancetre_id WHERE a.close)
+     SELECT assignation_id, projet_id, activite_id, code, projet_nom, activite_nom, charge_assignee,
+            charge_reelle, reste_a_faire, debut_planifie, fin_planifiee, drapeaux
+       FROM ouvertes o
+      WHERE NOT EXISTS (SELECT 1 FROM fermes f WHERE f.projet_id = o.projet_id)
+        AND NOT EXISTS (SELECT 1 FROM sous_close c WHERE c.parent_id = o.parent_id)`,
     [utilisateurId],
   );
   // Numéro WBS et rang dans l'ordre WBS des seuls projets des lignes, en une requête (même calcul que le

@@ -237,8 +237,8 @@ test('E2E-576-r2 : REGUL passé en ASAP et enregistré : début et fin non envoy
   await ouvrirPlanning(page, m.projet.id, m.emailChef);
   const d = await ouvrirModif(page, 'Act régul');
   await ongletDe(d, 'Planification');
-  await expect(d.getByLabel(DEBUT, { exact: true })).toHaveValue('2027-01-11');
-  await expect(d.getByLabel(FIN, { exact: true })).toHaveValue('2027-01-15');
+  await expect(d.getByLabel(DEBUT, { exact: true })).toHaveValue('2027/01/11');
+  await expect(d.getByLabel(FIN, { exact: true })).toHaveValue('2027/01/15');
   await choisirMode(d, 'ASAP');
   await verifierChamps(d, 'ASAP');
   const envoi = page.waitForRequest(
@@ -263,8 +263,8 @@ test('E2E-576-r2 : REGUL passé en ASAP et enregistré : début et fin non envoy
   await expect(d2.getByLabel('Mode de planification', { exact: true })).toHaveValue('ASAP');
   await verifierChamps(d2, 'ASAP');
   await choisirMode(d2, 'REGUL');
-  await expect(d2.getByLabel(DEBUT, { exact: true })).toHaveValue('2027-01-11');
-  await expect(d2.getByLabel(FIN, { exact: true })).toHaveValue('2027-01-15');
+  await expect(d2.getByLabel(DEBUT, { exact: true })).toHaveValue('2027/01/11');
+  await expect(d2.getByLabel(FIN, { exact: true })).toHaveValue('2027/01/15');
 });
 
 test('E2E-577-r3 : garde de fermeture : une valeur saisie dans un champ masqué ne compte pas comme modifiée ; un champ visible modifié, si', async ({

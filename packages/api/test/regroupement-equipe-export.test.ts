@@ -14,7 +14,7 @@ const J = '2027-01-15';
 const BOM = '﻿';
 const fichier = (lignes: string[]) => `${BOM}${lignes.join('\r\n')}\r\n`;
 const ENTETE =
-  'Équipe;Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027';
+  'Équipe;Ressource;Projet;Activité;2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07;2027/08;2027/09;2027/10;2027/11;2027/12';
 
 interface Monde {
   admin: Acteur;
@@ -217,7 +217,7 @@ describe('Export du tableau « Par équipe » (SPEC §12.7 point 42 k)', () => {
     expect(s.every((l) => l.startsWith('Sans équipe;'))).toBe(true);
   });
 
-  it('RGX-5 : Réalisé / Reste : deux colonnes par mois, alpha 2 et 10 en 01/2027, aucune ligne Disponible ni Écart', async () => {
+  it('RGX-5 : Réalisé / Reste : deux colonnes par mois, alpha 2 et 10 en 2027/01, aucune ligne Disponible ni Écart', async () => {
     const m = await monde(ctx);
     const r = await sansEffet(ctx, 200, () =>
       get(m.admin, '&affichage=realise-reste&regroupement=equipe'),
@@ -225,7 +225,7 @@ describe('Export du tableau « Par équipe » (SPEC §12.7 point 42 k)', () => {
     const lignes = r.body.replace(BOM, '').split('\r\n');
     expect(
       lignes[0]!.startsWith(
-        'Équipe;Ressource;Projet;Activité;01/2027 Réalisé;01/2027 Reste;02/2027 Réalisé',
+        'Équipe;Ressource;Projet;Activité;2027/01 Réalisé;2027/01 Reste;2027/02 Réalisé',
       ),
     ).toBe(true);
     expect(lignes[1]).toBe(`alpha;;;;2;10;${Array.from({ length: 22 }, () => '0').join(';')}`);

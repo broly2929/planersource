@@ -8,7 +8,7 @@ import { nomAffiche } from '../db/utilisateurs.js';
 import { transactionSerialisee } from '../db/transaction.js';
 import type { Db } from '../db/erreurs.js';
 import { lireArbreWbs, lireDisponibles } from '../charge/donnees.js';
-import { lireJoursProjets } from '../charge/lecture-mesures.js';
+import { coupuresDe, lireCumulsProjets } from '../charge/lecture-mesures.js';
 import { mesurerPaire, valoriserPaire } from '../charge/mesures.js';
 import type { ResumeArrete } from '../charge/arrete-entrees.js';
 import { lireOtpActivitesProjets, lireOtpProjets } from '../planning/otp.js';
@@ -103,7 +103,15 @@ export async function enregistrerArrete(
       // Périmètre : projets ordinaires dont l'auteur voit les montants (administrateur : tous ; chef de projet : sa
       // portée d'écriture), sous-projets et clos compris (D-395 : fonction unique).
       const ecrits = [...(await projetsAMontants(db, acteur))];
-      const jours = await lireJoursProjets(db, ecrits);
+      const { rows: assignees } = await db.query<{ ressource_id: number }>(
+        'SELECT DISTINCT ressource_id FROM assignation WHERE projet_id = ANY($1::int[])',
+        [ecrits],
+      );
+      const taux = await lireTauxRessources(
+        db,
+        assignees.map((a) => a.ressource_id),
+      );
+      const jours = await lireCumulsProjets(db, ecrits, coupuresDe(dateArrete, taux.values()));
       const { rows: vendues } = await db.query<{ element_id: number; projet_id: number }>(
         `SELECT a.id AS element_id, e.projet_id FROM activite a JOIN element e ON e.id = a.id
         WHERE e.projet_id = ANY($1::int[]) AND a.charge_vendue IS NOT NULL`,
@@ -118,9 +126,6 @@ export async function enregistrerArrete(
       if (idsProjets.length === 0) return { code: 'aucun_projet' as const };
 
       // Lignes : paire × mois non nul, sur toute la vie.
-      const taux = await lireTauxRessources(db, [
-        ...new Set([...jours.values()].map((e) => e.paire.ressource_id)),
-      ]);
       const lignes: LigneCopiee[] = [];
       for (const { paire, jours: js } of jours.values()) {
         const mois = [

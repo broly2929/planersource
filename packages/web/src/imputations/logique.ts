@@ -1,4 +1,6 @@
 // Logique pure de l'écran Feuille de temps (lot 4b, D-120, D-121). Aucune dépendance au DOM.
+import { formaterJour, formaterJourCourt } from '../dates';
+import { nombreAffiche, t } from '../langue';
 import type { EntreeAnnuaire } from '../annuaire';
 import { dateDuJour } from '../dateDuJour';
 
@@ -48,10 +50,12 @@ export type Saisie = Record<number, SaisieLigne>;
 
 export type Analyse = { ok: true; valeur: number } | { ok: false; message: string };
 
-export const CHARGE_INVALIDE = 'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.';
+export const CHARGE_INVALIDE = t(
+  'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.',
+);
 
-const GENERIQUE = 'Action impossible pour le moment. Réessayez.';
-const JOURS_ABREGES = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const GENERIQUE = t('Action impossible pour le moment. Réessayez.');
+const JOURS_ABREGES = [t('dim.'), t('lun.'), t('mar.'), t('mer.'), t('jeu.'), t('ven.'), t('sam.')];
 const FORMAT_JOUR = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NOMBRE = /^\d+(?:[.,]\d{1,2})?$/;
 
@@ -126,9 +130,9 @@ export function optionsListeRessource(
   _ressource: number | null,
   prete: boolean,
 ): OptionListe[] {
-  if (!prete) return [{ value: '', label: 'Chargement…', disabled: true }];
+  if (!prete) return [{ value: '', label: t('Chargement…'), disabled: true }];
   return [
-    { value: '', label: 'Choisir…' },
+    { value: '', label: t('Choisir…') },
     ...choix.map((e) => ({ value: String(e.id), label: e.nom })),
   ];
 }
@@ -139,7 +143,7 @@ export function adresseImputations(semaine: string, ressource: number | null): s
 }
 
 export function titreFeuille(nomRessource: string, estSoi: boolean): string {
-  return estSoi ? 'Feuille de temps' : `Feuille de temps de ${nomRessource}`;
+  return estSoi ? t('Feuille de temps') : t('Feuille de temps de {0}', nomRessource);
 }
 
 function ajouterJours(jour: string, n: number): string {
@@ -155,9 +159,9 @@ export function decalerSemaine(lundi: string, delta: number): string {
 }
 
 /** Mention de l'en-tête d'un jour futur saisissable (D-294 (2)). */
-export const MENTION_A_VENIR = 'à venir';
+export const MENTION_A_VENIR = t('à venir');
 /** `title` des cases d'un jour au-delà de la borne (D-294 (2)). */
-export const TITRE_AU_DELA = 'Au-delà de 52 semaines';
+export const TITRE_AU_DELA = t('Au-delà de 52 semaines');
 
 /** Borne d'imputation (D-294 (2)) : dimanche de la semaine de la date du navigateur + 364 jours. */
 export function borneImputation(aujourdhui: string): string {
@@ -194,7 +198,7 @@ export function soumissionPossibleA(lignes: LigneFeuille[], aujourdhui: string):
 }
 
 export const texteSoumissionPossible = (jour: string): string =>
-  `Soumission possible à partir du ${jjmmaaaa(jour)}.`;
+  t('Soumission possible à partir du {0}.', formaterJour(jour));
 
 export function joursSemaine(lundi: string): string[] {
   return Array.from({ length: 7 }, (_, i) => {
@@ -204,25 +208,24 @@ export function joursSemaine(lundi: string): string[] {
   });
 }
 
-const jjmm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
-const jjmmaaaa = (jour: string) => `${jjmm(jour)}/${jour.slice(0, 4)}`;
-
 export function libelleSemaine(lundi: string): string {
   const dimanche = joursSemaine(lundi)[6]!;
-  return `Semaine du ${jjmmaaaa(lundi)} au ${jjmmaaaa(dimanche)}`;
+  return t('Semaine du {0} au {1}', formaterJour(lundi), formaterJour(dimanche));
 }
 
-/** « lun. 11/01 ». */
-export function libelleJour(jour: string): string {
-  return `${JOURS_ABREGES[versUtc(jour).getUTCDay()]} ${jjmm(jour)}`;
-}
+/** « lun. ». */
+export const jourAbrege = (jour: string): string => JOURS_ABREGES[versUtc(jour).getUTCDay()]!;
+
+/** « lun. 11 janv. ». */
+export const libelleJour = (jour: string): string =>
+  `${jourAbrege(jour)} ${formaterJourCourt(jour)}`;
 
 /** Date locale du navigateur, AAAA-MM-JJ. */
 export const aujourdhuiLocal = (date: Date = new Date()): string => dateDuJour(date);
 
 /** Jours à la virgule décimale. */
 export function formaterJours(n: number): string {
-  return String(n).replace('.', ',');
+  return nombreAffiche(n);
 }
 
 function analyser(texte: string, max: number | null, message: string): Analyse {
@@ -301,10 +304,10 @@ export function lignesModifiees(
 }
 
 const STATUTS: Record<Statut, string> = {
-  brouillon: 'Brouillon',
-  soumise: 'Soumise',
-  validee: 'Validée',
-  rejetee: 'Rejetée',
+  brouillon: t('Brouillon'),
+  soumise: t('Soumise'),
+  validee: t('Validée'),
+  rejetee: t('Rejetée'),
 };
 /** Variante de `Badge` du statut d'une feuille (4b, 4c). */
 export const VARIANTE_STATUT: Record<Statut, 'warning' | 'info' | 'success' | 'danger'> = {
@@ -316,26 +319,26 @@ export const VARIANTE_STATUT: Record<Statut, 'warning' | 'info' | 'success' | 'd
 export const libelleStatut = (statut: Statut): string => STATUTS[statut];
 
 const REFUS: Record<string, string> = {
-  assignation_invalide: 'Cette ligne n’est plus disponible.',
-  ligne_fermee: 'Cette activité ou ce projet est clos : la ligne n’est plus modifiable.',
-  jour_trop_lointain: 'Impossible d’imputer plus de 52 semaines à l’avance.',
-  imputation_future: 'Impossible de soumettre : la semaine contient des imputations futures.',
-  feuille_verrouillee: 'La feuille est soumise ou validée : elle n’est plus modifiable.',
-  feuille_vide: 'Aucune imputation : rien à soumettre.',
-  deja_validee: 'La feuille est déjà validée en partie.',
-  jour_absence: "Ce jour est un jour d'absence.",
-  ligne_automatique: 'Cette ligne est imputée automatiquement.',
+  assignation_invalide: t('Cette ligne n’est plus disponible.'),
+  ligne_fermee: t('Cette activité ou ce projet est clos : la ligne n’est plus modifiable.'),
+  jour_trop_lointain: t('Impossible d’imputer plus de 52 semaines à l’avance.'),
+  imputation_future: t('Impossible de soumettre : la semaine contient des imputations futures.'),
+  feuille_verrouillee: t('La feuille est soumise ou validée : elle n’est plus modifiable.'),
+  feuille_vide: t('Aucune imputation : rien à soumettre.'),
+  deja_validee: t('La feuille est déjà validée en partie.'),
+  jour_absence: t("Ce jour est un jour d'absence."),
+  ligne_automatique: t('Cette ligne est imputée automatiquement.'),
 };
 /** `title` des cases d'une ligne automatique (D-418, SPEC §4 point 41). */
-export const TITRE_AUTOMATIQUE = 'Imputation automatique';
+export const TITRE_AUTOMATIQUE = t('Imputation automatique');
 
 /** `title` des cases d'une ligne automatique selon son mode (D-423 point 52). */
 export function titreAutomatique(mode: 'taux' | 'reste' | undefined): string {
-  return mode === 'reste' ? `${TITRE_AUTOMATIQUE} (temps restant)` : TITRE_AUTOMATIQUE;
+  return mode === 'reste' ? t('{0} (temps restant)', TITRE_AUTOMATIQUE) : TITRE_AUTOMATIQUE;
 }
 
 export function messageRefusFeuille(statut: number, code: string | undefined): string {
-  if (statut === 400) return 'Données invalides.';
+  if (statut === 400) return t('Données invalides.');
   if (statut === 422 && code && REFUS[code]) return REFUS[code]!;
   return GENERIQUE;
 }

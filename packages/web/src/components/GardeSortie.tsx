@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useLayoutEffect, useState } from 'react';
 import { enregistrerGarde, sansConfirmation } from '../router';
 import { Confirmation } from './Confirmation';
@@ -30,9 +31,9 @@ export function GardeSortie({ modifie }: { modifie: boolean }) {
   if (!attente) return null;
   return (
     <Confirmation
-      titre="Abandonner les modifications ?"
-      description="Les modifications non enregistrées seront perdues."
-      libelleConfirmer="Abandonner"
+      titre={t('Abandonner les modifications ?')}
+      description={t('Les modifications non enregistrées seront perdues.')}
+      libelleConfirmer={t('Abandonner')}
       action={async () => undefined}
       onSucces={() => {
         const action = attente;

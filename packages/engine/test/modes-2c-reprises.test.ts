@@ -116,3 +116,32 @@ describe('SPEC §5.6 : fenêtre vide et reste non posé (2d-0, D-051)', () => {
     expect(s.avertissements).toEqual([{ code: 'reste_non_pose', assignationId: 1, reste: 200 }]);
   });
 });
+
+describe('FDUR, dates d’affectation (SPEC §5.6 « FDUR », D-492)', () => {
+  const alice = (jours: number, bornes: { debut?: string; fin?: string }) =>
+    calculer(
+      entree({
+        taches: [FDUR(1, jours, 10)],
+        projets: [projet(1, { affectations: [{ ressourceId: ALICE, taux: 10000, ...bornes }] })],
+      }),
+    );
+
+  it('FDUR-22 : 5 j, affectation jusqu’au 08/01 : 1 j/jour du 04 au 08/01, ni drapeau ni avertissement', () => {
+    const s = alice(5, { fin: J(8) });
+    pose(s, 1, { 4: 100, 5: 100, 6: 100, 7: 100, 8: 100 });
+    dates(s, 1, 4, 8, []);
+    expect(s.avertissements).toEqual([]);
+  });
+
+  it('FDUR-23 : 2 j, affectation à partir du 11/01 : 0,4 j/jour du 11 au 15/01', () => {
+    const s = alice(2, { debut: J(11) });
+    pose(s, 1, { 11: 40, 12: 40, 13: 40, 14: 40, 15: 40 });
+    dates(s, 1, 11, 15, []);
+  });
+
+  it('FDUR-24 : 5 j, affectation jusqu’au 05/01 : 1 j les 04 et 05/01, 3 j non posés', () => {
+    const s = alice(5, { fin: J(5) });
+    pose(s, 1, { 4: 100, 5: 100 });
+    expect(s.avertissements).toEqual([{ code: 'reste_non_pose', assignationId: 1, reste: 300 }]);
+  });
+});

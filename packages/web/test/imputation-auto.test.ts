@@ -64,7 +64,7 @@ describe('imputation automatique, case visible en REGUL seulement (SPEC §4 D-41
 // Lot imputation-auto-3 (D-421) : IAW-4. Texte recopié de SPEC §4 point 41 amendé.
 describe('avertissement « activité avant le projet » (IAW-4, D-421)', () => {
   const texte =
-    "L'activité commence avant le projet (15/01/2027) : rien n'est planifié ni imputé avant cette date.";
+    "L'activité commence avant le projet (2027/01/15) : rien n'est planifié ni imputé avant cette date.";
   it('IAW-4 : texte pour REGUL et début validé antérieur au début du projet ; rien sinon', () => {
     expect(avertissementAvantProjet('REGUL', '2027-01-07', '2027-01-15')).toBe(texte);
     expect(avertissementAvantProjet('REGUL', '2027-01-14', '2027-01-15')).toBe(texte);

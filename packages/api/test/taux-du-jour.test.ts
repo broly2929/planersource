@@ -22,7 +22,7 @@ const entree = (u: Acteur, montant: number | null, source: 'propre' | 'equipe' |
 describe('Lot taux-1 : taux du jour (SPEC §12.6 point 8, D-258)', () => {
   const ctx = useTestApp();
 
-  it('TDJ-1 : administrateur : réponse exacte au 15/01/2027 et au 15/02/2027, triée par utilisateur_id', async () => {
+  it('TDJ-1 : administrateur : réponse exacte au 2027/01/15 et au 2027/02/15, triée par utilisateur_id', async () => {
     const m = await creerMondeTaux(ctx);
     const lire = async (date: string) => {
       const res = await appel(ctx, m.admin).get(urlDuJour(date));

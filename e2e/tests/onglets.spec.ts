@@ -164,7 +164,7 @@ test('E2E-669-r1 : parcours à l’écran, la ressource soumet, le chef non ress
   await connecterAvec(page, EMAIL_ALICE);
   await lienMenu(page, 'Imputations').click();
   await expect(tableauFeuille(page)).toBeVisible();
-  await caseCharge(page, ACTIVITE, 'lun. 12/01').fill('0,5');
+  await caseCharge(page, ACTIVITE, 'lun. 12 janv.').fill('0,5');
   await bouton(page, 'Enregistrer').click();
   await expect(statutOk(page, 'Feuille enregistrée.')).toBeVisible();
   await bouton(page, 'Soumettre').click();
@@ -188,7 +188,7 @@ test('E2E-669-r1 : parcours à l’écran, la ressource soumet, le chef non ress
   // La ressource voit sa feuille « Validée ».
   await page.reload();
   await expect(statutFeuille(page)).toHaveText('Validée');
-  await expect(caseCharge(page, ACTIVITE, 'lun. 12/01')).toBeDisabled();
+  await expect(caseCharge(page, ACTIVITE, 'lun. 12 janv.')).toBeDisabled();
 });
 
 test('E2E-670 : chef de projet ressource, les deux onglets', async ({ browser, request }) => {

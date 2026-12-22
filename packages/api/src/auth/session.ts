@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import type { Config } from '../config.js';
-import { toPublicUser, USER_COLUMNS, type UtilisateurRow } from './user.js';
+import { SESSION_COLUMNS, toSessionUser, type SessionRow } from './user.js';
 
 export const SESSION_COOKIE = 'session';
 /**
@@ -13,7 +13,7 @@ export const SESSION_COOKIE = 'session';
 export type SessionsOrigine = Set<string>;
 export const SESSION_DURATION_HOURS = 12;
 
-export type SessionUser = ReturnType<typeof toPublicUser> & { mot_de_passe_origine: boolean };
+export type SessionUser = ReturnType<typeof toSessionUser> & { mot_de_passe_origine: boolean };
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -108,8 +108,8 @@ export async function loadUser(
 ): Promise<SessionUser | null> {
   const token = readToken(request);
   if (!token) return null;
-  const { rows } = await pool.query<UtilisateurRow>(
-    `SELECT ${USER_COLUMNS.split(', ')
+  const { rows } = await pool.query<SessionRow>(
+    `SELECT ${SESSION_COLUMNS.split(', ')
       .map((c) => `u.${c}`)
       .join(', ')}
        FROM session s JOIN utilisateur u ON u.id = s.utilisateur_id
@@ -123,5 +123,5 @@ export async function loadUser(
     origine.delete(hash);
     return null;
   }
-  return { ...toPublicUser(rows[0]), mot_de_passe_origine: origine.has(hash) };
+  return { ...toSessionUser(rows[0]), mot_de_passe_origine: origine.has(hash) };
 }

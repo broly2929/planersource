@@ -4,13 +4,10 @@
  * d'autrui les seules lignes des projets où il a `peut_ecrire` à la lecture (projet supprimé : invisible pour lui).
  */
 import type { Db } from '../db/erreurs.js';
-import {
-  LIBELLES_DEFAUT,
-  libelleDerive,
-  symboleMonnaie,
-  type Libelles,
-} from '@planersource/engine';
+import { LIBELLES_DEFAUT, symboleMonnaie, type Libelles } from '@planersource/engine';
 import type { LectureArrete, ResumeArrete } from '../charge/arrete-entrees.js';
+import { libelleColonne } from '../charge/tableau.js';
+import { nomDans, TEXTES_FR, type Textes } from '../langue/textes.js';
 import { formaterMois, type Champ } from '../export/csv.js';
 import { MAX_ID } from '../planning/identifiant.js';
 import { listerMois, type FiltreEquipe } from '../planning/plan-de-charge.js';
@@ -284,6 +281,7 @@ export async function exporterArrete(
   acteur: Acteur,
   id: number,
   libelles: Libelles = LIBELLES_DEFAUT,
+  textes: Textes = TEXTES_FR,
 ): Promise<{ date: string; entetes: string[]; lignes: Champ[][] } | null> {
   const c = await chargerVisible(db, acteur, id);
   if (!c) return null;
@@ -310,9 +308,9 @@ export async function exporterArrete(
       (a.mois < b.mois ? -1 : a.mois > b.mois ? 1 : 0)
     );
   });
-  const oui = (b: boolean): string => (b ? 'oui' : 'non');
+  const oui = (b: boolean): string => textes.t(b ? 'oui' : 'non');
   // En-têtes : symbole de la monnaie du bilan (EUR : fichier identique à l'octet).
-  const symbole = symboleMonnaie(c.monnaie);
+  const symbole = symboleMonnaie(c.monnaie, textes.langue);
   const lignes: Champ[][] = tri.map((l) => {
     const p = projets.get(l.projet_id)!;
     const a = activites.get(l.element_id)!;
@@ -321,7 +319,7 @@ export async function exporterArrete(
       `${p.code} · ${p.nom}`,
       p.otp_effectif,
       `${a.wbs} ${a.nom}`,
-      ressources.get(l.ressource_id)!.nom,
+      nomDans(ressources.get(l.ressource_id)!.nom, textes),
       formaterMois(l.mois),
       l.realise,
       l.reste,
@@ -335,24 +333,26 @@ export async function exporterArrete(
       oui(p.non_recalcule),
     ];
   });
+  const { t } = textes;
+  const j = textes.langue === 'fr' ? 'j' : 'd';
   return {
     date: c.resume.date_arrete,
     entetes: [
-      'Projet',
+      t('Projet'),
       libelles.code_imputation,
-      'Activité',
-      'Ressource',
-      'Mois',
-      `${libelles.realise} (j)`,
-      `${libelles.reste} (j)`,
-      `${libelles.terminaison} (j)`,
+      t('Activité'),
+      t('Ressource'),
+      t('Mois'),
+      `${libelles.realise} (${j})`,
+      `${libelles.reste} (${j})`,
+      `${libelles.terminaison} (${j})`,
       `${libelles.realise} (${symbole})`,
       `${libelles.reste} (${symbole})`,
       `${libelles.terminaison} (${symbole})`,
-      'Vendu (j)',
-      libelleDerive('Écart à {terminaison_milieu} (j)', libelles),
-      'Taux manquant',
-      'Planning non recalculé',
+      t('Vendu (j)'),
+      libelleColonne('mesure.ecart_terminaison', 12, libelles, textes),
+      t('Taux manquant'),
+      t('Planning non recalculé'),
     ],
     lignes,
   };

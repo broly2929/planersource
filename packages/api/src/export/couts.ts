@@ -1,4 +1,5 @@
 import type { Libelles } from '@planersource/engine';
+import { TEXTES_FR, type CleServeur, type Textes } from '../langue/textes.js';
 import type { Db } from '../db/erreurs.js';
 import { lireGantt } from '../planning/gantt.js';
 import type { Acteur, Projet } from '../planning/projets.js';
@@ -7,20 +8,20 @@ import { produireCsv, type Champ } from './csv.js';
 /** Export CSV des coûts d'un projet (SPEC §12.4 point 3, D-229) : lecture seule, jamais la charge vendue. */
 
 /** En-têtes : « Code d'imputation » et « Reste » suivent les libellés en vigueur au moment de l'export (D-400). */
-const entetes = (l: Libelles): string[] => [
-  'WBS',
-  'Activité',
+const entetes = (l: Libelles, { t }: Textes): string[] => [
+  t('WBS'),
+  t('Activité'),
   l.code_imputation,
-  'Charge assignée',
-  'Charge réelle',
+  t('Charge assignée'),
+  t('Charge réelle'),
   l.reste,
-  'Coût planifié',
-  'Coût imputé',
-  'Coût réel',
-  'Taux manquant',
+  t('Coût planifié'),
+  t('Coût imputé'),
+  t('Coût réel'),
+  t('Taux manquant'),
 ];
 
-const ouiNon = (b: unknown): string => (b === true ? 'oui' : 'non');
+const ouiNon = (b: unknown): CleServeur => (b === true ? 'oui' : 'non');
 
 export async function exporterCouts(
   db: Db,
@@ -29,6 +30,7 @@ export async function exporterCouts(
   jour: string,
   libelles: Libelles,
   dansPerimetre = false,
+  textes: Textes = TEXTES_FR,
 ): Promise<string> {
   // `true` : l'export reprend les charges assignée et réelle ; la route a vérifié que l'utilisateur voit les montants
   // du projet (écriture, ou périmètre du contrôleur de gestion, D-433 point 5 ; SEC-146 : exception documentée).
@@ -48,10 +50,10 @@ export async function exporterCouts(
     e.cout_planifie as number,
     e.cout_impute as number,
     e.cout_reel as number,
-    ouiNon(e.taux_manquant),
+    textes.t(ouiNon(e.taux_manquant)),
   ]);
   lignes.push([
-    'Total',
+    textes.t('Total'),
     null,
     null,
     totaux.charge_assignee as number,
@@ -60,7 +62,7 @@ export async function exporterCouts(
     totaux.cout_planifie as number,
     totaux.cout_impute as number,
     totaux.cout_reel as number,
-    ouiNon(totaux.taux_manquant),
+    textes.t(ouiNon(totaux.taux_manquant)),
   ]);
-  return produireCsv(entetes(libelles), lignes);
+  return produireCsv(entetes(libelles, textes), lignes);
 }

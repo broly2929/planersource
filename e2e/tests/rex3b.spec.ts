@@ -203,7 +203,7 @@ async function mondeStart(request: APIRequestContext, suffixe: string) {
   await calculer(request, [m.projet.id]);
   return { ...m, a };
 }
-const BARRE_A = 'Tâche START, du 11/01/2027 au 15/01/2027';
+const BARRE_A = 'Tâche START, du 2027/01/11 au 2027/01/15';
 
 async function ouvrir(page: Page, m: { emailChef: string; projet: { id: number } }) {
   await connecterAvec(page, m.emailChef);

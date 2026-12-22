@@ -1,5 +1,6 @@
 // Modèles de vue du Pilotage (SPEC §12.7 points 22 et 23, D-355) : application d'un modèle, neutralisations, contenu
 // courant enregistré, état « (modifiée) » et textes des refus. Fonctions pures, aucune dépendance au DOM.
+import { t } from '../langue';
 import { ApiError } from '../api';
 import type { Affichage, Regroupement } from '../../../api/src/charge/tableau';
 import type { FiltreEquipe } from './logique';
@@ -91,13 +92,15 @@ export function estModifiee(reference: ContenuVue, courant: ContenuVue): boolean
 /** Message exact du refus d'une écriture ou d'une suppression de modèle (point 23). */
 export function texteRefusVue(err: unknown, geste: 'ecriture' | 'suppression'): string {
   if (err instanceof ApiError) {
-    if (err.code === 'nom_existant') return 'Vous avez déjà une vue de ce nom.';
+    if (err.code === 'nom_existant') return t('Vous avez déjà une vue de ce nom.');
     if (err.code === 'plafond_atteint') {
-      return 'Vous avez atteint le plafond de 50 vues : supprimez-en une pour en enregistrer une autre.';
+      return t(
+        'Vous avez atteint le plafond de 50 vues : supprimez-en une pour en enregistrer une autre.',
+      );
     }
-    if (err.status === 404) return "Cette vue n'existe plus.";
+    if (err.status === 404) return t("Cette vue n'existe plus.");
   }
   return geste === 'suppression'
-    ? 'Impossible de supprimer la vue.'
-    : "Impossible d'enregistrer la vue.";
+    ? t('Impossible de supprimer la vue.')
+    : t("Impossible d'enregistrer la vue.");
 }

@@ -26,7 +26,7 @@ describe('onglet Priorités : texte de la dernière modification (D-313)', () =>
         ancienne: 600,
         nouvelle: 700,
       }),
-    ).toBe('30/11/2026 par Anne Admin : 600 → 700');
+    ).toBe('2026/11/30 par Anne Admin : 600 → 700');
     expect(phraseDerniereModification(null)).toBe('—');
   });
 });

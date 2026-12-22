@@ -147,7 +147,13 @@ export const imputationsDe = (f: FeuilleApi, activite: string): Imputation[] | u
 export const adresseFeuille = (semaine?: string) =>
   semaine === undefined ? '/imputations' : `/imputations?semaine=${semaine}`;
 
-/** Case de charge : nom accessible « <wbs> <nom>, <jour> », jour au format « lun. 12/01 ». */
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const MOIS = 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.'.split(' ');
+/** Jour de la feuille de temps pour une date relative au jour du lancement : « lun. 12 janv. » (D-474). */
+export const libelleJour = (d: Date): string =>
+  `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`;
+
+/** Case de charge : nom accessible « <wbs> <nom>, <jour> », jour au format « lun. 12 janv. ». */
 export const caseCharge = (page: Page, activite: string, jour: string) =>
   page.getByRole('textbox', { name: `${activite}, ${jour}`, exact: true });
 /** Case du reste à faire : « <wbs> <nom>, reste à faire ». */

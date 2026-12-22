@@ -38,6 +38,12 @@ function lister(...lignes: string[]): void {
   writeFileSync(join(local, 'docs/tags.txt'), lignes.join('\n') + '\n');
 }
 
+/** Révision -r1 (D-461) : `origin` porte l'adresse GitHub du dépôt, redirigée vers le dépôt nu local. */
+function origine(adresse: string): void {
+  git(local, 'config', 'remote.origin.url', adresse);
+  git(local, 'config', '--replace-all', `url.${distant}.insteadOf`, adresse);
+}
+
 const poser = (mode: string, depot: string) =>
   lancer('node', [script, mode], { cwd: local, env: { GITHUB_REPOSITORY: depot } });
 
@@ -48,11 +54,13 @@ beforeEach(() => {
   git(dossier, 'init', '-q', '--bare', distant);
   git(dossier, 'init', '-q', '-b', 'travail', local);
   git(local, 'remote', 'add', 'origin', distant);
+  origine(`https://github.com/${ARCHIVE}`);
 });
 afterEach(() => rmSync(dossier, { recursive: true, force: true }));
 
 describe('Tags de lot, dépôt d’archive', () => {
-  it('TAG-1 : les tags absents sont posés sur leur commit, commentaires et lignes vides ignorés', async () => {
+  it('TAG-1-r1 : les tags absents sont posés sur leur commit, commentaires et lignes vides ignorés', async () => {
+    origine(`https://github.com/${ARCHIVE}.git`);
     const a = commit('a');
     const b = commit('b');
     commit('c');
@@ -62,7 +70,7 @@ describe('Tags de lot, dépôt d’archive', () => {
     expect(tagsDistants()).toEqual({ 'tests-lot': a, 'tests-lot-r1': b });
   });
 
-  it('TAG-2 : tag déjà posé sur le même commit, léger ou annoté : rien, code 0', async () => {
+  it('TAG-2-r1 : tag déjà posé sur le même commit, léger ou annoté : rien, code 0', async () => {
     const a = commit('a');
     git(local, 'tag', 'tests-leger', a);
     git(local, 'tag', '-a', '-m', 'annoté', 'tests-annote', a);
@@ -74,7 +82,7 @@ describe('Tags de lot, dépôt d’archive', () => {
     expect(git(distant, 'show-ref', '--tags')).toBe(avant);
   });
 
-  it('TAG-3 : tag déjà posé sur un autre commit : jamais déplacé, les autres posés, code 1', async () => {
+  it('TAG-3-r1 : tag déjà posé sur un autre commit : jamais déplacé, les autres posés, code 1', async () => {
     const a = commit('a');
     const b = commit('b');
     git(local, 'push', '-q', 'origin', `${a}:refs/tags/tests-pris`);
@@ -85,7 +93,7 @@ describe('Tags de lot, dépôt d’archive', () => {
     expect(tagsDistants()).toEqual({ 'tests-pris': a, 'tests-libre': b });
   });
 
-  it('TAG-4 : lignes fautives signalées et non posées, les autres posées, code 1', async () => {
+  it('TAG-4-r1 : lignes fautives signalées et non posées, les autres posées, code 1', async () => {
     const a = commit('a');
     git(local, 'checkout', '-q', '-b', 'ailleurs');
     const hors = commit('hors historique');
@@ -110,7 +118,7 @@ describe('Tags de lot, dépôt d’archive', () => {
 });
 
 describe('Garde de dépôt et version', () => {
-  it('TAG-5 : mauvais dépôt : code 1, aucun tag posé', async () => {
+  it('TAG-5-r1 : mauvais dépôt : code 1, aucun tag posé', async () => {
     const a = commit('a');
     lister(`tests-lot ${a}`);
     writeFileSync(join(local, 'package.json'), JSON.stringify({ version: '1.2.3' }));
@@ -127,7 +135,8 @@ describe('Garde de dépôt et version', () => {
     expect(tagsDistants()).toEqual({});
   });
 
-  it('TAG-6 : v<version> posé sur HEAD, rien au second passage, jamais déplacé', async () => {
+  it('TAG-6-r1 : v<version> posé sur HEAD, rien au second passage, jamais déplacé', async () => {
+    origine(`https://github.com/${PUBLIC}`);
     commit('a');
     const b = commit('b');
     writeFileSync(join(local, 'package.json'), JSON.stringify({ version: '1.2.3' }));
@@ -141,6 +150,40 @@ describe('Garde de dépôt et version', () => {
     expect(r3.sortie).toContain('v1.2.3');
     expect(tagsDistants()).toEqual({ 'v1.2.3': b });
   });
+});
+
+describe('Adresse d’origin (D-461, SEC-162)', () => {
+  it.each([
+    ['archive', ARCHIVE, PUBLIC],
+    ['version', PUBLIC, ARCHIVE],
+  ])(
+    'TAG-10 : mode %s, origin absente ou autre que %s : code 1, aucun tag',
+    async (mode, bon, autre) => {
+      const a = commit('a');
+      lister(`tests-lot ${a}`);
+      writeFileSync(join(local, 'package.json'), JSON.stringify({ version: '1.2.3' }));
+      const refuse = async (cas: string) => {
+        const r = await poser(mode, bon);
+        expect(r.code, cas).toBe(1);
+        expect(r.sortie, cas).toContain('origin');
+        expect(tagsDistants(), cas).toEqual({});
+      };
+      for (const adresse of [
+        `https://github.com/${autre}`,
+        `https://exemple.test/${bon}`,
+        `https://github.com/${bon}-copie`,
+        distant,
+      ]) {
+        origine(adresse);
+        await refuse(adresse);
+      }
+      origine(`https://github.com/${bon}`);
+      git(local, 'config', 'remote.origin.pushurl', distant);
+      await refuse('pushurl');
+      git(local, 'remote', 'remove', 'origin');
+      await refuse('sans origin');
+    },
+  );
 });
 
 describe('Workflows et liste du dépôt', () => {

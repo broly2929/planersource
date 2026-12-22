@@ -5,19 +5,19 @@ import { supprimerPreferenceRecalculAuto } from '../src/calcul/auto.js';
 import { peutCalculer, phraseNombreProjets, texteDernierCalcul } from '../src/calcul/dernier.js';
 
 describe('Calcul global : mention, phrase, préférence, bouton (D-318)', () => {
-  it('CGW-1 : « Dernier calcul : JJ/MM/AAAA à HH:MM, par <nom> » en heure locale ; nom null ; aucun calcul', () => {
+  it('CGW-1 : « Dernier calcul : AAAA/MM/JJ à HH:MM, par <nom> » en heure locale ; nom null ; aucun calcul', () => {
     // Instant construit en heure locale : le texte ne dépend pas du fuseau de la machine.
     const date = new Date(2026, 10, 30, 9, 5).toISOString();
     expect(
       texteDernierCalcul({ date, utilisateur_id: 3, nom: 'Chef Deux', d0: '2027-01-04' }),
-    ).toBe('Dernier calcul : 30/11/2026 à 09:05, par Chef Deux');
+    ).toBe('Dernier calcul : 2026/11/30 à 09:05, par Chef Deux');
     expect(texteDernierCalcul({ date, utilisateur_id: null, nom: null, d0: '2027-01-04' })).toBe(
-      'Dernier calcul : 30/11/2026 à 09:05, par un utilisateur supprimé',
+      'Dernier calcul : 2026/11/30 à 09:05, par un utilisateur supprimé',
     );
     expect(texteDernierCalcul(null)).toBe('Aucun calcul');
     const soir = new Date(2027, 0, 4, 23, 59).toISOString();
     expect(texteDernierCalcul({ date: soir, utilisateur_id: 1, nom: 'A', d0: '2027-01-04' })).toBe(
-      'Dernier calcul : 04/01/2027 à 23:59, par A',
+      'Dernier calcul : 2027/01/04 à 23:59, par A',
     );
   });
 

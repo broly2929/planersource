@@ -42,7 +42,7 @@ describe('Lot 6c : date client (D-149 (3), (5))', () => {
   it('CLT-2 : date_client invalide → 400, base inchangée (POST et PATCH)', async () => {
     const m = await creerMonde(ctx);
     const j = await creerJalon(ctx, m.admin, m.projet.id);
-    for (const valeur of ['2100-01-01', '2027-13-01', '2027-02-30', '20/01/2027', 5, true, '']) {
+    for (const valeur of ['2100-01-01', '2027-13-01', '2027-02-30', '2027/01/20', 5, true, '']) {
       await refuse(
         ctx,
         () => appel(ctx, m.admin).post(url.jalons(m.projet.id), { nom: 'X', date_client: valeur }),

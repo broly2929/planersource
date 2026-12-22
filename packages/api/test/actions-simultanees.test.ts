@@ -8,8 +8,16 @@ import {
   supprimerUtilisateur,
   type ResultatSuppression,
 } from '../src/planning/suppression-utilisateur.js';
+import { LEADER } from './droits-helpers.js';
 import { releve, testConfig, useTestApp, type TestCtx } from './helpers.js';
-import { affecter, creerActeur, creerProjet, type Acteur, type Corps } from './lot1-helpers.js';
+import {
+  affecter,
+  appel,
+  creerActeur,
+  creerProjet,
+  type Acteur,
+  type Corps,
+} from './lot1-helpers.js';
 import { creerActivite, creerAssignation, creerJalon } from './lot1-t2-helpers.js';
 
 const REGLE = { erreur: 'Règle de planning non respectée' };
@@ -175,6 +183,44 @@ describe('actions simultanées (D-420)', () => {
             nom: 'Nouveau',
             chef_id: chef.id,
             date_debut: '2027-01-04',
+          }),
+        422,
+        CHEF_INVALIDE,
+      );
+      expect(await releve(ctx, 'projet')).toEqual(projets);
+      // seule l'entrée de la suppression de l'utilisateur s'ajoute
+      expect((await releve(ctx, 'historique')).length).toBe(historique + 1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('SIM-18 : SEC-169, création depuis un modèle sous un parent, auteur supprimé entre le contrôle et l’écriture → 422, aucun projet ni historique', async () => {
+    const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
+    const leader = await creerActeur(ctx, 'leader@example.test', LEADER);
+    const parent = await creerProjet(ctx, admin, { code: 'PA', nom: 'Parent' });
+    const app = await appAvec({
+      'projet-copie': async () => {
+        expect(await supprimerUtilisateur(ctx.pool, admin.id, leader.id)).toMatchObject({
+          statut: 'ok',
+        });
+      },
+    });
+    try {
+      const cree = await appelSur(app, admin).post('/api/modeles', {
+        code: 'MO',
+        nom: 'Modèle',
+        date_debut: '2027-01-04',
+      });
+      const projets = await releve(ctx, 'projet');
+      const historique = (await releve(ctx, 'historique')).length;
+      await refusSansEcriture(
+        () =>
+          appelSur(app, leader).post(`/api/projets/${cree.json<{ id: number }>().id}/copie`, {
+            code: 'NV',
+            nom: 'Nouveau',
+            date_debut: '2027-01-04',
+            parent_id: parent.id,
           }),
         422,
         CHEF_INVALIDE,
@@ -485,6 +531,114 @@ describe('actions simultanées (D-420)', () => {
       expect(await supprime(alice.id)).toBe(false);
     } finally {
       await app.close();
+    }
+  });
+
+  it('SIM-19-r1 : SEC-175, équipe assignée avec charge depuis le taux, mode changé entre le contrôle et l’écriture → 422, aucune assignation', async () => {
+    const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
+    const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
+    const equipe = await appel(ctx, admin).post('/api/equipes', { nom: 'Dév' });
+    const equipeId = (equipe.json() as { id: number }).id;
+    await ctx.pool.query('UPDATE utilisateur SET equipe_id = $1 WHERE id = $2', [
+      equipeId,
+      alice.id,
+    ]);
+    const P = await creerProjet(ctx, admin, { code: 'PM', nom: 'Projet M' });
+    const x = await creerActivite(ctx, admin, P.id, {
+      nom: 'X',
+      mode: 'REGUL',
+      debut_valide: '2027-01-04',
+      fin_valide: '2027-01-29',
+    });
+    const app = await appAvec({
+      'assignation-equipe': async () => {
+        await ctx.pool.query("UPDATE activite SET mode = 'ASAP' WHERE id = $1", [x.id]);
+      },
+    });
+    try {
+      const avant = [await releve(ctx, 'assignation'), await releve(ctx, 'historique')];
+      await refusSansEcriture(
+        () =>
+          appelSur(app, admin).post(`/api/activites/${x.id}/assignations/lot`, {
+            equipe_id: equipeId,
+            charge_assignee: 0,
+            charge_depuis_taux: true,
+            affecter: true,
+          }),
+        422,
+        { erreur: 'Mode incompatible', code: 'mode_incompatible' },
+      );
+      expect([await releve(ctx, 'assignation'), await releve(ctx, 'historique')]).toEqual(avant);
+      const { rows } = await ctx.pool.query<{ mode: string }>(
+        'SELECT mode FROM activite WHERE id = $1',
+        [x.id],
+      );
+      expect(rows[0]!.mode, 'le point d’injection a servi').toBe('ASAP');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('SIM-20 : SEC-172, situation et champ libre attendent l’auteur ou l’équipe sans tenir la personne ni le champ', async () => {
+    const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
+    const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
+    const id = async (adresse: string, c: Corps) => {
+      const r = await appel(ctx, admin).post(adresse, c);
+      expect(r.statusCode, r.body).toBe(201);
+      return (r.json() as { id: number }).id;
+    };
+    const equipe = await id('/api/equipes', { nom: 'Dév' });
+    const champ = await id('/api/champs-libres', { nom: 'Site' });
+    const situations = `/api/utilisateurs/${alice.id}/situations`;
+    const periode = await id(situations, { debut: '2027-01-01', fin: '2027-01-31', poste: 'X' });
+    const a = appel(ctx, admin);
+    const cas: [string, number, string, number, () => Promise<LightMyRequestResponse>][] = [
+      [
+        'utilisateur',
+        admin.id,
+        'utilisateur',
+        alice.id,
+        () => a.post(situations, { debut: '2027-02-01', fin: '2027-02-28', poste: 'Y' }),
+      ],
+      [
+        'equipe',
+        equipe,
+        'utilisateur',
+        alice.id,
+        () => a.post(situations, { debut: '2027-03-01', equipe_id: equipe }),
+      ],
+      [
+        'equipe',
+        equipe,
+        'utilisateur',
+        alice.id,
+        () => a.patch(`/api/situations/${periode}`, { equipe_id: equipe }),
+      ],
+      ['utilisateur', admin.id, 'situation', periode, () => a.delete(`/api/situations/${periode}`)],
+      [
+        'utilisateur',
+        admin.id,
+        'champ_libre',
+        champ,
+        () => a.delete(`/api/champs-libres/${champ}`),
+      ],
+    ];
+    for (const [tenue, idTenu, libre, idLibre, requete] of cas) {
+      const client = await ctx.pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(`SELECT 1 FROM ${tenue} WHERE id = $1 FOR UPDATE`, [idTenu]);
+        const enCours = requete();
+        await attendreAttenteOuFin(ctx, enCours);
+        // la ligne visée est libre : sinon NOWAIT échoue (55P03), et l'interblocage est possible
+        await client.query(`SELECT 1 FROM ${libre} WHERE id = $1 FOR UPDATE NOWAIT`, [idLibre]);
+        await client.query('COMMIT');
+        const res = await enCours;
+        expect(res.statusCode, res.body).toBeLessThan(300);
+      } finally {
+        await client.query('ROLLBACK');
+        client.release();
+      }
     }
   });
 });

@@ -202,14 +202,14 @@ describe('Nom accessible de la barre ETAL (ETW-7)', () => {
   it('ETW-7 : « …, après <Après>, avant <Avant> » puis les drapeaux', () => {
     const lignes = LIGNES_GANTT();
     expect(nomAccessible(lignes[1]!, false, lignes)).toBe(
-      'Accompagnement, du 11/01/2027 au 21/01/2027, après Mise en service, avant Revue finale',
+      'Accompagnement, du 2027/01/11 au 2027/01/21, après Mise en service, avant Revue finale',
     );
     const retard = LIGNES_GANTT(etale({ drapeaux: ['retard'] }));
     expect(nomAccessible(retard[1]!, false, retard)).toBe(
-      'Accompagnement, du 11/01/2027 au 21/01/2027, après Mise en service, avant Revue finale, retard',
+      'Accompagnement, du 2027/01/11 au 2027/01/21, après Mise en service, avant Revue finale, retard',
     );
     expect(nomBarre('X', '2027-01-11', '2027-01-21', ['retard'], { apres: 'A', avant: 'B' })).toBe(
-      'X, du 11/01/2027 au 21/01/2027, après A, avant B, retard',
+      'X, du 2027/01/11 au 2027/01/21, après A, avant B, retard',
     );
   });
 
@@ -217,14 +217,14 @@ describe('Nom accessible de la barre ETAL (ETW-7)', () => {
     for (const champs of [{ close: true }, { est_parent: true }, { mode: 'ASAP' }]) {
       const lignes = LIGNES_GANTT(etale(champs));
       expect(nomAccessible(lignes[1]!, false, lignes), JSON.stringify(champs)).toBe(
-        'Accompagnement, du 11/01/2027 au 21/01/2027',
+        'Accompagnement, du 2027/01/11 au 2027/01/21',
       );
     }
     const seule = [etale()];
     expect(nomAccessible(seule[0]!, false, seule)).toBe(
-      'Accompagnement, du 11/01/2027 au 21/01/2027',
+      'Accompagnement, du 2027/01/11 au 2027/01/21',
     );
-    expect(nomAccessible(seule[0]!)).toBe('Accompagnement, du 11/01/2027 au 21/01/2027');
+    expect(nomAccessible(seule[0]!)).toBe('Accompagnement, du 2027/01/11 au 2027/01/21');
   });
 });
 

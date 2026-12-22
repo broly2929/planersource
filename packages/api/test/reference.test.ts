@@ -570,16 +570,16 @@ describe('Écarts : lecture et export (D-325, points 3 à 5 et 8)', () => {
       '﻿' +
       [
         'Projet;Élément;Charge de référence;Charge actuelle;Écart de charge (j);Écart de charge (%);Fin de référence;Fin actuelle;Écart de fin (j ouvrés)',
-        'P1 · Projet un;Total;12;14,5;2,5;21;20/01/2027;29/01/2027;6',
-        'P1 · Projet un;1 Analyse;5;6;1;20;08/01/2027;11/01/2027;1',
-        'P1 · Projet un;2 Réalisation;6;6,5;0,5;8;19/01/2027;22/01/2027;2',
-        'P1 · Projet un;2.1 Développement;4;4;0;0;15/01/2027;14/01/2027;-1',
-        'P1 · Projet un;2.2 Tests;2;2,5;0,5;25;19/01/2027;22/01/2027;2',
-        'P1 · Projet un;3 Livraison (jalon);;;;;20/01/2027;25/01/2027;2',
-        'P1 · Projet un;4 Support (nouvelle);;2;;;;29/01/2027;',
-        'P1 · Projet un;4 Documentation (retirée);1;;;;12/01/2027;;',
-        'P1.1 · Sous-projet un;Total;0;1;1;;11/01/2027;11/01/2027;0',
-        'P1.1 · Sous-projet un;1 Formation;0;1;1;;11/01/2027;11/01/2027;0',
+        'P1 · Projet un;Total;12;14,5;2,5;21;2027/01/20;2027/01/29;6',
+        'P1 · Projet un;1 Analyse;5;6;1;20;2027/01/08;2027/01/11;1',
+        'P1 · Projet un;2 Réalisation;6;6,5;0,5;8;2027/01/19;2027/01/22;2',
+        'P1 · Projet un;2.1 Développement;4;4;0;0;2027/01/15;2027/01/14;-1',
+        'P1 · Projet un;2.2 Tests;2;2,5;0,5;25;2027/01/19;2027/01/22;2',
+        'P1 · Projet un;3 Livraison (jalon);;;;;2027/01/20;2027/01/25;2',
+        'P1 · Projet un;4 Support (nouvelle);;2;;;;2027/01/29;',
+        'P1 · Projet un;4 Documentation (retirée);1;;;;2027/01/12;;',
+        'P1.1 · Sous-projet un;Total;0;1;1;;2027/01/11;2027/01/11;0',
+        'P1.1 · Sous-projet un;1 Formation;0;1;1;;2027/01/11;2027/01/11;0',
       ]
         .map((l) => `${l}\r\n`)
         .join('');

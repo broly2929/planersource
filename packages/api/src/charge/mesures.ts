@@ -7,7 +7,10 @@
 import type { PeriodeTaux } from '../planning/couts.js';
 import { resoudreTaux } from '../planning/taux.js';
 
-/** Un jour imputé ou planifié d'une paire. */
+/**
+ * Un jour imputé ou planifié d'une paire, ou le cumul de plusieurs jours du même mois, au même taux et du même côté de la
+ * date de lecture (D-480) ; `jour` est alors le premier.
+ */
 export interface JourMesure {
   /** AAAA-MM-JJ */
   jour: string;

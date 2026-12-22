@@ -85,7 +85,7 @@ test('E2E-955-r1 : Accueil, jalon à date client antérieure (engagement dépass
   await expect(badge).toHaveAttribute('title', 'Engagement client dépassé');
 });
 
-test('E2E-956-r1 : Accueil, la plage inclut la date client lointaine (08/03/2027) : losange dans le SVG, SVG plus large qu’avec la même donnée sans date client', async ({
+test('E2E-956-r1 : Accueil, la plage inclut la date client lointaine (2027/03/08) : losange dans le SVG, SVG plus large qu’avec la même donnée sans date client', async ({
   page,
   request,
 }) => {
@@ -127,18 +127,18 @@ test('E2E-957 : Accueil, nom accessible des jalons avec date client et écart ; 
   await ouvrirAccueil(page, 1440, 'jour');
   await expect(barre(page, tenu.id)).toHaveAttribute(
     'aria-label',
-    'Tenu E2E957, le 08/01/2027, date client 11/01/2027, écart −3 j',
+    'Tenu E2E957, le 2027/01/08, date client 2027/01/11, écart −3 j',
   );
   await expect(barre(page, depasse.id)).toHaveAttribute(
     'aria-label',
-    'Dépassé E2E957, le 08/01/2027, date client 06/01/2027, écart +2 j, engagement client dépassé',
+    'Dépassé E2E957, le 2027/01/08, date client 2027/01/06, écart +2 j, engagement client dépassé',
   );
   await expect(page.locator('svg [data-date-client]')).toHaveCount(2);
   await expect(page.locator('svg [data-ecart-client]')).toHaveCount(2);
   await expect(badgeClient(page, 'Projet E2E957')).toHaveCount(0);
   await expect(page.locator(`svg [data-projet-id="${m.projet.id}"]`)).toHaveAttribute(
     'aria-label',
-    /^Projet E2E957, du \d\d\/\d\d\/\d{4} au \d\d\/\d\d\/\d{4}$/,
+    /^Projet E2E957, du \d{4}\/\d\d\/\d\d au \d{4}\/\d\d\/\d\d$/,
   );
 });
 
@@ -178,7 +178,7 @@ test('E2E-958-r1 : Accueil, leader métier avec peut_ecrire : date client visibl
   await expect(badgeClient(page, 'Dépassé E2E958')).toHaveCount(0);
   await expect(barre(page, depasse.id)).toHaveAttribute(
     'aria-label',
-    'Dépassé E2E958, le 08/01/2027',
+    'Dépassé E2E958, le 2027/01/08',
   );
   expect(corps.length).toBeGreaterThan(0);
   for (const c of corps) {

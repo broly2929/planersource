@@ -152,12 +152,12 @@ async function ouvrirGantt(page: Page, m: Monde, projetId = m.projet.id) {
   await page.goto(gantt(projetId));
   await expect(barre(page, m.a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   if (m.b) {
     await expect(barre(page, m.b.id)).toHaveAttribute(
       'aria-label',
-      'Tâche B, du 11/01/2027 au 13/01/2027',
+      'Tâche B, du 2027/01/11 au 2027/01/13',
     );
   }
 }
@@ -261,7 +261,7 @@ test('E2E-161-r2 : Gantt d’un sous-projet : ni case, ni calcul après un geste
   await page.goto(gantt(s.id));
   await expect(barre(page, aS.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   await expect(caseAuto(page)).toHaveCount(0);
 
@@ -357,7 +357,7 @@ test('E2E-165-r1 : geste → aucun calcul, donc aucune alerte de calcul ; bandea
   await expect(enCours(page)).toHaveCount(0);
   expect(calculs.etat.corps.length).toBe(0);
   const dialogue = await dialoguePlanning(page, 'Tâche A');
-  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027-01-14');
+  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027/01/14');
 });
 
 test('E2E-166-r1 : geste → aucun calcul, ni avertissement ni « Planning calculé. » ; case absente (D-318)', async ({
@@ -533,7 +533,7 @@ test('E2E-170-r5 : parcours complet à l’écran, puis geste et « Calculer » 
   await expect(tache).toHaveCount(1);
   const id = Number(await tache.getAttribute('data-element-id'));
   // Préambule : date planifiée de départ = 11/01/2027 ; sinon s'arrêter et le signaler.
-  await expect(barre(page, id)).toHaveAttribute('aria-label', /^Tâche 3D-170, du 11\/01\/2027/);
+  await expect(barre(page, id)).toHaveAttribute('aria-label', /^Tâche 3D-170, du 2027\/01\/11/);
 
   // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : plus de case ; le geste est suivi de
   // « Calculer » (bandeau « Planning à recalculer »), date de début du calcul = date du navigateur.
@@ -545,7 +545,7 @@ test('E2E-170-r5 : parcours complet à l’écran, puis geste et « Calculer » 
   await recalcul.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect(recalcul).toHaveCount(0);
   // Début planifié = 11/01 + 3 jours = 14/01/2027 (jeudi).
-  await expect(barre(page, id)).toHaveAttribute('aria-label', /^Tâche 3D-170, du 14\/01\/2027/);
+  await expect(barre(page, id)).toHaveAttribute('aria-label', /^Tâche 3D-170, du 2027\/01\/14/);
   await expect(contours(page)).toHaveCount(0);
   await expect(bandeau(page)).toHaveCount(0);
 });

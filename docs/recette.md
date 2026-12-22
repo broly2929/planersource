@@ -2041,3 +2041,103 @@ Prérequis : un calendrier avec « Congés prévisionnels (jours par an) » non 
 3. Calendrier, forfait remis à 0, puis « Calculer ». Attendu : les dates d'avant la livraison reviennent. Remettre le forfait, recalculer.
 4. Activité en « Durée imposée » après la bascule, 1 j par jour. Attendu : aucun badge « Surcharge » dû au seul forfait.
 5. Clore les activités d'un projet qui a du planifié et du réalisé, puis clore le projet sans calculer, puis « Calculer ». Attendu : au Plan de charge, la charge de ce projet est son seul réalisé.
+
+## Recette dates-closes, etale-affectation, plafond-equipe, tags-origine (D-458 à D-461)
+
+Prérequis : deux projets A et B ouverts ; dans A une activité de 4 j d'une ressource, dans B une activité qui lui succède ; un premier « Calculer ».
+
+1. Imputer 2 j sur l'activité de A, la clore, clore A, puis « Calculer ». Attendu : l'activité de A finit le dernier jour imputé ; celle de B avance et part le jour ouvré suivant.
+2. Même geste sur un projet sans aucune imputation. Attendu : l'activité close n'a plus de dates ; celle de B part sans l'attendre.
+3. Activité « Étalé entre deux éléments », ressource dont l'affectation au projet finit au milieu de la fenêtre, « Calculer ». Attendu : toute la charge est posée avant la fin de l'affectation, sans drapeau « retard ».
+4. Onglet Affectations, « Affecter plusieurs ressources », une équipe ordinaire. Attendu : comme avant (le plafond ne joue qu'au-delà de 500 personnes).
+## Recette langue (D-470 à D-472)
+
+1. Connecté, bas de la barre latérale, « EN ». Attendu : la page se recharge, menus et écrans en anglais, « FR » ramène le français.
+2. En anglais, Monitoring, onglet « Workload plan ». Attendu : « Available », nombres au point décimal (15.3), infobulle d'une case en anglais.
+3. Même écran, « Export CSV », puis « Export costs » dans le Gantt d'un projet. Attendu : en-têtes en anglais, fichiers toujours séparés par « ; », avec la virgule décimale.
+4. Se déconnecter, se reconnecter depuis un autre navigateur. Attendu : l'anglais est gardé pour ce compte ; un autre compte reste en français.
+5. En administrateur, Paramètres, rubrique « Langue », « Langue par défaut » : English, enregistrer ; se connecter avec un compte qui n'a jamais choisi. Attendu : son application est en anglais.
+6. Parcourir Gantt, dialogue d'une activité et feuille de temps en anglais. Attendu : aucun texte français, sauf les noms saisis ; signaler les traductions à changer.
+
+## Recette dates (D-473)
+
+1. Accueil, Gantt d'un projet, Imputations, Pilotage. Attendu : dates « 2027/01/04 », mois « 2027/01 », jours de la feuille de temps « lun. 4 janv. », sur deux lignes, « Mon 4 Jan » en anglais (D-474).
+2. Calendriers, un calendrier, « Ajouter un jour férié », taper 20270501. Attendu : « 2027/05/01 » s'écrit seul ; la ligne ajoutée porte « 2027/05/01 ».
+3. Même dialogue, taper 20270230 puis « Ajouter ». Attendu : « Date attendue au format AAAA/MM/JJ. », rien n'est ajouté.
+4. Même dialogue, icône à droite de la case. Attendu : le calendrier du navigateur s'ouvre ; le jour choisi s'écrit en AAAA/MM/JJ.
+5. Pilotage, « Exporter CSV », ouvrir dans le tableur habituel. Attendu : en-têtes de mois « 2027/01 » ; dans l'export des imputations, les dates sont reconnues comme des dates.
+6. « EN », puis les mêmes écrans. Attendu : même format, rappel « YYYY/MM/DD » dans une case vide.
+
+## Recette rapidite-2 (D-480)
+
+Prérequis : `npm run demo:programme`, puis `npm run dev:demo:programme`.
+
+1. En administrateur, Pilotage, « Plan de charge », période de 24 mois. Attendu : tableau affiché nettement plus vite qu'avant, mêmes chiffres.
+2. Même écran, « Coûts », puis « Exporter CSV ». Attendu : même constat, fichier aux mêmes lignes.
+3. Enregistrer un bilan, puis l'ouvrir. Attendu : enregistrement en moins d'une seconde, réalisé et reste égaux à ceux du tableau en direct à la même date.
+4. « Mes tâches » d'une personne, puis son planning depuis l'Accueil. Attendu : mêmes lignes qu'avant ; aucune activité close ni projet clos.
+
+## Recette dates-courtes (D-474)
+
+1. Imputations, « Feuille de temps ». Attendu : en-têtes des jours sur deux lignes, « lun. » puis « 11 janv. », sans texte coupé.
+2. Une case, taper « abc » puis « Enregistrer ». Attendu : le message commence par le jour, « mar. 12 janv. ».
+3. Onglet « Validation », ouvrir une feuille soumise. Attendu : mêmes en-têtes.
+4. « EN », même feuille. Attendu : « Mon » puis « 11 Jan ».
+
+## Recette modele-parent (D-490)
+
+Prérequis : `npm run demo`, puis `npm run dev:demo`.
+
+1. Projets, onglet « Modèles », « Créer un projet » sur DEMO-M. Attendu : champ « Projet parent », « Aucun (projet racine) » choisi d'avance.
+2. Donner un code, choisir un projet parent, « Créer ». Attendu : la fiche du nouveau projet s'ouvre avec le contenu du modèle.
+3. Projets, déplier le parent choisi. Attendu : le nouveau projet est dessous, en dernier.
+4. Recommencer sans choisir de parent, avec un autre code. Attendu : le projet est créé à la racine, comme avant.
+5. Projets, « Copier » sur un projet ordinaire. Attendu : pas de champ « Projet parent ».
+
+## Recette jalons-clos et duree-affectation (D-491, D-492)
+
+1. Projet P1 : activité A de 4 j, jalon flottant J après A ; projet P2 : activité B après J. « Calculer ». Attendu : J à la fin de A, B ensuite.
+2. Imputer 2 j sur A, clore A puis P1, « Calculer » depuis P2. Attendu : J au dernier jour imputé sur A, B avancée d'autant.
+3. « Calculer » une deuxième fois. Attendu : mêmes dates.
+4. Activité de 5 j en « Durée fixe » sur 10 jours, personne affectée au projet pour les 5 premiers jours seulement. « Calculer ». Attendu : 1 j par jour sur ces 5 jours, aucun reste non planifié.
+5. Même activité en « Durée imposée ». Attendu : charge étalée sur les 10 jours, dates d'affectation ignorées, comme avant.
+
+## Recette equipe-activite (D-494)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; une équipe d'au moins deux ressources, dont une absente du projet choisi.
+
+1. Fiche du projet, onglet Planning, « Assigner une ressource » sur une activité sans sous-activité. Attendu : après les ressources, la liste propose « Équipe <nom> (tous ses membres) ».
+2. Choisir l'équipe. Attendu : champ « Charge par personne (j) » et case « Affecter aussi au projet les membres qui n’y sont pas », cochée.
+3. Saisir 4 j, « Assigner ». Attendu : « N ressources assignées. » suivi des membres affectés au projet ; chaque membre a 4 j sur l'activité.
+4. Onglet Affectations. Attendu : la personne qui n'était pas dans le projet y est, à 100 %.
+5. Recommencer avec la même équipe. Attendu : « 0 ressource assignée. » et le nombre de « déjà assignées ».
+
+## Recette situation (D-495)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; deux équipes avec des taux différents, une ressource sans taux propre dans la première.
+
+1. Utilisateurs, « Modifier <nom> », section « Situation », « Ajouter une situation » : dates passées, « Interne », un poste, la première équipe. Attendu : la ligne apparaît tout de suite.
+2. Dans la même fiche, changer l'équipe pour la seconde, « Enregistrer ». Attendu : « Taux du jour » passe au taux de la seconde équipe ; les coûts des jours couverts par la période (Pilotage, Coûts) ne changent pas.
+3. Ajouter une période qui commence avant la fin de la première. Attendu : « Cette période chevauche une autre situation. ».
+4. Ajouter une période sans aucun autre champ que les dates. Attendu : « Renseignez au moins un champ : interne ou externe, poste ou équipe. ».
+5. Onglet Équipes, supprimer une équipe sans membre ni taux, nommée par une situation. Attendu : refus, « Cette équipe figure dans la situation d'une personne : modifiez-la d'abord. ».
+
+## Recette profil-conges (D-496)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
+
+1. Utilisateurs, onglet Calendriers, ouvrir un calendrier, « Modifier le calendrier » : 25 jours par an, puis « Ajouter une période » trois fois : 15 au 21 février, 5 j ; 1 au 21 août, 15 j ; 24 au 31 décembre, 5 j ; « Enregistrer ». Attendu : la page du calendrier liste les trois périodes.
+2. Pilotage, Plan de charge. Attendu : le disponible baisse de 5 j en février, 15 j en août, 5 j en décembre (personne à 1 j par jour, sans congé posé, sans date de bascule) ; les autres mois sont pleins.
+3. Accueil, « Calculer ». Attendu : une activité « Dès que possible » qui traverse août s'arrête du 1 au 21 août et reprend ensuite.
+4. Poser des congés à une personne sur ces trois semaines d'août. Attendu : son disponible d'août ne baisse pas une seconde fois.
+5. Mettre 6 j à Noël sans toucher au forfait. Attendu : « Les périodes dépassent le forfait annuel. », rien n'est enregistré.
+
+## Recette champs-libres (D-497)
+
+Prérequis : connexion administrateur.
+
+1. Utilisateurs, « Champs libres », « Nouveau champ » : « Site », puis « Badge ». Attendu : les deux champs, 0 personne renseignée.
+2. Créer encore « site ». Attendu : « Ce champ existe déjà. ».
+3. Modifier une personne, section « Champs libres », « Remplir les champs libres » : Site = Lyon, « Enregistrer ». Attendu : la section affiche Lyon, Badge reste « — ».
+4. Se connecter en chef de projet. Attendu : ces champs n'apparaissent nulle part.
+5. « Champs libres », supprimer « Site ». Attendu : la confirmation annonce qu'une valeur sera effacée ; ensuite la personne n'a plus que Badge.

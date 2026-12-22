@@ -1,6 +1,8 @@
+import { t } from './langue';
 import { AuthProvider, useAuth } from './auth';
 import { ChangementMotDePasse } from './screens/ChangementMotDePasse';
 import { Chargement, Vide } from './components/Etat';
+import { useSynchroLangue } from './langue/synchro';
 import { Layout } from './components/Layout';
 import { Redirect, usePath, useSearch } from './router';
 import { Accueil } from './screens/Accueil';
@@ -31,6 +33,7 @@ function AncienneValidation() {
 function Routes() {
   const path = usePath();
   const { etat } = useAuth();
+  useSynchroLangue();
 
   if (etat.statut === 'chargement') {
     return (
@@ -97,8 +100,8 @@ function Routes() {
   const manuel = /^\/projets\/(\d+)\/planning-manuel\/(\d+)$/.exec(path);
   if (manuel) return <PlanningManuel projetId={manuel[1]!} activiteId={manuel[2]!} />;
   return (
-    <Layout titre="Page introuvable">
-      <Vide>Cette page n’existe pas.</Vide>
+    <Layout titre={t('Page introuvable')}>
+      <Vide>{t('Cette page n’existe pas.')}</Vide>
     </Layout>
   );
 }

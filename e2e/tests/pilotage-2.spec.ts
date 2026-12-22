@@ -221,13 +221,13 @@ test('E2E-658-r2 : menu « Pilotage » (administrateur, chef de projet), ressour
   await expect(page).toHaveURL(/onglet=charge/);
   await expect(onglet(page, 'Plan de charge')).toHaveAttribute('aria-selected', 'true');
   await expect(regionCouts(page)).toBeVisible();
-  await expect(champMois(page)).toHaveValue('2027-03');
+  await expect(champMois(page)).toHaveValue('2027/03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
   await expect(page).toHaveURL(/debut=2027-03/);
   await expect(page).toHaveURL(/equipe=aucune/);
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Coût', exact: true })).toBeChecked();
-  await expect(champMois(page)).toHaveValue('2027-03');
+  await expect(champMois(page)).toHaveValue('2027/03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
   await onglet(page, 'Analyse des écarts').click();
   await expect(page).toHaveURL(/onglet=ecarts/);
@@ -236,7 +236,7 @@ test('E2E-658-r2 : menu « Pilotage » (administrateur, chef de projet), ressour
   await expect(page.getByRole('table', { name: 'Plan de charge' })).toBeVisible();
   await page.getByRole('radio', { name: 'Charge', exact: true }).check();
   await expect(page).not.toHaveURL(/affichage=cout/);
-  await expect(champMois(page)).toHaveValue('2027-03');
+  await expect(champMois(page)).toHaveValue('2027/03');
   await expect(listeEquipe(page).locator('option:checked')).toHaveText('Sans équipe');
   for (const adresse of ['/pilotage?onglet=inconnu', '/pilotage']) {
     await page.goto(adresse);
@@ -259,7 +259,7 @@ test('E2E-659-r1 : /plan-de-charge?debut=…&equipe=… redirige vers /pilotage?
   expect(url.searchParams.get('onglet')).toBe('charge');
   expect(url.searchParams.get('debut')).toBe('2027-02');
   expect(url.searchParams.get('equipe')).toBe('aucune');
-  await expect(champMois(page)).toHaveValue('2027-02');
+  await expect(champMois(page)).toHaveValue('2027/02');
   await expect(page.getByRole('table', { name: 'Plan de charge' })).toBeVisible();
 });
 
@@ -279,7 +279,7 @@ test('E2E-660-r3 : Coût, Par projet : colonnes, lignes de projet et de ressourc
   // Révision D-339 (-r2) : « Total de la période » est la première colonne choisie de « Par projet » (§12.7 point 8).
   expect(entetes.slice(1)).toEqual([
     'Total de la période',
-    ...Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`),
+    ...Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`),
   ]);
 
   // Tout replié : une ligne par projet (sous-projet sur sa propre ligne) puis « Total ».
@@ -429,7 +429,7 @@ test('E2E-662-r2 : « Exporter CSV » en Coût, Par projet : fichier pilotage-AA
   const l = contenu.slice(1, -2).split('\r\n');
   expect(l[0]).toBe(
     'Projet;Activité;Ressource;Total de la période;' +
-      Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`).join(';'),
+      Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`).join(';'),
   );
   expect(l).toContain('PIL2 · Projet pilotage deux;;;2500;2500;0;0;0;0;0;0;0;0;0;0;0');
   expect(l).toContain(
@@ -442,7 +442,7 @@ test('E2E-662-r2 : « Exporter CSV » en Coût, Par projet : fichier pilotage-AA
   await page.goto(`${ADRESSE.replace('debut=2027-01', 'debut=2027-03')}&equipe=aucune`);
   // Équipe « aucune » : aucune ressource, donc pas de tableau (D-339) ; le lien d'export reste là.
   await expect(exporter).toBeVisible();
-  await expect(champMois(page)).toHaveValue('2027-03');
+  await expect(champMois(page)).toHaveValue('2027/03');
   const [d2] = await Promise.all([page.waitForEvent('download'), exporter.click()]);
   expect(d2.suggestedFilename()).toBe('pilotage-2027-03.csv');
   expect(readFileSync((await d2.path())!, 'utf8')).toBe(

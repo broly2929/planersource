@@ -241,7 +241,7 @@ function bornesAffectation(
 }
 
 /**
- * REGUL (D-449, SPEC §5.6) : la cible se répartit sur les seuls jours de la fenêtre couverts par l'affectation ;
+ * REGUL (D-449), ETAL (D-459) et FDUR (D-492), SPEC §5.6 : la cible se répartit sur les seuls jours de la fenêtre couverts par l'affectation ;
  * sans affectation, la fenêtre entière (rien n'y est posable).
  */
 function joursAffectes(jours: number[], aff: BornesAffectation | null): number[] {
@@ -730,7 +730,7 @@ export function calculer(brute: Entree): Sortie {
               act.projetId,
               a.taux,
               a.resteAFaire,
-              jours,
+              joursAffectes(jours, bornesAffectation(projets.get(act.projetId), a.ressourceId)),
               false,
               f.fin + 1,
               horizon,
@@ -764,7 +764,10 @@ export function calculer(brute: Entree): Sortie {
           act.projetId,
           a.taux,
           a.resteAFaire,
-          jours,
+          // DDUR ignore les dates d'affectation (SPEC §5.6)
+          duree.ignorerCapacite
+            ? jours
+            : joursAffectes(jours, bornesAffectation(projets.get(act.projetId), a.ressourceId)),
           duree.ignorerCapacite,
           Math.max(f.fin + 1, debutTot),
           horizon,

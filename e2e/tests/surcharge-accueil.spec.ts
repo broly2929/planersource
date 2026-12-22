@@ -49,8 +49,8 @@ async function ouvrirAccueilAdmin(page: Page) {
   await page.waitForLoadState('networkidle');
 }
 
-const LIBELLE_M = 'Manuelle M, du 09/01/2027 au 09/01/2027, surcharge';
-const LIBELLE_N = 'Manuelle N, du 05/01/2027 au 05/01/2027';
+const LIBELLE_M = 'Manuelle M, du 2027/01/09 au 2027/01/09, surcharge';
+const LIBELLE_N = 'Manuelle N, du 2027/01/05 au 2027/01/05';
 
 /**
  * Activité M (MAN, saisie d'Alice une journée le samedi 09/01/2027 : MAN-5, en surcharge) et N (MAN, saisie

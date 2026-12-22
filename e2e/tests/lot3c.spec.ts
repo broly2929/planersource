@@ -74,7 +74,9 @@ test('E2E-59-r3 parcours complet à l’écran : de l’administrateur seul au p
   await page.getByRole('tab', { name: 'Gantt' }).click();
   await expect(bandeauNonCalcule(page)).toBeVisible();
   const dialogue = await ouvrirDialogueCalcul(page);
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(
+    D0_FIGE.replaceAll('-', '/'),
+  );
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
 
   await expect(notification(page, 'Planning calculé.')).toBeVisible();
@@ -108,7 +110,9 @@ test('E2E-60-r1 dialogue : sans cases, phrase avec N, date figée ; la requête 
   await expect(
     dialogue.getByText('Tous les projets ouverts sont recalculés (3 projets).', { exact: true }),
   ).toBeVisible();
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(
+    D0_FIGE.replaceAll('-', '/'),
+  );
 
   await dialogue.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect.poll(() => envoye).toBeTruthy();
@@ -348,5 +352,7 @@ test('E2E-68-r1 le bouton du bandeau « Planning non calculé » ouvre le même 
   await expect(
     dialogue.getByText('Tous les projets ouverts sont recalculés (1 projet).', { exact: true }),
   ).toBeVisible();
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(D0_FIGE);
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue(
+    D0_FIGE.replaceAll('-', '/'),
+  );
 });

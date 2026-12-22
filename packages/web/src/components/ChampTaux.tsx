@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useId } from 'react';
 import { Field } from './Field';
 
@@ -15,7 +16,7 @@ export function ChampTaux({
   return (
     <div className="flex flex-col gap-1">
       <Field
-        label="Taux (%)"
+        label={t('Taux (%)')}
         type="number"
         required
         min="1"

@@ -39,5 +39,5 @@ test('E2E-961 : à 0 h 30 heure de Paris, « Date de début du calcul » prérem
   await page.clock.setFixedTime(MINUIT_PARIS);
   await page.goto(`/projets/${m.projet.id}?onglet=gantt`);
   const dialogue = await ouvrirDialogueCalcul(page);
-  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue('2027-01-06');
+  await expect(dialogue.getByLabel('Date de début du calcul')).toHaveValue('2027/01/06');
 });

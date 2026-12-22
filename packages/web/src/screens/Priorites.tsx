@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { Chargement, Vide } from '../components/Etat';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
@@ -27,13 +28,13 @@ interface LignePriorite {
 
 const COLONNES: Colonne<LignePriorite>[] = [
   {
-    titre: 'Projet',
+    titre: t('Projet'),
     classeCellule: 'max-w-40 truncate',
     titreCellule: (l) => `${l.projet.code} ${l.projet.nom}`,
     cellule: (l) => `${l.projet.code} ${l.projet.nom}`,
   },
   {
-    titre: 'Activité',
+    titre: t('Activité'),
     // Chemin long tronqué, « <WBS> <nom> » de la ligne toujours visible ; texte complet en infobulle (D-426).
     classeCellule: 'max-w-72',
     titreCellule: (l) => texteActivite(l.activite),
@@ -56,14 +57,14 @@ const COLONNES: Colonne<LignePriorite>[] = [
     },
   },
   {
-    titre: 'Ressources',
+    titre: t('Ressources'),
     classeCellule: 'max-w-40 truncate',
     titreCellule: (l) => texteRessources(l.ressources),
     cellule: (l) => texteRessources(l.ressources),
   },
-  { titre: 'Priorité', cellule: (l) => l.priorite },
+  { titre: t('Priorité'), cellule: (l) => l.priorite },
   {
-    titre: 'Dernière modification',
+    titre: t('Dernière modification'),
     cellule: (l) => phraseDerniereModification(l.derniere_modification),
   },
 ];
@@ -76,18 +77,18 @@ export function Priorites() {
   }>('/api/priorites');
   const note = etat.statut === 'ok' ? noteTronque(etat.donnees) : null;
   return (
-    <Layout titre="Priorités">
+    <Layout titre={t('Priorités')}>
       <Onglets>
-        {etat.statut === 'chargement' && <Chargement libelle="Chargement des priorités…" />}
+        {etat.statut === 'chargement' && <Chargement libelle={t('Chargement des priorités…')} />}
         {etat.statut === 'erreur' && (
-          <Notification type="erreur">Impossible de charger les priorités.</Notification>
+          <Notification type="erreur">{t('Impossible de charger les priorités.')}</Notification>
         )}
         {etat.statut === 'ok' && etat.donnees.lignes.length === 0 && (
-          <Vide>Toutes les activités sont à la priorité par défaut (500).</Vide>
+          <Vide>{t('Toutes les activités sont à la priorité par défaut (500).')}</Vide>
         )}
         {etat.statut === 'ok' && etat.donnees.lignes.length > 0 && (
           <Table
-            legende="Priorités des activités"
+            legende={t('Priorités des activités')}
             colonnes={COLONNES}
             lignes={etat.donnees.lignes}
             sansRessource={(l) => l.sans_ressource === true}

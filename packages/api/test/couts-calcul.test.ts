@@ -21,7 +21,7 @@ const ligne = (
 const racine = new Map<number, number | null>([[1, null]]);
 
 describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
-  it('COUT-1 : Alice 5 j, aucune imputation, reste 5 j, jour 15/01/2027', () => {
+  it('COUT-1 : Alice 5 j, aucune imputation, reste 5 j, jour 2027/01/15', () => {
     const r = coutsActivites([ligne(1, ALICE, 5, 5)], racine, '2027-01-15');
     expect(r.activites.get(1)).toEqual({
       planifie: 3000,
@@ -31,7 +31,7 @@ describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
     });
   });
 
-  it('COUT-2 : Alice 5 j, imputations 31/01 et 01/02, reste 3 j, jour 02/02/2027', () => {
+  it('COUT-2 : Alice 5 j, imputations 31/01 et 01/02, reste 3 j, jour 2027/02/02', () => {
     const r = coutsActivites(
       [
         ligne(1, ALICE, 5, 3, [
@@ -50,7 +50,7 @@ describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
     });
   });
 
-  it('COUT-3 : Alice 0,5 j, reste 0,5 j, jour 15/01/2027', () => {
+  it('COUT-3 : Alice 0,5 j, reste 0,5 j, jour 2027/01/15', () => {
     const r = coutsActivites([ligne(1, ALICE, 0.5, 0.5)], racine, '2027-01-15');
     expect(r.activites.get(1)).toEqual({
       planifie: 300,
@@ -60,7 +60,7 @@ describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
     });
   });
 
-  it('COUT-4 : Bob 4 j sans taux, imputation 10/01, reste 3 j, jour 15/01/2027', () => {
+  it('COUT-4 : Bob 4 j sans taux, imputation 10/01, reste 3 j, jour 2027/01/15', () => {
     const r = coutsActivites(
       [ligne(1, BOB, 4, 3, [{ jour: '2027-01-10', charge: 1 }])],
       racine,
@@ -74,7 +74,7 @@ describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
     });
   });
 
-  it('COUT-5 : Carol 2 j, imputation 15/03, reste 1 j, jour 02/04/2027', () => {
+  it('COUT-5 : Carol 2 j, imputation 15/03, reste 1 j, jour 2027/04/02', () => {
     const r = coutsActivites(
       [ligne(1, CAROL, 2, 1, [{ jour: '2027-03-15', charge: 1 }])],
       racine,
@@ -88,7 +88,7 @@ describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
     });
   });
 
-  it('COUT-6 : parent P (1), F1 (Alice 5 j), F2 (Carol 2 j), jour 15/01/2027', () => {
+  it('COUT-6 : parent P (1), F1 (Alice 5 j), F2 (Carol 2 j), jour 2027/01/15', () => {
     const parents = new Map<number, number | null>([
       [1, null],
       [2, 1],
@@ -112,7 +112,7 @@ describe('Lot couts-2 : calcul des coûts (SPEC §12.3)', () => {
     expect(r.projet).toEqual(attendu);
   });
 
-  it('COUT-7 : Alice 2 j (reste 2) et Bob 3 j (reste 3) sur une activité, jour 15/01/2027', () => {
+  it('COUT-7 : Alice 2 j (reste 2) et Bob 3 j (reste 3) sur une activité, jour 2027/01/15', () => {
     const r = coutsActivites([ligne(1, ALICE, 2, 2), ligne(1, BOB, 3, 3)], racine, '2027-01-15');
     expect(r.activites.get(1)).toEqual({
       planifie: 1200,

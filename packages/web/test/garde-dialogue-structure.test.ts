@@ -1,3 +1,4 @@
+// Révision GDL-7-r1 (D-271, D-471) : le texte « Annuler » du bouton passe par `t()`.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -45,10 +46,10 @@ describe('GDL-6 : garde par défaut', () => {
   });
 });
 
-describe('GDL-7 : « Annuler » de FormulaireDialogue passe par le contrôle de Dialog', () => {
+describe('GDL-7-r1 : « Annuler » de FormulaireDialogue passe par le contrôle de Dialog', () => {
   it('le bouton n’appelle pas `onAnnuler` directement', () => {
     const src = readFileSync(join(SRC, 'screens/projet/commun.tsx'), 'utf8');
-    const bouton = /<Button[^>]*>\s*Annuler\s*<\/Button>/.exec(src)?.[0] ?? '';
+    const bouton = /<Button[^>]*>\s*\{t\('Annuler'\)\}\s*<\/Button>/.exec(src)?.[0] ?? '';
     expect(bouton).not.toBe('');
     expect(bouton).not.toMatch(/onClick=\{onAnnuler\}/);
   });

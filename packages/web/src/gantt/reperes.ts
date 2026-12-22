@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { formaterDate } from './libelles';
 
 /** Lien entre un élément du projet lu et un élément d'un autre projet (SPEC §6, dépendances entre projets). */
@@ -25,10 +26,12 @@ export interface LienExterne {
 /** Nom accessible et infobulle d'un repère (SPEC §6 dep-projets point 3). */
 export function libelleRepere(lien: LienExterne): string {
   const a = lien.autre;
-  if (!a) return 'Autre projet';
-  const base = `${lien.sens === 'apres' ? 'Après' : 'Avant'} ${a.nom} (${a.projet_code})`;
+  if (!a) return t('Autre projet');
+  const base = `${lien.sens === 'apres' ? t('Après') : t('Avant')} ${a.nom} (${a.projet_code})`;
   if (lien.sens === 'avant') return base;
   const debut = lien.type === 'DD';
   const date = debut ? a.debut_planifie : a.fin_planifiee;
-  return date ? `${base}, ${debut ? 'début' : 'fin'} le ${formaterDate(date)}` : base;
+  return date
+    ? t('{0}, {1} le {2}', base, debut ? t('début') : t('fin'), formaterDate(date))
+    : base;
 }

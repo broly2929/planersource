@@ -1,8 +1,10 @@
+import { nombreAffiche, t } from '../../langue';
 import { useId, useState, type ReactNode } from 'react';
 import { api } from '../../api';
 import { Button } from '../../components/Button';
 import { Case } from '../../components/Case';
 import { CaseImputationAuto } from './CaseImputationAuto';
+import { ChampDate } from '../../components/ChampDate';
 import { Field } from '../../components/Field';
 import { useAccepterChamp } from '../../components/Dialog';
 import { Select } from '../../components/Select';
@@ -76,7 +78,7 @@ import {
   lierReste,
   texteRefusReste,
 } from '../../resteActivite';
-import { useLibelles } from '../../libelles';
+import { resteAFaire, useLibelles } from '../../libelles';
 
 export interface ActiviteDetail {
   id: number;
@@ -127,7 +129,7 @@ const vide = (v: string): string | null => (v === '' ? null : v);
 
 /** Valeur numérique à la virgule décimale, telle qu'affichée dans le champ de saisie. */
 const texteCharge = (n: number | null | undefined): string =>
-  n === null || n === undefined ? '' : String(n).replace('.', ',');
+  n === null || n === undefined ? '' : nombreAffiche(n);
 
 /** Champ « Charge vendue (j) » (D-149 (7)) : texte libre, invalide → aria-invalid et message. */
 /**
@@ -136,7 +138,7 @@ const texteCharge = (n: number | null | undefined): string =>
  */
 export function useChargeCommune(initiale: number | null | undefined) {
   const id = useId();
-  const [texte, setTexte] = useState(initiale == null ? '' : String(initiale).replace('.', ','));
+  const [texte, setTexte] = useState(initiale == null ? '' : nombreAffiche(initiale));
   return {
     id,
     texte,
@@ -154,7 +156,7 @@ export function ChampChargeCommune({ mode, cc }: { mode: string; cc: ChargeCommu
   return (
     <Field
       id={cc.id}
-      label="Charge commune (j)"
+      label={t('Charge commune (j)')}
       aide={AIDE_CHARGE_COMMUNE}
       inputMode="decimal"
       value={cc.texte}
@@ -173,12 +175,12 @@ export function ChampChargeVendue({
 }) {
   return (
     <Field
-      label="Charge vendue (j)"
-      aide="Effet sur le planning : non (sert à la marge)."
+      label={t('Charge vendue (j)')}
+      aide={t('Effet sur le planning : non (sert à la marge).')}
       inputMode="decimal"
       value={valeur}
       onChange={(e) => onChange(e.target.value)}
-      {...(analyserChargeVendue(valeur).ok ? {} : { erreur: 'Charge vendue invalide.' })}
+      {...(analyserChargeVendue(valeur).ok ? {} : { erreur: t('Charge vendue invalide.') })}
     />
   );
 }
@@ -194,7 +196,7 @@ export function useChargeVendue(initiale: number | null | undefined) {
 const CLASSE_LIBELLE_ENTETE = 'text-petit text-texte-aide';
 const CLASSE_VALEUR_ENTETE = 'font-semibold text-texte tabular-nums';
 
-/** Date planifiée en lecture seule : texte JJ/MM/AAAA, « — » avant tout calcul (D-218 (3)). */
+/** Date planifiée en lecture seule : texte AAAA/MM/JJ, « — » avant tout calcul (D-218 (3)). */
 function DatePlanifiee({
   libelle,
   cle,
@@ -287,7 +289,7 @@ export function ChampMode({
   return (
     <div className="flex flex-col gap-1">
       <Select
-        label="Mode de planification"
+        label={t('Mode de planification')}
         value={p.mode}
         onChange={(e) => p.setMode(e.target.value)}
         aria-describedby={aideBornes === null ? idAide : `${idAide} ${idBornes}`}
@@ -357,14 +359,14 @@ export function ChampsBornes({ b }: { b: Bornes }): ReactNode {
   return (
     <>
       <Select
-        label="Après"
+        label={t('Après')}
         required
         value={b.apres}
         onChange={(e) => b.setApres(e.target.value)}
         options={options}
       />
       <Select
-        label="Avant"
+        label={t('Avant')}
         required
         value={b.avant}
         onChange={(e) => b.setAvant(e.target.value)}
@@ -386,23 +388,16 @@ export function ChampsDates({
   return (
     <>
       {p.champs.debut && (
-        <Field
+        <ChampDate
           id={p.ids.debut}
-          label="Début validé"
-          type="date"
+          label={t('Début validé')}
           value={p.debut}
-          onChange={(e) => p.setDebut(e.target.value)}
+          onChange={p.setDebut}
           {...(avertissement ? { aide: avertissement } : {})}
         />
       )}
       {p.champs.fin && (
-        <Field
-          id={p.ids.fin}
-          label="Fin validée"
-          type="date"
-          value={p.fin}
-          onChange={(e) => p.setFin(e.target.value)}
-        />
+        <ChampDate id={p.ids.fin} label={t('Fin validée')} value={p.fin} onChange={p.setFin} />
       )}
     </>
   );
@@ -415,7 +410,7 @@ export function ChampDuree({ p }: { p: Planification }) {
   return (
     <Field
       id={p.ids.duree}
-      label="Durée validée (j)"
+      label={t('Durée validée (j)')}
       type="number"
       step="1"
       value={p.duree}
@@ -523,7 +518,7 @@ export function FormulaireActivite({
   return (
     <>
       <FormulaireDialogue
-        libelle="Enregistrer"
+        libelle={t('Enregistrer')}
         inactif={
           (avecVendue && !vendue.valide) ||
           (champs.mode && (!bornes.complet || cc.invalide(p.mode)))
@@ -560,17 +555,17 @@ export function FormulaireActivite({
         {...commun}
       >
         <OngletsDialogue
-          libelle="Sections de l’activité"
+          libelle={t('Sections de l’activité')}
           resume={<ResumeActivite vue={vue} />}
           {...(ciblePriorite ? { ongletInitial: 'planification', champInitial: idPriorite } : {})}
           onglets={[
             {
               valeur: 'general',
-              titre: 'Général',
+              titre: t('Général'),
               contenu: (
                 <>
                   <Field
-                    label="Nom"
+                    label={t('Nom')}
                     required
                     value={nom}
                     onChange={(e) => setNom(e.target.value)}
@@ -588,7 +583,7 @@ export function FormulaireActivite({
                   <ChampOtp valeur={otp} onChange={setOtp} aide={aideHeritage} />
                   <Case
                     id={idClose}
-                    label="Close"
+                    label={t('Close')}
                     checked={close}
                     onChange={(e) => setClose(e.target.checked)}
                   />
@@ -597,7 +592,7 @@ export function FormulaireActivite({
             },
             {
               valeur: 'planification',
-              titre: 'Planification',
+              titre: t('Planification'),
               contenu: (
                 <>
                   {champs.mode && <ChampMode p={p} aideBornes={bornes.aideRetrait} />}
@@ -608,7 +603,7 @@ export function FormulaireActivite({
                   <div className="grid grid-cols-2 items-start gap-4">
                     <Field
                       id={idPriorite}
-                      label="Priorité"
+                      label={t('Priorité')}
                       type="number"
                       required
                       min="0"
@@ -624,13 +619,13 @@ export function FormulaireActivite({
                   </div>
                   <div className="grid grid-cols-2 items-start gap-4">
                     <DatePlanifiee
-                      libelle="Début planifié"
+                      libelle={t('Début planifié')}
                       cle="debut"
                       date={activite.debut_planifie ?? null}
                       onglet
                     />
                     <DatePlanifiee
-                      libelle="Fin planifiée"
+                      libelle={t('Fin planifiée')}
                       cle="fin"
                       date={activite.fin_planifiee ?? null}
                       onglet
@@ -642,12 +637,12 @@ export function FormulaireActivite({
             },
             {
               valeur: 'charge',
-              titre: 'Charge',
+              titre: t('Charge'),
               contenu: (
                 <>
                   {estParent ? (
                     <p className="text-texte-second">
-                      Une activité parente ne porte pas d’assignation.
+                      {t('Une activité parente ne porte pas d’assignation.')}
                     </p>
                   ) : (
                     <SectionAssignations ctl={charge} />
@@ -656,7 +651,7 @@ export function FormulaireActivite({
                     <div className="grid grid-cols-2 items-start gap-4">
                       <ChampChargeVendue valeur={vendue.texte} onChange={vendue.setTexte} />
                       <ValeurLecture
-                        libelle="Marge"
+                        libelle={t('Marge')}
                         cle="marge"
                         className={marge.negative ? 'text-flag' : ''}
                       >
@@ -699,33 +694,38 @@ function ResumeActivite({ vue }: { vue: ActiviteDetail }) {
   return (
     <div
       role="group"
-      aria-label="Résumé de l’activité"
+      aria-label={t('Résumé de l’activité')}
       className="grid grid-cols-3 gap-x-4 gap-y-2 rounded-ui border border-bordure bg-surface-alt px-3 py-2 sm:grid-cols-6"
     >
       <DatePlanifiee
         entete
-        libelle="Début planifié"
+        libelle={t('Début planifié')}
         cle="debut"
         date={vue.debut_planifie ?? null}
       />
-      <DatePlanifiee entete libelle="Fin planifiée" cle="fin" date={vue.fin_planifiee ?? null} />
+      <DatePlanifiee
+        entete
+        libelle={t('Fin planifiée')}
+        cle="fin"
+        date={vue.fin_planifiee ?? null}
+      />
       {vue.charge_assignee !== undefined && (
-        <ValeurLecture entete libelle="Charge assignée" cle="charge-assignee">
+        <ValeurLecture entete libelle={t('Charge assignée')} cle="charge-assignee">
           {texteChargeAssignee(vue.charge_assignee)}
         </ValeurLecture>
       )}
       {vue.charge_reelle !== undefined && (
-        <ValeurLecture entete libelle="Réel" cle="charge-reelle">
+        <ValeurLecture entete libelle={t('Réel')} cle="charge-reelle">
           {texteChargeAssignee(vue.charge_reelle)}
         </ValeurLecture>
       )}
       {vue.reste_a_faire !== undefined && (
-        <ValeurLecture entete libelle={`${libelles.reste} à faire`} cle="reste-a-faire">
+        <ValeurLecture entete libelle={resteAFaire(libelles)} cle="reste-a-faire">
           {texteChargeAssignee(vue.reste_a_faire)}
         </ValeurLecture>
       )}
-      <ValeurLecture entete libelle="État" cle="etat">
-        {vue.close ? 'Close' : 'Ouverte'}
+      <ValeurLecture entete libelle={t('État')} cle="etat">
+        {vue.close ? t('Close') : t('Ouverte')}
       </ValeurLecture>
     </div>
   );
@@ -749,7 +749,7 @@ export function FormulaireJalon({
   const avecClient = jalon.date_client !== undefined;
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       envoyer={async () => {
         const deplace = await parent.deplacer();
         try {
@@ -774,30 +774,20 @@ export function FormulaireJalon({
       texteErreur={(err) => texteErreurSaisie(err)}
       {...commun}
     >
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
       {parent.champ}
       <Select
-        label="Type"
+        label={t('Type')}
         value={type}
         onChange={(e) => setType(e.target.value)}
         options={[
-          { value: 'flottant', label: 'Flottant' },
-          { value: 'fixe', label: 'Fixe' },
+          { value: 'flottant', label: t('Flottant') },
+          { value: 'fixe', label: t('Fixe') },
         ]}
       />
-      <Field
-        label="Date validée"
-        type="date"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-      />
+      <ChampDate label={t('Date validée')} value={date} onChange={setDate} />
       {avecClient && (
-        <Field
-          label="Date client"
-          type="date"
-          value={dateClient}
-          onChange={(e) => setDateClient(e.target.value)}
-        />
+        <ChampDate label={t('Date client')} value={dateClient} onChange={setDateClient} />
       )}
     </FormulaireDialogue>
   );
@@ -863,7 +853,7 @@ export function FormulaireModifAssignation({
     : null;
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       envoyer={() =>
         api(`/api/assignations/${id}`, {
           method: 'PATCH',
@@ -913,7 +903,7 @@ export function FormulaireModifAssignation({
       )}
       {/* D-447 point 3 : en « Charge d'équipe », charge en lecture seule (le calcul l'écrit), motif en aide */}
       <Field
-        label="Charge assignée (j)"
+        label={t('Charge assignée (j)')}
         aide={
           equipe
             ? MOTIF_RESTE_EQUIPE
@@ -941,11 +931,11 @@ export function FormulaireModifAssignation({
       />
       {resteInfo && (
         <div className="grid grid-cols-2 items-start gap-4">
-          <ValeurLecture libelle="Réel" cle="reel-assignation">
+          <ValeurLecture libelle={t('Réel')} cle="reel-assignation">
             {texteChargeAssignee(resteInfo.reel)}
           </ValeurLecture>
           <Field
-            label={`${libelles.reste} à faire (j)`}
+            label={resteAFaire(libelles, true)}
             type="number"
             min="0"
             step="0.01"
@@ -983,7 +973,7 @@ export function FormulaireModifDependance({
   const [delai, setDelai] = useState(String(delaiInitial));
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       envoyer={() =>
         api(`/api/dependances/${id}`, { method: 'PATCH', body: { type, delai: Number(delai) } })
       }
@@ -991,8 +981,8 @@ export function FormulaireModifDependance({
     >
       <SelectTypeDependance valeur={type} onChange={setType} />
       <Field
-        label="Délai (j)"
-        aide="Effet sur le planning : oui (jours ouvrés)."
+        label={t('Délai (j)')}
+        aide={t('Effet sur le planning : oui (jours ouvrés).')}
         type="number"
         step="1"
         required
@@ -1002,7 +992,7 @@ export function FormulaireModifDependance({
       {onSupprimer && (
         <div>
           <Button variante="danger" onClick={onSupprimer}>
-            Supprimer
+            {t('Supprimer')}
           </Button>
         </div>
       )}

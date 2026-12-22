@@ -21,7 +21,10 @@ const VIDE = 'Toutes les activités sont à la priorité par défaut (500).';
 const onglet = (page: Page, nom: string) => page.getByRole('tab', { name: nom, exact: true });
 const tableau = (page: Page) => page.getByRole('table', { name: 'Priorités des activités' });
 const dlgActivite = (page: Page) => page.getByRole('dialog', { name: 'Modifier l’activité' });
-const aujourdhui = () => new Date().toLocaleDateString('fr-FR');
+const aujourdhui = () => {
+  const [j, m, a] = new Date().toLocaleDateString('fr-FR').split('/');
+  return `${a}/${m}/${j}`;
+};
 
 async function ouvrirPriorites(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Projets', exact: true }).click();

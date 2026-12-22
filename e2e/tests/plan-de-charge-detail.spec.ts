@@ -192,7 +192,7 @@ test('E2E-843-r2 : export : le fichier téléchargé suit le regroupement choisi
   const parRessource = await telecharger(page);
   expect(parRessource.nom).toBe('pilotage-2027-01.csv');
   expect(parRessource.lignes.map((l) => l.split(';').slice(0, 4).join(';'))).toEqual([
-    'Ressource;Projet;Activité;01/2027',
+    'Ressource;Projet;Activité;2027/01',
     `Alice ${s};;;6`,
     `Alice ${s};Disponible;;21`,
     `Alice ${s};Écart;;15`,
@@ -211,7 +211,7 @@ test('E2E-843-r2 : export : le fichier téléchargé suit le regroupement choisi
   const parProjet = await telecharger(page);
   expect(parProjet.nom).toBe('pilotage-2027-01.csv');
   expect(parProjet.lignes.map((l) => l.split(';').slice(0, 5).join(';'))).toEqual([
-    'Projet;Activité;Ressource;Total de la période;01/2027',
+    'Projet;Activité;Ressource;Total de la période;2027/01',
     `DET1-${s} · Projet détail un ${s};;;3;3`,
     `DET1-${s} · Projet détail un ${s};1 Analyse ${s};;2;2`,
     `DET1-${s} · Projet détail un ${s};1 Analyse ${s};Alice ${s};2;2`,

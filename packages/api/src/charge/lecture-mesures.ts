@@ -9,7 +9,12 @@ import { lireOtpActivitesProjets, lireOtpProjets } from '../planning/otp.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
 import { voitTaux } from '../droits/roles.js';
-import { lireTauxRessources, resoudreTaux } from '../planning/taux.js';
+import {
+  lireTauxRessources,
+  resoudreTaux,
+  SANS_FIN,
+  type TauxRessource,
+} from '../planning/taux.js';
 import {
   mesurerPaire,
   valoriserPaire,
@@ -44,17 +49,7 @@ function pairesDe(lignes: ChargeFine['lignes']): Paire[] {
   );
 }
 
-const SQL_JOURS = `SELECT s.ressource_id, s.activite_id AS element_id, s.projet_id, i.jour::text AS jour,
-            i.charge::text AS charge, 'imputation' AS nature,
-            NOT EXISTS (SELECT 1 FROM feuille_temps f
-                          JOIN validation_feuille v ON v.feuille_id = f.id AND v.projet_id = s.projet_id
-                         WHERE f.ressource_id = s.ressource_id
-                           AND i.jour BETWEEN f.lundi AND f.lundi + 6) AS non_valide
-       FROM imputation i
-       JOIN assignation s ON s.id = i.assignation_id
-      WHERE`;
-
-interface LigneJour {
+interface LigneCumul {
   ressource_id: number;
   element_id: number;
   projet_id: number;
@@ -64,48 +59,103 @@ interface LigneJour {
   non_valide: boolean;
 }
 
-const enJour = (r: LigneJour): JourMesure => ({
+/** Lundi de référence : numéro de semaine d'un jour = jours écoulés / 7 (moins coûteux que `date_trunc('week')`) ; dates de 1900 ou après. */
+const LUNDI = `date '1900-01-01'`;
+
+/**
+ * Travail imputé et planifié des assignations de la sous-requête `selection`, sur toute leur vie, cumulé par
+ * assignation, mois et tranche entre deux `coupures` (D-480). `$1` : coupures croissantes. La validation d'une feuille
+ * vaut pour la semaine entière : les imputations sont cumulées par semaine avant d'être rapprochées des validations.
+ */
+const sqlCumuls = (selection: string): string => `
+  WITH choisies AS MATERIALIZED (${selection}),
+  semaines AS (
+    SELECT i.assignation_id, (i.jour - ${LUNDI}) / 7 AS semaine, extract(month FROM i.jour) AS mois,
+           width_bucket(i.jour, $1::date[]) AS tranche, min(i.jour) AS jour, sum(i.charge) AS charge
+      FROM imputation i
+     WHERE i.assignation_id IN (SELECT id FROM choisies)
+     GROUP BY 1, 2, 3, 4),
+  valides AS MATERIALIZED (
+    SELECT f.ressource_id, v.projet_id, (f.lundi - ${LUNDI}) / 7 AS semaine
+      FROM feuille_temps f JOIN validation_feuille v ON v.feuille_id = f.id
+     WHERE f.ressource_id IN (SELECT ressource_id FROM choisies))
+  SELECT c.ressource_id, c.activite_id AS element_id, c.projet_id, min(s.jour)::text AS jour,
+         sum(s.charge)::text AS charge, 'imputation' AS nature, v.projet_id IS NULL AS non_valide
+    FROM semaines s
+    JOIN choisies c ON c.id = s.assignation_id
+    LEFT JOIN valides v ON v.ressource_id = c.ressource_id AND v.projet_id = c.projet_id
+                       AND v.semaine = s.semaine
+   GROUP BY 1, 2, 3, date_trunc('month', s.jour), s.tranche, 7
+  UNION ALL
+  SELECT c.ressource_id, c.activite_id, c.projet_id, min(t.jour)::text, sum(t.charge)::text, 'planifie', false
+    FROM travail_planifie t
+    JOIN choisies c ON c.id = t.assignation_id
+   GROUP BY 1, 2, 3, date_trunc('month', t.jour), width_bucket(t.jour, $1::date[])`;
+
+const lendemain = (jour: string): string =>
+  new Date(Date.parse(`${jour}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Jours où la valeur ou la nature d'une charge peut changer : lendemain de la date de lecture (réalisé, puis reste),
+ * début et lendemain de fin de chaque période de taux. Entre deux coupures, tous les jours d'une ressource ont le même
+ * taux résolu et sont du même côté de la lecture : leur cumul se mesure et se valorise comme un seul jour.
+ */
+export function coupuresDe(lecture: string, taux: Iterable<TauxRessource> = []): string[] {
+  const coupures = new Set<string>();
+  // Aucun jour après `SANS_FIN` : son lendemain n'est pas une date AAAA-MM-JJ (SEC-168).
+  const apres = (jour: string): void => {
+    if (jour < SANS_FIN) coupures.add(lendemain(jour));
+  };
+  apres(lecture);
+  for (const t of taux) {
+    for (const p of [...t.propres, ...t.equipe]) {
+      coupures.add(p.debut);
+      if (p.fin !== null) apres(p.fin);
+    }
+  }
+  return [...coupures].sort();
+}
+
+const enCumul = (r: LigneCumul): JourMesure => ({
   jour: r.jour,
   charge: Number(r.charge),
   nature: r.nature,
   non_valide: r.non_valide,
 });
 
-/** Jours imputés et planifiés des paires, sur toute la vie du projet (point 1). */
-async function lireJours(db: Db, paires: Paire[]): Promise<Map<string, JourMesure[]>> {
+/** Cumuls imputés et planifiés des paires, sur toute la vie du projet (point 1). */
+async function lireCumuls(
+  db: Db,
+  paires: Paire[],
+  coupures: string[],
+): Promise<Map<string, JourMesure[]>> {
   const resultat = new Map<string, JourMesure[]>(paires.map((p) => [cle(p), []]));
   if (paires.length === 0) return resultat;
-  const { rows } = await db.query<LigneJour>(
-    `${SQL_JOURS} s.ressource_id = ANY($1::int[]) AND s.activite_id = ANY($2::int[])
-     UNION ALL
-     SELECT s.ressource_id, s.activite_id, s.projet_id, t.jour::text, t.charge::text, 'planifie', false
-       FROM travail_planifie t
-       JOIN assignation s ON s.id = t.assignation_id
-      WHERE s.ressource_id = ANY($1::int[]) AND s.activite_id = ANY($2::int[])`,
-    [paires.map((p) => p.ressource_id), paires.map((p) => p.element_id)],
+  const { rows } = await db.query<LigneCumul>(
+    sqlCumuls(`SELECT s.id, s.ressource_id, s.activite_id, s.projet_id
+                 FROM unnest($2::int[], $3::int[]) AS p (ressource_id, activite_id)
+                 JOIN assignation s ON s.ressource_id = p.ressource_id AND s.activite_id = p.activite_id`),
+    [coupures, paires.map((p) => p.ressource_id), paires.map((p) => p.element_id)],
   );
-  for (const r of rows) resultat.get(cle(r))?.push(enJour(r));
+  for (const r of rows) resultat.get(cle(r))!.push(enCumul(r));
   return resultat;
 }
 
 /**
- * Jours imputés et planifiés de tous les projets donnés, par paire (ressource, activité), sur toute leur vie : base
+ * Cumuls imputés et planifiés de tous les projets donnés, par paire (ressource, activité), sur toute leur vie : base
  * de la photo d'un arrêté (§12.7 point 11, D-341).
  */
-export async function lireJoursProjets(
+export async function lireCumulsProjets(
   db: Db,
   idsProjets: number[],
+  coupures: string[],
 ): Promise<Map<string, { paire: Paire; jours: JourMesure[] }>> {
   const resultat = new Map<string, { paire: Paire; jours: JourMesure[] }>();
   if (idsProjets.length === 0) return resultat;
-  const { rows } = await db.query<LigneJour>(
-    `${SQL_JOURS} s.projet_id = ANY($1::int[])
-     UNION ALL
-     SELECT s.ressource_id, s.activite_id, s.projet_id, t.jour::text, t.charge::text, 'planifie', false
-       FROM travail_planifie t
-       JOIN assignation s ON s.id = t.assignation_id
-      WHERE s.projet_id = ANY($1::int[])`,
-    [idsProjets],
+  const { rows } = await db.query<LigneCumul>(
+    sqlCumuls(`SELECT id, ressource_id, activite_id, projet_id
+                 FROM assignation WHERE projet_id = ANY($2::int[])`),
+    [coupures, idsProjets],
   );
   for (const r of rows) {
     const k = cle(r);
@@ -117,7 +167,7 @@ export async function lireJoursProjets(
       };
       resultat.set(k, e);
     }
-    e.jours.push(enJour(r));
+    e.jours.push(enCumul(r));
   }
   return resultat;
 }
@@ -194,7 +244,7 @@ export async function etendreChargeFine(
 
   const parents = await lireParentsActivites(db, idsActivites);
   const paires = pairesDe(fines.lignes);
-  const jours = await lireJours(db, paires);
+  const jours = await lireCumuls(db, paires, coupuresDe(lecture));
 
   return {
     ...fines,
@@ -274,9 +324,9 @@ export async function lireCoutsFins(
   const finances = await projetsAMontants(db, acteur);
   const lignesPortee = fines.lignes.filter((l) => finances.has(l.projet_id));
   const paires = pairesDe(lignesPortee);
-  const jours = await lireJours(db, paires);
   const idsRessources = [...new Set(paires.map((p) => p.ressource_id))].sort((a, b) => a - b);
   const taux = await lireTauxRessources(db, idsRessources);
+  const jours = await lireCumuls(db, paires, coupuresDe(lecture, taux.values()));
 
   const valorisees = new Map(
     paires.map((p) => {

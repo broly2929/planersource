@@ -79,7 +79,7 @@ test('E2E-764 : borne « Après » sans barre (activité MAN sans saisie) : nom 
   const barre = page.locator(`svg [data-element-id="${x.id}"]`);
   await expect(barre).toHaveAttribute(
     'aria-label',
-    /^Accompagnement, du \d\d\/\d\d\/\d{4} au \d\d\/\d\d\/\d{4}, après Préparation manuelle, avant Jalon Avant/,
+    /^Accompagnement, du \d{4}\/\d\d\/\d\d au \d{4}\/\d\d\/\d\d, après Préparation manuelle, avant Jalon Avant/,
   );
   await expect(page.locator(`svg [data-element-id="${man.id}"]`)).toHaveCount(0);
   await expect(

@@ -1,4 +1,4 @@
-// Lot feuille-1024 (D-310) : E2E-804 à E2E-808. Critères recopiés de docs/ui.md « Feuille de temps à 1024 px (D-310) »,
+// Lot feuille-1024 (D-310) : E2E-804 à E2E-808, E2E-1110 (D-474). Critères recopiés de docs/ui.md « Feuille de temps à 1024 px (D-310) »,
 // jamais d'une mesure lue. Monde d'AUT-E (administrateur non ressource), base remise à zéro avant et après.
 import { expect, test, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
@@ -81,6 +81,42 @@ test('E2E-804-r1 : en-têtes sans débordement ni chevauchement, valeurs non tro
   }
 });
 
+// Lot dates-courtes (D-474) : le mois en lettres est plus long que « 01/12 » ; il ne se coupe pas du numéro du jour.
+// Révision E2E-1110-r1 (D-271) : rangs comptés sur le texte ; un bloc compte toujours pour un.
+test('E2E-1110-r1 : en-têtes des jours : « lun. » puis « 14 sept. », deux lignes, sans débordement (1440 et 1024 px)', async ({
+  page,
+  request,
+}) => {
+  const m = await mondeAutrui(request);
+  await page.clock.setFixedTime(new Date('2026-09-20T12:00:00'));
+  await loginAsAdmin(page);
+  for (const largeur of LARGEURS) {
+    await page.setViewportSize({ width: largeur, height: 800 });
+    await page.goto(adresseAutrui('2026-09-14', m.alice.id));
+    await expect(
+      page.getByRole('columnheader', { name: 'lun. 14 sept.', exact: true }),
+    ).toBeVisible();
+    const entetes = await tableau(page).evaluate((t) =>
+      [...t.querySelectorAll<HTMLElement>('thead th[data-jour]')].map((e) => ({
+        lignes: e.innerText.split('\n').map((l) => l.trim()),
+        rangs: [...e.children].map((c) => {
+          const texte = document.createRange();
+          texte.selectNodeContents(c);
+          return new Set([...texte.getClientRects()].map((r) => r.top)).size;
+        }),
+        trop: e.scrollWidth > e.clientWidth,
+      })),
+    );
+    expect(entetes).toEqual(
+      ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'].map((jour, i) => ({
+        lignes: [jour, `${14 + i} sept.`],
+        rangs: [1, 1],
+        trop: false,
+      })),
+    );
+  }
+});
+
 // Révision E2E-805-r1 (D-311 (0), tag `tests-dep-robustesse-r1`) : contour visible (`outline-style` différent de `none`).
 test('E2E-805-r2 : case invalide avec focus : bordure flag, trait intérieur flag, contour visible de 2 px décalé de 2 px (1440 et 1024 px)', async ({
   page,
@@ -91,7 +127,7 @@ test('E2E-805-r2 : case invalide avec focus : bordure flag, trait intérieur fla
   for (const largeur of LARGEURS) {
     await page.setViewportSize({ width: largeur, height: 800 });
     await page.goto(adresseAutrui(S, m.alice.id));
-    const c = caseCharge(page, '1 Tâche A', 'lun. 12/01');
+    const c = caseCharge(page, '1 Tâche A', 'lun. 12 janv.');
     await c.click();
     await c.fill('abc');
     await expect(c).toHaveAttribute('aria-invalid', 'true');
@@ -192,7 +228,7 @@ test('E2E-808 : « Choisir… » avec une saisie non enregistrée : confirmation
   await loginAsAdmin(page);
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto(adresseAutrui(S, m.alice.id));
-  const c = caseCharge(page, '1 Tâche A', 'lun. 12/01');
+  const c = caseCharge(page, '1 Tâche A', 'lun. 12 janv.');
   await c.click();
   await c.fill('2');
   await listeRessource(page).selectOption({ label: 'Choisir…' });

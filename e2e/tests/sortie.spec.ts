@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul4b);
 
-const LUN = 'lun. 12/01';
+const LUN = 'lun. 12 janv.';
 const A = '1 Tâche A';
 const confirmation = (page: Page) =>
   page.getByRole('dialog', { name: 'Abandonner les modifications ?' });

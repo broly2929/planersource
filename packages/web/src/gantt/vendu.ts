@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { VIDE, formaterNombre } from './libelles';
 import { formatMontant } from '../couts';
 
@@ -35,19 +36,19 @@ export interface TotauxProjet {
 }
 
 /** Texte de la région « Totaux du projet » (D-149 (8a)). */
-export function texteTotaux(t: TotauxProjet): string {
+export function texteTotaux(totaux: TotauxProjet): string {
   const couts =
-    t.cout_planifie === undefined || t.cout_reel === undefined
+    totaux.cout_planifie === undefined || totaux.cout_reel === undefined
       ? []
       : [
-          `Coût planifié ${formatMontant(t.cout_planifie)}`,
-          `Coût à terminaison ${formatMontant(t.cout_reel)}`,
+          t('Coût planifié {0}', formatMontant(totaux.cout_planifie)),
+          t('Coût à terminaison {0}', formatMontant(totaux.cout_reel)),
         ];
   return [
-    `Vendu ${formaterJours(t.charge_vendue)} j`,
-    `Assigné ${formaterJours(t.charge_assignee)} j`,
-    `Marge ${formaterJours(t.marge)} j`,
-    `Réel ${formaterJours(t.charge_reelle)} j`,
+    t('Vendu {0} j', formaterJours(totaux.charge_vendue)),
+    t('Assigné {0} j', formaterJours(totaux.charge_assignee)),
+    t('Marge {0} j', formaterJours(totaux.marge)),
+    t('Réel {0} j', formaterJours(totaux.charge_reelle)),
     ...couts,
   ].join(' · ');
 }

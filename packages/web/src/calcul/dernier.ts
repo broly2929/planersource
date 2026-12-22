@@ -1,3 +1,5 @@
+import { heureDeInstant, jourDeInstant } from '../dates';
+import { nomUtilisateur, pluriel, t } from '../langue';
 /* Calcul global (D-318, SPEC §6 « Calcul global ») : logique pure du bouton, du dialogue et de la mention. */
 
 export interface DernierCalcul {
@@ -12,20 +14,25 @@ export interface ReponseDernierCalcul {
   nombre_projets: number;
 }
 
-const deux = (n: number) => String(n).padStart(2, '0');
-
-/** Mention « Dernier calcul : JJ/MM/AAAA à HH:MM, par <nom> », en heure locale du navigateur (point 7). */
+/** Mention « Dernier calcul : AAAA/MM/JJ à HH:MM, par <nom> », en heure locale du navigateur (point 7). */
 export function texteDernierCalcul(dernier: DernierCalcul | null): string {
-  if (!dernier) return 'Aucun calcul';
+  if (!dernier) return t('Aucun calcul');
   const d = new Date(dernier.date);
-  const jour = `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()}`;
-  const heure = `${deux(d.getHours())}:${deux(d.getMinutes())}`;
-  return `Dernier calcul : ${jour} à ${heure}, par ${dernier.nom ?? 'un utilisateur supprimé'}`;
+  return t(
+    'Dernier calcul : {0} à {1}, par {2}',
+    jourDeInstant(d),
+    heureDeInstant(d),
+    dernier.nom === null ? t('un utilisateur supprimé') : nomUtilisateur(dernier.nom),
+  );
 }
 
 /** Phrase du dialogue « Calculer le planning » (point 6) ; singulier pour 0 et 1. */
 export function phraseNombreProjets(n: number): string {
-  return `Tous les projets ouverts sont recalculés (${n} ${n < 2 ? 'projet' : 'projets'}).`;
+  return t(
+    'Tous les projets ouverts sont recalculés ({0} {1}).',
+    n,
+    pluriel(n) ? t('projets') : t('projet'),
+  );
 }
 
 /** Bouton « Calculer » (point 5) : administrateur, leader métier, chef de projet ; jamais ressource. */

@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { Badge } from '../components/Badge';
 import { VIDE, libelleDrapeau } from './libelles';
 
@@ -18,8 +19,8 @@ export function Drapeaux({
         </Badge>
       ))}
       {engagementClient && (
-        <Badge statut="flag" title="Engagement client dépassé">
-          Client
+        <Badge statut="flag" title={t('Engagement client dépassé')}>
+          {t('Client')}
         </Badge>
       )}
     </span>

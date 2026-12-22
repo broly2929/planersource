@@ -58,7 +58,7 @@ const mois = (n: number): string => {
   const t = d.getFullYear() * 12 + d.getMonth() + n;
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
 };
-const mmaaaa = (m: string): string => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
+const aaaamm = (m: string): string => m.replace('-', '/');
 const table = (page: Page) => page.getByRole('table', { name: 'Plan de charge', exact: true });
 const bascule = (page: Page) => page.getByRole('radiogroup', { name: 'Afficher', exact: true });
 const lienExport = (page: Page) => page.getByRole('link', { name: 'Exporter CSV', exact: true });
@@ -293,12 +293,12 @@ test('E2E-1004-r1 : export CSV du Pilotage « Actual / ETC » avec « OTP » ; d
     "Code d'imputation",
     'Réalisé à date',
     'Reste à faire',
-    `${mmaaaa(debut)} Réalisé`,
-    `${mmaaaa(debut)} Reste`,
-    `${mmaaaa(mois(0))} Réalisé`,
-    `${mmaaaa(mois(0))} Reste`,
-    `${mmaaaa(fin)} Réalisé`,
-    `${mmaaaa(fin)} Reste`,
+    `${aaaamm(debut)} Réalisé`,
+    `${aaaamm(debut)} Reste`,
+    `${aaaamm(mois(0))} Réalisé`,
+    `${aaaamm(mois(0))} Reste`,
+    `${aaaamm(fin)} Réalisé`,
+    `${aaaamm(fin)} Reste`,
   ]);
 
   await allerA(page, 'Paramètres');
@@ -316,12 +316,12 @@ test('E2E-1004-r1 : export CSV du Pilotage « Actual / ETC » avec « OTP » ; d
     'OTP',
     'Actual à date',
     'ETC à faire',
-    `${mmaaaa(debut)} Actual`,
-    `${mmaaaa(debut)} ETC`,
-    `${mmaaaa(mois(0))} Actual`,
-    `${mmaaaa(mois(0))} ETC`,
-    `${mmaaaa(fin)} Actual`,
-    `${mmaaaa(fin)} ETC`,
+    `${aaaamm(debut)} Actual`,
+    `${aaaamm(debut)} ETC`,
+    `${aaaamm(mois(0))} Actual`,
+    `${aaaamm(mois(0))} ETC`,
+    `${aaaamm(fin)} Actual`,
+    `${aaaamm(fin)} ETC`,
   ]);
 });
 

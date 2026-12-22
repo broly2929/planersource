@@ -1,8 +1,9 @@
+import { t } from '../langue';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
-import { Field } from '../components/Field';
+import { ChampDate } from '../components/ChampDate';
 import { Select } from '../components/Select';
 import type { Equipe } from '../screens/Equipes';
 import { adresseExportImputations, periodeExportValide, type EquipeExport } from './logique';
@@ -46,49 +47,47 @@ export function DialogueExport({
       sansGarde
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre="Exporter les imputations"
-      description="Fichier CSV des imputations de la période."
+      titre={t('Exporter les imputations')}
+      description={t('Fichier CSV des imputations de la période.')}
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-3">
-          <Field
-            label="Du"
-            type="date"
+          <ChampDate
+            label={t('Du')}
             min="2000-01-01"
             max="2099-12-31"
             value={du}
             aria-invalid={valide ? undefined : true}
-            onChange={(e) => setDu(e.target.value)}
+            onChange={setDu}
           />
-          <Field
-            label="Au"
-            type="date"
+          <ChampDate
+            label={t('Au')}
             min="2000-01-01"
             max="2099-12-31"
             value={au}
-            {...(valide ? {} : { erreur: 'Période invalide.' })}
-            onChange={(e) => setAu(e.target.value)}
+            {...(valide ? {} : { erreur: t('Période invalide.') })}
+            onChange={setAu}
           />
         </div>
         <Select
-          label="Équipe"
+          label={t('Équipe')}
           value={equipe === 'toutes' ? '' : String(equipe)}
           onChange={(e) => {
             const v = e.target.value;
             setEquipe(v === '' ? 'toutes' : v === 'aucune' ? 'aucune' : Number(v));
           }}
           options={[
-            { value: '', label: 'Toutes' },
-            { value: 'aucune', label: 'Sans équipe' },
+            { value: '', label: t('Toutes') },
+            { value: 'aucune', label: t('Sans équipe') },
             ...equipes.map((e) => ({ value: String(e.id), label: e.nom })),
           ]}
         />
         <div className="flex justify-end gap-2">
           <Button variante="secondaire" onClick={onFermer}>
-            Annuler
+            {t('Annuler')}
           </Button>
           <Button onClick={exporter} disabled={!valide}>
-            Exporter
+            {t('Exporter')}
           </Button>
         </div>
       </div>

@@ -79,7 +79,7 @@ describe('Paramètres de l’adresse (D-154 (8))', () => {
 
 describe('Textes du tableau (D-154 (9))', () => {
   it('GEO-45 : en-tête de mois, libellés de projet et de ressource', () => {
-    expect(enteteMois('2027-01')).toBe('01/2027');
+    expect(enteteMois('2027-01')).toBe('2027/01');
     expect(libellesProjets([{ id: 1, code: 'P1', nom: 'Projet un' }]).get(1)?.texte).toBe(
       'Projet un',
     );

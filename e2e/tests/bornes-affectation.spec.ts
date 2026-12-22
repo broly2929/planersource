@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(remettreAdminSeul6b);
 
 const TEXTE =
-  "Affectation au projet : à partir du 01/06/2027. Rien n'est planifié ni imputé hors de ces dates.";
+  "Affectation au projet : à partir du 2027/06/01. Rien n'est planifié ni imputé hors de ces dates.";
 
 test('E2E-1065 : « Assigner une ressource » : bornes de l’affectation d’Alice affichées et reliées à la liste ; Bob sans borne : aucun texte', async ({
   page,

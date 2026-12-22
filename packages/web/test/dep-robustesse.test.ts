@@ -76,14 +76,14 @@ describe('planning d’une ressource : nom de la barre d’une activité étalé
       drapeaux: ['retard'],
     };
     expect(nomBarreRessource(etalee)).toBe(
-      'P1 · 1.2 Accompagnement, du 04/01/2027 au 06/01/2027, après Mise en service, avant Revue finale, retard',
+      'P1 · 1.2 Accompagnement, du 2027/01/04 au 2027/01/06, après Mise en service, avant Revue finale, retard',
     );
     const ordinaire = {
       ...etalee,
       activite: { id: 2, nom: 'Analyse', wbs: '1.2', mode: 'ASAP', bornes: null, parents: [] },
     };
     expect(nomBarreRessource(ordinaire)).toBe(
-      'P1 · 1.2 Analyse, du 04/01/2027 au 06/01/2027, retard',
+      'P1 · 1.2 Analyse, du 2027/01/04 au 2027/01/06, retard',
     );
   });
 });

@@ -45,6 +45,9 @@ const BLANCHE = new Set([
   // Révision GFM-1-r1 (D-395, D-271) : export des coûts d'un projet ; les montants viennent de `lireGantt`, qui appelle
   // la fonction unique, et la route `export-couts.ts` filtre par `roleVoitMontants` et l'écriture sur le projet.
   'export/couts.ts',
+  // Révision GFM-1-r4 (D-472, D-271) : dictionnaire anglais du serveur, en-têtes « Coût… » et « Vendu… » traduits ; des
+  // textes seuls, aucune valeur.
+  'langue/en.ts',
 ]);
 
 /** Routes qui importent un producteur pour une autre fonction, sans renvoyer de montant. */
@@ -65,12 +68,16 @@ const ROUTES_SANS_MONTANT = new Set<string>([
   // Révision GFM-1-r3 (D-446, D-271) : efficacités ; `chefLitTaux`, `lireRessource` (planning/taux.ts) : portée et
   // existence de la ressource, aucun taux renvoyé.
   'routes/efficacites.ts',
+  // Révision GFM-1-r5 (D-495, D-271) : situations ; `lireRessource` (planning/taux.ts) : existence de la ressource.
+  'routes/situations.ts',
+  // Révision GFM-1-r6 (D-497, D-271) : champs libres ; écriture de l'historique, aucun taux lu.
+  'routes/champs-libres.ts',
   // Révision GFM-1-r1 (D-395, D-271) : export des imputations ; `lirePlanning` sans écriture (WBS et ordre seulement).
   'export/imputations.ts',
 ]);
 
 describe('Garde-fou des montants (D-395)', () => {
-  it('GFM-1-r3 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
+  it('GFM-1-r6 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
     expect(fautesGardeFou(lireModules(SRC), BLANCHE, ROUTES_SANS_MONTANT)).toEqual([]);
   });
 

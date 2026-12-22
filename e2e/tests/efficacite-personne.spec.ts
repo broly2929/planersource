@@ -15,7 +15,7 @@ test.afterEach(remettreAdminSeul6b);
 const AIDE =
   "Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j. 1 hors de ces périodes.";
 
-test('E2E-1069 : « Mes tâches » d’Alice : région « Mon efficacité », 01/01/2027, —, 0,8 ; Bob sans efficacité : pas de région', async ({
+test('E2E-1069-r1 : « Mes tâches » d’Alice : région « Ma montée en compétence », 2027/01/01, —, 0,8 ; Bob sans efficacité : pas de région', async ({
   page,
   request,
 }) => {
@@ -33,14 +33,18 @@ test('E2E-1069 : « Mes tâches » d’Alice : région « Mon efficacité », 01
   expect(r.status(), await r.text()).toBe(201);
   await connecterAvec(page, 'alice-e2e1069@example.test');
   await page.goto('/mes-taches');
-  const region = page.getByRole('region', { name: 'Mon efficacité' });
-  await expect(region.getByRole('heading', { name: 'Mon efficacité', level: 2 })).toBeVisible();
+  const region = page.getByRole('region', { name: 'Ma montée en compétence' });
+  await expect(
+    region.getByRole('heading', { name: 'Ma montée en compétence', level: 2 }),
+  ).toBeVisible();
   await expect(region.getByText(AIDE)).toBeVisible();
-  const cellules = region.getByRole('table', { name: 'Mon efficacité' }).locator('tbody tr td');
-  await expect(cellules).toHaveText(['01/01/2027', '—', '0,8']);
+  const cellules = region
+    .getByRole('table', { name: 'Ma montée en compétence' })
+    .locator('tbody tr td');
+  await expect(cellules).toHaveText(['2027/01/01', '—', '0,8']);
   await page.context().clearCookies();
   await connecterAvec(page, 'bob-e2e1069@example.test');
   await page.goto('/mes-taches');
   await expect(page.getByRole('heading', { name: 'Mes tâches', level: 1 })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Mon efficacité' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Ma montée en compétence' })).toHaveCount(0);
 });

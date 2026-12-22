@@ -1,4 +1,5 @@
 // Règles pures de l'Accueil (G2, D-080, D-081). Sans accès réseau.
+import { t } from '../langue';
 import { joursClient, joursConnus } from '../gantt/plage';
 import type { EntreeAnnuaire } from '../annuaire';
 import { VIDE, nomBarre } from '../gantt/libelles';
@@ -126,14 +127,14 @@ export function optionsRessources(annuaire: EntreeAnnuaire[]): { id: number; nom
     });
 }
 
-export const celluleProjet = (l: LigneRessource): string => l.projet?.code ?? 'Autre projet';
+export const celluleProjet = (l: LigneRessource): string => l.projet?.code ?? t('Autre projet');
 
 export const celluleActivite = (l: LigneRessource): string =>
   l.activite ? `${l.activite.wbs} ${l.activite.nom}` : VIDE;
 
 /** Nom de la ligne pour la barre : « <code> · <wbs> <nom> » ou « Autre projet ». */
 export const nomLigneRessource = (l: LigneRessource): string =>
-  l.projet && l.activite ? `${l.projet.code} · ${celluleActivite(l)}` : 'Autre projet';
+  l.projet && l.activite ? `${l.projet.code} · ${celluleActivite(l)}` : t('Autre projet');
 
 /** Noms des bornes d'une activité étalée de la ligne (D-311), undefined sinon. */
 export const nomsBornesRessource = (

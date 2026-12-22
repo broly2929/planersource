@@ -12,7 +12,7 @@ import { remettreAdminSeul6b } from './lot6b-helpers.js';
 
 const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const ADRESSE = '/plan-de-charge?debut=2027-01';
-const MOIS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`);
+const MOIS = Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`);
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -261,19 +261,19 @@ test('E2E-372-r1 : filtres Équipe et mois, boutons, adresse qui suit les filtre
   await expect(lignes(page)).toHaveCount(3);
 
   // Mois de départ : champ de type month, boutons précédent et suivant.
-  await expect(champMois(page)).toHaveAttribute('type', 'month');
-  await expect(champMois(page)).toHaveValue('2027-01');
+  await expect(champMois(page)).toHaveAttribute('placeholder', 'AAAA/MM');
+  await expect(champMois(page)).toHaveValue('2027/01');
   await champMois(page).fill('2027-05');
   await expect(page).toHaveURL(/[?&]debut=2027-05/);
-  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('05/2027');
+  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('2027/05');
   await page.getByRole('button', { name: 'Mois suivant' }).click();
   await expect(page).toHaveURL(/[?&]debut=2027-06/);
-  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('06/2027');
+  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('2027/06');
   await page.getByRole('button', { name: 'Mois précédent' }).click();
   await page.getByRole('button', { name: 'Mois précédent' }).click();
   await expect(page).toHaveURL(/[?&]debut=2027-04/);
-  await expect(champMois(page)).toHaveValue('2027-04');
-  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('04/2027');
+  await expect(champMois(page)).toHaveValue('2027/04');
+  await expect(tableauPlan(page).getByRole('columnheader').nth(1)).toHaveText('2027/04');
 
   // Valeur invalide : défauts, adresse corrigée sans rechargement (le marqueur de la fenêtre survit).
   const courant = await page.evaluate(() => {
@@ -285,7 +285,7 @@ test('E2E-372-r1 : filtres Équipe et mois, boutons, adresse qui suit les filtre
   });
   await expect(page).toHaveURL(new RegExp(`[?&]debut=${courant}(&|$)`));
   await expect(page).not.toHaveURL(/equipe=/);
-  await expect(champMois(page)).toHaveValue(courant);
+  await expect(champMois(page)).toHaveValue(courant.replace('-', '/'));
   await expect(listeEquipe(page)).toHaveValue('');
   expect(await page.evaluate(() => (window as unknown as { __marqueur?: number }).__marqueur)).toBe(
     1,

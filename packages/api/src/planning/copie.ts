@@ -20,6 +20,8 @@ export interface OptionsCopie {
   sous_projets: boolean;
   affectations: boolean;
   est_modele: boolean;
+  /** Parent du projet créé, null : projet racine (§11.3, D-490). */
+  parent_id: number | null;
 }
 
 const JOUR = 86_400_000;
@@ -228,8 +230,8 @@ export interface Copie {
 }
 
 /**
- * Copie de projet (SPEC §11.2, D-039). Sans transaction interne : l'appelant l'ouvre (tout ou
- * rien). La copie est un projet racine dont le chef est `par` ; chaque entité créée a son entrée
+ * Copie de projet (SPEC §11.2, D-039). Sans transaction interne : l'appelant l'ouvre (tout ou rien). La copie est un
+ * projet racine, sauf `parent_id` donné (D-490), dont le chef est `par` ; chaque entité créée a son entrée
  * d'historique de création, par les fonctions de création existantes.
  */
 export async function copierProjet(
@@ -246,6 +248,6 @@ export async function copierProjet(
     nouveaux: new Map(),
     projets: new Map(),
   };
-  const projet = await copierArbre(c, source, null, options.code, options.nom);
+  const projet = await copierArbre(c, source, options.parent_id, options.code, options.nom);
   return { projet, liensExternesNonCopies: await copierLiensExternes(c) };
 }

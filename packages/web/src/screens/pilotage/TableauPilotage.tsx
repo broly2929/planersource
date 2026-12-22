@@ -1,3 +1,5 @@
+import { formaterMois } from '../../dates';
+import { textesEcran, t } from '../../langue';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
@@ -64,7 +66,7 @@ const FOND = ['bg-surface', 'bg-surface-alt', 'bg-surface', 'bg-surface-alt'];
 function MarqueNonRecalcule() {
   return (
     <span className="font-normal">
-      <Badge statut="warning">planning non recalculé</Badge>
+      <Badge statut="warning">{t('planning non recalculé')}</Badge>
     </span>
   );
 }
@@ -153,7 +155,7 @@ export function TableauPilotage({
   useEffect(() => setDeplies(new Set()), [affichage, regroupement]);
 
   const defColonnes = useMemo(
-    () => new Map(catalogueAvec(libelles).map((c) => [c.id, c])),
+    () => new Map(catalogueAvec(libelles, textesEcran()).map((c) => [c.id, c])),
     [libelles],
   );
   const tableau = useMemo(
@@ -168,6 +170,7 @@ export function TableauPilotage({
             finances,
             disponiblesFiges: arrete !== undefined,
             monnaie: etat.monnaie ?? monnaieCourante(),
+            textes: textesEcran(),
           })
         : null,
     [etat, affichage, regroupement, equipes, finances, arrete],
@@ -184,10 +187,10 @@ export function TableauPilotage({
     return (
       <Notification type="erreur">
         {arrete !== undefined
-          ? 'Impossible de charger le bilan.'
+          ? t('Impossible de charger le bilan.')
           : cout
-            ? 'Impossible de charger les coûts.'
-            : 'Impossible de charger le plan de charge.'}
+            ? t('Impossible de charger les coûts.')
+            : t('Impossible de charger le plan de charge.')}
       </Notification>
     );
   }
@@ -196,10 +199,10 @@ export function TableauPilotage({
     return (
       <Vide>
         {regroupement !== 'projet'
-          ? 'Aucune ressource.'
+          ? t('Aucune ressource.')
           : cout
-            ? 'Aucun coût sur la période.'
-            : 'Aucune charge sur la période.'}
+            ? t('Aucun coût sur la période.')
+            : t('Aucune charge sur la période.')}
       </Vide>
     );
   }
@@ -225,11 +228,17 @@ export function TableauPilotage({
     return d ? libelleMenuColonne(d, tableau.mois.length) : id;
   };
   const titreLibelle =
-    regroupement === 'ressource' ? 'Ressource' : regroupement === 'equipe' ? 'Équipe' : 'Projet';
+    regroupement === 'ressource'
+      ? t('Ressource')
+      : regroupement === 'equipe'
+        ? t('Équipe')
+        : t('Projet');
 
   const nomBouton = (l: LigneTableau): string => {
     const parent = l.parent === null ? null : parCle.get(l.parent);
-    return parent && l.niveau !== 'ressource' ? `${l.libelle} de ${parent.libelle}` : l.libelle;
+    return parent && l.niveau !== 'ressource'
+      ? t('{0} de {1}', l.libelle, parent.libelle)
+      : l.libelle;
   };
 
   /** Case d'un mois : en « Réalisé / Reste », deux cases (Réalisé, Reste) par mois (§12.7 point 41 b). */
@@ -240,7 +249,7 @@ export function TableauPilotage({
       className={`px-2 py-1 text-right whitespace-nowrap tabular-nums ${bord} ${m?.alerte ? 'font-semibold text-flag' : ''}`}
     >
       {m?.texte}
-      {m?.alerte && <span className="sr-only">, surcharge</span>}
+      {m?.alerte && <span className="sr-only">{t(', surcharge')}</span>}
       {m?.incomplet && <MarqueIncomplet />}
     </td>
   );
@@ -288,7 +297,7 @@ export function TableauPilotage({
                   <ChevronRight aria-hidden className="size-4" />
                 )}
                 <span className="sr-only">
-                  {ouverte ? 'Replier' : 'Déplier'} {nomBouton(l)}
+                  {ouverte ? t('Replier') : t('Déplier')} {nomBouton(l)}
                 </span>
               </button>
               <span className="flex flex-col">
@@ -319,7 +328,7 @@ export function TableauPilotage({
               className={`px-2 py-1 whitespace-nowrap ${NIVEAU_COLONNE[id] === 'texte' ? 'text-left' : 'text-right tabular-nums'} ${c.alerte ? 'font-semibold text-flag' : ''}`}
             >
               {c.texte}
-              {c.alerte && <span className="sr-only">, négatif</span>}
+              {c.alerte && <span className="sr-only">{t(', négatif')}</span>}
               {c.incomplet && <MarqueIncomplet />}
             </td>
           );
@@ -366,12 +375,14 @@ export function TableauPilotage({
   return (
     <div
       role="region"
-      aria-label={arrete === undefined ? 'Plan de charge' : 'Bilan'}
+      aria-label={arrete === undefined ? t('Plan de charge') : t('Bilan')}
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui focus-visible:outline-offset-[-2px]"
     >
       <table className="w-full border-separate border-spacing-0 text-left">
-        <caption className="sr-only">{arrete === undefined ? 'Plan de charge' : 'Bilan'}</caption>
+        <caption className="sr-only">
+          {arrete === undefined ? t('Plan de charge') : t('Bilan')}
+        </caption>
         <thead className="bg-surface-entete text-texte-second">
           <tr>
             <th
@@ -398,7 +409,7 @@ export function TableauPilotage({
                 colSpan={realiseReste ? 2 : 1}
                 className={`${realiseReste ? 'border-l' : 'min-w-16'} border-b border-bordure px-2 py-2 ${realiseReste ? 'text-center' : 'text-right'} font-semibold whitespace-nowrap`}
               >
-                {`${m.slice(5, 7)}/${m.slice(0, 4)}`}
+                {formaterMois(m)}
               </th>
             ))}
           </tr>

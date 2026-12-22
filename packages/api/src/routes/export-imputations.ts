@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { exporterImputations } from '../export/imputations.js';
 import type { AppDeps } from '../app.js';
+import { textesRequete } from '../langue/serveur.js';
 import { requireUser } from './acces.js';
 import { lireFiltreEquipe } from './plan-de-charge.js';
 import { enteteFichier } from '../export/nom-fichier.js';
@@ -41,7 +42,15 @@ export function exportImputationsRoutes(app: FastifyInstance, { pool }: AppDeps)
       ) {
         return reply.code(400).send({ erreur: 'Données invalides' });
       }
-      const corps = await exporterImputations(pool, user, du as string, au as string, filtre);
+      const textes = textesRequete(user, await app.parametres.lire());
+      const corps = await exporterImputations(
+        pool,
+        user,
+        du as string,
+        au as string,
+        filtre,
+        textes,
+      );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header(

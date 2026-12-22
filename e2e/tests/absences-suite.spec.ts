@@ -147,7 +147,7 @@ test('E2E-729-r1 : Accueil, « Modifier l’assignation » d’une REGUL : case 
   await expect(d.getByLabel('Taux (%)')).toHaveValue('40');
 });
 
-test('E2E-730 : Plan de charge, congé du 04/01 au 08/01/2027 posé à l’écran : disponible 16 j en 01/2027 (PCA-1)', async ({
+test('E2E-730 : Plan de charge, congé du 04/01 au 2027/01/08 posé à l’écran : disponible 16 j en 2027/01 (PCA-1)', async ({
   page,
   request,
 }) => {

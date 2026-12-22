@@ -22,7 +22,7 @@ import {
 } from './lot4b-helpers.js';
 import {
   chargesEnBase,
-  jjmmaaaa,
+  aaaammjj,
   nav,
   remettreAdminSeul6b,
   tableauMesTaches,
@@ -89,7 +89,7 @@ test('E2E-348 : redirections du rôle ressource vers /mes-taches : après connex
   expect(appels).toEqual([]);
 });
 
-test('E2E-349-r2 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API, nom du projet dans l’en-tête de groupe, dates JJ/MM/AAAA après calcul et « — » avant, charges à la virgule, aucun bouton hors en-têtes de groupe', async ({
+test('E2E-349-r2 : écran Mes tâches : colonnes, lignes dans l’ordre de l’API, nom du projet dans l’en-tête de groupe, dates AAAA/MM/JJ après calcul et « — » avant, charges à la virgule, aucun bouton hors en-têtes de groupe', async ({
   page,
   request,
   playwright,
@@ -119,8 +119,8 @@ test('E2E-349-r2 : écran Mes tâches : colonnes, lignes dans l’ordre de l’A
   await expect(lignesTaches(page)).toHaveCount(2);
   await expect(lignesTaches(page).nth(0).getByRole('cell')).toHaveText([
     'Conception',
-    jjmmaaaa(conception.debut_planifie!),
-    jjmmaaaa(conception.fin_planifiee!),
+    aaaammjj(conception.debut_planifie!),
+    aaaammjj(conception.fin_planifiee!),
     '2',
     '0,5',
     '1,5',
@@ -289,7 +289,7 @@ test('E2E-354 : témoin : Feuille de temps de la ressource inchangée (entrée �
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Feuille de temps', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(adresseFeuille(S));
-  await caseCharge(page, '1 Tâche A', 'lun. 12/01').fill('0,5');
+  await caseCharge(page, '1 Tâche A', 'lun. 12 janv.').fill('0,5');
   await bouton(page, 'Enregistrer').click();
   await expect(page.getByRole('status').filter({ hasText: 'Feuille enregistrée.' })).toBeVisible();
   const f = await lireFeuilleApi(await sessionDe(playwright, EMAIL_ALICE), S);

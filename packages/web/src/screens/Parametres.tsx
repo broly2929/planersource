@@ -1,9 +1,11 @@
+import { t } from '../langue';
 import { useEffect, useId, useRef, useState } from 'react';
 import { MONNAIES, type Couleurs, type Libelles } from '@planersource/engine';
 import { api } from '../api';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
 import { Chargement } from '../components/Etat';
+import { ChampDate } from '../components/ChampDate';
 import { Field } from '../components/Field';
 import { GardeSortie } from '../components/GardeSortie';
 import { Layout } from '../components/Layout';
@@ -11,8 +13,10 @@ import { Notification } from '../components/Notification';
 import { Select } from '../components/Select';
 import logoClair from '../assets/logo/logo-clair.png';
 import { organisationARetablir, retablirOrganisation } from './retablir-organisation';
+import type { Langue } from '../langue';
 import { useParametres } from '../parametres';
 import { CouleursRubrique } from './ParametresCouleurs';
+import { LangueRubrique } from './ParametresLangue';
 import { LibellesRubrique } from './ParametresLibelles';
 import { MSG_FORMAT, MSG_LOURD, Rubrique, texteRefus, type Retour } from './RubriqueParametres';
 import { aujourdhuiLocal } from '../imputations/logique';
@@ -37,19 +41,20 @@ interface ParametresAdmin {
   couleurs: Couleurs | null;
   libelles: Libelles;
   exercice_debut: number;
+  langue: Langue;
 }
 
 const NOMS_MONNAIES: Record<string, string> = {
-  EUR: 'euro',
-  USD: 'dollar américain',
-  GBP: 'livre sterling',
-  CHF: 'franc suisse',
-  CAD: 'dollar canadien',
-  AUD: 'dollar australien',
-  SEK: 'couronne suédoise',
-  NOK: 'couronne norvégienne',
-  DKK: 'couronne danoise',
-  PLN: 'zloty',
+  EUR: t('euro'),
+  USD: t('dollar américain'),
+  GBP: t('livre sterling'),
+  CHF: t('franc suisse'),
+  CAD: t('dollar canadien'),
+  AUD: t('dollar australien'),
+  SEK: t('couronne suédoise'),
+  NOK: t('couronne norvégienne'),
+  DKK: t('couronne danoise'),
+  PLN: t('zloty'),
 };
 
 const MAX_NOM = 80;
@@ -108,7 +113,7 @@ function Organisation({
     if (points(nomNettoye) > MAX_NOM) {
       return setRetour({
         type: 'erreur',
-        texte: `Le nom ne peut pas dépasser ${MAX_NOM} caractères.`,
+        texte: t('Le nom ne peut pas dépasser {0} caractères.', MAX_NOM),
       });
     }
     setEnCours(true);
@@ -127,7 +132,7 @@ function Organisation({
       if (champClair.current) champClair.current.value = '';
       if (champSombre.current) champSombre.current.value = '';
       await surChangement();
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     } finally {
@@ -140,7 +145,7 @@ function Organisation({
     try {
       await api('/api/parametres/logo/sombre', { method: 'DELETE' });
       await surChangement();
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     }
@@ -149,7 +154,7 @@ function Organisation({
   return (
     <>
       <Rubrique
-        titre="Organisation"
+        titre={t('Organisation')}
         retour={retour}
         enCours={enCours}
         onSoumettre={() => void enregistrer()}
@@ -157,7 +162,7 @@ function Organisation({
       >
         <div className="flex flex-col gap-1">
           <Field
-            label="Nom de l'organisation"
+            label={t("Nom de l'organisation")}
             value={nom}
             onChange={(e) => {
               setNom(e.target.value);
@@ -170,7 +175,7 @@ function Organisation({
           <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-1">
               <label htmlFor={idClair} className="font-semibold text-texte-fort">
-                Logo (fond clair)
+                {t('Logo (fond clair)')}
               </label>
               <input
                 id={idClair}
@@ -185,11 +190,11 @@ function Organisation({
               />
             </div>
             <figure className="flex flex-col gap-1">
-              <figcaption className="text-petit text-texte-aide">Fond clair</figcaption>
+              <figcaption className="text-petit text-texte-aide">{t('Fond clair')}</figcaption>
               <div className="flex h-16 items-center rounded-ui border border-bordure bg-apercu-clair px-3">
                 <img
                   src={aperçuClair}
-                  alt="Aperçu du logo (fond clair)"
+                  alt={t('Aperçu du logo (fond clair)')}
                   className="max-h-10 w-auto max-w-full object-contain"
                 />
               </div>
@@ -198,7 +203,7 @@ function Organisation({
           <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-1">
               <label htmlFor={idSombre} className="font-semibold text-texte-fort">
-                Logo (fond foncé, facultatif)
+                {t('Logo (fond foncé, facultatif)')}
               </label>
               <input
                 id={idSombre}
@@ -214,11 +219,11 @@ function Organisation({
             </div>
             {aperçuSombre && (
               <figure className="flex flex-col gap-1">
-                <figcaption className="text-petit text-texte-aide">Fond foncé</figcaption>
+                <figcaption className="text-petit text-texte-aide">{t('Fond foncé')}</figcaption>
                 <div className="flex h-16 items-center rounded-ui border border-bordure bg-apercu-sombre px-3">
                   <img
                     src={aperçuSombre}
-                    alt="Aperçu du logo (fond foncé)"
+                    alt={t('Aperçu du logo (fond foncé)')}
                     className="max-h-10 w-auto max-w-full object-contain"
                   />
                 </div>
@@ -227,12 +232,14 @@ function Organisation({
           </div>
         </div>
         <p className="text-petit text-texte-aide">
-          PNG, JPEG ou WebP, 500 Ko au plus. Sans variante foncée, le logo clair sert partout.
+          {t(
+            'PNG, JPEG ou WebP, 500 Ko au plus. Sans variante foncée, le logo clair sert partout.',
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           {courant.logo.sombre && (
             <Button variante="secondaire" onClick={() => void retirerSombre()}>
-              Retirer la variante sombre
+              {t('Retirer la variante sombre')}
             </Button>
           )}
           <Button
@@ -240,15 +247,15 @@ function Organisation({
             disabled={!organisationARetablir(courant)}
             onClick={() => setConfirmer(true)}
           >
-            Rétablir l'organisation par défaut
+            {t("Rétablir l'organisation par défaut")}
           </Button>
         </div>
       </Rubrique>
       {confirmer && (
         <Confirmation
-          titre="Rétablir l'organisation par défaut ?"
-          description="Le nom de l’organisation sera effacé et le logo PlanerSource rétabli."
-          libelleConfirmer="Rétablir"
+          titre={t("Rétablir l'organisation par défaut ?")}
+          description={t('Le nom de l’organisation sera effacé et le logo PlanerSource rétabli.')}
+          libelleConfirmer={t('Rétablir')}
           variante="primaire"
           action={() =>
             retablirOrganisation(api, courant).catch(async (err) => {
@@ -266,7 +273,7 @@ function Organisation({
             if (champClair.current) champClair.current.value = '';
             if (champSombre.current) champSombre.current.value = '';
             void surChangement().then(() =>
-              setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' }),
+              setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') }),
             );
           }}
           onAnnuler={() => setConfirmer(false)}
@@ -307,7 +314,7 @@ function MonnaieRubrique({
     try {
       await api('/api/parametres', { method: 'PATCH', body: { monnaie } });
       await surChangement();
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     } finally {
@@ -316,14 +323,14 @@ function MonnaieRubrique({
   };
   return (
     <Rubrique
-      titre="Monnaie"
+      titre={t('Monnaie')}
       retour={retour}
       enCours={enCours}
       onSoumettre={() => void enregistrer()}
       inactif={!modifie}
     >
       <Select
-        label="Monnaie"
+        label={t('Monnaie')}
         value={monnaie}
         onChange={(e) => {
           setMonnaie(e.target.value);
@@ -331,7 +338,9 @@ function MonnaieRubrique({
         }}
         options={MONNAIES.map((c) => ({ value: c, label: `${c} — ${NOMS_MONNAIES[c]}` }))}
       />
-      <p className="text-petit text-warning">Changer la monnaie ne convertit pas les montants.</p>
+      <p className="text-petit text-warning">
+        {t('Changer la monnaie ne convertit pas les montants.')}
+      </p>
     </Rubrique>
   );
 }
@@ -361,7 +370,7 @@ function ExerciceRubrique({
     try {
       await api('/api/parametres', { method: 'PATCH', body: { exercice_debut: debut } });
       await surChangement();
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     } finally {
@@ -370,7 +379,7 @@ function ExerciceRubrique({
   };
   return (
     <Rubrique
-      titre="Exercice fiscal"
+      titre={t('Exercice fiscal')}
       retour={retour}
       enCours={enCours}
       onSoumettre={() => void enregistrer()}
@@ -378,7 +387,7 @@ function ExerciceRubrique({
     >
       <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
         <Select
-          label="Début de l'exercice"
+          label={t("Début de l'exercice")}
           value={String(debut)}
           onChange={(e) => {
             setDebut(Number(e.target.value));
@@ -389,7 +398,10 @@ function ExerciceRubrique({
         <p className="flex h-8 items-center text-texte">{libelleFin(debut)}</p>
       </div>
       <p className="text-petit text-texte-aide">
-        {`Exercice en cours : ${libelleExercice(exerciceContenant(moisCourant, debut), debut)}`}
+        {t(
+          'Exercice en cours : {0}',
+          libelleExercice(exerciceContenant(moisCourant, debut), debut),
+        )}
       </p>
     </Rubrique>
   );
@@ -416,7 +428,7 @@ function BandeauRubrique({
     if (points(nettoye) > MAX_BANDEAU) {
       return setRetour({
         type: 'erreur',
-        texte: `Le texte ne peut pas dépasser ${MAX_BANDEAU} caractères.`,
+        texte: t('Le texte ne peut pas dépasser {0} caractères.', MAX_BANDEAU),
       });
     }
     setEnCours(true);
@@ -429,7 +441,7 @@ function BandeauRubrique({
         },
       });
       await surChangement();
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     } finally {
@@ -438,7 +450,7 @@ function BandeauRubrique({
   };
   return (
     <Rubrique
-      titre="Bandeau d’information"
+      titre={t('Bandeau d’information')}
       retour={retour}
       enCours={enCours}
       onSoumettre={() => void enregistrer()}
@@ -447,7 +459,7 @@ function BandeauRubrique({
       <div className="flex flex-col gap-1">
         {/* Saisie d'une seule ligne : un saut de ligne est refusé par le serveur, le champ n'en accepte pas. */}
         <Field
-          label="Texte"
+          label={t('Texte')}
           value={texte}
           onChange={(e) => {
             setTexte(e.target.value.replace(/[\r\n]+/g, ' '));
@@ -456,19 +468,18 @@ function BandeauRubrique({
         />
         <p className="text-petit text-texte-aide">{`${points(nettoye)} / ${MAX_BANDEAU}`}</p>
       </div>
-      <Field
-        label="Afficher jusqu'au"
-        type="date"
+      <ChampDate
+        label={t("Afficher jusqu'au")}
         value={fin}
-        aide="Facultatif. Le jour indiqué est inclus."
-        onChange={(e) => {
-          setFin(e.target.value);
+        aide={t('Facultatif. Le jour indiqué est inclus.')}
+        onChange={(v) => {
+          setFin(v);
           setRetour(null);
         }}
       />
       {nettoye !== '' && (
         <div className="flex flex-col gap-1">
-          <span className="text-petit text-texte-aide">Aperçu</span>
+          <span className="text-petit text-texte-aide">{t('Aperçu')}</span>
           <p className="truncate rounded-ui border border-info bg-info-bg px-2 text-petit leading-4 text-info">
             {nettoye}
           </p>
@@ -509,15 +520,16 @@ export function Parametres() {
   const surOrganisation = useRef(suivre('organisation')).current;
   const surMonnaie = useRef(suivre('monnaie')).current;
   const surExercice = useRef(suivre('exercice')).current;
+  const surLangue = useRef(suivre('langue')).current;
   const surBandeau = useRef(suivre('bandeau')).current;
   const surCouleurs = useRef(suivre('couleurs')).current;
   const surLibelles = useRef(suivre('libelles')).current;
 
   return (
-    <Layout titre="Paramètres">
+    <Layout titre={t('Paramètres')}>
       <GardeSortie modifie={nbModifiees > 0} />
       {erreur ? (
-        <Notification type="erreur">Impossible de charger les paramètres.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les paramètres.')}</Notification>
       ) : !courant ? (
         <Chargement />
       ) : (
@@ -536,6 +548,11 @@ export function Parametres() {
             courant={courant}
             surChangement={surChangement}
             surModifie={surExercice}
+          />
+          <LangueRubrique
+            courant={courant.langue}
+            surChangement={surChangement}
+            surModifie={surLangue}
           />
           <BandeauRubrique
             courant={courant}

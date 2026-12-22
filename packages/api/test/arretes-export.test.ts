@@ -13,20 +13,20 @@ import {
   type MondeMesures,
 } from './arretes-helpers.js';
 
-const MOIS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`).join(
+const MOIS = Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`).join(
   ';',
 );
 const ENTETE =
   "Projet;Code d'imputation;Activité;Ressource;Mois;Réalisé (j);Reste (j);Terminaison (j);Réalisé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé";
 const LIGNES_PT = [
-  'PT · Projet test;OTP-T;1 Conception;Alice;01/2027;1;0;1;600;0;600;6;1,5;non;non',
-  'PT · Projet test;OTP-T;1 Conception;Alice;02/2027;1;1,5;2,5;400;600;1000;6;1,5;non;non',
-  'PT · Projet test;OTP-T;1 Conception;Alice;03/2027;0;1;1;0;700;700;6;1,5;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;01/2027;2;0;2;800;0;800;3;-1;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;03/2027;0;1;1;0;400;400;3;-1;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;07/2027;0;1;1;0;0;0;3;-1;oui;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;2027/01;1;0;1;600;0;600;6;1,5;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;2027/02;1;1,5;2,5;400;600;1000;6;1,5;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;2027/03;0;1;1;0;700;700;6;1,5;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;2027/01;2;0;2;800;0;800;3;-1;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;2027/03;0;1;1;0;400;400;3;-1;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;2027/07;0;1;1;0;0;0;3;-1;oui;non',
 ];
-const LIGNE_Q = 'Q · Projet Q;;1 Support;Erin;02/2027;1;0;1;0;0;0;;;non;non';
+const LIGNE_Q = 'Q · Projet Q;;1 Support;Erin;2027/02;1;0;1;0;0;0;;;non;non';
 
 describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 points 9 et 12)", () => {
   const ctx = useTestApp(() => J_FEVRIER);
@@ -75,7 +75,7 @@ describe("Export de l'arrêté et paramètre `arrete` du tableau (SPEC §12.7 po
     await appel(ctx, m.adm).patch(`/api/activites/${m.a1.id}`, { nom: 'Conception 2' });
     const a = await enregistrer(ctx, m.adm);
     const lignes = (await exporter(m.adm, a.id)).body.split('\r\n');
-    expect(lignes[1]!.startsWith('PT · Projet test;OTP-T;1 Conception 2;Alice;01/2027')).toBe(true);
+    expect(lignes[1]!.startsWith('PT · Projet test;OTP-T;1 Conception 2;Alice;2027/01')).toBe(true);
     expect(lignes[1]!.endsWith(';non;oui')).toBe(true);
     expect(lignes[4]!.endsWith(';non;oui')).toBe(true);
     expect(lignes[7]).toBe(LIGNE_Q);

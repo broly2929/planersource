@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useCallback, useEffect, useState } from 'react';
@@ -23,6 +24,13 @@ import { useAuth } from '../auth';
 import { lignesRefusSuppression, type MotifsBlocage } from '../utilisateurs/suppression';
 import { useTauxDuJour } from '../tauxDuJour';
 import { DialoguesTaux, SectionTaux, useTauxJournaliers } from './TauxJournaliers';
+import {
+  DialogueChampsLibres,
+  DialogueChampsPersonne,
+  SectionChampsLibres,
+  useChampsPersonne,
+} from './ChampsLibres';
+import { DialoguesSituation, SectionSituation, useSituations } from './Situations';
 import { DialoguesEfficacite, SectionEfficacite, useEfficacites } from './Efficacites';
 
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({
@@ -30,10 +38,10 @@ const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({
   label: ROLE_LABELS[r],
 }));
 
-const EMAIL_UTILISE = 'Cet email est déjà utilisé.';
-const LOGIN_UTILISE = 'Cet identifiant est déjà utilisé.';
-const EQUIPE_INCONNUE = "Cette équipe n'existe plus.";
-const LOGIN_OU_EMAIL = 'Renseignez un identifiant ou un email.';
+const EMAIL_UTILISE = t('Cet email est déjà utilisé.');
+const LOGIN_UTILISE = t('Cet identifiant est déjà utilisé.');
+const EQUIPE_INCONNUE = t("Cette équipe n'existe plus.");
+const LOGIN_OU_EMAIL = t('Renseignez un identifiant ou un email.');
 
 /** Validation locale (rien n'est envoyé) : identifiant ou email requis. */
 const validerIdentite = (login: string, email: string) => () =>
@@ -42,13 +50,14 @@ const validerIdentite = (login: string, email: string) => () =>
 /** Texte d'un 409 de l'écran, distingué par le message d'erreur de l'API (D-073). */
 function conflitUtilisateur(err: ApiError): string {
   const m = (err.erreur ?? '').toLowerCase();
-  if (m.includes('taux')) return 'Cet utilisateur a des taux journaliers : il reste ressource.';
+  if (m.includes('taux')) return t('Cet utilisateur a des taux journaliers : il reste ressource.');
+  if (m.includes('situation')) return t('Cet utilisateur a une situation : il reste ressource.');
   if (m.includes('identifiant')) return LOGIN_UTILISE;
   if (m.includes('affecté'))
-    return 'Cet utilisateur est affecté à des projets : il reste ressource.';
+    return t('Cet utilisateur est affecté à des projets : il reste ressource.');
   if (m.includes('se désactiver'))
-    return 'Vous ne pouvez ni vous désactiver ni changer votre rôle.';
-  if (m.includes('administrateur actif')) return 'Il doit rester un administrateur actif.';
+    return t('Vous ne pouvez ni vous désactiver ni changer votre rôle.');
+  if (m.includes('administrateur actif')) return t('Il doit rester un administrateur actif.');
   return EMAIL_UTILISE;
 }
 
@@ -97,7 +106,7 @@ const AUCUNE = '';
 
 function optionsEquipe(equipes: Equipe[]) {
   return [
-    { value: AUCUNE, label: 'Aucune' },
+    { value: AUCUNE, label: t('Aucune') },
     ...equipes.map((e) => ({ value: String(e.id), label: e.nom })),
   ];
 }
@@ -118,7 +127,7 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
   const [doitChanger, setDoitChanger] = useState(false);
   return (
     <FormulaireDialogue
-      libelle="Créer"
+      libelle={t('Créer')}
       valider={validerIdentite(login, email)}
       envoyer={() => {
         return api('/api/utilisateurs', {
@@ -142,28 +151,28 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
       onAnnuler={onAnnuler}
       texteErreur={texteErreurUtilisateur}
     >
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
       <Field
-        label="Identifiant"
+        label={t('Identifiant')}
         autoComplete="off"
         value={login}
         onChange={(e) => setLogin(e.target.value)}
       />
       <Field
-        label="Initiales"
+        label={t('Initiales')}
         maxLength={4}
         value={initiales}
         onChange={(e) => setInitiales(e.target.value)}
       />
       <Field
-        label="Email"
+        label={t('Email')}
         type="email"
         autoComplete="off"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
       <Field
-        label="Mot de passe"
+        label={t('Mot de passe')}
         type="password"
         autoComplete="new-password"
         required
@@ -171,23 +180,23 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
         onChange={(e) => setMotDePasse(e.target.value)}
       />
       <Case
-        label="Doit changer son mot de passe à la prochaine connexion"
+        label={t('Doit changer son mot de passe à la prochaine connexion')}
         checked={doitChanger}
         onChange={(e) => setDoitChanger(e.target.checked)}
       />
       <Select
-        label="Rôle"
+        label={t('Rôle')}
         options={ROLE_OPTIONS}
         value={role}
         onChange={(e) => setRole(e.target.value as Role)}
       />
       <Case
-        label="Ressource planifiable"
+        label={t('Ressource planifiable')}
         checked={ressource}
         onChange={(e) => setRessource(e.target.checked)}
       />
       <Field
-        label="Capacité (j/jour)"
+        label={t('Capacité (j/jour)')}
         type="number"
         required
         min="0.01"
@@ -196,13 +205,13 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
         onChange={(e) => setCapacite(e.target.value)}
       />
       <Select
-        label="Calendrier"
+        label={t('Calendrier')}
         options={optionsCalendrier(calendriers)}
         value={calendrier}
         onChange={(e) => setCalendrier(e.target.value)}
       />
       <Select
-        label="Équipe"
+        label={t('Équipe')}
         options={optionsEquipe(equipes)}
         value={equipe}
         onChange={(e) => setEquipe(e.target.value)}
@@ -234,6 +243,8 @@ function FormulaireModification({
   const taux = useTauxJournaliers(u.id);
   // Efficacité par périodes (D-447 point 4) : utilisateur ressource seulement.
   const efficacites = useEfficacites(Number(u.id));
+  const situations = useSituations(Number(u.id));
+  const champs = useChampsPersonne(Number(u.id));
   const { etat } = useAuth();
   const estMoi = etat.statut === 'connecte' && String(etat.user.id) === String(u.id);
   const [suppression, setSuppression] = useState(false);
@@ -265,7 +276,7 @@ function FormulaireModification({
   return (
     <>
       <FormulaireDialogue
-        libelle="Enregistrer"
+        libelle={t('Enregistrer')}
         valider={validerIdentite(login, email)}
         envoyer={() => {
           return api(`/api/utilisateurs/${u.id}`, { method: 'PATCH', body: modifies() });
@@ -274,39 +285,39 @@ function FormulaireModification({
         onAnnuler={onAnnuler}
         texteErreur={texteErreurUtilisateur}
       >
-        <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+        <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
         <Field
-          label="Identifiant"
+          label={t('Identifiant')}
           autoComplete="off"
           value={login}
           onChange={(e) => setLogin(e.target.value)}
         />
         <Field
-          label="Initiales"
+          label={t('Initiales')}
           maxLength={4}
           value={initiales}
           onChange={(e) => setInitiales(e.target.value)}
         />
         <Field
-          label="Email"
+          label={t('Email')}
           type="email"
           autoComplete="off"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <Select
-          label="Rôle"
+          label={t('Rôle')}
           options={ROLE_OPTIONS}
           value={role}
           onChange={(e) => setRole(e.target.value as Role)}
         />
         <Case
-          label="Ressource planifiable"
+          label={t('Ressource planifiable')}
           checked={ressource}
           onChange={(e) => setRessource(e.target.checked)}
         />
         <Field
-          label="Capacité (j/jour)"
+          label={t('Capacité (j/jour)')}
           type="number"
           required
           min="0.01"
@@ -315,46 +326,51 @@ function FormulaireModification({
           onChange={(e) => setCapacite(e.target.value)}
         />
         <Select
-          label="Calendrier"
+          label={t('Calendrier')}
           options={optionsCalendrier(calendriers)}
           value={calendrier}
           onChange={(e) => setCalendrier(e.target.value)}
         />
         <Select
-          label="Équipe"
+          label={t('Équipe')}
           options={optionsEquipe(equipes)}
           value={equipe}
           onChange={(e) => setEquipe(e.target.value)}
         />
-        <Case label="Actif" checked={actif} onChange={(e) => setActif(e.target.checked)} />
+        <Case label={t('Actif')} checked={actif} onChange={(e) => setActif(e.target.checked)} />
         <Field
-          label="Nouveau mot de passe"
+          label={t('Nouveau mot de passe')}
           type="password"
           autoComplete="new-password"
           value={motDePasse}
           onChange={(e) => setMotDePasse(e.target.value)}
         />
         <Case
-          label="Doit changer son mot de passe à la prochaine connexion"
+          label={t('Doit changer son mot de passe à la prochaine connexion')}
           checked={doitChanger}
           onChange={(e) => setDoitChanger(e.target.checked)}
         />
         {u.est_ressource && <SectionTaux ctl={taux} />}
         {u.est_ressource && <SectionEfficacite ctl={efficacites} />}
+        {u.est_ressource && <SectionSituation ctl={situations} equipes={equipes} />}
+        <SectionChampsLibres ctl={champs} />
         {u.role === 'controleur_gestion' && <SectionPerimetre utilisateurId={u.id} />}
         {!estMoi && (
           <div className="border-t border-bordure pt-4">
             <Button variante="danger" onClick={() => setSuppression(true)}>
               <Trash2 aria-hidden className="size-4" />
-              {`Supprimer ${u.nom}`}
+              {t('Supprimer {0}', u.nom)}
             </Button>
           </div>
         )}
       </FormulaireDialogue>
       {suppression && (
         <Confirmation
-          titre={`Supprimer définitivement ${u.nom} ?`}
-          description={`Ses données passées restent, sous « ${u.nom} (supprimé) ». Cette action est irréversible.`}
+          titre={t('Supprimer définitivement {0} ?', u.nom)}
+          description={t(
+            'Ses données passées restent, sous « {0} (supprimé) ». Cette action est irréversible.',
+            u.nom,
+          )}
           action={() => api(`/api/utilisateurs/${u.id}`, { method: 'DELETE' })}
           messageErreur={texteRefusSuppressionUtilisateur(u.nom)}
           onSucces={onSucces}
@@ -363,6 +379,8 @@ function FormulaireModification({
       )}
       {u.est_ressource && <DialoguesTaux ctl={taux} />}
       {u.est_ressource && <DialoguesEfficacite ctl={efficacites} />}
+      {u.est_ressource && <DialoguesSituation ctl={situations} equipes={equipes} />}
+      <DialogueChampsPersonne ctl={champs} nom={u.nom} />
     </>
   );
 }
@@ -380,20 +398,20 @@ export function Utilisateurs() {
     navigate(texte ? `${chemin}?${texte}` : chemin);
   };
   return (
-    <Layout titre="Utilisateurs">
+    <Layout titre={t('Utilisateurs')}>
       <Tabs.Root value={onglet} onValueChange={changerOnglet} className="flex flex-col gap-4">
         <Tabs.List
-          aria-label="Sections de l’administration"
+          aria-label={t('Sections de l’administration')}
           className="flex gap-2 border-b border-bordure"
         >
           <Tabs.Trigger value="utilisateurs" className={ONGLET}>
-            Utilisateurs
+            {t('Utilisateurs')}
           </Tabs.Trigger>
           <Tabs.Trigger value="equipes" className={ONGLET}>
-            Équipes
+            {t('Équipes')}
           </Tabs.Trigger>
           <Tabs.Trigger value="calendriers" className={ONGLET}>
-            Calendriers
+            {t('Calendriers')}
           </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="utilisateurs">
@@ -414,6 +432,7 @@ function OngletUtilisateurs() {
   const [liste, setListe] = useState<Liste>({ statut: 'chargement' });
   const [creation, setCreation] = useState(false);
   const [aModifier, setAModifier] = useState<Utilisateur | null>(null);
+  const [champs, setChamps] = useState(false);
   const duJour = useTauxDuJour(true);
 
   const charger = useCallback(() => {
@@ -430,8 +449,8 @@ function OngletUtilisateurs() {
           statut: 'erreur',
           message:
             err instanceof ApiError && err.status === 403
-              ? 'Accès réservé aux administrateurs.'
-              : 'Impossible de charger les utilisateurs.',
+              ? t('Accès réservé aux administrateurs.')
+              : t('Impossible de charger les utilisateurs.'),
         }),
       );
   }, []);
@@ -441,37 +460,36 @@ function OngletUtilisateurs() {
   const calendriers = liste.statut === 'ok' ? liste.calendriers : [];
   const equipes = liste.statut === 'ok' ? liste.equipes : [];
   const colonnes: Colonne<Utilisateur>[] = [
-    { titre: 'Nom', cellule: (u) => u.nom },
-    { titre: 'Identifiant', cellule: (u) => u.login || '—' },
-    { titre: 'Initiales', cellule: (u) => u.initiales || '—' },
-    { titre: 'Email', cellule: (u) => u.email ?? '—' },
-    { titre: 'Rôle', cellule: (u) => ROLE_LABELS[u.role] },
-    { titre: 'Ressource', cellule: (u) => (u.est_ressource ? 'Oui' : 'Non') },
-    { titre: 'Capacité', cellule: (u) => u.capacite },
+    { titre: t('Nom'), cellule: (u) => u.nom },
+    { titre: t('Rôle'), cellule: (u) => ROLE_LABELS[u.role] },
     {
-      titre: 'Calendrier',
+      titre: t('Calendrier'),
       cellule: (u) => calendriers.find((c) => c.id === u.calendrier_id)?.nom ?? '—',
     },
     {
-      titre: 'Équipe',
+      titre: t('Équipe'),
       cellule: (u) => equipes.find((e) => e.id === u.equipe_id)?.nom ?? '—',
     },
     {
-      titre: 'Taux du jour',
+      titre: t('Taux du jour'),
       classeEntete: 'text-right',
       classeCellule: 'text-right tabular-nums',
       cellule: (u) => (u.est_ressource ? duJour.texte(Number(u.id)) : '—'),
     },
     {
-      titre: 'Statut',
+      titre: t('Statut'),
       cellule: (u) => (
-        <Badge statut={u.actif ? 'success' : 'neutre'}>{u.actif ? 'Actif' : 'Inactif'}</Badge>
+        <Badge statut={u.actif ? 'success' : 'neutre'}>{u.actif ? t('Actif') : t('Inactif')}</Badge>
       ),
     },
     {
-      titre: 'Actions',
+      titre: t('Actions'),
       cellule: (u) => (
-        <BoutonIcone libelle={`Modifier ${u.nom}`} icone={Pencil} onClick={() => setAModifier(u)} />
+        <BoutonIcone
+          libelle={t('Modifier {0}', u.nom)}
+          icone={Pencil}
+          onClick={() => setAModifier(u)}
+        />
       ),
     },
   ];
@@ -483,30 +501,34 @@ function OngletUtilisateurs() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Button variante="secondaire" onClick={() => setChamps(true)}>
+          {t('Champs libres')}
+        </Button>
         <Button onClick={() => setCreation(true)} disabled={liste.statut !== 'ok'}>
           <Plus aria-hidden className="size-4" />
-          Nouvel utilisateur
+          {t('Nouvel utilisateur')}
         </Button>
       </div>
-      {liste.statut === 'chargement' && <Chargement libelle="Chargement des utilisateurs…" />}
+      {liste.statut === 'chargement' && <Chargement libelle={t('Chargement des utilisateurs…')} />}
       {liste.statut === 'erreur' && <Notification type="erreur">{liste.message}</Notification>}
       {liste.statut === 'ok' && liste.utilisateurs.length === 0 && (
-        <Vide>Aucun utilisateur pour le moment.</Vide>
+        <Vide>{t('Aucun utilisateur pour le moment.')}</Vide>
       )}
       {liste.statut === 'ok' && liste.utilisateurs.length > 0 && (
         <Table
-          legende="Liste des utilisateurs"
+          legende={t('Liste des utilisateurs')}
           colonnes={colonnes}
           lignes={liste.utilisateurs}
           cle={(u) => u.id}
         />
       )}
+      {champs && <DialogueChampsLibres onFermer={() => setChamps(false)} />}
       <Dialog
         ouvert={creation}
         onOuvertChange={setCreation}
-        titre="Nouvel utilisateur"
-        description="Renseignez les informations du compte à créer."
+        titre={t('Nouvel utilisateur')}
+        description={t('Renseignez les informations du compte à créer.')}
       >
         <FormulaireCreation
           calendriers={calendriers}
@@ -525,8 +547,8 @@ function OngletUtilisateurs() {
           setAModifier(null);
           duJour.recharger();
         }}
-        titre={aModifier ? `Modifier ${aModifier.nom}` : 'Modifier l’utilisateur'}
-        description="Modifiez les informations du compte. Un mot de passe vide reste inchangé."
+        titre={aModifier ? t('Modifier {0}', aModifier.nom) : t('Modifier l’utilisateur')}
+        description={t('Modifiez les informations du compte. Un mot de passe vide reste inchangé.')}
       >
         {aModifier && (
           <FormulaireModification

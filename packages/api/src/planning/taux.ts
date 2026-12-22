@@ -20,7 +20,7 @@ export interface Periode {
 }
 
 /** Fin d'une période ouverte : au-delà de toute date AAAA-MM-JJ (comparaison de chaînes). */
-const SANS_FIN = '9999-12-31';
+export const SANS_FIN = '9999-12-31';
 
 /**
  * Vrai si `candidate` chevauche une des `periodes`, bornes comprises ; `exclure` est l'identifiant de
@@ -92,7 +92,7 @@ export async function chefLitTaux(db: Db, chef: Acteur, ressourceId: number): Pr
   return (await ressourcesEnPortee(db, chef, [ressourceId])).has(ressourceId);
 }
 
-/** Taux propres et taux de l'équipe actuelle d'une ressource (§12.6 point 3). */
+/** Taux propres et taux d'équipe d'une ressource (§12.6 point 3), ceux-ci limités aux dates où l'équipe est la sienne. */
 export interface TauxRessource {
   propres: PeriodeTaux[];
   equipe: PeriodeTaux[];
@@ -121,6 +121,36 @@ export function resoudreTaux(
   return deEquipe ? { montant: deEquipe.montant, source: 'equipe' } : null;
 }
 
+const decaler = (jour: string, n: number): string => {
+  const d = new Date(`${jour}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * Taux d'équipe d'une ressource dans le temps (SPEC §3 « Situation datée d'une personne » point 2, D-495), fonction pure :
+ * `fiche`, taux de l'équipe de la fiche, gardés hors des `periodes` (situations qui nomment une équipe, sans
+ * chevauchement) ; `situations`, taux des équipes de ces périodes, déjà limités à leurs dates. Trié par début.
+ */
+export function tauxEquipeDansLeTemps(
+  fiche: PeriodeTaux[],
+  periodes: Periode[],
+  situations: PeriodeTaux[],
+): PeriodeTaux[] {
+  if (periodes.length === 0) return fiche;
+  let restes = fiche;
+  for (const p of periodes) {
+    restes = restes.flatMap((t) => {
+      if ((t.fin ?? SANS_FIN) < p.debut || (p.fin ?? SANS_FIN) < t.debut) return [t];
+      const avant = t.debut < p.debut ? [{ ...t, fin: decaler(p.debut, -1) }] : [];
+      const apres =
+        p.fin !== null && p.fin < (t.fin ?? SANS_FIN) ? [{ ...t, debut: decaler(p.fin, 1) }] : [];
+      return [...avant, ...apres];
+    });
+  }
+  return [...restes, ...situations].sort((x, y) => (x.debut < y.debut ? -1 : 1));
+}
+
 /** Taux propres et d'équipe de toutes les ressources `ids`, en une seule requête (§12.6 point 9). */
 export async function lireTauxRessources(
   db: Db,
@@ -130,7 +160,9 @@ export async function lireTauxRessources(
     ids.map((id) => [id, { propres: [], equipe: [] }]),
   );
   if (ids.length === 0) return resultat;
-  const { rows } = await db.query<PeriodeTaux & { utilisateur_id: number; source: string }>(
+  const { rows } = await db.query<
+    PeriodeTaux & { utilisateur_id: number; source: 'propre' | 'equipe' | 'periode' | 'situation' }
+  >(
     `SELECT u.id AS utilisateur_id, 'propre' AS source, t.debut::text AS debut, t.fin::text AS fin,
             t.montant
        FROM utilisateur u JOIN taux_journalier t ON t.utilisateur_id = u.id
@@ -139,16 +171,33 @@ export async function lireTauxRessources(
      SELECT u.id, 'equipe', t.debut::text, t.fin::text, t.montant
        FROM utilisateur u JOIN taux_equipe t ON t.equipe_id = u.equipe_id
       WHERE u.id = ANY($1::int[]) AND u.est_ressource
+     UNION ALL
+     SELECT u.id, 'periode', s.debut::text, s.fin::text, 0
+       FROM utilisateur u JOIN situation s ON s.utilisateur_id = u.id AND s.equipe_id IS NOT NULL
+      WHERE u.id = ANY($1::int[]) AND u.est_ressource
+     UNION ALL
+     SELECT u.id, 'situation', GREATEST(s.debut, t.debut)::text, LEAST(s.fin, t.fin)::text, t.montant
+       FROM utilisateur u JOIN situation s ON s.utilisateur_id = u.id
+       JOIN taux_equipe t ON t.equipe_id = s.equipe_id
+        AND t.debut <= COALESCE(s.fin, 'infinity') AND s.debut <= COALESCE(t.fin, 'infinity')
+      WHERE u.id = ANY($1::int[]) AND u.est_ressource
      ORDER BY 1, 3`,
     [ids],
   );
-  for (const r of rows) {
-    const cible = resultat.get(r.utilisateur_id)!;
-    (r.source === 'propre' ? cible.propres : cible.equipe).push({
-      debut: r.debut,
-      fin: r.fin,
-      montant: r.montant,
-    });
+  const dates = new Map<number, { periodes: PeriodeTaux[]; situations: PeriodeTaux[] }>();
+  for (const { utilisateur_id, source, ...periode } of rows) {
+    const cible = resultat.get(utilisateur_id)!;
+    if (source === 'propre') cible.propres.push(periode);
+    else if (source === 'equipe') cible.equipe.push(periode);
+    else {
+      let d = dates.get(utilisateur_id);
+      if (!d) dates.set(utilisateur_id, (d = { periodes: [], situations: [] }));
+      (source === 'periode' ? d.periodes : d.situations).push(periode);
+    }
+  }
+  for (const [id, d] of dates) {
+    const cible = resultat.get(id)!;
+    cible.equipe = tauxEquipeDansLeTemps(cible.equipe, d.periodes, d.situations);
   }
   return resultat;
 }

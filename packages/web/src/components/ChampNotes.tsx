@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useId } from 'react';
 
 /** Longueur maximale d'une note d'activité, en points de code (SPEC §3, D-270). */
@@ -23,7 +24,7 @@ export function ChampNotes({
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="font-semibold text-texte-fort">
-        Notes
+        {t('Notes')}
       </label>
       <textarea
         id={id}

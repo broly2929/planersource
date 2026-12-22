@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import {
   ArrowDown,
   CalendarDays,
@@ -184,7 +185,7 @@ export function FormulaireNom({
       onSucces={onSucces}
       onAnnuler={onAnnuler}
     >
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
       {avecChargeVendue && <ChampNotes valeur={notes} onChange={setNotes} />}
       <ChampParent
         lignes={lignes}
@@ -227,12 +228,12 @@ function FormulaireDependance({
   const [type, setType] = useState('FD');
   const [delai, setDelai] = useState('0');
   const options = [
-    { value: '', label: 'Choisir un élément' },
+    { value: '', label: t('Choisir un élément') },
     ...elements.map((e) => ({ value: String(e.id), label: e.nom })),
   ];
   return (
     <FormulaireDialogue
-      libelle="Créer"
+      libelle={t('Créer')}
       envoyer={() =>
         api(`/api/projets/${projetId}/dependances`, {
           method: 'POST',
@@ -248,14 +249,14 @@ function FormulaireDependance({
       onAnnuler={onAnnuler}
     >
       <Select
-        label="Prédécesseur"
+        label={t('Prédécesseur')}
         required
         value={pred}
         onChange={(e) => setPred(e.target.value)}
         options={options}
       />
       <Select
-        label="Successeur"
+        label={t('Successeur')}
         required
         value={succ}
         onChange={(e) => setSucc(e.target.value)}
@@ -263,8 +264,8 @@ function FormulaireDependance({
       />
       <SelectTypeDependance valeur={type} onChange={setType} />
       <Field
-        label="Délai (j)"
-        aide="Effet sur le planning : oui (jours ouvrés)."
+        label={t('Délai (j)')}
+        aide={t('Effet sur le planning : oui (jours ouvrés).')}
         type="number"
         step="1"
         required
@@ -293,11 +294,13 @@ export function PlanningProjet({
   const [planning, chargerPlanning, modifierPlanning] = useListe<Ligne[]>(`${base}/planning`);
   const [assignations, chargerAssignations] = useListe<Assignation[]>(`${base}/assignations`);
   const [dependances, chargerDependances] = useListe<Dependance[]>(`${base}/dependances`);
-  const [affectations] = useListe<Affectation[]>(`${base}/affectations`);
+  const [affectations, chargerAffectations] = useListe<Affectation[]>(`${base}/affectations`);
   const [activites, chargerActivites] = useListe<ActiviteDetail[]>(`${base}/activites`);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
   const [suppression, setSuppression] = useState<Suppression | null>(null);
   const [erreurAction, setErreurAction] = useState<string | null>(null);
+  // D-494 : résultat de l'assignation d'une équipe, effacé au geste suivant
+  const [succesEquipe, setSuccesEquipe] = useState<string | null>(null);
   // Après Monter ou Descendre (D-123 (2)) : ligne repérée 2 s, annonce, bouton à refocaliser.
   const [deplacee, setDeplacee] = useState<number | null>(null);
   const [annonce, setAnnonce] = useState('');
@@ -337,9 +340,11 @@ export function PlanningProjet({
     chargerPlanning();
     chargerActivites();
     chargerAssignations();
+    chargerAffectations();
     chargerDependances();
   };
   const apres = () => {
+    setSuccesEquipe(null);
     fermer();
     rechargerTout();
   };
@@ -361,7 +366,7 @@ export function PlanningProjet({
         if (jalon) setDialogue({ kind: 'jalon-edition', jalon });
       }
     } catch {
-      setErreurAction('Impossible de charger l’élément à modifier.');
+      setErreurAction(t('Impossible de charger l’élément à modifier.'));
     }
   };
 
@@ -388,7 +393,7 @@ export function PlanningProjet({
     } catch (err) {
       setErreurAction(
         (err instanceof ApiError && err.status === 422 && texteRefusCode(err, 'element')) ||
-          'Déplacement impossible pour le moment. Réessayez.',
+          t('Déplacement impossible pour le moment. Réessayez.'),
       );
     }
   };
@@ -407,9 +412,9 @@ export function PlanningProjet({
   };
 
   const colonnes = [
-    { titre: 'Numéro WBS', cellule: (l: Ligne) => l.wbs },
+    { titre: t('Numéro WBS'), cellule: (l: Ligne) => l.wbs },
     {
-      titre: 'Nom',
+      titre: t('Nom'),
       cellule: (l: Ligne) =>
         peutEcrire ? (
           <button
@@ -423,9 +428,12 @@ export function PlanningProjet({
           l.nom
         ),
     },
-    { titre: 'Type', cellule: (l: Ligne) => (l.type === 'activite' ? 'Activité' : 'Jalon') },
     {
-      titre: 'Ressources',
+      titre: t('Type'),
+      cellule: (l: Ligne) => (l.type === 'activite' ? t('Activité') : t('Jalon')),
+    },
+    {
+      titre: t('Ressources'),
       cellule: (l: Ligne) => (
         <div className="flex flex-col gap-1">
           <ul className="flex flex-col gap-1 empty:hidden">
@@ -437,18 +445,22 @@ export function PlanningProjet({
                   {peutEcrire && (
                     <span className="flex gap-1">
                       <BoutonIcone
-                        libelle={`Modifier l'assignation de ${nomRessource(a.ressource_id)} à ${l.nom}`}
+                        libelle={t(
+                          "Modifier l'assignation de {0} à {1}",
+                          nomRessource(a.ressource_id),
+                          l.nom,
+                        )}
                         icone={Pencil}
                         onClick={() =>
                           setDialogue({ kind: 'assignation-edition', assignation: a, ligne: l })
                         }
                       />
                       <BoutonIcone
-                        libelle={`Retirer ${nomRessource(a.ressource_id)} de ${l.nom}`}
+                        libelle={t('Retirer {0} de {1}', nomRessource(a.ressource_id), l.nom)}
                         icone={UserMinus}
                         onClick={() =>
                           supprimerAvecConfirmation(
-                            `l’assignation de ${nomRessource(a.ressource_id)} à ${l.nom}`,
+                            t('l’assignation de {0} à {1}', nomRessource(a.ressource_id), l.nom),
                             `/api/assignations/${a.id}`,
                           )
                         }
@@ -461,7 +473,7 @@ export function PlanningProjet({
           {peutEcrire && l.type === 'activite' && !lignes.some((e) => e.parent_id === l.id) && (
             <div>
               <BoutonIcone
-                libelle={`Assigner une ressource à ${l.nom}`}
+                libelle={t('Assigner une ressource à {0}', l.nom)}
                 icone={UserPlus}
                 onClick={() => setDialogue({ kind: 'assigner', ligne: l })}
               />
@@ -473,7 +485,7 @@ export function PlanningProjet({
     ...(peutEcrire || lignes.some(estManuelFeuille)
       ? [
           {
-            titre: 'Actions',
+            titre: t('Actions'),
             cellule: (l: Ligne) => {
               const freres = lignes.filter((e) => e.parent_id === l.parent_id);
               const position = freres.findIndex((e) => e.id === l.id);
@@ -481,14 +493,14 @@ export function PlanningProjet({
                 <div className="flex gap-1">
                   {peutEcrire && (
                     <BoutonIcone
-                      libelle={`Modifier ${l.nom}`}
+                      libelle={t('Modifier {0}', l.nom)}
                       icone={Pencil}
                       onClick={() => void modifier(l)}
                     />
                   )}
                   {estManuelFeuille(l) && (
                     <BoutonIcone
-                      libelle="Planning manuel"
+                      libelle={t('Planning manuel')}
                       icone={CalendarDays}
                       onClick={() => navigate(`/projets/${projetId}/planning-manuel/${l.id}`)}
                     />
@@ -496,33 +508,33 @@ export function PlanningProjet({
                   {peutEcrire && (
                     <>
                       <BoutonIcone
-                        libelle={`Monter ${l.nom}`}
+                        libelle={t('Monter {0}', l.nom)}
                         icone={ArrowUp}
                         data-bouton={`monter-${l.id}`}
                         disabled={position === 0}
                         onClick={() => void deplacer(l, -1)}
                       />
                       <BoutonIcone
-                        libelle={`Descendre ${l.nom}`}
+                        libelle={t('Descendre {0}', l.nom)}
                         icone={ArrowDown}
                         data-bouton={`descendre-${l.id}`}
                         disabled={position === freres.length - 1}
                         onClick={() => void deplacer(l, 1)}
                       />
                       <BoutonIcone
-                        libelle={`Déplacer ${l.nom}`}
+                        libelle={t('Déplacer {0}', l.nom)}
                         icone={FolderInput}
                         onClick={() => setDialogue({ kind: 'deplacer', ligne: l })}
                       />
                       {l.type === 'activite' && (
                         <BoutonIcone
-                          libelle={`Ajouter une sous-activité à ${l.nom}`}
+                          libelle={t('Ajouter une sous-activité à {0}', l.nom)}
                           icone={CornerDownRight}
                           onClick={() => setDialogue({ kind: 'sous', ligne: l })}
                         />
                       )}
                       <BoutonIcone
-                        libelle={`Supprimer ${l.nom}`}
+                        libelle={t('Supprimer {0}', l.nom)}
                         icone={Trash2}
                         onClick={() =>
                           supprimerAvecConfirmation(
@@ -549,28 +561,29 @@ export function PlanningProjet({
           <div className="flex gap-2">
             <Button onClick={() => setDialogue({ kind: 'activite' })}>
               <Plus aria-hidden className="size-4" />
-              Nouvelle activité
+              {t('Nouvelle activité')}
             </Button>
             <Button variante="secondaire" onClick={() => setDialogue({ kind: 'jalon' })}>
               <Plus aria-hidden className="size-4" />
-              Nouveau jalon
+              {t('Nouveau jalon')}
             </Button>
           </div>
         )}
-        {enCours && <Chargement libelle="Chargement du planning…" />}
+        {enCours && <Chargement libelle={t('Chargement du planning…')} />}
         {planning.statut === 'erreur' && (
-          <Notification type="erreur">Impossible de charger le planning.</Notification>
+          <Notification type="erreur">{t('Impossible de charger le planning.')}</Notification>
         )}
+        {succesEquipe && <Notification type="succes">{succesEquipe}</Notification>}
         {erreurAction && <Notification type="erreur">{erreurAction}</Notification>}
         {assignations.statut === 'erreur' && (
-          <Notification type="erreur">Impossible de charger les assignations.</Notification>
+          <Notification type="erreur">{t('Impossible de charger les assignations.')}</Notification>
         )}
         {planning.statut === 'ok' && lignes.length === 0 && (
-          <Vide>Ce projet ne contient encore aucun élément.</Vide>
+          <Vide>{t('Ce projet ne contient encore aucun élément.')}</Vide>
         )}
         {lignes.length > 0 && (
           <Table
-            legende="Planning du projet"
+            legende={t('Planning du projet')}
             colonnes={colonnes}
             lignes={lignes}
             cle={(l) => l.id}
@@ -586,49 +599,53 @@ export function PlanningProjet({
       <section aria-labelledby={titreDependances} className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h2 id={titreDependances} className="text-titre font-semibold">
-            Dépendances
+            {t('Dépendances')}
           </h2>
           {peutEcrire && (
             <Button variante="secondaire" onClick={() => setDialogue({ kind: 'dependance' })}>
               <Plus aria-hidden className="size-4" />
-              Nouvelle dépendance
+              {t('Nouvelle dépendance')}
             </Button>
           )}
         </div>
         {dependances.statut === 'chargement' && (
-          <Chargement libelle="Chargement des dépendances…" />
+          <Chargement libelle={t('Chargement des dépendances…')} />
         )}
         {dependances.statut === 'erreur' && (
-          <Notification type="erreur">Impossible de charger les dépendances.</Notification>
+          <Notification type="erreur">{t('Impossible de charger les dépendances.')}</Notification>
         )}
         {dependances.statut === 'ok' && dependances.donnees.length === 0 && (
-          <Vide>Aucune dépendance définie.</Vide>
+          <Vide>{t('Aucune dépendance définie.')}</Vide>
         )}
         {dependances.statut === 'ok' && dependances.donnees.length > 0 && (
           <Table
-            legende="Dépendances du projet"
+            legende={t('Dépendances du projet')}
             colonnes={[
-              { titre: 'Prédécesseur', cellule: (d) => nomElement(d.predecesseur_id) },
-              { titre: 'Successeur', cellule: (d) => nomElement(d.successeur_id) },
-              { titre: 'Type', cellule: (d) => libelleType(d.type) },
-              { titre: 'Délai', cellule: (d) => d.delai },
+              { titre: t('Prédécesseur'), cellule: (d) => nomElement(d.predecesseur_id) },
+              { titre: t('Successeur'), cellule: (d) => nomElement(d.successeur_id) },
+              { titre: t('Type'), cellule: (d) => libelleType(d.type) },
+              { titre: t('Délai'), cellule: (d) => d.delai },
               ...(peutEcrire
                 ? [
                     {
-                      titre: 'Actions',
+                      titre: t('Actions'),
                       cellule: (d: Dependance) => {
-                        const nom = `la dépendance ${nomElement(d.predecesseur_id)} → ${nomElement(d.successeur_id)}`;
+                        const nom = t(
+                          'la dépendance {0} → {1}',
+                          nomElement(d.predecesseur_id),
+                          nomElement(d.successeur_id),
+                        );
                         return (
                           <div className="flex gap-1">
                             <BoutonIcone
-                              libelle={`Modifier ${nom}`}
+                              libelle={t('Modifier {0}', nom)}
                               icone={Pencil}
                               onClick={() =>
                                 setDialogue({ kind: 'dependance-edition', dependance: d })
                               }
                             />
                             <BoutonIcone
-                              libelle={`Supprimer ${nom}`}
+                              libelle={t('Supprimer {0}', nom)}
                               icone={Trash2}
                               onClick={() =>
                                 supprimerAvecConfirmation(nom, `/api/dependances/${d.id}`)
@@ -650,11 +667,11 @@ export function PlanningProjet({
       <Dialog
         ouvert={dialogue?.kind === 'activite'}
         onOuvertChange={(o) => !o && fermer()}
-        titre="Nouvelle activité"
-        description="Saisissez le nom de l’activité."
+        titre={t('Nouvelle activité')}
+        description={t('Saisissez le nom de l’activité.')}
       >
         <FormulaireNom
-          libelle="Créer"
+          libelle={t('Créer')}
           projetId={projetId}
           chemin={`${base}/activites`}
           corps={{}}
@@ -666,11 +683,11 @@ export function PlanningProjet({
       <Dialog
         ouvert={dialogue?.kind === 'jalon'}
         onOuvertChange={(o) => !o && fermer()}
-        titre="Nouveau jalon"
-        description="Saisissez le nom du jalon."
+        titre={t('Nouveau jalon')}
+        description={t('Saisissez le nom du jalon.')}
       >
         <FormulaireNom
-          libelle="Créer"
+          libelle={t('Créer')}
           projetId={projetId}
           chemin={`${base}/jalons`}
           corps={{}}
@@ -683,8 +700,8 @@ export function PlanningProjet({
           sansGarde
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre={`Déplacer ${dialogue.ligne.nom}`}
-          description={`Choisissez l’activité parente de ${dialogue.ligne.nom}.`}
+          titre={t('Déplacer {0}', dialogue.ligne.nom)}
+          description={t('Choisissez l’activité parente de {0}.', dialogue.ligne.nom)}
         >
           <FormulaireDeplacement
             ligne={dialogue.ligne}
@@ -702,11 +719,11 @@ export function PlanningProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre="Nouvelle sous-activité"
-          description={`Saisissez le nom de la sous-activité de ${dialogue.ligne.nom}.`}
+          titre={t('Nouvelle sous-activité')}
+          description={t('Saisissez le nom de la sous-activité de {0}.', dialogue.ligne.nom)}
         >
           <FormulaireNom
-            libelle="Créer"
+            libelle={t('Créer')}
             projetId={projetId}
             chemin={`${base}/activites`}
             corps={{ parent_id: dialogue.ligne.id }}
@@ -720,8 +737,8 @@ export function PlanningProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre="Assigner une ressource"
-          description={`Assignez une ressource affectée au projet à ${dialogue.ligne.nom}.`}
+          titre={t('Assigner une ressource')}
+          description={t('Assignez une ressource affectée au projet à {0}.', dialogue.ligne.nom)}
         >
           <FormulaireAssignation
             activiteId={dialogue.ligne.id}
@@ -729,7 +746,10 @@ export function PlanningProjet({
             autoPermise={estAutoPermise(dialogue.ligne)}
             equipe={estEquipe(dialogue.ligne)}
             candidats={candidats(dialogue.ligne)}
-            onSucces={apres}
+            onSucces={(message) => {
+              apres();
+              setSuccesEquipe(message);
+            }}
             onAnnuler={fermer}
           />
         </Dialog>
@@ -738,8 +758,8 @@ export function PlanningProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre="Nouvelle dépendance"
-          description="Choisissez le prédécesseur, le successeur, le type et le délai."
+          titre={t('Nouvelle dépendance')}
+          description={t('Choisissez le prédécesseur, le successeur, le type et le délai.')}
         >
           <FormulaireDependance
             projetId={projetId}
@@ -753,9 +773,9 @@ export function PlanningProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre="Modifier l’activité"
+          titre={t('Modifier l’activité')}
           ample
-          description={`Modifiez ${dialogue.activite.nom}.`}
+          description={t('Modifiez {0}.', dialogue.activite.nom)}
         >
           <FormulaireActivite
             activite={dialogue.activite}
@@ -770,8 +790,8 @@ export function PlanningProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre="Modifier le jalon"
-          description={`Modifiez ${dialogue.jalon.nom}.`}
+          titre={t('Modifier le jalon')}
+          description={t('Modifiez {0}.', dialogue.jalon.nom)}
         >
           <FormulaireJalon
             jalon={dialogue.jalon}
@@ -803,8 +823,8 @@ export function PlanningProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermer()}
-          titre="Modifier la dépendance"
-          description="Modifiez le type et le délai."
+          titre={t('Modifier la dépendance')}
+          description={t('Modifiez le type et le délai.')}
         >
           <FormulaireModifDependance
             id={dialogue.dependance.id}

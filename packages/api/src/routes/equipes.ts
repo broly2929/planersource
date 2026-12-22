@@ -4,6 +4,7 @@ import { estDoublon, estReference, type Db } from '../db/erreurs.js';
 import { transaction } from '../db/transaction.js';
 import { NON_SUPPRIME } from '../db/utilisateurs.js';
 import { enregistrer } from '../planning/historique.js';
+import { detacherSituations } from '../planning/situations.js';
 import { identifiant } from '../planning/identifiant.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin, requireUser } from './acces.js';
@@ -73,6 +74,9 @@ export function equipesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       if (resultat === 'utilisee') {
         return reply.code(409).send({ erreur: 'Équipe utilisée : suppression refusée' });
       }
+      if (resultat === 'situation') {
+        return reply.code(409).send({ erreur: 'Équipe utilisée dans une situation' });
+      }
       return reply.code(204).send();
     } catch (err) {
       if (estReference(err)) {
@@ -100,7 +104,7 @@ async function supprimerEquipe(
   db: Db,
   par: number,
   id: number,
-): Promise<'ok' | 'introuvable' | 'utilisee'> {
+): Promise<'ok' | 'introuvable' | 'utilisee' | 'situation'> {
   const existe = await db.query('SELECT 1 FROM equipe WHERE id = $1 FOR UPDATE', [id]);
   if (!existe.rowCount) return 'introuvable';
   const membres = await db.query<{ id: number; nom: string; role: string; supprime: boolean }>(
@@ -109,6 +113,9 @@ async function supprimerEquipe(
     [id],
   );
   if (membres.rows.some((m) => !m.supprime)) return 'utilisee';
+  // D-495 : le refus « avec des taux » passe d'abord, il vient de la clé étrangère à la suppression
+  const taux = await db.query('SELECT 1 FROM taux_equipe WHERE equipe_id = $1 LIMIT 1', [id]);
+  if (!taux.rowCount && !(await detacherSituations(db, par, id))) return 'situation';
   for (const m of membres.rows) {
     await db.query('UPDATE utilisateur SET equipe_id = NULL WHERE id = $1', [m.id]);
     const avant = { id: m.id, nom: m.nom, role: m.role, equipe_id: id };

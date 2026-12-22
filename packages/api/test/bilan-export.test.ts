@@ -14,13 +14,13 @@ const TROIS = 'debut=2027-01&fin=2027-03';
 const ENTETE_SPEC =
   'Projet;OTP;Activité;Ressource;Mois;Réalisé (j);Reste (j);Terminaison (j);Réalisé (€);Reste (€);Terminaison (€);Vendu (j);Écart à terminaison (j);Taux manquant;Planning non recalculé';
 const LIGNES_SPEC = [
-  'PT · Projet test;OTP-T;1 Conception;Alice;01/2027;1;0;1;600;0;600;6;1,5;non;non',
-  'PT · Projet test;OTP-T;1 Conception;Alice;02/2027;1;1,5;2,5;400;600;1000;6;1,5;non;non',
-  'PT · Projet test;OTP-T;1 Conception;Alice;03/2027;0;1;1;0;700;700;6;1,5;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;01/2027;2;0;2;800;0;800;3;-1;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;03/2027;0;1;1;0;400;400;3;-1;non;non',
-  'PT · Projet test;OTP-T;2 Réalisation;Dave;07/2027;0;1;1;0;0;0;3;-1;oui;non',
-  'Q · Projet Q;;1 Support;Erin;02/2027;1;0;1;0;0;0;;;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;2027/01;1;0;1;600;0;600;6;1,5;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;2027/02;1;1,5;2,5;400;600;1000;6;1,5;non;non',
+  'PT · Projet test;OTP-T;1 Conception;Alice;2027/03;0;1;1;0;700;700;6;1,5;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;2027/01;2;0;2;800;0;800;3;-1;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;2027/03;0;1;1;0;400;400;3;-1;non;non',
+  'PT · Projet test;OTP-T;2 Réalisation;Dave;2027/07;0;1;1;0;0;0;3;-1;oui;non',
+  'Q · Projet Q;;1 Support;Erin;2027/02;1;0;1;0;0;0;;;non;non',
 ];
 
 describe('Export dédié du bilan sans « Dont non validé » (SPEC §12.7 point 11, D-403)', () => {
@@ -87,14 +87,14 @@ describe('Protection des en-têtes CSV renommés (champTexte, D-403)', () => {
     });
     expect(a.statusCode, a.body).toBe(200);
     expect(await exporter()).toBe(
-      "Projet;Activité;Ressource;'=Réel à date;'+Rest à faire;'@Code;01/2027;02/2027;03/2027",
+      "Projet;Activité;Ressource;'=Réel à date;'+Rest à faire;'@Code;2027/01;2027/02;2027/03",
     );
     const b = await patcher(ctx, m.adm, {
       libelles: { realise: 'A;B', reste: 'C"D', code_imputation: '-Z' },
     });
     expect(b.statusCode, b.body).toBe(200);
     expect(await exporter()).toBe(
-      'Projet;Activité;Ressource;"A;B à date";"C""D à faire";\'-Z;01/2027;02/2027;03/2027',
+      'Projet;Activité;Ressource;"A;B à date";"C""D à faire";\'-Z;2027/01;2027/02;2027/03',
     );
   });
 

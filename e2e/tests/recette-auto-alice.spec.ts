@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul6b);
 
-const LUN = 'lun. 12/01';
+const LUN = 'lun. 12 janv.';
 const A = '1 Tâche A';
 
 /** Alice a imputé 0,5 le lundi sur « Tâche A » (brouillon), puis ouvre sa feuille par le menu. */
@@ -62,10 +62,10 @@ test('E2E-497-r1 : ligne 125 : titre, semaine, statut « Brouillon », lundi 0,5
   await expect(statutFeuille(page)).toHaveText('Brouillon');
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
   // Révision D-031 (D-294 (5)) : les jours futurs sont saisissables jusqu'à la borne de 52 semaines.
-  for (const jour of ['jeu. 15/01', 'ven. 16/01']) {
+  for (const jour of ['jeu. 15 janv.', 'ven. 16 janv.']) {
     await expect(caseCharge(page, A, jour), jour).toBeEnabled();
   }
-  await expect(caseCharge(page, A, 'mer. 14/01')).toBeEnabled();
+  await expect(caseCharge(page, A, 'mer. 14 janv.')).toBeEnabled();
 });
 
 test('E2E-498 : ligne 139 : case modifiée (0,5 → 1), entrée de menu « Mes tâches » : une seule confirmation, texte, bouton « Abandonner »', async ({

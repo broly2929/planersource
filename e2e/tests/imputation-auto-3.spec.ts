@@ -20,7 +20,7 @@ test.afterEach(remettreAdminSeul6b);
 
 const deux = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`;
-const fr = (d: Date) => `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()}`;
+const fr = (d: Date) => `${d.getFullYear()}/${deux(d.getMonth() + 1)}/${deux(d.getDate())}`;
 const aujourdhui = new Date();
 aujourdhui.setHours(12, 0, 0, 0);
 const plus = (d: Date, n: number) => {

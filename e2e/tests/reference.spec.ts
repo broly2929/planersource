@@ -116,13 +116,13 @@ test('E2E-872-r1 : parcours IHM : le chef enregistre « Initiale », modifie un 
 
   await page.getByRole('button', { name: 'Enregistrer une référence', exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Enregistrer une référence' });
-  await expect(d.getByText('Date : 06/01/2027')).toBeVisible();
+  await expect(d.getByText('Date : 2027/01/06')).toBeVisible();
   await expect(d.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
   await d.getByLabel('Nom').fill('Initiale');
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
   await expect(listeVersion(page).locator('option:checked')).toHaveText(
-    /^Initiale \(\d{2}\/\d{2}\/\d{4}\)$/,
+    /^Initiale \(\d{4}\/\d{2}\/\d{2}\)$/,
   );
   await expect(ligne(page, `1 Étude ${s}`)).toHaveCount(1);
   expect(await textes(ligne(page, `1 Étude ${s}`))).toEqual([
@@ -131,8 +131,8 @@ test('E2E-872-r1 : parcours IHM : le chef enregistre « Initiale », modifie un 
     '4',
     '0',
     '0',
-    '07/01/2027',
-    '07/01/2027',
+    '2027/01/07',
+    '2027/01/07',
     '0',
   ]);
   expect(await versionsEnBase(p.id)).toEqual([{ nom: 'Initiale', charges: '4.00' }]);
@@ -165,15 +165,15 @@ test('E2E-872-r1 : parcours IHM : le chef enregistre « Initiale », modifie un 
   await expect(ligne(page, `1 Étude ${s}`)).toHaveCount(1);
   await expect
     .poll(() => textes(ligne(page, `1 Étude ${s}`)))
-    .toEqual([`1 Étude ${s}`, '4', '6', '2', '50', '07/01/2027', '13/01/2027', '4']);
+    .toEqual([`1 Étude ${s}`, '4', '6', '2', '50', '2027/01/07', '2027/01/13', '4']);
   expect(await textes(ligne(page, `Projet ${s}`))).toEqual([
     `Projet ${s}`,
     '4',
     '6',
     '2',
     '50',
-    '07/01/2027',
-    '13/01/2027',
+    '2027/01/07',
+    '2027/01/13',
     '4',
   ]);
   await expect(ligne(page, `Projet ${s}`).locator('th')).toHaveAttribute('title', `REF-${s}`);
@@ -196,14 +196,14 @@ test('E2E-873-r2 : deux versions : « Comparer à » propose les deux, la plus r
   await choisirProjet(page, `Projet ${s}`);
   // Révision r1 (D-271) : assertion qui attend le rendu (allTextContents ne réessaie pas).
   await expect(listeVersion(page).locator('option')).toHaveText([
-    'V2 (06/01/2027)',
-    'V1 (05/01/2027)',
+    'V2 (2027/01/06)',
+    'V1 (2027/01/05)',
   ]);
-  await expect(listeVersion(page).locator('option:checked')).toHaveText('V2 (06/01/2027)');
+  await expect(listeVersion(page).locator('option:checked')).toHaveText('V2 (2027/01/06)');
   await expect
     .poll(async () => (await textes(ligne(page, `1 Étude ${s}`))).slice(1, 5))
     .toEqual(['5', '8', '3', '60']);
-  await listeVersion(page).selectOption({ label: 'V1 (05/01/2027)' });
+  await listeVersion(page).selectOption({ label: 'V1 (2027/01/05)' });
   await expect
     .poll(async () => (await textes(ligne(page, `1 Étude ${s}`))).slice(1, 5))
     .toEqual(['4', '8', '4', '100']);
@@ -255,7 +255,7 @@ test('E2E-874-r1 : « Exporter (CSV) » : fichier téléchargé conforme au tabl
     `3 Support ${s} (nouvelle)`,
   ]);
   expect(lignes[2]).toBe(
-    `REF-${s} · Projet ${s};1 Étude ${s};4;5,5;1,5;38;07/01/2027;11/01/2027;2`,
+    `REF-${s} · Projet ${s};1 Étude ${s};4;5,5;1,5;38;2027/01/07;2027/01/11;2`,
   );
 });
 
@@ -299,7 +299,7 @@ test('E2E-876-r1 : l’administrateur supprime une version (confirmation, Annule
   await connecterAvec(page, `chef-${s}@ref.test`);
   await page.goto(ADRESSE);
   await choisirProjet(page, `Projet ${s}`);
-  await expect(listeVersion(page).locator('option:checked')).toHaveText('Récente (06/01/2027)');
+  await expect(listeVersion(page).locator('option:checked')).toHaveText('Récente (2027/01/06)');
   await expect(page.getByRole('button', { name: 'Enregistrer une référence' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Supprimer la référence/ })).toHaveCount(0);
 
@@ -323,8 +323,8 @@ test('E2E-876-r1 : l’administrateur supprime une version (confirmation, Annule
   await confirmation.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(confirmation).toHaveCount(0);
   // Révision r1 (D-271) : assertion qui attend le rendu (allTextContents ne réessaie pas).
-  await expect(listeVersion(page).locator('option')).toHaveText(['Ancienne (05/01/2027)']);
-  await expect(listeVersion(page).locator('option:checked')).toHaveText('Ancienne (05/01/2027)');
+  await expect(listeVersion(page).locator('option')).toHaveText(['Ancienne (2027/01/05)']);
+  await expect(listeVersion(page).locator('option:checked')).toHaveText('Ancienne (2027/01/05)');
   expect((await versionsEnBase(p.id)).map((v) => v.nom)).toEqual(['Ancienne']);
   expect(
     await requeteBase<{ n: number }>(
@@ -443,7 +443,7 @@ test('E2E-878-r2 : parcours complet, base « administrateur seul », tout à l�
   await expect(dr).toHaveCount(0);
   await expect
     .poll(() => textes(ligne(page, '1 Étude 878')))
-    .toEqual(['1 Étude 878', '4', '4', '0', '0', '11/01/2027', '11/01/2027', '0']);
+    .toEqual(['1 Étude 878', '4', '4', '0', '0', '2027/01/11', '2027/01/11', '0']);
 
   // Reste mis à 6 à l'écran, puis calcul à l'écran.
   await page.goto(adresseProjet);
@@ -470,7 +470,7 @@ test('E2E-878-r2 : parcours complet, base « administrateur seul », tout à l�
   await expect(listeProjet(page).locator('option:checked')).toHaveText('Projet 878');
   await expect
     .poll(() => textes(ligne(page, '1 Étude 878')))
-    .toEqual(['1 Étude 878', '4', '6', '2', '50', '11/01/2027', '13/01/2027', '2']);
+    .toEqual(['1 Étude 878', '4', '6', '2', '50', '2027/01/11', '2027/01/13', '2']);
   for (const largeur of [1440, 1024]) {
     await page.setViewportSize({ width: largeur, height: 900 });
     await expect(ligne(page, '1 Étude 878')).toBeVisible();
@@ -508,7 +508,7 @@ test('E2E-889-r2 : changement de projet pendant le chargement des références :
     page.waitForEvent('requestfailed', (r) => r.url().endsWith(adresseA)),
   ]);
   await choisirProjet(page, 'Projet 889b');
-  await expect(listeVersion(page).locator('option')).toHaveText(['Vb (05/01/2027)']);
+  await expect(listeVersion(page).locator('option')).toHaveText(['Vb (2027/01/05)']);
   await expect(ligne(page, '1 Étude 889b')).toHaveCount(1);
 
   // La réponse du projet A arrive maintenant, après celle de B (ou sa requête a été abandonnée).
@@ -521,7 +521,7 @@ test('E2E-889-r2 : changement de projet pendant le chargement des références :
       ),
   );
 
-  await expect(listeVersion(page).locator('option')).toHaveText(['Vb (05/01/2027)']);
+  await expect(listeVersion(page).locator('option')).toHaveText(['Vb (2027/01/05)']);
   await expect(listeProjet(page).locator('option:checked')).toHaveText('Projet 889b');
   await expect(ligne(page, '1 Étude 889b')).toHaveCount(1);
   await expect(page.getByText('Impossible de charger les écarts.')).toHaveCount(0);

@@ -116,8 +116,8 @@ test('E2E-132 : glisser le corps d’une START → un PATCH, contour au 14/01, b
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  const nomDepart = 'Tâche START, du 11/01/2027 au 15/01/2027';
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  const nomDepart = 'Tâche START, du 2027/01/11 au 2027/01/15';
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
   const avant = await boite(barre(page, a.id));
 
   await glisser(page, barre(page, a.id), 72);
@@ -130,7 +130,7 @@ test('E2E-132 : glisser le corps d’une START → un PATCH, contour au 14/01, b
   await expect(bandeau(page)).toBeVisible();
 
   const dialogue = await dialogueModifier(page, 'Tâche START');
-  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027-01-14');
+  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027/01/14');
   await dialogue.getByRole('button', { name: 'Annuler' }).click();
 
   await page.getByRole('tab', { name: 'Gantt' }).click();
@@ -144,7 +144,7 @@ test('E2E-132 : glisser le corps d’une START → un PATCH, contour au 14/01, b
   await calcul.getByLabel('Date de début du calcul').fill('2027-01-04');
   await calcul.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect(calcul).toHaveCount(0);
-  await expect(barre(page, a.id)).toHaveAttribute('aria-label', /^Tâche START, du 14\/01\/2027/);
+  await expect(barre(page, a.id)).toHaveAttribute('aria-label', /^Tâche START, du 2027\/01\/14/);
   await expect(contours(page)).toHaveCount(0);
   await expect(bandeau(page)).toHaveCount(0);
 });
@@ -163,7 +163,7 @@ test('E2E-133a-r1 : poignée droite d’une FDUR +72 px → durée validée 6', 
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche FDUR', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche FDUR', '2027/01/11', '2027/01/15');
 
   await glisser(page, poignee(page, a.id, 'droite'), 72);
   await expect.poll(() => patchs.length).toBe(1);
@@ -172,7 +172,7 @@ test('E2E-133a-r1 : poignée droite d’une FDUR +72 px → durée validée 6', 
   await expect(dialogue.getByLabel('Durée validée (j)')).toHaveValue('6');
 });
 
-test('E2E-133b : poignée droite d’une ALAP +72 px → fin validée 18/01/2027', async ({
+test('E2E-133b : poignée droite d’une ALAP +72 px → fin validée 2027/01/18', async ({
   page,
   request,
 }) => {
@@ -185,13 +185,13 @@ test('E2E-133b : poignée droite d’une ALAP +72 px → fin validée 18/01/2027
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche ALAP', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche ALAP', '2027/01/11', '2027/01/15');
 
   await glisser(page, poignee(page, a.id, 'droite'), 72);
   await expect.poll(() => patchs.length).toBe(1);
   expect(patchs[0]!.corps).toEqual({ fin_valide: '2027-01-18' });
   const dialogue = await dialogueModifier(page, 'Tâche ALAP');
-  await expect(dialogue.getByLabel('Fin validée')).toHaveValue('2027-01-18');
+  await expect(dialogue.getByLabel('Fin validée')).toHaveValue('2027/01/18');
 });
 
 test('E2E-133c : poignée gauche +72 px puis poignée droite −72 px d’une REGUL, sans recharger', async ({
@@ -208,7 +208,7 @@ test('E2E-133c : poignée gauche +72 px puis poignée droite −72 px d’une RE
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche REGUL', '04/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche REGUL', '2027/01/04', '2027/01/15');
 
   await glisser(page, poignee(page, a.id, 'gauche'), 72);
   await expect.poll(() => patchs.length).toBe(1);
@@ -220,8 +220,8 @@ test('E2E-133c : poignée gauche +72 px puis poignée droite −72 px d’une RE
   expect(patchs[1]!.corps).toEqual({ fin_valide: '2027-01-12' });
 
   const dialogue = await dialogueModifier(page, 'Tâche REGUL');
-  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027-01-07');
-  await expect(dialogue.getByLabel('Fin validée')).toHaveValue('2027-01-12');
+  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027/01/07');
+  await expect(dialogue.getByLabel('Fin validée')).toHaveValue('2027/01/12');
 });
 
 test('E2E-134 : deux glissers successifs du corps d’une REGUL sans recharger : le second part des dates renvoyées par le premier', async ({
@@ -238,7 +238,7 @@ test('E2E-134 : deux glissers successifs du corps d’une REGUL sans recharger :
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche REGUL', '04/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche REGUL', '2027/01/04', '2027/01/15');
 
   await glisser(page, barre(page, a.id), 168);
   await expect.poll(() => patchs.length).toBe(1);
@@ -250,8 +250,8 @@ test('E2E-134 : deux glissers successifs du corps d’une REGUL sans recharger :
   expect(patchs[1]!.corps).toEqual({ debut_valide: '2027-01-18', fin_valide: '2027-01-29' });
 
   const dialogue = await dialogueModifier(page, 'Tâche REGUL');
-  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027-01-18');
-  await expect(dialogue.getByLabel('Fin validée')).toHaveValue('2027-01-29');
+  await expect(dialogue.getByLabel('Début validé')).toHaveValue('2027/01/18');
+  await expect(dialogue.getByLabel('Fin validée')).toHaveValue('2027/01/29');
 });
 
 test('E2E-135 : refus réel de l’API : alerte, barre en place sans contour ni bandeau, fermeture, base inchangée', async ({
@@ -267,7 +267,7 @@ test('E2E-135 : refus réel de l’API : alerte, barre en place sans contour ni 
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
   const avant = await boite(barre(page, a.id));
 
   await glisser(page, barre(page, a.id), 168);
@@ -335,7 +335,7 @@ test('E2E-136 : réponses interceptées (400, 403, 404, 422 sans code, 500, rés
   });
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
   const avant = await boite(barre(page, a.id));
 
   for (const [i, c] of cas.entries()) {
@@ -367,7 +367,7 @@ test('E2E-137 : réponse retenue : barre à la position relâchée, second geste
   });
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
   const avant = await boite(barre(page, a.id));
 
   await glisser(page, barre(page, a.id), 72);
@@ -432,7 +432,7 @@ test('E2E-138 : ASAP, MAN, jalon, parent, activité close, START au zoom mois : 
   }
   await expect(barre(page, start.id)).toHaveAttribute(
     'aria-label',
-    /^Tâche START, du 18\/01\/2027/,
+    /^Tâche START, du 2027\/01\/18/,
   );
   await expect(poignees(page)).toHaveCount(0);
 
@@ -446,7 +446,7 @@ test('E2E-138 : ASAP, MAN, jalon, parent, activité close, START au zoom mois : 
 
   await page.goto(gantt(p, 'mois'));
   const nomStart = await barre(page, start.id).getAttribute('aria-label');
-  expect(nomStart).toMatch(/^Tâche START, du 18\/01\/2027/);
+  expect(nomStart).toMatch(/^Tâche START, du 2027\/01\/18/);
   expect(await curseur(barre(page, start.id))).not.toBe('grab');
   await glisser(page, barre(page, start.id), 72);
   expect(patchs.length).toBe(0);
@@ -459,7 +459,7 @@ test('E2E-138 : ASAP, MAN, jalon, parent, activité close, START au zoom mois : 
   await page.goto(gantt(p, 'jour'));
   await expect(barre(page, start.id)).toHaveAttribute(
     'aria-label',
-    /^Tâche START, du 18\/01\/2027/,
+    /^Tâche START, du 2027\/01\/18/,
   );
   await glisser(page, barre(page, start.id), 72);
   await expect.poll(() => patchs.length, 'témoin positif').toBe(1);
@@ -479,20 +479,20 @@ test('E2E-139-r1 : chef affecté au projet d’un autre chef, sans droit d’éc
   // Révision 6b (D-031, D-148 (9)) : témoin lecture seule = chef de projet affecté au projet d'un autre chef.
   await connecterAvec(page, await chefLecteur(request, m.projet.id, 'E139'));
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
 
   await glisser(page, barre(page, a.id), 72);
   expect(patchs.length).toBe(0);
   await expect(poignees(page)).toHaveCount(0);
   await expect(bandeau(page)).toHaveCount(0);
   await expect(contours(page)).toHaveCount(0);
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
 
   // Témoin positif (D-095 (4)) : même START, session du chef de projet, la même base.
   await page.context().clearCookies();
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
   await glisser(page, barre(page, a.id), 72);
   await expect.poll(() => patchs.length, 'témoin positif').toBe(1);
   await laisserPasser(page);
@@ -506,7 +506,7 @@ test('E2E-140 : seuil de 4 px et arrondi du décalage selon le zoom', async ({ p
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id, 'jour'));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
 
   await glisser(page, barre(page, a.id), 3);
   expect(patchs.length, '3 px').toBe(0);
@@ -515,7 +515,7 @@ test('E2E-140 : seuil de 4 px et arrondi du décalage selon le zoom', async ({ p
   await expect(contours(page)).toHaveCount(0);
 
   await page.goto(gantt(m.projet.id, 'semaine'));
-  await verifierDepart(page, a.id, 'Tâche START', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche START', '2027/01/11', '2027/01/15');
   await glisser(page, barre(page, a.id), 21);
   await expect.poll(() => patchs.length, '21 px au zoom semaine').toBe(1);
   expect(patchs[0]!.corps).toEqual({ debut_valide: '2027-01-14' });
@@ -544,10 +544,10 @@ test('E2E-141 : poignées par mode, 6 px, hors de la barre, collées aux bords, 
   await calculer(request, [m.projet.id]);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, start.id, 'Tâche START', '11/01/2027', '15/01/2027');
-  await verifierDepart(page, alap.id, 'Tâche ALAP', '11/01/2027', '15/01/2027');
-  await verifierDepart(page, fdur.id, 'Tâche FDUR', '11/01/2027', '15/01/2027');
-  await verifierDepart(page, regul.id, 'Tâche REGUL', '04/01/2027', '15/01/2027');
+  await verifierDepart(page, start.id, 'Tâche START', '2027/01/11', '2027/01/15');
+  await verifierDepart(page, alap.id, 'Tâche ALAP', '2027/01/11', '2027/01/15');
+  await verifierDepart(page, fdur.id, 'Tâche FDUR', '2027/01/11', '2027/01/15');
+  await verifierDepart(page, regul.id, 'Tâche REGUL', '2027/01/04', '2027/01/15');
 
   await expect(poignees(page, start.id)).toHaveCount(0);
   await expect(poignees(page, alap.id)).toHaveCount(1);
@@ -583,8 +583,8 @@ test('E2E-142 : un contour par élément, remplacé par un nouveau geste, perdu 
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id));
-  await verifierDepart(page, a.id, 'Tâche A', '11/01/2027', '15/01/2027');
-  await verifierDepart(page, b.id, 'Tâche B', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche A', '2027/01/11', '2027/01/15');
+  await verifierDepart(page, b.id, 'Tâche B', '2027/01/11', '2027/01/15');
 
   const avantA = await boite(barre(page, a.id));
   const avantB = await boite(barre(page, b.id));
@@ -604,7 +604,7 @@ test('E2E-142 : un contour par élément, remplacé par un nouveau geste, perdu 
   expect(Math.abs(contourB.x - (avantB.x + 72))).toBeLessThanOrEqual(1);
 
   await page.reload();
-  await verifierDepart(page, a.id, 'Tâche A', '11/01/2027', '15/01/2027');
+  await verifierDepart(page, a.id, 'Tâche A', '2027/01/11', '2027/01/15');
   await expect(contours(page)).toHaveCount(0);
   await expect(bandeau(page)).toHaveCount(0);
 });

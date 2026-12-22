@@ -1,4 +1,5 @@
 // Absences d'une ressource (lot absences, D-276 ; SPEC §4 « Absences et charge depuis le taux », point 10).
+import { t } from '../langue';
 import { ApiError } from '../api';
 import { ajouterJours, joursEntre } from '../gantt/echelle';
 
@@ -15,14 +16,14 @@ export interface Absence {
 }
 
 export const LIBELLE_PORTION: Record<Portion, string> = {
-  journee: 'Journée',
-  matin: 'Matin',
-  apres_midi: 'Après-midi',
+  journee: t('Journée'),
+  matin: t('Matin'),
+  apres_midi: t('Après-midi'),
 };
 export const LIBELLE_MOTIF: Record<Motif, string> = {
-  conge: 'Congé',
-  formation: 'Formation',
-  autre: 'Autre',
+  conge: t('Congé'),
+  formation: t('Formation'),
+  autre: t('Autre'),
 };
 
 export const OPTIONS_PORTION = (Object.keys(LIBELLE_PORTION) as Portion[]).map((v) => ({
@@ -34,14 +35,8 @@ export const OPTIONS_MOTIF = (Object.keys(LIBELLE_MOTIF) as Motif[]).map((v) => 
   label: LIBELLE_MOTIF[v],
 }));
 
-/** « AAAA-MM-JJ » -> « JJ/MM/AAAA ». */
-export function dateFr(jour: string): string {
-  const [a, m, j] = jour.split('-');
-  return `${j}/${m}/${a}`;
-}
-
 /** Libellé affiché dans l'infobulle d'un jour d'absence : « Absence (Congé) ». */
-export const titreAbsence = (motif: Motif): string => `Absence (${LIBELLE_MOTIF[motif]})`;
+export const titreAbsence = (motif: Motif): string => t('Absence ({0})', LIBELLE_MOTIF[motif]);
 
 /**
  * Jours d'absence en journée entière (portion journée, ou matin et après-midi le même jour) compris entre `du`
@@ -77,13 +72,14 @@ export function joursAbsenceJournee(
   return entiers;
 }
 
-export const MESSAGE_CHEVAUCHEMENT = 'Cette absence chevauche une autre absence.';
-export const MESSAGE_IMPUTE = 'Un de ces jours porte déjà des imputations.';
-export const MESSAGE_DROIT =
-  "Vous n'avez pas le droit de modifier les absences de cette ressource.";
-export const MESSAGE_INVALIDE = 'Données invalides.';
-export const MESSAGE_DUREE = 'Une absence dure au plus 366 jours.';
-export const MESSAGE_GENERIQUE = 'Action impossible pour le moment. Réessayez.';
+export const MESSAGE_CHEVAUCHEMENT = t('Cette absence chevauche une autre absence.');
+export const MESSAGE_IMPUTE = t('Un de ces jours porte déjà des imputations.');
+export const MESSAGE_DROIT = t(
+  "Vous n'avez pas le droit de modifier les absences de cette ressource.",
+);
+export const MESSAGE_INVALIDE = t('Données invalides.');
+export const MESSAGE_DUREE = t('Une absence dure au plus 366 jours.');
+export const MESSAGE_GENERIQUE = t('Action impossible pour le moment. Réessayez.');
 
 /** Texte d'un refus de l'API (409, 422 `jour_impute` et `duree_excessive`, 403, 400). */
 export function messageRefusAbsence(err: unknown): string {

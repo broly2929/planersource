@@ -22,7 +22,7 @@ const absence = (champs: Partial<Absence>): Absence => ({
 describe('corrections-1, nom accessible des cases non modifiables (point 26)', () => {
   it('COR-7 : même contenu que la case modifiable, plus « non modifiable »', () => {
     expect(libelleCaseNonModifiable('Alice', absence({}), '2027-01-05')).toBe(
-      'Alice, 05/01/2027, Congé, matin, non modifiable',
+      'Alice, 2027/01/05, Congé, matin, non modifiable',
     );
     const cas: [Absence['motif'], Absence['portion'], string][] = [
       ['conge', 'journee', 'Congé, journée'],
@@ -32,7 +32,7 @@ describe('corrections-1, nom accessible des cases non modifiables (point 26)', (
     for (const [motif, portion, texte] of cas) {
       const a = absence({ motif, portion });
       expect(libelleCaseNonModifiable('Bob', a, '2027-01-05')).toBe(
-        `Bob, 05/01/2027, ${texte}, non modifiable`,
+        `Bob, 2027/01/05, ${texte}, non modifiable`,
       );
       expect(libelleCaseNonModifiable('Bob', a, '2027-01-05')).toBe(
         `${libelleCase('Bob', a, '2027-01-05')}, non modifiable`,

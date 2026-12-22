@@ -8,10 +8,10 @@ import { nomJalon } from '../src/gantt/libelles.js';
  */
 describe('Nom accessible d’un jalon (D-068)', () => {
   it('GEO-9 : en retard, suffixe « retard »', () => {
-    expect(nomJalon('Jalon', '2027-01-06', ['retard'])).toBe('Jalon, le 06/01/2027, retard');
+    expect(nomJalon('Jalon', '2027-01-06', ['retard'])).toBe('Jalon, le 2027/01/06, retard');
   });
 
   it('GEO-9 : à l’heure, pas de suffixe', () => {
-    expect(nomJalon('Jalon', '2027-01-06', [])).toBe('Jalon, le 06/01/2027');
+    expect(nomJalon('Jalon', '2027-01-06', [])).toBe('Jalon, le 2027/01/06');
   });
 });

@@ -129,16 +129,16 @@ test('E2E-717-r1 : ressource, onglet Absences, congé créé à l’écran ; cas
   });
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
-  await expect(caseAbsence(page, 'Alice Abs, 12/01/2027, Congé, journée')).toHaveText('C');
+  await expect(caseAbsence(page, 'Alice Abs, 2027/01/12, Congé, journée')).toHaveText('C');
   expect(await absencesEnBase()).toEqual(['2027-01-12|2027-01-12|journee|conge']);
 
   await page.getByRole('tab', { name: 'Feuille de temps', exact: true }).click();
   await page.goto('/imputations?semaine=2027-01-11');
-  const c = caseCharge(page, '1 Analyse', 'mar. 12/01');
+  const c = caseCharge(page, '1 Analyse', 'mar. 12 janv.');
   await expect(c).toHaveAttribute('aria-disabled', 'true');
   await expect(c).not.toHaveAttribute('disabled', /.*/);
   await expect(c).toHaveAttribute('title', 'Absence (Congé)');
-  await expect(caseCharge(page, '1 Analyse', 'lun. 11/01')).not.toHaveAttribute(
+  await expect(caseCharge(page, '1 Analyse', 'lun. 11 janv.')).not.toHaveAttribute(
     'aria-disabled',
     'true',
   );
@@ -159,12 +159,12 @@ test('E2E-718-r3 : modifier, supprimer avec confirmation, refus de chevauchement
   await page.clock.setFixedTime(J15);
   await connecterAvec(page, 'alice@absences.test');
   await ouvrirAbsences(page);
-  await caseAbsence(page, 'Alice Abs, 12/01/2027, Congé, journée').click();
+  await caseAbsence(page, 'Alice Abs, 2027/01/12, Congé, journée').click();
   const d = page.getByRole('dialog', { name: "Modifier l'absence", exact: true });
   await d.getByLabel('Motif', { exact: true }).selectOption({ label: 'Formation' });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toBeHidden();
-  await expect(caseAbsence(page, 'Alice Abs, 12/01/2027, Formation, journée')).toHaveText('F');
+  await expect(caseAbsence(page, 'Alice Abs, 2027/01/12, Formation, journée')).toHaveText('F');
 
   await page.getByRole('button', { name: 'Nouvelle absence', exact: true }).click();
   const n = await remplir(page, 'Nouvelle absence', {
@@ -182,12 +182,12 @@ test('E2E-718-r3 : modifier, supprimer avec confirmation, refus de chevauchement
   await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
   await expect(n).toBeHidden();
 
-  await caseAbsence(page, 'Alice Abs, 12/01/2027, Formation, journée').click();
+  await caseAbsence(page, 'Alice Abs, 2027/01/12, Formation, journée').click();
   await page
     .getByRole('dialog', { name: "Modifier l'absence", exact: true })
     .getByRole('button', { name: 'Supprimer', exact: true })
     .click();
-  const conf = page.getByRole('alertdialog', { name: "Supprimer l'absence du 12/01/2027 ?" });
+  const conf = page.getByRole('alertdialog', { name: "Supprimer l'absence du 2027/01/12 ?" });
   // D-452 : la réponse du DELETE est attendue avant la lecture de la base (absence relue sinon, E2E-718-r2).
   const supprimee = page.waitForResponse(
     (r) =>
@@ -235,7 +235,7 @@ test('E2E-719-r1 : chef, formation pour une ressource de son projet ; Accueil, p
   await expect(jour).toHaveCount(1);
   await expect(jour).toHaveAttribute('title', 'Absence (Formation)');
   await expect(
-    cal.getByRole('img', { name: 'PAB · 1 Analyse, du 05/01/2027 au 06/01/2027', exact: true }),
+    cal.getByRole('img', { name: 'PAB · 1 Analyse, du 2027/01/05 au 2027/01/06', exact: true }),
   ).toHaveCount(1);
 });
 
@@ -399,7 +399,7 @@ test('E2E-723-r3 : parcours complet à l’écran, base « administrateur seul �
   await page.goto(`/imputations?onglet=absences&mois=${aaaa}-${mm}`);
   await expect(
     page.getByRole('table', { name: /^Absences de / }).getByRole('button', {
-      name: `${RESSOURCE}, ${jj}/${mm}/${aaaa}, Congé, journée`,
+      name: `${RESSOURCE}, ${aaaa}/${mm}/${jj}, Congé, journée`,
       exact: true,
     }),
   ).toBeVisible();

@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
@@ -7,6 +8,7 @@ import { Case } from '../components/Case';
 import { Confirmation } from '../components/Confirmation';
 import { Dialog, useEnvoiEnCours, useFermeture } from '../components/Dialog';
 import { Chargement, Vide } from '../components/Etat';
+import { ChampDate } from '../components/ChampDate';
 import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
@@ -15,6 +17,16 @@ import { Table, type Colonne } from '../components/Table';
 import { formaterDate, formaterNombre } from '../gantt/libelles';
 import { dateDuJour } from '../dateDuJour';
 import { Link, navigate } from '../router';
+import {
+  lignePeriode,
+  ligneReste,
+  profilEnvoye,
+  profilSaisi,
+  resteLisse,
+  texteRefusCalendrier,
+  type PeriodeConges,
+} from '../profilConges';
+import { PeriodesConges } from './PeriodesConges';
 
 export interface Calendrier {
   id: number;
@@ -25,11 +37,21 @@ export interface Calendrier {
   conges_annuels: number;
   /** Bascule « congés connus jusqu'au » (D-441), AAAA-MM-JJ ou null. */
   conges_connus_jusqu_au: string | null;
+  /** Périodes de congés récurrentes (D-496). */
+  profil_conges: PeriodeConges[];
   feries: { jour: string; libelle: string }[];
 }
 
 /** Numéros ISO 1..7. */
-export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+export const JOURS = [
+  t('Lundi'),
+  t('Mardi'),
+  t('Mercredi'),
+  t('Jeudi'),
+  t('Vendredi'),
+  t('Samedi'),
+  t('Dimanche'),
+];
 const OUVRES_PAR_DEFAUT = [1, 2, 3, 4, 5];
 
 type Etat<T> =
@@ -44,7 +66,7 @@ function useChargement<T>(chemin: string, message: string) {
         setEtat({
           statut: 'erreur',
           message:
-            err instanceof ApiError && err.status === 404 ? 'Calendrier introuvable.' : message,
+            err instanceof ApiError && err.status === 404 ? t('Calendrier introuvable.') : message,
         }),
       );
   }, [chemin, message]);
@@ -66,7 +88,7 @@ function Actions({
   return (
     <div className="flex justify-end gap-2">
       <Button variante="secondaire" onClick={fermer}>
-        Annuler
+        {t('Annuler')}
       </Button>
       <Button type="submit" enCours={enCours}>
         {libelle}
@@ -89,6 +111,7 @@ function FormulaireCalendrier({
   const [jours, setJours] = useState<number[]>(calendrier?.jours_travailles ?? OUVRES_PAR_DEFAUT);
   const [conges, setConges] = useState(String(calendrier?.conges_annuels ?? 0));
   const [connus, setConnus] = useState(calendrier?.conges_connus_jusqu_au ?? '');
+  const [profil, setProfil] = useState(() => profilSaisi(calendrier?.profil_conges ?? []));
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -99,7 +122,7 @@ function FormulaireCalendrier({
     event.preventDefault();
     setErreur(null);
     if (jours.length === 0) {
-      setErreur('Cochez au moins un jour travaillé.');
+      setErreur(t('Cochez au moins un jour travaillé.'));
       return;
     }
     setEnCours(true);
@@ -112,16 +135,20 @@ function FormulaireCalendrier({
           // Congés prévisionnels (D-441) : champ vide = 0 ; date vide = aucune bascule.
           conges_annuels: conges.trim() === '' ? 0 : Number(conges),
           conges_connus_jusqu_au: connus === '' ? null : connus,
+          profil_conges: profilEnvoye(profil),
         },
       });
       onCree();
     } catch (err) {
       setErreur(
-        err instanceof ApiError && err.status === 400
-          ? 'Données invalides : vérifiez le nom, les jours travaillés et les congés prévisionnels.'
-          : calendrier
-            ? 'Enregistrement impossible pour le moment. Réessayez.'
-            : 'Création impossible pour le moment. Réessayez.',
+        texteRefusCalendrier(err) ??
+          (err instanceof ApiError && err.status === 400
+            ? t(
+                'Données invalides : vérifiez le nom, les jours travaillés et les congés prévisionnels.',
+              )
+            : calendrier
+              ? t('Enregistrement impossible pour le moment. Réessayez.')
+              : t('Création impossible pour le moment. Réessayez.')),
       );
       setEnCours(false);
     }
@@ -130,9 +157,9 @@ function FormulaireCalendrier({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-4">
       {erreur && <Notification type="erreur">{erreur}</Notification>}
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-semibold text-texte-fort">Jours travaillés</legend>
+        <legend className="mb-1 font-semibold text-texte-fort">{t('Jours travaillés')}</legend>
         {JOURS.map((libelle, i) => (
           <Case
             key={libelle}
@@ -144,7 +171,7 @@ function FormulaireCalendrier({
       </fieldset>
       <div className="flex flex-wrap items-start gap-3">
         <Field
-          label="Congés prévisionnels (jours par an)"
+          label={t('Congés prévisionnels (jours par an)')}
           className="w-56"
           type="number"
           min={0}
@@ -153,18 +180,18 @@ function FormulaireCalendrier({
           value={conges}
           onChange={(e) => setConges(e.target.value)}
         />
-        <Field
-          label="Congés connus jusqu'au"
+        <ChampDate
+          label={t("Congés connus jusqu'au")}
           className="w-40"
-          type="date"
           value={connus}
-          onChange={(e) => setConnus(e.target.value)}
+          onChange={setConnus}
         />
       </div>
+      <PeriodesConges valeur={profil} onChange={setProfil} />
       <Actions
         onAnnuler={onAnnuler}
         enCours={enCours}
-        libelle={calendrier ? 'Enregistrer' : 'Créer'}
+        libelle={calendrier ? t('Enregistrer') : t('Créer')}
       />
     </form>
   );
@@ -172,7 +199,7 @@ function FormulaireCalendrier({
 
 const COLONNES: Colonne<Calendrier>[] = [
   {
-    titre: 'Nom',
+    titre: t('Nom'),
     cellule: (c) => (
       <Link to={`/calendriers/${c.id}`} className="text-accent underline hover:text-accent-hover">
         {c.nom}
@@ -180,17 +207,17 @@ const COLONNES: Colonne<Calendrier>[] = [
     ),
   },
   {
-    titre: 'Jours travaillés',
+    titre: t('Jours travaillés'),
     cellule: (c) => c.jours_travailles.map((n) => JOURS[n - 1]?.slice(0, 3)).join(', '),
   },
-  { titre: 'Jours fériés', cellule: (c) => c.feries.length },
+  { titre: t('Jours fériés'), cellule: (c) => c.feries.length },
 ];
 
 /** Onglet « Calendriers » de l'écran Utilisateurs (REX-5, D-165). */
 export function OngletCalendriers() {
   const [etat, charger] = useChargement<Calendrier[]>(
     '/api/calendriers',
-    'Impossible de charger les calendriers.',
+    t('Impossible de charger les calendriers.'),
   );
   const [dialogue, setDialogue] = useState(false);
 
@@ -199,17 +226,17 @@ export function OngletCalendriers() {
       <div className="flex justify-end">
         <Button onClick={() => setDialogue(true)}>
           <Plus aria-hidden className="size-4" />
-          Nouveau calendrier
+          {t('Nouveau calendrier')}
         </Button>
       </div>
-      {etat.statut === 'chargement' && <Chargement libelle="Chargement des calendriers…" />}
+      {etat.statut === 'chargement' && <Chargement libelle={t('Chargement des calendriers…')} />}
       {etat.statut === 'erreur' && <Notification type="erreur">{etat.message}</Notification>}
       {etat.statut === 'ok' && etat.donnees.length === 0 && (
-        <Vide>Aucun calendrier pour le moment.</Vide>
+        <Vide>{t('Aucun calendrier pour le moment.')}</Vide>
       )}
       {etat.statut === 'ok' && etat.donnees.length > 0 && (
         <Table
-          legende="Liste des calendriers"
+          legende={t('Liste des calendriers')}
           colonnes={COLONNES}
           lignes={etat.donnees}
           cle={(c) => c.id}
@@ -218,8 +245,8 @@ export function OngletCalendriers() {
       <Dialog
         ouvert={dialogue}
         onOuvertChange={setDialogue}
-        titre="Nouveau calendrier"
-        description="Nommez le calendrier et choisissez les jours travaillés."
+        titre={t('Nouveau calendrier')}
+        description={t('Nommez le calendrier et choisissez les jours travaillés.')}
       >
         <FormulaireCalendrier
           onAnnuler={() => setDialogue(false)}
@@ -257,10 +284,10 @@ function FormulaireFerie({
     } catch (err) {
       setErreur(
         err instanceof ApiError && err.status === 409
-          ? 'Ce jour férié existe déjà.'
+          ? t('Ce jour férié existe déjà.')
           : err instanceof ApiError && err.status === 400
-            ? 'Données invalides : vérifiez la date.'
-            : 'Ajout impossible pour le moment. Réessayez.',
+            ? t('Données invalides : vérifiez la date.')
+            : t('Ajout impossible pour le moment. Réessayez.'),
       );
       setEnCours(false);
     }
@@ -269,15 +296,9 @@ function FormulaireFerie({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-4">
       {erreur && <Notification type="erreur">{erreur}</Notification>}
-      <Field
-        label="Date"
-        type="date"
-        required
-        value={jour}
-        onChange={(e) => setJour(e.target.value)}
-      />
-      <Field label="Libellé" value={libelle} onChange={(e) => setLibelle(e.target.value)} />
-      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle="Ajouter" />
+      <ChampDate label={t('Date')} required value={jour} onChange={setJour} />
+      <Field label={t('Libellé')} value={libelle} onChange={(e) => setLibelle(e.target.value)} />
+      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle={t('Ajouter')} />
     </form>
   );
 }
@@ -290,10 +311,10 @@ interface ResultatPreRemplissage {
 }
 
 const PAYS = [
-  { value: 'FR', label: 'France' },
-  { value: 'IN-KA', label: 'Inde (Bangalore)' },
-  { value: 'TH', label: 'Thaïlande (Bangkok)' },
-  { value: 'SE', label: 'Suède (Stockholm)' },
+  { value: 'FR', label: t('France') },
+  { value: 'IN-KA', label: t('Inde (Bangalore)') },
+  { value: 'TH', label: t('Thaïlande (Bangkok)') },
+  { value: 'SE', label: t('Suède (Stockholm)') },
 ];
 
 /** Pré-remplissage des jours fériés par pays (D-444, SPEC §4 « Jours fériés pré-remplis par pays » point 5). */
@@ -326,8 +347,8 @@ function FormulairePreRemplissage({
     } catch (err) {
       setErreur(
         err instanceof ApiError && err.status === 400
-          ? 'Données invalides : vérifiez le pays et les années (11 années au plus).'
-          : 'Pré-remplissage impossible pour le moment. Réessayez.',
+          ? t('Données invalides : vérifiez le pays et les années (11 années au plus).')
+          : t('Pré-remplissage impossible pour le moment. Réessayez.'),
       );
       setEnCours(false);
     }
@@ -336,10 +357,15 @@ function FormulairePreRemplissage({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-4">
       {erreur && <Notification type="erreur">{erreur}</Notification>}
-      <Select label="Pays" options={PAYS} value={pays} onChange={(e) => setPays(e.target.value)} />
+      <Select
+        label={t('Pays')}
+        options={PAYS}
+        value={pays}
+        onChange={(e) => setPays(e.target.value)}
+      />
       <div className="flex flex-wrap items-start gap-3">
         <Field
-          label="De l'année"
+          label={t("De l'année")}
           className="w-32"
           type="number"
           required
@@ -347,7 +373,7 @@ function FormulairePreRemplissage({
           onChange={(e) => setDe(e.target.value)}
         />
         <Field
-          label="À l'année"
+          label={t("À l'année")}
           className="w-32"
           type="number"
           required
@@ -355,7 +381,7 @@ function FormulairePreRemplissage({
           onChange={(e) => setA(e.target.value)}
         />
       </div>
-      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle="Pré-remplir" />
+      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle={t('Pré-remplir')} />
     </form>
   );
 }
@@ -363,7 +389,7 @@ function FormulairePreRemplissage({
 export function CalendrierDetail({ id }: { id: string }) {
   const [etat, charger] = useChargement<Calendrier>(
     `/api/calendriers/${id}`,
-    'Impossible de charger le calendrier.',
+    t('Impossible de charger le calendrier.'),
   );
   const [dialogue, setDialogue] = useState(false);
   const [preRemplissage, setPreRemplissage] = useState(false);
@@ -377,19 +403,19 @@ export function CalendrierDetail({ id }: { id: string }) {
   const calendrier = etat.statut === 'ok' ? etat.donnees : null;
 
   const colonnesFeries: Colonne<Calendrier['feries'][number]>[] = [
-    { titre: 'Date', cellule: (f) => f.jour },
-    { titre: 'Libellé', cellule: (f) => f.libelle },
+    { titre: t('Date'), cellule: (f) => formaterDate(f.jour) },
+    { titre: t('Libellé'), cellule: (f) => f.libelle },
     ...(calendrier
       ? [
           {
-            titre: 'Actions',
+            titre: t('Actions'),
             cellule: (f: Calendrier['feries'][number]) => (
               <BoutonIcone
-                libelle={`Supprimer le jour férié ${f.jour}`}
+                libelle={t('Supprimer le jour férié {0}', formaterDate(f.jour))}
                 icone={Trash2}
                 onClick={() =>
                   setSuppression({
-                    nom: `le jour férié ${f.jour}`,
+                    nom: t('le jour férié {0}', formaterDate(f.jour)),
                     chemin: `/api/calendriers/${calendrier.id}/feries/${f.jour}`,
                     retour: false,
                   })
@@ -401,15 +427,16 @@ export function CalendrierDetail({ id }: { id: string }) {
       : []),
   ];
 
+  const reste = calendrier ? resteLisse(calendrier.conges_annuels, calendrier.profil_conges) : 0;
   return (
     <Layout
-      titre={calendrier?.nom ?? 'Calendrier'}
+      titre={calendrier?.nom ?? t('Calendrier')}
       actions={
         calendrier && (
           <>
             <Button variante="secondaire" onClick={() => setEdition(true)}>
               <Pencil aria-hidden className="size-4" />
-              Modifier le calendrier
+              {t('Modifier le calendrier')}
             </Button>
             <Button
               variante="secondaire"
@@ -422,7 +449,7 @@ export function CalendrierDetail({ id }: { id: string }) {
               }
             >
               <Trash2 aria-hidden className="size-4" />
-              Supprimer le calendrier
+              {t('Supprimer le calendrier')}
             </Button>
           </>
         )
@@ -432,15 +459,15 @@ export function CalendrierDetail({ id }: { id: string }) {
         to="/utilisateurs?onglet=calendriers"
         className="mb-4 inline-block text-accent underline hover:text-accent-hover"
       >
-        Retour aux calendriers
+        {t('Retour aux calendriers')}
       </Link>
-      {etat.statut === 'chargement' && <Chargement libelle="Chargement du calendrier…" />}
+      {etat.statut === 'chargement' && <Chargement libelle={t('Chargement du calendrier…')} />}
       {etat.statut === 'erreur' && <Notification type="erreur">{etat.message}</Notification>}
       {calendrier && (
         <div className="flex flex-col gap-6">
           <section aria-labelledby="jours-travailles" className="flex flex-col gap-2">
             <h2 id="jours-travailles" className="font-semibold">
-              Jours travaillés
+              {t('Jours travaillés')}
             </h2>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
               {JOURS.map((libelle, i) => (
@@ -456,52 +483,68 @@ export function CalendrierDetail({ id }: { id: string }) {
           </section>
           <section aria-labelledby="conges" className="flex flex-col gap-1">
             <h2 id="conges" className="font-semibold">
-              Congés prévisionnels
+              {t('Congés prévisionnels')}
             </h2>
             {calendrier.conges_annuels > 0 ? (
               <>
-                <p>Forfait : {formaterNombre(calendrier.conges_annuels)} jours par an</p>
+                <p>
+                  {t('Forfait :')} {formaterNombre(calendrier.conges_annuels)} {t('jours par an')}
+                </p>
                 <p>
                   {calendrier.conges_connus_jusqu_au
-                    ? `Congés connus jusqu'au ${formaterDate(calendrier.conges_connus_jusqu_au)}`
-                    : "Aucune date de bascule : le forfait s'applique à toute la période."}
+                    ? t(
+                        "Congés connus jusqu'au {0}",
+                        formaterDate(calendrier.conges_connus_jusqu_au),
+                      )
+                    : t("Aucune date de bascule : le forfait s'applique à toute la période.")}
                 </p>
+                {calendrier.profil_conges.map((p) => (
+                  <p key={p.du}>{lignePeriode(p)}</p>
+                ))}
+                {calendrier.profil_conges.length > 0 && reste > 0 && <p>{ligneReste(reste)}</p>}
               </>
             ) : (
-              <p>Aucun forfait de congés.</p>
+              <p>{t('Aucun forfait de congés.')}</p>
             )}
           </section>
           <section aria-labelledby="feries" className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
               <h2 id="feries" className="font-semibold">
-                Jours fériés
+                {t('Jours fériés')}
               </h2>
               <div className="flex flex-wrap gap-2">
                 <Button variante="secondaire" onClick={() => setPreRemplissage(true)}>
                   <ListPlus aria-hidden className="size-4" />
-                  Pré-remplir les jours fériés
+                  {t('Pré-remplir les jours fériés')}
                 </Button>
                 <Button onClick={() => setDialogue(true)}>
                   <Plus aria-hidden className="size-4" />
-                  Ajouter un jour férié
+                  {t('Ajouter un jour férié')}
                 </Button>
               </div>
             </div>
             {resultat && (
               <Notification type="succes">
-                {`${resultat.ajoutes} jours fériés ajoutés, ${resultat.deja_presents} déjà présents.`}
+                {t(
+                  '{0} jours fériés ajoutés, {1} déjà présents.',
+                  resultat.ajoutes,
+                  resultat.deja_presents,
+                )}
               </Notification>
             )}
             {resultat && resultat.annees_incompletes.length > 0 && (
               <Notification type="avertissement">
-                {`Liste partielle pour ${resultat.annees_incompletes.join(', ')} : seuls les jours fériés à date fixe ont été ajoutés. Complétez les autres à la main.`}
+                {t(
+                  'Liste partielle pour {0} : seuls les jours fériés à date fixe ont été ajoutés. Complétez les autres à la main.',
+                  resultat.annees_incompletes.join(', '),
+                )}
               </Notification>
             )}
             {calendrier.feries.length === 0 ? (
-              <Vide>Aucun jour férié pour le moment.</Vide>
+              <Vide>{t('Aucun jour férié pour le moment.')}</Vide>
             ) : (
               <Table
-                legende="Jours fériés du calendrier"
+                legende={t('Jours fériés du calendrier')}
                 colonnes={colonnesFeries}
                 lignes={calendrier.feries}
                 cle={(f) => f.jour}
@@ -511,8 +554,8 @@ export function CalendrierDetail({ id }: { id: string }) {
           <Dialog
             ouvert={dialogue}
             onOuvertChange={setDialogue}
-            titre="Ajouter un jour férié"
-            description="Indiquez la date et le libellé du jour férié."
+            titre={t('Ajouter un jour férié')}
+            description={t('Indiquez la date et le libellé du jour férié.')}
           >
             <FormulaireFerie
               id={calendrier.id}
@@ -526,8 +569,10 @@ export function CalendrierDetail({ id }: { id: string }) {
           <Dialog
             ouvert={preRemplissage}
             onOuvertChange={setPreRemplissage}
-            titre="Pré-remplir les jours fériés"
-            description="Choisissez le pays et les années. Les dates déjà présentes sont gardées."
+            titre={t('Pré-remplir les jours fériés')}
+            description={t(
+              'Choisissez le pays et les années. Les dates déjà présentes sont gardées.',
+            )}
           >
             <FormulairePreRemplissage
               id={calendrier.id}
@@ -542,8 +587,8 @@ export function CalendrierDetail({ id }: { id: string }) {
           <Dialog
             ouvert={edition}
             onOuvertChange={setEdition}
-            titre="Modifier le calendrier"
-            description="Modifiez le nom, les jours travaillés et les congés prévisionnels."
+            titre={t('Modifier le calendrier')}
+            description={t('Modifiez le nom, les jours travaillés et les congés prévisionnels.')}
           >
             <FormulaireCalendrier
               calendrier={calendrier}

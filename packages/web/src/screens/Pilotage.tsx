@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import * as Tabs from '@radix-ui/react-tabs';
 import { TOUT_ABSENT, type CommandeTout } from './pilotage/tout-deplier';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -5,7 +6,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
-import { Field } from '../components/Field';
+import { ChampDate } from '../components/ChampDate';
 import { Layout } from '../components/Layout';
 import { LienTelechargement } from '../components/LienTelechargement';
 import { Select } from '../components/Select';
@@ -88,7 +89,7 @@ export function Pilotage() {
   const moisCourant = moisDe(aujourdhuiLocal());
   const p = parametresPilotage(recherche, moisCourant, peutCout, debutExercice);
   return (
-    <Layout titre="Pilotage">
+    <Layout titre={t('Pilotage')}>
       <Redirect to={adressePilotage(p)} when={p.corrige} />
       {!litProjets(role) || p.corrige ? null : (
         <Contenu
@@ -308,17 +309,20 @@ function Contenu({
       }
       className="flex min-w-0 flex-col gap-4"
     >
-      <Tabs.List aria-label="Sections du pilotage" className="flex gap-2 border-b border-bordure">
+      <Tabs.List
+        aria-label={t('Sections du pilotage')}
+        className="flex gap-2 border-b border-bordure"
+      >
         <Tabs.Trigger value="charge" className={ONGLET}>
-          Plan de charge
+          {t('Plan de charge')}
         </Tabs.Trigger>
         {peutCout && (
           <Tabs.Trigger value="arretes" className={ONGLET}>
-            Bilan à date
+            {t('Bilan à date')}
           </Tabs.Trigger>
         )}
         <Tabs.Trigger value="ecarts" className={ONGLET}>
-          Analyse des écarts
+          {t('Analyse des écarts')}
         </Tabs.Trigger>
       </Tabs.List>
       {surArretes && (
@@ -356,45 +360,45 @@ function Contenu({
             />
           )}
           <Select
-            label="Équipe"
+            label={t('Équipe')}
             value={valeurEquipe(equipe)}
             onChange={(e) => {
               const v = e.target.value;
               aller({ equipe: v === '' ? 'toutes' : v === 'aucune' ? 'aucune' : Number(v) });
             }}
             options={[
-              { value: '', label: 'Toutes' },
-              { value: 'aucune', label: 'Sans équipe' },
+              { value: '', label: t('Toutes') },
+              { value: 'aucune', label: t('Sans équipe') },
               ...equipes.map((e) => ({ value: String(e.id), label: e.nom })),
             ]}
           />
           {perso ? (
             <>
-              <Field
-                label="De"
+              <ChampDate
+                label={t('De')}
                 type="month"
                 min="2000-01"
                 max="2099-12"
                 id="periode-de"
                 value={brouillon?.de ?? debut}
                 aria-describedby={periodeInvalide ? 'periode-a-erreur' : undefined}
-                onChange={(e) => saisirPerso(e.target.value, brouillon?.a ?? finEffective)}
+                onChange={(v) => saisirPerso(v, brouillon?.a ?? finEffective)}
               />
-              <Field
-                label="À"
+              <ChampDate
+                label={t('À')}
                 type="month"
                 min="2000-01"
                 max="2099-12"
                 id="periode-a"
                 className="relative [&>p]:absolute [&>p]:top-full [&>p]:mt-1 [&>p]:whitespace-nowrap"
                 value={brouillon?.a ?? finEffective}
-                {...(periodeInvalide ? { erreur: 'Période invalide.' } : {})}
-                onChange={(e) => saisirPerso(brouillon?.de ?? debut, e.target.value)}
+                {...(periodeInvalide ? { erreur: t('Période invalide.') } : {})}
+                onChange={(v) => saisirPerso(brouillon?.de ?? debut, v)}
               />
             </>
           ) : exercice ? (
             <Select
-              label="Exercice"
+              label={t('Exercice')}
               value={String(anneeExercice)}
               onChange={(e) => allerExercice(Number(e.target.value))}
               options={listeExercices(moisCourant, debutExercice, anneeExercice).map((o) => ({
@@ -403,18 +407,18 @@ function Contenu({
               }))}
             />
           ) : (
-            <Field
-              label="Mois de départ"
+            <ChampDate
+              label={t('Mois de départ')}
               type="month"
               min="2000-01"
               max="2099-12"
               value={brouillonDebut ?? debut}
-              onChange={(e) => saisirDebut(e.target.value)}
+              onChange={saisirDebut}
               onBlur={() => setBrouillonDebut(null)}
             />
           )}
           <Select
-            label="Période"
+            label={t('Période')}
             value={valeurPeriode}
             onChange={(e) => changerPeriode(e.target.value)}
             options={optionsPeriode(onglet)}
@@ -427,7 +431,7 @@ function Contenu({
               onClick={() => decaler(-1)}
             >
               <ChevronLeft aria-hidden className="size-4" />
-              {exercice ? 'Exercice précédent' : 'Mois précédent'}
+              {exercice ? t('Exercice précédent') : t('Mois précédent')}
             </Button>
             <Button
               variante="secondaire"
@@ -435,13 +439,13 @@ function Contenu({
               disabled={!permis.suivant}
               onClick={() => decaler(1)}
             >
-              {exercice ? 'Exercice suivant' : 'Mois suivant'}
+              {exercice ? t('Exercice suivant') : t('Mois suivant')}
               <ChevronRight aria-hidden className="size-4" />
             </Button>
           </div>
           <div className="flex flex-col gap-1">
             <span id="libelle-affichage" className="font-semibold text-texte-fort">
-              Afficher
+              {t('Afficher')}
             </span>
             <div
               role="radiogroup"
@@ -467,7 +471,7 @@ function Contenu({
             </div>
           </div>
           <Select
-            label="Regroupement"
+            label={t('Regroupement')}
             value={regroupement}
             onChange={(e) =>
               aller({
@@ -488,7 +492,7 @@ function Contenu({
           />
           {tout.visible && (
             <Button variante="secondaire" aria-expanded={tout.toutOuvert} onClick={tout.basculer}>
-              {tout.toutOuvert ? 'Tout replier' : 'Tout déplier'}
+              {tout.toutOuvert ? t('Tout replier') : t('Tout déplier')}
             </Button>
           )}
           <LienTelechargement
@@ -502,7 +506,7 @@ function Contenu({
               ...(surArretes && courant ? { arrete: courant.id } : {}),
             })}
           >
-            Exporter CSV
+            {t('Exporter CSV')}
           </LienTelechargement>
           {onglet === 'charge' && <AideOnglet onglet="charge" etat={aide} envoyer={envoyerAide} />}
         </div>

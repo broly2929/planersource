@@ -35,7 +35,7 @@ import {
 
 const J06 = '2027-01-06T10:00:00';
 const TITRE_ACTIVITE = 'Modifier l’activité';
-const BARRE_Q = 'Tâche Q, du 11/01/2027 au 13/01/2027';
+const BARRE_Q = 'Tâche Q, du 2027/01/11 au 2027/01/13';
 const T_PARENT_ASSIGNE = 'Une activité avec des ressources assignées ne peut pas avoir d’enfant.';
 const T_PARENT_CLOS = 'Le projet ou l’activité parente est clos.';
 const T_HIERARCHIE = 'Une dépendance relie cet élément à l’une de ses activités parentes.';

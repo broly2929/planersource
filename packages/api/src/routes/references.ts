@@ -14,6 +14,7 @@ import {
   supprimerVersion,
   type Version,
 } from '../ecarts/donnees.js';
+import { textesRequete } from '../langue/serveur.js';
 import { exporterEcarts } from '../ecarts/export.js';
 import { identifiant } from '../planning/identifiant.js';
 import { accesProjet, type Acteur } from '../planning/projets.js';
@@ -136,12 +137,13 @@ export function referencesRoutes(app: FastifyInstance, { pool }: AppDeps): void 
     async (request, reply) => {
       const r = await lireEcarts({ user: request.user!, query: request.query });
       if ('statut' in r) return reply.code(r.statut).send(r.corps);
+      const textes = textesRequete(request.user!, await app.parametres.lire());
       // Le code du projet est un nom de fichier : assaini, forme étendue en plus (SEC-11, D-407).
       const nom = `ecarts-${r.code}-${r.version.cree_le.slice(0, 10)}.csv`;
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header('Content-Disposition', enteteFichier(nom))
-        .send(exporterEcarts(r.ecarts));
+        .send(exporterEcarts(r.ecarts, textes));
     },
   );
 }

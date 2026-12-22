@@ -216,7 +216,7 @@ test('E2E-48 un utilisateur non ressource devient ressource par le dialogue', as
   await expect(affectation.getByRole('option', { name: 'Ressource R1-48' })).toHaveCount(1);
 });
 
-test('E2E-49 capacité et calendrier modifiés par le dialogue, relus après rechargement', async ({
+test('E2E-49-r1 capacité et calendrier modifiés par le dialogue, relus après rechargement', async ({
   page,
   request,
 }) => {
@@ -230,9 +230,10 @@ test('E2E-49 capacité et calendrier modifiés par le dialogue, relus après rec
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await expect(await cellule(page, 'Ressource R1-49', 'Capacité')).toHaveText('0.75');
   await expect(await cellule(page, 'Ressource R1-49', 'Calendrier')).toHaveText('Cal R1-49');
-  await expect(await cellule(page, 'Ressource R1-49', 'Ressource')).toHaveText('Oui');
+  const relu = await ouvrirModificationUtilisateur(page, 'Ressource R1-49');
+  await expect(relu.getByLabel('Capacité (j/jour)')).toHaveValue('0.75');
+  await expect(relu.getByRole('checkbox', { name: 'Ressource planifiable' })).toBeChecked();
 });
 
 test('E2E-50 désactivation par le dialogue : badge Inactif, non proposé à l’affectation', async ({
@@ -255,7 +256,7 @@ test('E2E-50 désactivation par le dialogue : badge Inactif, non proposé à l�
   await expect(affectation.getByRole('option', { name: 'Ressource R1-50' })).toHaveCount(0);
 });
 
-test('E2E-51 refus : un utilisateur affecté ne cesse pas d’être ressource', async ({
+test('E2E-51-r1 refus : un utilisateur affecté ne cesse pas d’être ressource', async ({
   page,
   request,
 }) => {
@@ -271,7 +272,8 @@ test('E2E-51 refus : un utilisateur affecté ne cesse pas d’être ressource', 
   await expect(dialog.getByRole('alert')).toContainText(/affect/i);
   await expect(dialog).toBeVisible();
   await page.reload();
-  await expect(await cellule(page, 'Ressource R1-51', 'Ressource')).toHaveText('Oui');
+  const relu = await ouvrirModificationUtilisateur(page, 'Ressource R1-51');
+  await expect(relu.getByRole('checkbox', { name: 'Ressource planifiable' })).toBeChecked();
 });
 
 test('E2E-52 refus : l’administrateur connecté ne se désactive pas', async ({ page }) => {
@@ -352,7 +354,7 @@ test('E2E-54-r2 fiche projet : code, date et clos modifiés, relus après rechar
   // « Pas avant le » et clos ne sont pas relus dans la liste (D-073 2) : dialogue rouvert.
   await page.getByRole('link', { name: 'Projet R1-54' }).click();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
-  await expect(page.getByRole('dialog').getByLabel('Pas avant le')).toHaveValue('2027-02-01');
+  await expect(page.getByRole('dialog').getByLabel('Pas avant le')).toHaveValue('2027/02/01');
   await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Clos' })).toBeChecked();
 });
 
@@ -457,4 +459,14 @@ test('E2E-58-r1 chef de projet sur son projet : pas de champ « Chef de projet �
   await page.getByRole('link', { name: 'Projet R1-58' }).click();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
   await expect(page.getByRole('dialog').getByLabel('Chef de projet')).toBeVisible();
+});
+
+test('E2E-1160 : liste des utilisateurs : sans Identifiant, Initiales, Email, Ressource ni Capacité', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await allerA(page, 'Utilisateurs');
+  await expect(
+    page.getByRole('table', { name: 'Liste des utilisateurs' }).getByRole('columnheader'),
+  ).toHaveText(['Nom', 'Rôle', 'Calendrier', 'Équipe', 'Taux du jour', 'Statut', 'Actions']);
 });

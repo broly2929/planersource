@@ -166,7 +166,7 @@ test('E2E-866-r1 : reste 1 : Mes tâches de la ressource (reste 1) ; Feuille de 
   await expect(tache.getByRole('cell').nth(5)).toHaveText('1');
 
   await page.goto(`/imputations?semaine=${S}`);
-  await expect(caseCharge(page, '1 Tâche A', 'lun. 12/01')).toBeVisible();
+  await expect(caseCharge(page, '1 Tâche A', 'lun. 12 janv.')).toBeVisible();
   await expect(caseReste(page, '1 Tâche A')).toHaveCount(0);
   const derniere = ligneFeuille(page, s.id).locator(':scope > td').last();
   await expect(derniere).toHaveText('1');
@@ -377,8 +377,8 @@ test('E2E-870-r1 : parcours complet, base « administrateur seul » : ressource,
   await page.context().clearCookies();
   await connecterAvec(page, EMAIL);
   await page.goto(`/imputations?semaine=${S}`);
-  await caseCharge(page, '1 Étude 870', 'lun. 12/01').fill('1');
-  await caseCharge(page, '1 Étude 870', 'mar. 13/01').fill('1');
+  await caseCharge(page, '1 Étude 870', 'lun. 12 janv.').fill('1');
+  await caseCharge(page, '1 Étude 870', 'mar. 13 janv.').fill('1');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByText('Feuille enregistrée.', { exact: true })).toBeVisible();
 

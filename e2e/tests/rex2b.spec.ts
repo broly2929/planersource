@@ -81,7 +81,7 @@ test('E2E-75-r1 « Nouveau projet » : « Pas avant le » prérempli à la date 
   await allerA(page, 'Projets');
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Pas avant le')).toHaveValue('2027-01-06');
+  await expect(dialog.getByLabel('Pas avant le')).toHaveValue('2027/01/06');
   await expect(dialog.getByLabel('Date de début')).toHaveCount(0);
   const chef = dialog.getByLabel('Chef de projet');
   await expect(chef.locator('option:checked')).toHaveText('Moi (par défaut)');
@@ -128,7 +128,9 @@ test('E2E-76 liste Projets : colonne « Début » = « — » avant calcul, puis
   expect(relu?.debut_planifie).not.toBe('2027-01-04');
 
   await page.reload();
-  await expect(await cellule(page, 'R2B-76', 'Début')).toHaveText(relu!.debut_planifie!);
+  await expect(await cellule(page, 'R2B-76', 'Début')).toHaveText(
+    relu!.debut_planifie!.replaceAll('-', '/'),
+  );
 });
 
 test('E2E-77-r1 « Modifier le projet » : « Pas avant le » pour un projet ordinaire, « Date de début » pour un modèle, une création de modèle et une copie', async ({
@@ -145,20 +147,20 @@ test('E2E-77-r1 « Modifier le projet » : « Pas avant le » pour un projet ord
   await page.getByRole('link', { name: 'Projet R2B-77' }).click();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
   let dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Pas avant le')).toHaveValue('2027-01-04');
+  await expect(dialog.getByLabel('Pas avant le')).toHaveValue('2027/01/04');
   await expect(dialog.getByLabel('Date de début')).toHaveCount(0);
   await dialog.getByLabel('Pas avant le').fill('2027-03-01');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
   await page.getByRole('button', { name: 'Modifier le projet' }).click();
-  await expect(page.getByRole('dialog').getByLabel('Pas avant le')).toHaveValue('2027-03-01');
+  await expect(page.getByRole('dialog').getByLabel('Pas avant le')).toHaveValue('2027/03/01');
   await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
 
   await ouvrirModeles(page);
   await page.getByRole('button', { name: 'Modifier Modèle R2B-77', exact: true }).click();
   dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Date de début')).toHaveValue('2027-01-04');
+  await expect(dialog.getByLabel('Date de début')).toHaveValue('2027/01/04');
   await expect(dialog.getByLabel('Pas avant le')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Annuler' }).click();
 

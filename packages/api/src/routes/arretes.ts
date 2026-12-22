@@ -9,17 +9,17 @@ import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin } from './acces.js';
 import { requireMontants } from '../droits/montants.js';
 import { peutEnregistrerArretes } from '../planning/perimetre.js';
+import { libellesDans, textesRequete } from '../langue/serveur.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { lireParametresPlan } from './plan-de-charge.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
+import { SANS_CONTROLE } from '../planning/texte.js';
 import { rattraper } from '../planning/imputation-auto.js';
 import { enteteFichier } from '../export/nom-fichier.js';
 
 const INVALIDE = { erreur: 'Données invalides' };
 const INTROUVABLE = { erreur: 'Introuvable' };
 
-// Aucun caractère de contrôle dans un nom (SEC-68, D-410 (5)) : le NUL fait refuser l'écriture par PostgreSQL (500).
-const SANS_CONTROLE = /^[^\u0000-\u001f\u007f-\u009f]*$/;
 const corps = z.strictObject({
   nom: z.string().trim().min(1).max(100).regex(SANS_CONTROLE),
   date_arrete: z.string(),
@@ -133,8 +133,12 @@ export function arretesRoutes(
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null) return reply.code(404).send(INTROUVABLE);
-      const libelles = libellesDeEtat(await app.parametres.lire());
-      const e = await enInstantane(pool, (db) => exporterArrete(db, request.user!, id, libelles));
+      const parametres = await app.parametres.lire();
+      const textes = textesRequete(request.user!, parametres);
+      const libelles = libellesDans(textes, libellesDeEtat(parametres));
+      const e = await enInstantane(pool, (db) =>
+        exporterArrete(db, request.user!, id, libelles, textes),
+      );
       if (!e) return reply.code(404).send(INTROUVABLE);
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')

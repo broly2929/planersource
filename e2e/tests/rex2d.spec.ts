@@ -85,7 +85,23 @@ async function seConnecter(page: Page, identifiant: string, motDePasse: string):
   return !(await refus.isVisible());
 }
 
-test('E2E-71-r2 création sans email avec Identifiant et Initiales : la ligne les affiche, l’utilisateur se connecte avec l’identifiant', async ({
+/** Fiche relue dans « Modifier <nom> » (D-493 : ces champs ne sont plus dans la liste). */
+async function verifierFiche(
+  page: Page,
+  nom: string,
+  v: { identifiant: string; initiales: string; email: string },
+) {
+  await page.reload();
+  await page.getByRole('button', { name: `Modifier ${nom}` }).click();
+  const fiche = page.getByRole('dialog');
+  await expect(fiche.getByLabel('Identifiant')).toHaveValue(v.identifiant);
+  await expect(fiche.getByLabel('Initiales')).toHaveValue(v.initiales);
+  await expect(fiche.getByLabel('Email')).toHaveValue(v.email);
+  await fiche.getByRole('button', { name: 'Annuler' }).click();
+  await expect(fiche).toBeHidden();
+}
+
+test('E2E-71-r3 création sans email avec Identifiant et Initiales : le dialogue les relit, l’utilisateur se connecte avec l’identifiant', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -95,14 +111,13 @@ test('E2E-71-r2 création sans email avec Identifiant et Initiales : la ligne le
     initiales: 'B7',
     motDePasse: 'mot-de-passe-a',
   });
-  const ligne = page.getByRole('row', { name: /Bob R2-71/ });
-  await expect(ligne).toContainText('bob71');
-  await expect(ligne).toContainText('B7');
+  await expect(page.getByRole('row', { name: /Bob R2-71/ })).toBeVisible();
+  await verifierFiche(page, 'Bob R2-71', { identifiant: 'bob71', initiales: 'B7', email: '' });
   await deconnecter(page);
   expect(await seConnecter(page, 'bob71', 'mot-de-passe-a'), 'connexion avec « bob71 »').toBe(true);
 });
 
-test('E2E-72-r2 « Modifier <nom> » : identifiant et initiales changés, email vidé ; la ligne est à jour, le nouvel identifiant connecte', async ({
+test('E2E-72-r3 « Modifier <nom> » : identifiant et initiales changés, email vidé ; la fiche est à jour, le nouvel identifiant connecte', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -113,7 +128,7 @@ test('E2E-72-r2 « Modifier <nom> » : identifiant et initiales changés, email 
     email: 'eve72@rex2d.test',
     motDePasse: 'mot-de-passe-a',
   });
-  await expect(page.getByRole('row', { name: /Eve R2-72/ })).toContainText('ancien72');
+  await expect(page.getByRole('row', { name: /Eve R2-72/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Modifier Eve R2-72' }).click();
   const dialog = page.getByRole('dialog');
@@ -123,10 +138,7 @@ test('E2E-72-r2 « Modifier <nom> » : identifiant et initiales changés, email 
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
 
-  const ligne = page.getByRole('row', { name: /Eve R2-72/ });
-  await expect(ligne).toContainText('nouveau72');
-  await expect(ligne).toContainText('NV');
-  await expect(ligne).not.toContainText('eve72@rex2d.test');
+  await verifierFiche(page, 'Eve R2-72', { identifiant: 'nouveau72', initiales: 'NV', email: '' });
   await deconnecter(page);
   expect(
     await seConnecter(page, 'nouveau72', 'mot-de-passe-a'),

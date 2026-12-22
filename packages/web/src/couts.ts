@@ -1,3 +1,4 @@
+import { langueCourante, t } from './langue';
 import { formaterMonnaie, MONNAIE_DEFAUT, symboleMonnaie } from '@planersource/engine';
 import { dateDuJour } from './dateDuJour';
 /** Taux journalier et OTP côté web (D-225, SPEC §12.1, §12.2). */
@@ -28,11 +29,11 @@ export function definirMonnaieAffichage(monnaie: string): void {
 }
 export const monnaieCourante = (): string => monnaieAffichage;
 /** Symbole de la monnaie de l'instance (« € », « $US », …), pour les libellés d'écran (« Montant (€) »). */
-export const symboleCourant = (): string => symboleMonnaie(monnaieAffichage);
+export const symboleCourant = (): string => symboleMonnaie(monnaieAffichage, langueCourante());
 
 /** « 1 234,50 € » : deux décimales, virgule, espace insécable pour les milliers et avant le symbole (monnaie : D-376). */
 export function formatMontant(n: number, monnaie: string = monnaieAffichage): string {
-  return formaterMonnaie(n, monnaie);
+  return formaterMonnaie(n, monnaie, langueCourante());
 }
 
 const MAX_MONTANT = 999999.99;
@@ -55,8 +56,8 @@ export interface OtpLecture {
 export function aideOtp(o: OtpLecture): string | null {
   if (o.otp !== null || o.otp_effectif === null || o.otp_source === null) return null;
   return o.otp_source.libelle === null
-    ? `Hérité d'un projet parent : ${o.otp_effectif}`
-    : `Hérité de ${o.otp_source.libelle} : ${o.otp_effectif}`;
+    ? t("Hérité d'un projet parent : {0}", o.otp_effectif)
+    : t('Hérité de {0} : {1}', o.otp_source.libelle, o.otp_effectif);
 }
 
 /** Date du jour du navigateur, AAAA-MM-JJ (heure locale). */

@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useDialoguePret } from '../../components/Dialog';
@@ -28,7 +29,7 @@ export function ChampParent({
   if (lignes === null) return null;
   return (
     <Select
-      label="Activité parente"
+      label={t('Activité parente')}
       value={valeur}
       onChange={(e) => onChange(e.target.value)}
       options={optionsParent(lignes, id)}
@@ -44,8 +45,9 @@ export class ErreurDeplacement {
 export class ErreurApresDeplacement {
   constructor(readonly cause: unknown) {}
 }
-export const MESSAGE_APRES_DEPLACEMENT =
-  'Le déplacement est fait, mais les champs ne sont pas enregistrés.';
+export const MESSAGE_APRES_DEPLACEMENT = t(
+  'Le déplacement est fait, mais les champs ne sont pas enregistrés.',
+);
 
 /** Texte d'une erreur d'enregistrement avec déplacement (SPEC §6 « Saisie des activités » 1). */
 export function texteErreurSaisie(err: unknown, cible?: 'element'): string {

@@ -56,18 +56,18 @@ describe('Textes du Gantt (D-149 (8))', () => {
   it('GEO-39 : nom accessible d’un jalon avec date client', () => {
     expect(
       nomJalon('Jalon', '2027-01-08', [], { date: '2027-01-06', ecart: 2, depasse: true }),
-    ).toBe('Jalon, le 08/01/2027, date client 06/01/2027, écart +2 j, engagement client dépassé');
+    ).toBe('Jalon, le 2027/01/08, date client 2027/01/06, écart +2 j, engagement client dépassé');
     expect(
       nomJalon('Jalon', '2027-01-08', ['retard'], {
         date: '2027-01-11',
         ecart: -3,
         depasse: false,
       }),
-    ).toBe('Jalon, le 08/01/2027, retard, date client 11/01/2027, écart −3 j');
+    ).toBe('Jalon, le 2027/01/08, retard, date client 2027/01/11, écart −3 j');
     expect(
       nomJalon('Jalon', '2027-01-08', [], { date: '2027-01-08', ecart: 0, depasse: false }),
-    ).toBe('Jalon, le 08/01/2027, date client 08/01/2027, écart 0 j');
-    expect(nomJalon('Jalon', '2027-01-08', [])).toBe('Jalon, le 08/01/2027');
+    ).toBe('Jalon, le 2027/01/08, date client 2027/01/08, écart 0 j');
+    expect(nomJalon('Jalon', '2027-01-08', [])).toBe('Jalon, le 2027/01/08');
   });
 });
 

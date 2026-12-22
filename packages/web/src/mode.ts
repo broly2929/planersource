@@ -1,3 +1,4 @@
+import { t } from './langue';
 /**
  * Choix d'affichage (SPEC §8 « Paramètres (param, D-374) » point 7, lot param-3, D-382 ; trois choix depuis le lot
  * param-5, D-393). Choix par utilisateur, gardé dans le navigateur (`localStorage`) : aucune API. `origine` : palette
@@ -15,9 +16,9 @@ export const CHOIX_MODE: readonly ChoixMode[] = ['origine', 'sombre', 'organisat
 
 /** Options de la commande, dans l'ordre d'affichage ; le nom complet sert d'infobulle et de libellé accessible. */
 export const OPTIONS_MODE: readonly { valeur: ChoixMode; libelle: string }[] = [
-  { valeur: 'origine', libelle: 'Clair (couleurs PlanerSource)' },
-  { valeur: 'sombre', libelle: 'Sombre' },
-  { valeur: 'organisation', libelle: 'Couleurs de l’organisation' },
+  { valeur: 'origine', libelle: t('Clair (couleurs PlanerSource)') },
+  { valeur: 'sombre', libelle: t('Sombre') },
+  { valeur: 'organisation', libelle: t('Couleurs de l’organisation') },
 ];
 
 export const modeDe = (choix: ChoixMode): ModeResolu => (choix === 'sombre' ? 'sombre' : 'clair');

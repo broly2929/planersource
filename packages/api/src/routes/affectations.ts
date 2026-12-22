@@ -8,6 +8,7 @@ import {
   estRessourceActive,
   lireAffectation,
   lireAffectations,
+  MAX_AFFECTATIONS,
   modifierAffectation,
   supprimerAffectation,
 } from '../planning/affectations.js';
@@ -34,7 +35,7 @@ const lot = z
   .strictObject({
     ressource_ids: z
       .array(idCorps)
-      .max(500)
+      .max(MAX_AFFECTATIONS)
       .refine((ids) => new Set(ids).size === ids.length)
       .optional(),
     equipe_id: idCorps.optional(),
@@ -143,6 +144,11 @@ export function affectationsRoutes(
         throw err;
       }
       if (r === 'equipe_inconnue') return reply.code(422).send({ erreur: 'Équipe inconnue' });
+      if (r === 'trop_de_ressources') {
+        return reply
+          .code(422)
+          .send({ erreur: `Affectation limitée à ${MAX_AFFECTATIONS} ressources à la fois` });
+      }
       if (r === 'ressource_inactive') return reply.code(422).send(RESSOURCE_INACTIVE);
       // SEC-160 : un seul rattrapage pour toutes les ressources créées
       if (r.creees.length > 0) {

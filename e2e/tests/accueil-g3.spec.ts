@@ -72,7 +72,7 @@ async function nomsAffiches(page: Page): Promise<string[]> {
 }
 
 /** « 2027-01-04 » → « 04/01/2027 ». */
-const jjmmaaaa = (iso: string) => iso.split('-').reverse().join('/');
+const aaaammjj = (iso: string) => iso.replaceAll('-', '/');
 
 /** Compte les requêtes GET /api/projets/:id/gantt par identifiant. */
 function compterGantt(page: Page): Map<number, number> {
@@ -164,11 +164,11 @@ test('E2E-93-r5 dépliage d’un projet calculé : lignes, badge Jalon, barres, 
     await expect(l.getByRole('link')).toHaveCount(0);
     if (e.type === 'jalon') {
       const date = e.date_planifiee!;
-      await expect(l.getByRole('cell').nth(1)).toHaveText(jjmmaaaa(date));
-      await expect(l.getByRole('cell').nth(2)).toHaveText(jjmmaaaa(date));
+      await expect(l.getByRole('cell').nth(1)).toHaveText(aaaammjj(date));
+      await expect(l.getByRole('cell').nth(2)).toHaveText(aaaammjj(date));
     } else {
-      await expect(l.getByRole('cell').nth(1)).toHaveText(jjmmaaaa(e.debut_planifie!));
-      await expect(l.getByRole('cell').nth(2)).toHaveText(jjmmaaaa(e.fin_planifiee!));
+      await expect(l.getByRole('cell').nth(1)).toHaveText(aaaammjj(e.debut_planifie!));
+      await expect(l.getByRole('cell').nth(2)).toHaveText(aaaammjj(e.fin_planifiee!));
     }
     await expect(l.getByRole('cell').nth(3)).toHaveText(e.drapeaux.length ? /\S/ : '');
   }
@@ -180,8 +180,8 @@ test('E2E-93-r5 dépliage d’un projet calculé : lignes, badge Jalon, barres, 
   for (const e of elements) {
     const nom =
       e.type === 'jalon'
-        ? `${e.nom}, le ${jjmmaaaa(e.date_planifiee!)}`
-        : `${e.nom}, du ${jjmmaaaa(e.debut_planifie!)} au ${jjmmaaaa(e.fin_planifiee!)}`;
+        ? `${e.nom}, le ${aaaammjj(e.date_planifiee!)}`
+        : `${e.nom}, du ${aaaammjj(e.debut_planifie!)} au ${aaaammjj(e.fin_planifiee!)}`;
     const barre = cal.getByRole('img', { name: nom, exact: true });
     await expect(barre).toHaveCount(1);
     await expect(barre).toHaveAttribute('data-element-id', String(e.id));

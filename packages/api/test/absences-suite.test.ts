@@ -60,7 +60,7 @@ describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', 
   const ctx = useTestApp(() => JOUR);
 
   // Révision ASU-1-r2 (D-031, D-440) : horizon D0 + 10 ans ; avant : 04/01/2030.
-  it('ASU-1-r2 : un calcul de D0 04/01/2027 ne reçoit aucun jour d’absence postérieur à l’horizon (04/01/2037) (AB-13)', async () => {
+  it('ASU-1-r2 : un calcul de D0 2027/01/04 ne reçoit aucun jour d’absence postérieur à l’horizon (2037/01/04) (AB-13)', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
     const p = await creerProjet(ctx, admin);
@@ -79,7 +79,7 @@ describe('absences-suite, dépliage borné (SPEC §4 point 22, AB-13, SEC-21)', 
     expect(siennes.some((a) => a.jour > '2030-01-04')).toBe(true);
   });
 
-  it('ASU-2-r1 : une lecture dépliée du 04/01 au 08/01/2027 d’une absence jusqu’en 99999 rend 5 jours en moins de 2 s (AB-13)', async () => {
+  it('ASU-2-r1 : une lecture dépliée du 04/01 au 2027/01/08 d’une absence jusqu’en 99999 rend 5 jours en moins de 2 s (AB-13)', async () => {
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
     await insererAbsenceHeritee(ctx, alice.id, '2027-01-04', '99999-12-31');
     const client = await ctx.pool.connect();

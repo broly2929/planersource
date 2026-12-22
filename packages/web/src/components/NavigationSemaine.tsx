@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from './Button';
 import { decalerSemaine, libelleSemaine, lundiDe } from '../imputations/logique';
@@ -26,14 +27,14 @@ export function NavigationSemaine({
         onClick={() => onChanger(decalerSemaine(semaine, -1))}
       >
         <ChevronLeft aria-hidden className="size-4" />
-        Semaine précédente
+        {t('Semaine précédente')}
       </Button>
       <Button
         variante="secondaire"
         className="px-2!"
         onClick={() => onChanger(lundiDe(aujourdhui))}
       >
-        Cette semaine
+        {t('Cette semaine')}
       </Button>
       <Button
         variante="secondaire"
@@ -41,7 +42,7 @@ export function NavigationSemaine({
         disabled={suivantDesactive}
         onClick={() => onChanger(decalerSemaine(semaine, 1))}
       >
-        Semaine suivante
+        {t('Semaine suivante')}
         <ChevronRight aria-hidden className="size-4" />
       </Button>
       <p className="px-1 font-semibold whitespace-nowrap">{libelleSemaine(semaine)}</p>

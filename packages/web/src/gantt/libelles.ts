@@ -1,12 +1,14 @@
+import { formaterJour } from '../dates';
+import { nombreAffiche, t } from '../langue';
 import { libelleMode } from '../modes';
 
 /** Libellés français du Gantt (D-066 6) et formatages d'affichage ; les modes : `modes.ts` (D-123 (5)). */
 
 const DRAPEAUX: Record<string, string> = {
-  retard: 'Retard',
-  debut_non_respecte: 'Début non respecté',
-  surcharge: 'Surcharge',
-  dependance_non_respectee: 'Dépendance non respectée',
+  retard: t('Retard'),
+  debut_non_respecte: t('Début non respecté'),
+  surcharge: t('Surcharge'),
+  dependance_non_respectee: t('Dépendance non respectée'),
 };
 
 export { libelleMode };
@@ -17,16 +19,15 @@ export const libelleInitiales = (initiales: string[]): string => initiales.join(
 
 export const VIDE = '—';
 
-/** AAAA-MM-JJ → JJ/MM/AAAA ; « — » si absent. */
+/** AAAA-MM-JJ → AAAA/MM/JJ ; « — » si absent. */
 export function formaterDate(date: string | null): string {
   if (!date) return VIDE;
-  const [a, m, j] = date.split('-');
-  return `${j}/${m}/${a}`;
+  return formaterJour(date);
 }
 
 /** Nombre à virgule décimale (3 → « 3 », 2.5 → « 2,5 »). */
 export function formaterNombre(n: number | null): string {
-  return n === null ? VIDE : String(n).replace('.', ',');
+  return n === null ? VIDE : nombreAffiche(n);
 }
 
 /** Avancement en pourcentage : « 0 % », « 12,5 % » ; « — » si vide. */
@@ -35,7 +36,7 @@ export function formaterAvancement(n: number | null): string {
 }
 
 /**
- * Nom accessible d'une barre (D-066 12) : « A, du 04/01/2027 au 06/01/2027, retard ». Feuille ETAL ouverte
+ * Nom accessible d'une barre (D-066 12) : « A, du 2027/01/04 au 2027/01/06, retard ». Feuille ETAL ouverte
  * (D-299) : « A, du … au …, après <Après>, avant <Avant> » avant les drapeaux.
  */
 export function nomBarre(
@@ -45,35 +46,35 @@ export function nomBarre(
   drapeaux: string[],
   bornes?: { apres: string; avant: string },
 ): string {
-  return [`${nom}, du ${formaterDate(debut)} au ${formaterDate(fin)}`]
-    .concat(bornes ? [`après ${bornes.apres}`, `avant ${bornes.avant}`] : [])
+  return [t('{0}, du {1} au {2}', nom, formaterDate(debut), formaterDate(fin))]
+    .concat(bornes ? [t('après {0}', bornes.apres), t('avant {0}', bornes.avant)] : [])
     .concat(drapeaux.map((d) => libelleDrapeau(d).toLowerCase()))
     .join(', ');
 }
 
 /** Texte d'écart client : « +2 j », « −3 j » (moins typographique), « 0 j » (D-149 (8c)). */
 export function formaterEcartClient(ecart: number): string {
-  if (ecart > 0) return `+${ecart} j`;
-  if (ecart < 0) return `−${-ecart} j`;
-  return '0 j';
+  if (ecart > 0) return t('+{0} j', ecart);
+  if (ecart < 0) return t('−{0} j', -ecart);
+  return t('0 j');
 }
 
-/** Nom accessible d'un jalon (D-066 12, D-068) : « Jalon, le 06/01/2027 », puis « , retard » si en retard. Avec une date client (D-149 (8e)) : « , date client JJ/MM/AAAA, écart +N j[, engagement client dépassé] ». */
+/** Nom accessible d'un jalon (D-066 12, D-068) : « Jalon, le 2027/01/06 », puis « , retard » si en retard. Avec une date client (D-149 (8e)) : « , date client AAAA/MM/JJ, écart +N j[, engagement client dépassé] ». */
 export function nomJalon(
   nom: string,
   date: string,
   drapeaux: string[],
   client?: { date: string; ecart: number; depasse: boolean },
 ): string {
-  const parties = [`${nom}, le ${formaterDate(date)}`].concat(
+  const parties = [t('{0}, le {1}', nom, formaterDate(date))].concat(
     drapeaux.map((d) => libelleDrapeau(d).toLowerCase()),
   );
   if (client) {
     parties.push(
-      `date client ${formaterDate(client.date)}`,
-      `écart ${formaterEcartClient(client.ecart)}`,
+      t('date client {0}', formaterDate(client.date)),
+      t('écart {0}', formaterEcartClient(client.ecart)),
     );
-    if (client.depasse) parties.push('engagement client dépassé');
+    if (client.depasse) parties.push(t('engagement client dépassé'));
   }
   return parties.join(', ');
 }

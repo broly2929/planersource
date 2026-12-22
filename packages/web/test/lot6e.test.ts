@@ -90,8 +90,8 @@ describe('Accueil : planning d’une ressource (lot 6e, D-157)', () => {
       drapeaux: ['retard'],
     };
     const masquee = { ...clair, projet: null, activite: null, drapeaux: [] };
-    expect(nomBarreRessource(clair)).toBe('P1 · 1.2 Analyse, du 04/01/2027 au 06/01/2027, retard');
-    expect(nomBarreRessource(masquee)).toBe('Autre projet, du 04/01/2027 au 06/01/2027');
+    expect(nomBarreRessource(clair)).toBe('P1 · 1.2 Analyse, du 2027/01/04 au 2027/01/06, retard');
+    expect(nomBarreRessource(masquee)).toBe('Autre projet, du 2027/01/04 au 2027/01/06');
     expect(celluleProjet(clair)).toBe('P1');
     expect(celluleProjet(masquee)).toBe('Autre projet');
     expect(celluleActivite(clair)).toBe('1.2 Analyse');

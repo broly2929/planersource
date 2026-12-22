@@ -57,7 +57,7 @@ test('E2E-786-r1 : « Modifier l’absence », fin à 367 jours : message du poi
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
   await page.getByRole('tab', { name: 'Absences', exact: true }).click();
   await page
-    .getByRole('button', { name: 'Alice HT, 12/01/2027, Congé, journée', exact: true })
+    .getByRole('button', { name: 'Alice HT, 2027/01/12, Congé, journée', exact: true })
     .click();
   const d = page.getByRole('dialog', { name: "Modifier l'absence", exact: true });
   await d.getByLabel('Du', { exact: true }).fill('2027-01-01');
@@ -88,7 +88,7 @@ test('E2E-787 : onglet Équipes, changer le taux de l’équipe puis fermer le d
 
   await page.getByRole('button', { name: 'Taux de Dev 787', exact: true }).click();
   const d = page.getByRole('dialog', { name: "Taux de l'équipe Dev 787", exact: true });
-  await d.getByRole('button', { name: 'Modifier le taux du 01/01/2027' }).click();
+  await d.getByRole('button', { name: 'Modifier le taux du 2027/01/01' }).click();
   const m = page.getByRole('dialog', { name: 'Modifier le taux' });
   await m.getByLabel('Montant (€)').fill('650,25');
   await m.getByRole('button', { name: 'Enregistrer' }).click();

@@ -1,3 +1,4 @@
+import { t } from '../../langue';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useAnnuaire, type EntreeAnnuaire } from '../../annuaire';
@@ -5,6 +6,7 @@ import { useAuth } from '../../auth';
 import { Case } from '../../components/Case';
 import { Dialog, useDialoguePret } from '../../components/Dialog';
 import { Chargement } from '../../components/Etat';
+import { ChampDate } from '../../components/ChampDate';
 import { Field } from '../../components/Field';
 import { Notification } from '../../components/Notification';
 import { Select } from '../../components/Select';
@@ -59,7 +61,7 @@ function Formulaire({
       : null;
   const aide = otp.trim() === '' && p.otp === null && heritage ? aideOtp(heritage) : null;
   const optionsParent = [
-    { value: '', label: 'Aucun (projet racine)' },
+    { value: '', label: t('Aucun (projet racine)') },
     ...optionsProjetParent(projets, p.id),
   ];
   // Chef de projet : administrateur seul (D-072) ; sur un modèle aussi (D-327 (2c)), parmi les administrateurs actifs.
@@ -79,25 +81,24 @@ function Formulaire({
 
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       envoyer={() => api(`/api/projets/${p.id}`, { method: 'PATCH', body: modifies() })}
       onSucces={onSucces}
       onAnnuler={onAnnuler}
       conflit={CODE_UTILISE}
       cible="projet"
     >
-      <Field label="Code" required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
-      <Field
-        label={p.est_modele ? 'Date de début' : 'Pas avant le'}
-        type="date"
+      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <ChampDate
+        label={p.est_modele ? t('Date de début') : t('Pas avant le')}
         required
         value={debut}
-        onChange={(e) => setDebut(e.target.value)}
+        onChange={setDebut}
       />
       {avecChef && (
         <Select
-          label="Chef de projet"
+          label={t('Chef de projet')}
           value={chef}
           onChange={(e) => setChef(e.target.value)}
           options={options}
@@ -105,14 +106,14 @@ function Formulaire({
       )}
       {!p.est_modele && (
         <Select
-          label="Projet parent"
+          label={t('Projet parent')}
           value={parent}
           onChange={(e) => setParent(e.target.value)}
           options={optionsParent}
         />
       )}
       <ChampOtp valeur={otp} onChange={setOtp} aide={aide} />
-      <Case label="Clos" checked={clos} onChange={(e) => setClos(e.target.checked)} />
+      <Case label={t('Clos')} checked={clos} onChange={(e) => setClos(e.target.checked)} />
     </FormulaireDialogue>
   );
 }
@@ -139,15 +140,17 @@ export function DialogueModifProjet({
     <Dialog
       ouvert
       onOuvertChange={(ouvert) => !ouvert && onFermer()}
-      titre="Modifier le projet"
-      description="Modifiez le code, le nom, la date de début (« pas avant le » pour un projet), la priorité et l’état."
+      titre={t('Modifier le projet')}
+      description={t(
+        'Modifiez le code, le nom, la date de début (« pas avant le » pour un projet), la priorité et l’état.',
+      )}
     >
-      {etat.statut === 'chargement' && <Chargement libelle="Chargement du projet…" />}
+      {etat.statut === 'chargement' && <Chargement libelle={t('Chargement du projet…')} />}
       {etat.statut === 'erreur' && (
-        <Notification type="erreur">Impossible de charger le projet.</Notification>
+        <Notification type="erreur">{t('Impossible de charger le projet.')}</Notification>
       )}
       {etat.statut === 'ok' && liste.statut === 'chargement' && (
-        <Chargement libelle="Chargement du projet…" />
+        <Chargement libelle={t('Chargement du projet…')} />
       )}
       {etat.statut === 'ok' && liste.statut !== 'chargement' && (
         <Formulaire

@@ -1,3 +1,4 @@
+import { nomUtilisateur, t } from '../langue';
 import { Check, Download, Eye, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { aDroitsDeChef, api, ApiError } from '../api';
@@ -55,7 +56,7 @@ const messageDe = (err: unknown): string =>
     : messageRefusValidation(0);
 
 /** Sa propre feuille est validée par un autre valideur (D-274, SEC-3a). */
-const FEUILLE_PROPRE = 'Votre feuille est validée par un autre valideur.';
+const FEUILLE_PROPRE = t('Votre feuille est validée par un autre valideur.');
 
 export function Validation() {
   const { etat } = useAuth();
@@ -69,11 +70,11 @@ export function Validation() {
   const aCorriger = corrigee || recherche.get('onglet') !== 'validation';
 
   return (
-    <Layout titre="Validation des feuilles de temps">
+    <Layout titre={t('Validation des feuilles de temps')}>
       <Onglets>
         <Redirect to={adresse(semaine)} when={aCorriger} />
         {!autorise ? (
-          <Vide>Accès réservé aux chefs de projet et aux administrateurs.</Vide>
+          <Vide>{t('Accès réservé aux chefs de projet et aux administrateurs.')}</Vide>
         ) : aCorriger ? null : (
           <Liste semaine={semaine} aujourdhui={aujourdhui} />
         )}
@@ -120,7 +121,9 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
         const r = await api<{ feuilles: FeuilleValidation[] }>(
           `/api/validations?semaine=${semaine}`,
         );
-        setFeuilles(r.feuilles);
+        setFeuilles(
+          r.feuilles.map((f) => ({ ...f, ressource_nom: nomUtilisateur(f.ressource_nom) })),
+        );
         if (rendreFocus) setAFocaliser(rendreFocus);
         setErreurChargement(false);
       } catch {
@@ -147,13 +150,13 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
     } else {
       const verbe =
         cible.genre === 'voir'
-          ? 'Voir'
+          ? t('Voir')
           : cible.action === 'valider'
-            ? 'Valider'
+            ? t('Valider')
             : cible.action === 'rejeter'
-              ? 'Rejeter'
-              : 'Dévalider';
-      const nom = `${verbe} la feuille de ${f.ressource_nom}`;
+              ? t('Rejeter')
+              : t('Dévalider');
+      const nom = t('{0} la feuille de {1}', verbe, f.ressource_nom);
       [...(tableau.current?.querySelectorAll('button') ?? [])]
         .find((b) => b.getAttribute('aria-label') === nom)
         ?.focus();
@@ -199,7 +202,7 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
         />
         <Button variante="secondaire" className="ml-2" onClick={ouvrir(() => setExporter(true))}>
           <Download aria-hidden className="size-4" />
-          Exporter CSV
+          {t('Exporter CSV')}
         </Button>
       </div>
 
@@ -207,27 +210,29 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
       {alerteRefus && <Notification type="erreur">{alerteRefus}</Notification>}
 
       {erreurChargement ? (
-        <Notification type="erreur">Impossible de charger les feuilles de temps.</Notification>
+        <Notification type="erreur">
+          {t('Impossible de charger les feuilles de temps.')}
+        </Notification>
       ) : feuilles === null ? (
         <Chargement />
       ) : feuilles.length === 0 ? (
-        <Vide>Aucune feuille de temps pour cette semaine.</Vide>
+        <Vide>{t('Aucune feuille de temps pour cette semaine.')}</Vide>
       ) : (
         <Table
-          legende="Feuilles de temps à valider"
+          legende={t('Feuilles de temps à valider')}
           lignes={feuilles}
           cle={(f) => f.feuille_id}
           tableRef={tableau}
           colonnes={[
-            { titre: 'Ressource', cellule: (f) => f.ressource_nom },
+            { titre: t('Ressource'), cellule: (f) => f.ressource_nom },
             {
-              titre: 'Statut',
+              titre: t('Statut'),
               cellule: (f) => (
                 <Badge statut={VARIANTE_STATUT[f.statut]}>{libelleStatut(f.statut)}</Badge>
               ),
             },
             {
-              titre: 'Projets',
+              titre: t('Projets'),
               cellule: (f) =>
                 f.projets.length === 0 ? (
                   <span className="text-texte-aide">{AUCUNE_IMPUTATION}</span>
@@ -242,11 +247,11 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
                 ),
             },
             {
-              titre: 'Actions',
+              titre: t('Actions'),
               cellule: (f) => (
                 <span className="flex flex-wrap items-center gap-1">
                   <BoutonIcone
-                    libelle={`Voir la feuille de ${f.ressource_nom}`}
+                    libelle={t('Voir la feuille de {0}', f.ressource_nom)}
                     icone={Eye}
                     onClick={ouvrir(() => setVoir(f))}
                   />
@@ -255,21 +260,21 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
                   )}
                   {f.ressource_id !== moi && peutValider(f) && (
                     <BoutonIcone
-                      libelle={`Valider la feuille de ${f.ressource_nom}`}
+                      libelle={t('Valider la feuille de {0}', f.ressource_nom)}
                       icone={Check}
                       onClick={ouvrir(() => setValider(f))}
                     />
                   )}
                   {f.ressource_id !== moi && peutRejeter(f) && (
                     <BoutonIcone
-                      libelle={`Rejeter la feuille de ${f.ressource_nom}`}
+                      libelle={t('Rejeter la feuille de {0}', f.ressource_nom)}
                       icone={X}
                       onClick={ouvrir(() => setRejeter(f))}
                     />
                   )}
                   {f.ressource_id !== moi && peutDevalider(f) && (
                     <BoutonIcone
-                      libelle={`Dévalider la feuille de ${f.ressource_nom}`}
+                      libelle={t('Dévalider la feuille de {0}', f.ressource_nom)}
                       icone={Undo2}
                       onClick={ouvrir(() => setDevalider(f))}
                     />
@@ -294,25 +299,33 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
       )}
       {valider && (
         <Confirmation
-          titre={`Valider la feuille de ${valider.ressource_nom} pour ${codesValidables(valider).join(', ')} ?`}
-          description="Les projets indiqués seront validés."
-          libelleConfirmer="Valider"
+          titre={t(
+            'Valider la feuille de {0} pour {1} ?',
+            valider.ressource_nom,
+            codesValidables(valider).join(', '),
+          )}
+          description={t('Les projets indiqués seront validés.')}
+          libelleConfirmer={t('Valider')}
           variante="primaire"
           action={ecrire(valider, 'valider')}
           messageErreur={messageDe}
-          onSucces={() => succes('Feuille validée.')}
+          onSucces={() => succes(t('Feuille validée.'))}
           onAnnuler={fermer(() => setValider(null))}
         />
       )}
       {devalider && (
         <Confirmation
-          titre={`Dévalider la feuille de ${devalider.ressource_nom} pour ${codesDevalidables(devalider).join(', ')} ?`}
-          description="La feuille repassera au statut Soumise."
-          libelleConfirmer="Dévalider"
+          titre={t(
+            'Dévalider la feuille de {0} pour {1} ?',
+            devalider.ressource_nom,
+            codesDevalidables(devalider).join(', '),
+          )}
+          description={t('La feuille repassera au statut Soumise.')}
+          libelleConfirmer={t('Dévalider')}
           variante="primaire"
           action={ecrire(devalider, 'devalider')}
           messageErreur={messageDe}
-          onSucces={() => succes('Feuille dévalidée.')}
+          onSucces={() => succes(t('Feuille dévalidée.'))}
           onAnnuler={fermer(() => setDevalider(null))}
         />
       )}
@@ -320,7 +333,7 @@ function Liste({ semaine, aujourdhui }: { semaine: string; aujourdhui: string })
         <DialogueRejet
           feuille={rejeter}
           envoyer={(commentaire) => ecrire(rejeter, 'rejeter', { commentaire })()}
-          onSucces={() => succes('Feuille rejetée.')}
+          onSucces={() => succes(t('Feuille rejetée.'))}
           onAnnuler={fermer(() => setRejeter(null))}
         />
       )}
@@ -371,11 +384,16 @@ function DialogueVoir({
       large
       ouvert
       onOuvertChange={(o) => !o && onFermer()}
-      titre={`Feuille de ${feuille.ressource_nom}, ${libelle.charAt(0).toLowerCase()}${libelle.slice(1)}`}
-      description="Lecture seule."
+      titre={t(
+        'Feuille de {0}, {1}{2}',
+        feuille.ressource_nom,
+        libelle.charAt(0).toLowerCase(),
+        libelle.slice(1),
+      )}
+      description={t('Lecture seule.')}
     >
       {erreur ? (
-        <Notification type="erreur">Impossible de charger la feuille de temps.</Notification>
+        <Notification type="erreur">{t('Impossible de charger la feuille de temps.')}</Notification>
       ) : !vue ? (
         <Chargement />
       ) : (
@@ -386,10 +404,12 @@ function DialogueVoir({
             </Badge>
           </div>
           {vue.feuille.statut === 'rejetee' && vue.feuille.commentaire && (
-            <Notification type="erreur">Feuille rejetée : {vue.feuille.commentaire}</Notification>
+            <Notification type="erreur">
+              {t('Feuille rejetée :')} {vue.feuille.commentaire}
+            </Notification>
           )}
           {vue.lignes.length === 0 ? (
-            <Vide>Aucune activité à imputer cette semaine.</Vide>
+            <Vide>{t('Aucune activité à imputer cette semaine.')}</Vide>
           ) : (
             <TableauFeuille
               lignes={vue.lignes}
@@ -424,10 +444,10 @@ function ActionsRejet({
   return (
     <div className="flex justify-end gap-2">
       <Button variante="secondaire" onClick={fermer}>
-        Annuler
+        {t('Annuler')}
       </Button>
       <Button variante="danger" onClick={onRejeter} disabled={!rejeter} enCours={enCours}>
-        Rejeter
+        {t('Rejeter')}
       </Button>
     </div>
   );
@@ -465,14 +485,14 @@ function DialogueRejet({
     <Dialog
       ouvert
       onOuvertChange={(o) => !o && onAnnuler()}
-      titre={`Rejeter la feuille de ${feuille.ressource_nom}`}
-      description="Le commentaire sera visible de la ressource."
+      titre={t('Rejeter la feuille de {0}', feuille.ressource_nom)}
+      description={t('Le commentaire sera visible de la ressource.')}
     >
       <div className="flex flex-col gap-4">
         {erreur && <Notification type="erreur">{erreur}</Notification>}
         <div className="flex flex-col gap-1">
           <label htmlFor="commentaire-rejet" className="font-semibold text-texte-fort">
-            Commentaire
+            {t('Commentaire')}
           </label>
           <textarea
             id="commentaire-rejet"

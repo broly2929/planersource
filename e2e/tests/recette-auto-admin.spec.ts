@@ -75,7 +75,7 @@ test('E2E-469 : ligne 23 : onglet Calendriers, « Calendrier par défaut » avec
   await expect(page).toHaveURL(/\/calendriers\/\d+$/);
 });
 
-test('E2E-470-r3 : ligne 30 : « Plan de charge » après « Projets », 12 colonnes MM/AAAA depuis le mois courant, ressources repliées', async ({
+test('E2E-470-r3 : ligne 30 : « Plan de charge » après « Projets », 12 colonnes AAAA/MM depuis le mois courant, ressources repliées', async ({
   page,
   request,
 }) => {
@@ -94,7 +94,7 @@ test('E2E-470-r3 : ligne 30 : « Plan de charge » après « Projets », 12 colo
   expect(entetes).toEqual([
     'Ressource',
     ...['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map(
-      (m) => `${m}/2026`,
+      (m) => `2026/${m}`,
     ),
   ]);
   await expect(lignesPlan(page)).toHaveCount(3);

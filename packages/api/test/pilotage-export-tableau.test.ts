@@ -14,7 +14,7 @@ import {
 } from './mesures-helpers.js';
 
 const BOM = '﻿';
-const MOIS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2027`).join(
+const MOIS = Array.from({ length: 12 }, (_, i) => `2027/${String(i + 1).padStart(2, '0')}`).join(
   ';',
 );
 const fichier = (lignes: string[]) => `${BOM}${lignes.join('\r\n')}\r\n`;

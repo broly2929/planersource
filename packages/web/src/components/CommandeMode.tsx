@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { Moon, Palette, Sun } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useMode } from '../modeContexte';
@@ -20,7 +21,7 @@ export function CommandeMode({ className = '' }: { className?: string }) {
   return (
     <div
       role="group"
-      aria-label="Mode d’affichage"
+      aria-label={t('Mode d’affichage')}
       className={`flex overflow-hidden rounded-ui border border-bordure-forte ${className}`}
     >
       {OPTIONS_MODE.map(({ valeur, libelle }) => {

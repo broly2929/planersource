@@ -200,7 +200,9 @@ test('E2E-80 arbre : éléments en ordre WBS puis sous-projet, lecture seule, ba
   );
   await expect(ligne(page, 'Livraison E80').getByText('Jalon', { exact: true })).toBeVisible();
   await expect(ligne(page, 'Fille E80').getByText('Jalon', { exact: true })).toHaveCount(0);
-  await expect(await cellule(page, 'Fille E80', 'Début')).toHaveText(filleApi!.debut_planifie!);
+  await expect(await cellule(page, 'Fille E80', 'Début')).toHaveText(
+    filleApi!.debut_planifie!.replaceAll('-', '/'),
+  );
   await expect(page.getByRole('link', { name: 'Sous-projet S80', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Replier Projet P80', exact: true }).click();

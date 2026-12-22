@@ -1,3 +1,5 @@
+import { jourDeInstant } from '../dates';
+import { langueCourante, nomUtilisateur, t } from '../langue';
 /** Ligne de `GET /api/priorites` : dernière modification de la priorité d'une activité (D-313). */
 export interface DerniereModification {
   quand: string;
@@ -6,24 +8,27 @@ export interface DerniereModification {
   nouvelle: number;
 }
 
-const deux = (n: number) => String(n).padStart(2, '0');
-
-/** « <JJ/MM/AAAA> par <auteur> : <ancienne> → <nouvelle> » (jour local du navigateur) ; « — » sans modification. */
+/** « <AAAA/MM/JJ> par <auteur> : <ancienne> → <nouvelle> » (jour local du navigateur) ; « — » sans modification. */
 export function phraseDerniereModification(d: DerniereModification | null): string {
   if (d === null) return '—';
   const jour = new Date(d.quand);
-  const date = Number.isNaN(jour.getTime())
-    ? d.quand
-    : `${deux(jour.getDate())}/${deux(jour.getMonth() + 1)}/${jour.getFullYear()}`;
-  return `${date} par ${d.auteur} : ${d.ancienne} → ${d.nouvelle}`;
+  const date = Number.isNaN(jour.getTime()) ? d.quand : jourDeInstant(jour);
+  return t('{0} par {1} : {2} → {3}', date, nomUtilisateur(d.auteur), d.ancienne, d.nouvelle);
 }
 
-const milliers = (n: number) => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
+const milliers = (n: number) =>
+  langueCourante() === 'fr'
+    ? n.toLocaleString('fr-FR').replace(/\s/g, ' ')
+    : n.toLocaleString('en-GB');
 
 /** Note sous la liste plafonnée (D-412 (3)) : null si la liste est complète. */
 export function noteTronque(r: { tronque?: { total: number; affichees: number } }): string | null {
   if (!r.tronque) return null;
-  return `Affichage limité aux ${milliers(r.tronque.affichees)} premières activités sur ${milliers(r.tronque.total)}.`;
+  return t(
+    'Affichage limité aux {0} premières activités sur {1}.',
+    milliers(r.tronque.affichees),
+    milliers(r.tronque.total),
+  );
 }
 
 /** Activité ancêtre d'une ligne de `GET /api/priorites` (D-426). */
@@ -51,7 +56,7 @@ export function lienActivite(projetId: number, activiteId: number): string {
 
 /** Cellule « Ressources » : noms séparés par « , » ; « — » si aucune (D-426). */
 export function texteRessources(noms: string[]): string {
-  return noms.length === 0 ? '—' : noms.join(', ');
+  return noms.length === 0 ? '—' : noms.map(nomUtilisateur).join(', ');
 }
 
 /** Paramètre `activite` du Gantt : entier positif, sinon null (D-426). */

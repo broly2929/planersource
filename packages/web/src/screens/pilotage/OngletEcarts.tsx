@@ -1,3 +1,5 @@
+import { formaterJour } from '../../dates';
+import { t } from '../../langue';
 import { Save, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../api';
@@ -61,13 +63,13 @@ interface Ecarts {
 }
 
 const COLONNES = [
-  'Charge de référence',
-  'Charge actuelle',
-  'Écart de charge (j)',
-  'Écart de charge (%)',
-  'Fin de référence',
-  'Fin actuelle',
-  'Écart de fin (j ouvrés)',
+  t('Charge de référence'),
+  t('Charge actuelle'),
+  t('Écart de charge (j)'),
+  t('Écart de charge (%)'),
+  t('Fin de référence'),
+  t('Fin actuelle'),
+  t('Écart de fin (j ouvrés)'),
 ] as const;
 
 /** Projets dans l'ordre de l'arborescence (parcours en profondeur, rang dans la fratrie). */
@@ -80,8 +82,6 @@ function ordreArborescence<P extends ProjetArbre>(projets: P[]): P[] {
   for (const r of racines(projets)) visiter(r);
   return resultat;
 }
-
-const jourLocal = (jour: string) => jour.split('-').reverse().join('/');
 
 /** Couleur d'un écart : retard ou surcroît (positif) en couleur d'alerte ; avance ou baisse sans couleur. */
 const classeEcart = (v: number | null) => (v !== null && v > 0 ? 'text-danger' : '');
@@ -204,7 +204,7 @@ export function OngletEcarts({
 
   if (projets === null) return <Chargement />;
   if (projets === 'erreur') {
-    return <Notification type="erreur">Impossible de charger les projets.</Notification>;
+    return <Notification type="erreur">{t('Impossible de charger les projets.')}</Notification>;
   }
   const listeVersions = Array.isArray(versions) ? versions : [];
   const version = listeVersions.find((v) => v.id === versionId) ?? null;
@@ -213,12 +213,12 @@ export function OngletEcarts({
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <Select
-          label="Projet"
+          label={t('Projet')}
           className="min-w-56"
           value={projet ? String(projet.id) : ''}
           onChange={(e) => choisirProjet(e.target.value)}
           options={[
-            { value: '', label: 'Choisir un projet' },
+            { value: '', label: t('Choisir un projet') },
             ...liste.map((p) => ({
               value: String(p.id),
               label: libelles.get(p.id)?.texte ?? p.nom,
@@ -228,7 +228,7 @@ export function OngletEcarts({
         />
         {projet && listeVersions.length > 0 && (
           <Select
-            label="Comparer à"
+            label={t('Comparer à')}
             className="min-w-56"
             value={versionId === null ? '' : String(versionId)}
             onChange={(e) => setVersionId(Number(e.target.value))}
@@ -241,34 +241,34 @@ export function OngletEcarts({
         {projet?.peut_ecrire && (
           <Button variante="secondaire" onClick={() => setEnregistrement(true)}>
             <Save aria-hidden className="size-4" />
-            Enregistrer une référence
+            {t('Enregistrer une référence')}
           </Button>
         )}
         {administrateur && version && (
           <Button id={ID_SUPPRIMER} variante="secondaire" onClick={() => setSuppression(true)}>
             <Trash2 aria-hidden className="size-4" />
-            Supprimer la référence {version.nom}
+            {t('Supprimer la référence')} {version.nom}
           </Button>
         )}
         {projet && version && (
           <LienTelechargement href={adresseExportEcarts(projet.id, version.id)}>
-            Exporter (CSV)
+            {t('Exporter (CSV)')}
           </LienTelechargement>
         )}
         {aide}
       </div>
 
-      {!projet && <Vide>Choisissez un projet.</Vide>}
+      {!projet && <Vide>{t('Choisissez un projet.')}</Vide>}
       {projet && versions === null && <Chargement />}
       {projet && versions === 'erreur' && (
-        <Notification type="erreur">Impossible de charger les références.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les références.')}</Notification>
       )}
       {projet && Array.isArray(versions) && versions.length === 0 && (
-        <Vide>Aucune référence pour ce projet.</Vide>
+        <Vide>{t('Aucune référence pour ce projet.')}</Vide>
       )}
       {projet && version && ecarts === null && <Chargement />}
       {projet && version && ecarts === 'erreur' && (
-        <Notification type="erreur">Impossible de charger les écarts.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les écarts.')}</Notification>
       )}
       {projet && version && ecarts !== null && ecarts !== 'erreur' && (
         <TableauEcarts ecarts={ecarts} />
@@ -277,8 +277,10 @@ export function OngletEcarts({
       <Dialog
         ouvert={enregistrement}
         onOuvertChange={setEnregistrement}
-        titre="Enregistrer une référence"
-        description="La référence fige la charge assignée et les dates planifiées du projet et de ses sous-projets."
+        titre={t('Enregistrer une référence')}
+        description={t(
+          'La référence fige la charge assignée et les dates planifiées du projet et de ses sous-projets.',
+        )}
       >
         {projet && (
           <FormulaireReference
@@ -294,8 +296,8 @@ export function OngletEcarts({
       {suppression && version && projet && (
         <Confirmation
           alerte
-          titre="Supprimer la référence ?"
-          description={`La référence ${version.nom} sera supprimée définitivement.`}
+          titre={t('Supprimer la référence ?')}
+          description={t('La référence {0} sera supprimée définitivement.', version.nom)}
           action={() => api(`/api/references/${version.id}`, { method: 'DELETE' })}
           onSucces={() => {
             setSuppression(false);
@@ -321,27 +323,29 @@ function FormulaireReference({
   const [nom, setNom] = useState('');
   return (
     <FormulaireDialogue<Version>
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       inactif={nom.trim() === ''}
       envoyer={() =>
         api<Version>(`/api/projets/${projetId}/references`, { method: 'POST', body: { nom } })
       }
       texteErreur={(err) =>
         err instanceof ApiError && err.code === 'nom_existant'
-          ? 'Une référence porte déjà ce nom.'
-          : 'Enregistrement impossible pour le moment. Réessayez.'
+          ? t('Une référence porte déjà ce nom.')
+          : t('Enregistrement impossible pour le moment. Réessayez.')
       }
       onSucces={onSucces}
       onAnnuler={onAnnuler}
     >
       <Field
-        label="Nom"
+        label={t('Nom')}
         required
         maxLength={100}
         value={nom}
         onChange={(e) => setNom(e.target.value)}
       />
-      <p className="text-texte-second">Date : {jourLocal(aujourdhuiLocal())}</p>
+      <p className="text-texte-second">
+        {t('Date :')} {formaterJour(aujourdhuiLocal())}
+      </p>
     </FormulaireDialogue>
   );
 }
@@ -353,22 +357,22 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
   return (
     <div
       role="region"
-      aria-label="Analyse des écarts"
+      aria-label={t('Analyse des écarts')}
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui focus-visible:outline-offset-[-2px]"
     >
       {ecarts.projets.length === 0 ? (
-        <Vide>Aucun élément dans ce projet.</Vide>
+        <Vide>{t('Aucun élément dans ce projet.')}</Vide>
       ) : (
         <table className="w-full border-separate border-spacing-0 text-left">
-          <caption className="sr-only">Analyse des écarts</caption>
+          <caption className="sr-only">{t('Analyse des écarts')}</caption>
           <thead className="bg-surface-entete text-texte-second">
             <tr>
               <th
                 scope="col"
                 className="sticky left-0 z-10 min-w-48 border-r border-b border-bordure bg-surface-entete px-3 py-2 font-semibold whitespace-nowrap"
               >
-                Élément
+                {t('Élément')}
               </th>
               {COLONNES.map((c) => (
                 <th
@@ -391,8 +395,8 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
                     className="sticky left-0 z-10 border-r border-bordure bg-surface-alt px-3 py-1 whitespace-nowrap"
                   >
                     {libelles.get(p.projet_id)?.texte ?? p.nom}
-                    {p.etat === 'nouvelle' && <Marque>nouvelle</Marque>}
-                    {p.etat === 'retiree' && <Marque>retirée</Marque>}
+                    {p.etat === 'nouvelle' && <Marque>{t('nouvelle')}</Marque>}
+                    {p.etat === 'retiree' && <Marque>{t('retirée')}</Marque>}
                   </th>
                   <Cellules ligne={p} />
                 </tr>
@@ -409,9 +413,9 @@ function TableauEcarts({ ecarts }: { ecarts: Ecarts }) {
                       style={{ paddingLeft: `${0.75 + e.wbs.split('.').length * 0.75}rem` }}
                     >
                       {`${e.wbs} ${e.nom}`}
-                      {e.type === 'jalon' && <Marque>jalon</Marque>}
-                      {e.etat === 'nouvelle' && <Marque>nouvelle</Marque>}
-                      {e.etat === 'retiree' && <Marque>retirée</Marque>}
+                      {e.type === 'jalon' && <Marque>{t('jalon')}</Marque>}
+                      {e.etat === 'nouvelle' && <Marque>{t('nouvelle')}</Marque>}
+                      {e.etat === 'retiree' && <Marque>{t('retirée')}</Marque>}
                     </th>
                     <Cellules ligne={e} />
                   </tr>

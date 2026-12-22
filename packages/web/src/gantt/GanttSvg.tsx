@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useEffect, useRef, useState, type PointerEvent as EvenementPointeur } from 'react';
 import {
   CENTRE_BARRE,
@@ -743,7 +744,7 @@ export function GanttSvg({
       ref={svg}
       data-zoom={zoom}
       role="group"
-      aria-label="Diagramme de Gantt"
+      aria-label={t('Diagramme de Gantt')}
       width={largeur}
       height={hautEntete + hauteurCorps}
       className="block max-w-none min-w-60 overflow-visible"

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { estDoublon, estReference } from '../db/erreurs.js';
 import { transaction } from '../db/transaction.js';
@@ -7,6 +7,7 @@ import {
   lireCalendrier,
   lireCalendriers,
   modifierCalendrier,
+  RefusProfil,
   supprimerCalendrier,
 } from '../planning/calendriers.js';
 import { feriesDuPays, PAYS } from '../planning/feries-pays.js';
@@ -31,11 +32,23 @@ const congesConnus = z.iso
   .refine((d) => d >= '2000-01-01' && d <= '2099-12-31')
   .nullable();
 
+// Profil de congés (D-496, SPEC §4 « Profil de congés » points 1 et 2) : « MM-JJ », 29 février admis (2000 bissextile).
+const jourAnnee = z
+  .string()
+  .regex(/^\d{2}-\d{2}$/)
+  .refine((v) => z.iso.date().safeParse(`2000-${v}`).success);
+const profilConges = z
+  .array(
+    z.strictObject({ du: jourAnnee, au: jourAnnee, jours: congesAnnuels.refine((v) => v > 0) }),
+  )
+  .max(12);
+
 const creation = z.strictObject({
   nom: z.string().trim().min(1),
   jours_travailles: jours.default([1, 2, 3, 4, 5]),
   conges_annuels: congesAnnuels.optional(),
   conges_connus_jusqu_au: congesConnus.optional(),
+  profil_conges: profilConges.optional(),
 });
 // sans défaut : un champ absent n'est pas modifié (creation.partial() conserverait le défaut des jours)
 const modification = z
@@ -44,6 +57,7 @@ const modification = z
     jours_travailles: jours,
     conges_annuels: congesAnnuels,
     conges_connus_jusqu_au: congesConnus,
+    profil_conges: profilConges,
   })
   .partial();
 const ferie = z.strictObject({ jour: z.iso.date(), libelle: z.string().default('') });
@@ -52,6 +66,14 @@ const annee = z.number().int().min(2000).max(2099);
 const preRemplissage = z
   .strictObject({ pays: z.enum(PAYS), de: annee, a: annee })
   .refine((c) => c.de <= c.a && c.a - c.de <= 10);
+
+/** 422 d'un profil impossible (D-496) ; toute autre erreur est relancée. */
+function refusProfil(err: unknown, reply: FastifyReply) {
+  if (err instanceof RefusProfil) {
+    return reply.code(422).send({ erreur: 'Profil de congés impossible', code: err.code });
+  }
+  throw err;
+}
 
 export function calendriersRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   const lecture = { preHandler: requireUser };
@@ -70,9 +92,14 @@ export function calendriersRoutes(app: FastifyInstance, { pool }: AppDeps): void
   app.post('/api/calendriers', ecriture, async (request, reply) => {
     const body = creation.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    return reply
-      .code(201)
-      .send(await transaction(pool, (db) => creerCalendrier(db, request.user!.id, body.data)));
+    try {
+      const cree = await transaction(pool, (db) =>
+        creerCalendrier(db, request.user!.id, body.data),
+      );
+      return reply.code(201).send(cree);
+    } catch (err) {
+      return refusProfil(err, reply);
+    }
   });
 
   app.patch<{ Params: { id: string } }>(
@@ -83,10 +110,14 @@ export function calendriersRoutes(app: FastifyInstance, { pool }: AppDeps): void
       if (id === null) return reply.code(404).send(introuvable);
       const body = modification.safeParse(request.body);
       if (!body.success) return reply.code(400).send(invalide);
-      const modifie = await transaction(pool, (db) =>
-        modifierCalendrier(db, request.user!.id, id, body.data),
-      );
-      return modifie ?? reply.code(404).send(introuvable);
+      try {
+        const modifie = await transaction(pool, (db) =>
+          modifierCalendrier(db, request.user!.id, id, body.data),
+        );
+        return modifie ?? reply.code(404).send(introuvable);
+      } catch (err) {
+        return refusProfil(err, reply);
+      }
     },
   );
 

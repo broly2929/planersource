@@ -129,7 +129,7 @@ type Monde = Awaited<ReturnType<typeof mondeClavier>>;
 async function verifierMonde(page: Page, m: Monde): Promise<void> {
   await expect(barre(page, m.a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche A, du 11/01/2027 au 15/01/2027',
+    'Tâche A, du 2027/01/11 au 2027/01/15',
   );
   for (const id of [m.p.id, m.e.id, m.j.id]) await expect(barre(page, id)).toHaveCount(1);
   await expect(barreSynthese(page, m.s.id)).toHaveCount(1);
@@ -284,7 +284,7 @@ test('E2E-146-r2 : Entrée ouvre « Modifier l’activité » ; enregistrer rech
   await activeEst(page, m.a.id);
 
   const planning = await dialoguePlanning(page, 'A bis', TITRE_ACTIVITE);
-  await expect(planning.getByLabel('Début validé')).toHaveValue('2027-01-18');
+  await expect(planning.getByLabel('Début validé')).toHaveValue('2027/01/18');
 });
 
 test('E2E-147 : double-clic sur le losange d’un jalon ouvre « Modifier le jalon »', async ({
@@ -306,7 +306,7 @@ test('E2E-147 : double-clic sur le losange d’un jalon ouvre « Modifier le jal
   await activeEst(page, m.j.id);
 
   const planning = await dialoguePlanning(page, 'Jalon J', TITRE_JALON);
-  await expect(planning.getByLabel('Date validée')).toHaveValue('2027-01-19');
+  await expect(planning.getByLabel('Date validée')).toHaveValue('2027/01/19');
 });
 
 test('E2E-148-r1 : Entrée puis Annuler : focus rendu à la zone, barre active gardée, rien d’envoyé', async ({
@@ -480,7 +480,7 @@ test('E2E-154 : calendrier par défaut illisible : alerte générique, aucun PAT
   await page.goto(gantt(m.projet.id));
   await expect(barre(page, a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche FDUR, du 11/01/2027 au 15/01/2027',
+    'Tâche FDUR, du 2027/01/11 au 2027/01/15',
   );
   const depart = await boite(barre(page, a.id));
   const poignee = page.locator(`svg [data-poignee="droite"][data-poignee-element="${a.id}"]`);
@@ -509,7 +509,7 @@ test('E2E-154 : calendrier par défaut illisible : alerte générique, aucun PAT
   await page.goto(gantt(m.projet.id));
   await expect(barre(page, a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche FDUR, du 11/01/2027 au 15/01/2027',
+    'Tâche FDUR, du 2027/01/11 au 2027/01/15',
   );
   await glisser(poignee, 72);
   await expect.poll(() => patchs.length, 'témoin positif').toBe(1);
@@ -603,7 +603,7 @@ test('E2E-157-r1 : Gantt non calculé : ↑ et ↓ sans effet, pas de dialogue ;
   await page.reload();
   await expect(barre(page, a.id)).toHaveAttribute(
     'aria-label',
-    'Tâche START, du 11/01/2027 au 15/01/2027',
+    'Tâche START, du 2027/01/11 au 2027/01/15',
   );
   await tabulerJusqua(page);
   await appuyer(page, 'ArrowDown');

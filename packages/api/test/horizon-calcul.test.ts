@@ -8,7 +8,7 @@ const D0 = '2027-01-04';
 describe('horizon-calcul : horizon du calcul D0 + 10 ans (SPEC §5.9, D-440)', () => {
   const ctx = useTestApp();
 
-  it('HOR-1 : 900 j en ASAP pour Alice, D0 04/01/2027 : tout est posé au-delà du 04/01/2030, aucun reste_non_pose, horizon 2037-01-04', async () => {
+  it('HOR-1 : 900 j en ASAP pour Alice, D0 2027/01/04 : tout est posé au-delà du 2030/01/04, aucun reste_non_pose, horizon 2037-01-04', async () => {
     const m = await creerMonde(ctx);
     const { assignation } = await tache(ctx, m.admin, m.projet.id, m.alice.id, 900);
     const res = await calculer(ctx, m.admin, { d0: D0 });

@@ -417,12 +417,12 @@ describe('Copie de projet (lot 1b-B)', () => {
     await donneesCopie1(ctx, m);
     const bon = { nom: 'Copie', code: 'CIBLE', date_debut: '2027-02-01' };
     await copieRefusee(ctx, m.chef, m.projet.id, { ...bon, code: '' }, 400);
-    await copieRefusee(ctx, m.chef, m.projet.id, { ...bon, date_debut: '01/02/2027' }, 400);
+    await copieRefusee(ctx, m.chef, m.projet.id, { ...bon, date_debut: '2027/02/01' }, 400);
     await copieRefusee(ctx, m.chef, m.projet.id, { ...bon, inconnue: 1 }, 400);
   });
 
   describe('Variantes (SPEC 11.3)', () => {
-    it('MOD-3 : un chef crée depuis un modèle M, début 01/02/2027 : est_modele faux, contenu selon 11.2, chef = ce chef', async () => {
+    it('MOD-3 : un chef crée depuis un modèle M, début 2027/02/01 : est_modele faux, contenu selon 11.2, chef = ce chef', async () => {
       const m = await creerMonde(ctx);
       const modele = corps(
         await appel(ctx, m.admin).post('/api/modeles', {

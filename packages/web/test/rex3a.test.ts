@@ -58,12 +58,12 @@ const ATTENDU = [
   [
     'EQUIPE',
     "Charge d'équipe",
-    'Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur efficacité.',
+    'Charge commune réalisée en parallèle par les ressources assignées, selon leur taux et leur montée en compétence.',
   ],
 ] as const;
 
 describe('Table des modes (REX-3a)', () => {
-  it('MODL-1-r2 : dix modes dans l’ordre, libellés et aides de D-123 (5), de D-299 (ETAL entre REGUL et MAN) et de D-447 (EQUIPE en dernier)', () => {
+  it('MODL-1-r3 : dix modes dans l’ordre, libellés et aides de D-123 (5), de D-299 (ETAL entre REGUL et MAN) et de D-447 (EQUIPE en dernier)', () => {
     expect(MODES_PLANIFICATION.map((m) => [m.code, m.libelle, m.aide])).toEqual(ATTENDU);
   });
 

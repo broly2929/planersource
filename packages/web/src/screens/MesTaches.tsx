@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { api } from '../api';
@@ -31,11 +32,11 @@ type Etat = { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'ok'; ta
 const colonnesDe = (
   libelles: Libelles,
 ): { titre: string; cellule: (t: MaTache) => ReactNode }[] => [
-  { titre: 'Activité', cellule: (t) => t.activite.nom },
-  { titre: 'Début', cellule: (t) => formaterDate(t.debut_planifie) },
-  { titre: 'Fin', cellule: (t) => formaterDate(t.fin_planifiee) },
-  { titre: 'Assigné', cellule: (t) => formaterNombre(t.charge_assignee) },
-  { titre: 'Réel', cellule: (t) => formaterNombre(t.charge_reelle) },
+  { titre: t('Activité'), cellule: (t) => t.activite.nom },
+  { titre: t('Début'), cellule: (t) => formaterDate(t.debut_planifie) },
+  { titre: t('Fin'), cellule: (t) => formaterDate(t.fin_planifiee) },
+  { titre: t('Assigné'), cellule: (t) => formaterNombre(t.charge_assignee) },
+  { titre: t('Réel'), cellule: (t) => formaterNombre(t.charge_reelle) },
   { titre: libelles.reste, cellule: (t) => formaterNombre(t.reste_a_faire) },
 ];
 
@@ -73,7 +74,7 @@ function TableauGroupe({
   return (
     <div className="overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui">
       <table className="w-full border-collapse text-left">
-        <caption className="sr-only">Mes tâches</caption>
+        <caption className="sr-only">{t('Mes tâches')}</caption>
         <thead className="bg-surface-entete text-texte-second">
           <tr>
             {COLONNES.map((c) => (
@@ -148,15 +149,15 @@ function MonEfficacite({ id }: { id: number }) {
   return (
     <section aria-labelledby={titre} className="mt-6 flex flex-col gap-2">
       <h2 id={titre} className="font-semibold text-texte-fort">
-        Mon efficacité
+        {t('Ma montée en compétence')}
       </h2>
       <p className="text-petit text-texte-aide">{AIDE_MON_EFFICACITE}</p>
       <Table
-        legende="Mon efficacité"
+        legende={t('Ma montée en compétence')}
         colonnes={[
-          { titre: 'Du', cellule: (l) => l.du },
-          { titre: 'Au', cellule: (l) => l.au },
-          { titre: 'Valeur', cellule: (l) => l.valeur },
+          { titre: t('Du'), cellule: (l) => l.du },
+          { titre: t('Au'), cellule: (l) => l.au },
+          { titre: t('Valeur'), cellule: (l) => l.valeur },
         ]}
         lignes={lignes}
         cle={(l) => l.id}
@@ -178,14 +179,14 @@ export function MesTaches() {
   }, []);
 
   return (
-    <Layout titre="Mes tâches">
-      {etat.statut === 'chargement' && <Chargement libelle="Chargement de vos tâches…" />}
+    <Layout titre={t('Mes tâches')}>
+      {etat.statut === 'chargement' && <Chargement libelle={t('Chargement de vos tâches…')} />}
       {etat.statut === 'erreur' && (
-        <Notification type="erreur">Impossible de charger vos tâches.</Notification>
+        <Notification type="erreur">{t('Impossible de charger vos tâches.')}</Notification>
       )}
       {etat.statut === 'ok' &&
         (etat.taches.length === 0 ? (
-          <Vide>Aucune tâche en cours.</Vide>
+          <Vide>{t('Aucune tâche en cours.')}</Vide>
         ) : (
           <TableauGroupe key={utilisateurId} taches={etat.taches} utilisateurId={utilisateurId} />
         ))}

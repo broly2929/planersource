@@ -1,3 +1,5 @@
+import { formaterJour, heureDeInstant, jourDeInstant } from '../../dates';
+import { nomUtilisateur, t } from '../../langue';
 import { Save, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../api';
@@ -5,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Confirmation } from '../../components/Confirmation';
 import { Dialog } from '../../components/Dialog';
 import { Chargement, Vide } from '../../components/Etat';
+import { ChampDate } from '../../components/ChampDate';
 import { Field } from '../../components/Field';
 import { LienTelechargement } from '../../components/LienTelechargement';
 import { Notification } from '../../components/Notification';
@@ -15,17 +18,20 @@ import type { ResumeArrete } from '../../../../api/src/charge/arrete-entrees';
 
 const ID_SUPPRIMER = 'supprimer-arrete';
 
-const jourLocal = (jour: string): string => jour.split('-').reverse().join('/');
-const deux = (n: number): string => String(n).padStart(2, '0');
+/** « <nom> (AAAA/MM/JJ date d'arrêté) » (SPEC §12.7 point 13). */
+export const libelleArrete = (a: ResumeArrete): string =>
+  `${a.nom} (${formaterJour(a.date_arrete)})`;
 
-/** « <nom> (JJ/MM/AAAA date d'arrêté) » (SPEC §12.7 point 13). */
-export const libelleArrete = (a: ResumeArrete): string => `${a.nom} (${jourLocal(a.date_arrete)})`;
-
-/** « Arrêté au JJ/MM/AAAA, enregistré le JJ/MM/AAAA à HH:MM par <auteur> » (date et heure locales du navigateur). */
+/** « Arrêté au AAAA/MM/JJ, enregistré le AAAA/MM/JJ à HH:MM par <auteur> » (date et heure locales du navigateur). */
 export function enteteArrete(a: ResumeArrete): string {
   const d = new Date(a.cree_le);
-  const jour = `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()}`;
-  return `Bilan au ${jourLocal(a.date_arrete)}, enregistré le ${jour} à ${deux(d.getHours())}:${deux(d.getMinutes())} par ${a.auteur.nom}`;
+  return t(
+    'Bilan au {0}, enregistré le {1} à {2} par {3}',
+    formaterJour(a.date_arrete),
+    jourDeInstant(d),
+    heureDeInstant(d),
+    nomUtilisateur(a.auteur.nom),
+  );
 }
 
 /**
@@ -61,14 +67,14 @@ export function BarreArretes({
 
   if (liste === null) return <Chargement />;
   if (liste === 'erreur') {
-    return <Notification type="erreur">Impossible de charger les bilans.</Notification>;
+    return <Notification type="erreur">{t('Impossible de charger les bilans.')}</Notification>;
   }
   return (
     <div className="flex flex-col gap-3 rounded-ui border border-bordure bg-surface p-3 shadow-ui">
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         {liste.length > 0 && (
           <Select
-            label="Bilan"
+            label={t('Bilan')}
             className="min-w-64"
             value={courant ? String(courant.id) : ''}
             onChange={(e) => onChoisir(Number(e.target.value))}
@@ -78,18 +84,18 @@ export function BarreArretes({
         {peutEnregistrer && (
           <Button variante="secondaire" onClick={() => setEnregistrement(true)}>
             <Save aria-hidden className="size-4" />
-            Enregistrer un bilan
+            {t('Enregistrer un bilan')}
           </Button>
         )}
         {administrateur && courant && (
           <Button id={ID_SUPPRIMER} variante="secondaire" onClick={() => setSuppression(true)}>
             <Trash2 aria-hidden className="size-4" />
-            Supprimer le bilan {courant.nom}
+            {t('Supprimer le bilan')} {courant.nom}
           </Button>
         )}
         {courant && (
           <LienTelechargement href={`/api/arretes/${courant.id}/export`}>
-            Exporter le bilan (CSV)
+            {t('Exporter le bilan (CSV)')}
           </LienTelechargement>
         )}
         {aide}
@@ -97,19 +103,19 @@ export function BarreArretes({
       {courant ? (
         <p className="text-texte-fort">{enteteArrete(courant)}</p>
       ) : (
-        <Vide>Aucun bilan.</Vide>
+        <Vide>{t('Aucun bilan.')}</Vide>
       )}
 
       <Dialog
         ouvert={enregistrement}
         onOuvertChange={setEnregistrement}
-        titre="Enregistrer un bilan"
+        titre={t('Enregistrer un bilan')}
         description={
           administrateur
-            ? 'Tous les projets.'
+            ? t('Tous les projets.')
             : controleur
-              ? 'Les projets de votre périmètre.'
-              : 'Les projets dont vous êtes chef.'
+              ? t('Les projets de votre périmètre.')
+              : t('Les projets dont vous êtes chef.')
         }
       >
         <FormulaireArrete
@@ -123,8 +129,8 @@ export function BarreArretes({
       {suppression && courant && (
         <Confirmation
           alerte
-          titre="Supprimer le bilan ?"
-          description={`Le bilan ${courant.nom} sera supprimé définitivement.`}
+          titre={t('Supprimer le bilan ?')}
+          description={t('Le bilan {0} sera supprimé définitivement.', courant.nom)}
           action={() => api(`/api/arretes/${courant.id}`, { method: 'DELETE' })}
           onSucces={() => {
             setSuppression(false);
@@ -140,11 +146,12 @@ export function BarreArretes({
 
 function texteRefus(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.code === 'nom_existant') return 'Vous avez déjà un bilan de ce nom.';
-    if (err.code === 'date_future') return 'La date du bilan ne peut pas dépasser la date du jour.';
-    if (err.code === 'aucun_projet') return 'Aucun projet pour ce bilan.';
+    if (err.code === 'nom_existant') return t('Vous avez déjà un bilan de ce nom.');
+    if (err.code === 'date_future')
+      return t('La date du bilan ne peut pas dépasser la date du jour.');
+    if (err.code === 'aucun_projet') return t('Aucun projet pour ce bilan.');
   }
-  return 'Enregistrement impossible pour le moment. Réessayez.';
+  return t('Enregistrement impossible pour le moment. Réessayez.');
 }
 
 function FormulaireArrete({
@@ -159,7 +166,7 @@ function FormulaireArrete({
   const [date, setDate] = useState(aujourdhui);
   return (
     <FormulaireDialogue<ResumeArrete>
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       inactif={nom.trim() === '' || date === '' || date > aujourdhui}
       envoyer={() =>
         api<ResumeArrete>('/api/arretes', { method: 'POST', body: { nom, date_arrete: date } })
@@ -169,20 +176,19 @@ function FormulaireArrete({
       onAnnuler={onAnnuler}
     >
       <Field
-        label="Nom"
+        label={t('Nom')}
         required
         maxLength={100}
         value={nom}
         onChange={(e) => setNom(e.target.value)}
       />
-      <Field
-        label="Date du bilan"
-        type="date"
+      <ChampDate
+        label={t('Date du bilan')}
         required
         min="2000-01-01"
         max={aujourdhui}
         value={date}
-        onChange={(e) => setDate(e.target.value)}
+        onChange={setDate}
       />
     </FormulaireDialogue>
   );

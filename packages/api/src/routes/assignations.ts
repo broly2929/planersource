@@ -14,6 +14,8 @@ import {
   modifierAssignation,
   supprimerAssignation,
 } from '../planning/assignations.js';
+import { assignerEquipe } from '../planning/assignations-equipe.js';
+import { MAX_AFFECTATIONS } from '../planning/affectations.js';
 import { lireElement, MODES_CHARGE_TAUX } from '../planning/elements.js';
 import { verrouiller } from '../planning/historique.js';
 import { verrouillerAuteur } from '../planning/projets.js';
@@ -49,6 +51,14 @@ const creation = z.strictObject({
   charge_depuis_taux: z.boolean().default(false),
   imputation_auto: z.boolean().default(false),
   imputation_auto_mode: z.enum(['taux', 'reste']).default('taux'),
+});
+// D-494 : une équipe entière, mêmes charge et taux pour chaque membre
+const creationEquipe = z.strictObject({
+  equipe_id: idCorps,
+  taux: taux.default(100),
+  charge_assignee: charge,
+  charge_depuis_taux: z.boolean().default(false),
+  affecter: z.boolean().default(false),
 });
 // D-324 : `reste_a_faire` saisi ; `charge_assignee` et `reste_a_faire` dans le même corps : 400
 const modification = z
@@ -138,6 +148,48 @@ export function assignationsRoutes(
     const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), false);
     if (acces.verdict) return refuser(reply, acces.verdict);
     return lireAssignations(pool, acces.projet.id);
+  });
+
+  // D-494 (SPEC §3 « Assigner une équipe à une activité ») : une assignation par membre, copie à l'instant. Aucun
+  // rattrapage : pas d'imputation automatique, et un membre affecté ici n'avait pas d'assignation dans le projet.
+  app.post<ParamId>('/api/activites/:id/assignations/lot', opts, async (request, reply) => {
+    const id = identifiant(request.params.id);
+    const element = id === null ? null : await lireElement(pool, id);
+    const acces = await verdictProjet(pool, request.user!, element?.projet_id ?? null, true);
+    if (acces.verdict || !element) return refuser(reply, acces.verdict ?? 'introuvable');
+    const body = creationEquipe.safeParse(request.body);
+    if (!body.success) return reply.code(400).send(invalide);
+    await entreControleEtEcriture?.('assignation-equipe');
+    try {
+      const r = await transaction(pool, async (db) => {
+        await verrouillerAuteur(db, request.user!.id);
+        // SEC-175 : l'élément tenu, une modification de l'activité attend ; le mode lu reste vrai jusqu'à l'écriture.
+        await db.query('SELECT 1 FROM element WHERE id = $1 FOR SHARE', [element.id]);
+        const mode = await modeDe(db, element.id);
+        if (mode === null) return 'jalon' as const;
+        if (body.data.charge_depuis_taux && !MODES_CHARGE_TAUX.includes(mode)) {
+          return 'mode_incompatible' as const;
+        }
+        return assignerEquipe(db, request.user!.id, {
+          activite_id: element.id,
+          projet_id: element.projet_id,
+          ...body.data,
+        });
+      });
+      if (r === 'jalon') {
+        return reply.code(422).send({ erreur: 'Règle de planning non respectée' });
+      }
+      if (r === 'mode_incompatible') return reply.code(422).send(MODE_INCOMPATIBLE);
+      if (r === 'equipe_inconnue') return reply.code(422).send({ erreur: 'Équipe inconnue' });
+      if (r === 'trop_de_ressources') {
+        return reply
+          .code(422)
+          .send({ erreur: `Affectation limitée à ${MAX_AFFECTATIONS} ressources à la fois` });
+      }
+      return reply.code(201).send(r);
+    } catch (err) {
+      return traduireErreur(err, reply);
+    }
   });
 
   app.post<ParamId>('/api/activites/:id/assignations', opts, async (request, reply) => {

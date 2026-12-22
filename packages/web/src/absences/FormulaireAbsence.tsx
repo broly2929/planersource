@@ -1,6 +1,7 @@
+import { t } from '../langue';
 import { useCallback, useState, type ReactNode } from 'react';
 import { api } from '../api';
-import { Field } from '../components/Field';
+import { ChampDate } from '../components/ChampDate';
 import { Select } from '../components/Select';
 import { FormulaireDialogue } from '../screens/projet/commun';
 import { dateLocale } from '../gantt/echelle';
@@ -56,7 +57,7 @@ export function FormulaireAbsence({
   const champs = modifie();
   return (
     <FormulaireDialogue
-      libelle={absence ? 'Enregistrer' : 'Créer'}
+      libelle={absence ? t('Enregistrer') : t('Créer')}
       inactif={absence !== null && Object.keys(champs).length === 0}
       texteErreur={messageRefusAbsence}
       envoyer={() =>
@@ -72,7 +73,7 @@ export function FormulaireAbsence({
     >
       {ressources && (
         <Select
-          label="Ressource"
+          label={t('Ressource')}
           value={String(choisie)}
           disabled={absence !== null}
           onChange={(e) => setChoisie(Number(e.target.value))}
@@ -80,30 +81,23 @@ export function FormulaireAbsence({
         />
       )}
       <div className="flex flex-wrap items-start gap-3">
-        <Field
-          label="Du"
-          type="date"
-          required
-          value={debut}
-          onChange={(e) => setDebut(e.target.value)}
-        />
-        <Field
-          label="Au"
-          type="date"
+        <ChampDate label={t('Du')} required value={debut} onChange={setDebut} />
+        <ChampDate
+          label={t('Au')}
           required
           value={finEffective}
           disabled={portion !== 'journee'}
-          onChange={(e) => setFin(e.target.value)}
+          onChange={setFin}
         />
       </div>
       <Select
-        label="Portion"
+        label={t('Portion')}
         value={portion}
         onChange={(e) => setPortion(e.target.value as Portion)}
         options={OPTIONS_PORTION}
       />
       <Select
-        label="Motif"
+        label={t('Motif')}
         value={motif}
         onChange={(e) => setMotif(e.target.value as Motif)}
         options={OPTIONS_MOTIF}

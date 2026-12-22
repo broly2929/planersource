@@ -16,7 +16,7 @@ import { calculerPlage } from '../src/gantt/plage.js';
 const ORIGINE = '2027-01-04';
 
 describe('Géométrie du Gantt (lot 3b)', () => {
-  it('GEO-1 : position d’un jour depuis le lundi 04/01/2027', () => {
+  it('GEO-1 : position d’un jour depuis le lundi 2027/01/04', () => {
     expect(positionJour(ORIGINE, '2027-01-04', 'jour')).toBe(0);
     expect(positionJour(ORIGINE, '2027-01-06', 'jour')).toBe(48);
     expect(positionJour(ORIGINE, '2027-01-06', 'semaine')).toBe(16);
@@ -30,7 +30,7 @@ describe('Géométrie du Gantt (lot 3b)', () => {
     expect(largeurBarre('2027-01-04', '2027-01-04', 'jour')).toBe(24);
   });
 
-  it('GEO-3 : changement d’heure, 29/03/2027 moins 27/03/2027 = 48 au zoom jour', () => {
+  it('GEO-3 : changement d’heure, 2027/03/29 moins 2027/03/27 = 48 au zoom jour', () => {
     const o = '2027-03-22';
     expect(positionJour(o, '2027-03-29', 'jour') - positionJour(o, '2027-03-27', 'jour')).toBe(48);
   });

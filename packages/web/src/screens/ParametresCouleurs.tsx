@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   COULEURS_DEFAUT,
@@ -26,12 +27,12 @@ import { Rubrique, texteRefus, type Retour } from './RubriqueParametres';
 // six zones, aperçu en direct sans enregistrement, thèmes prêts, vérification de contraste en direct.
 
 const LIBELLES: Record<ZoneCouleur, string> = {
-  barre_laterale: 'Barre latérale',
-  barre_active: 'Élément actif de la barre latérale',
-  bandeau_titre: 'Bandeau de titre',
-  accent: 'Accent (boutons, liens)',
-  barres_gantt: 'Barres du Gantt',
-  lignes_groupe: 'Lignes de groupe du Gantt',
+  barre_laterale: t('Barre latérale'),
+  barre_active: t('Élément actif de la barre latérale'),
+  bandeau_titre: t('Bandeau de titre'),
+  accent: t('Accent (boutons, liens)'),
+  barres_gantt: t('Barres du Gantt'),
+  lignes_groupe: t('Lignes de groupe du Gantt'),
 };
 
 /** Saisie : les six zones et la teinte du centre (chaîne vide = aucune teinte). */
@@ -85,7 +86,7 @@ function Apercu({ couleurs }: { couleurs: Couleurs }) {
   return (
     <div
       role="group"
-      aria-label="Aperçu des couleurs"
+      aria-label={t('Aperçu des couleurs')}
       style={variablesCouleurs(couleurs) as CSSProperties}
       data-apercu="fond-page"
       className="flex h-52 overflow-hidden rounded-ui border border-bordure bg-fond text-petit"
@@ -95,12 +96,12 @@ function Apercu({ couleurs }: { couleurs: Couleurs }) {
         className="flex w-36 shrink-0 flex-col gap-1 border-r border-bordure bg-barre-laterale p-2 text-texte-barre-laterale"
       >
         <span className="px-2 py-1 font-semibold">PlanerSource</span>
-        <span className="rounded-ui px-2 py-1">Accueil</span>
+        <span className="rounded-ui px-2 py-1">{t('Accueil')}</span>
         <span
           data-apercu="barre-active"
           className="rounded-ui bg-barre-active px-2 py-1 font-semibold text-texte-barre-active"
         >
-          Projets
+          {t('Projets')}
         </span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -108,12 +109,12 @@ function Apercu({ couleurs }: { couleurs: Couleurs }) {
           data-apercu="bandeau-titre"
           className="flex items-center justify-between gap-2 border-b border-bordure bg-bandeau-titre px-3 py-2 text-texte-bandeau-titre"
         >
-          <span className="truncate font-semibold">Titre de la page</span>
+          <span className="truncate font-semibold">{t('Titre de la page')}</span>
           <span
             data-apercu="bouton"
             className="shrink-0 rounded-ui bg-accent px-2 py-1 font-semibold text-texte-accent"
           >
-            Bouton
+            {t('Bouton')}
           </span>
         </div>
         <div className="flex flex-col gap-1 p-2">
@@ -125,14 +126,14 @@ function Apercu({ couleurs }: { couleurs: Couleurs }) {
               data-apercu="entete-tableau"
               className="flex justify-between bg-surface-entete px-2 py-1 font-semibold text-texte-second"
             >
-              <span>Projet</span>
-              <span className="text-texte-discret">Écart</span>
+              <span>{t('Projet')}</span>
+              <span className="text-texte-discret">{t('Écart')}</span>
             </div>
             <div className="flex items-center justify-between px-2 py-1 text-texte">
               <span data-apercu="lien" className="text-accent underline">
-                Lien vers un projet
+                {t('Lien vers un projet')}
               </span>
-              <span className="text-flag">Retard</span>
+              <span className="text-flag">{t('Retard')}</span>
             </div>
           </div>
           <div data-apercu="ligne-groupe" className="flex h-6 items-center bg-ligne-groupe px-1">
@@ -248,7 +249,7 @@ export function CouleursRubrique({
       await api('/api/parametres', { method: 'PATCH', body: { couleurs: effectives } });
       await surChangement();
       hist.current = vider(hist.current, normaliser(versSaisie(effectives)));
-      setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' });
+      setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: texteRefus(err) });
     } finally {
@@ -261,14 +262,18 @@ export function CouleursRubrique({
       {/* Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z : actifs quand le focus est dans la rubrique (champs compris), sans effet ailleurs. */}
       <div ref={racine} onKeyDown={surTouche}>
         <Rubrique
-          titre="Couleurs"
+          titre={t('Couleurs')}
           retour={retour}
           enCours={enCours}
           onSoumettre={() => void enregistrer()}
           inactif={!modifie || !valides || messages.length > 0}
         >
-          <div role="group" aria-label="Thèmes prêts" className="flex flex-wrap items-center gap-2">
-            <span className="text-petit text-texte-aide">Thèmes prêts</span>
+          <div
+            role="group"
+            aria-label={t('Thèmes prêts')}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <span className="text-petit text-texte-aide">{t('Thèmes prêts')}</span>
             {THEMES.map((t) => (
               <Button key={t.nom} variante="secondaire" onClick={() => appliquerTheme(t.couleurs)}>
                 {t.nom}
@@ -287,11 +292,11 @@ export function CouleursRubrique({
                     maxLength={7}
                     spellCheck={false}
                     autoComplete="off"
-                    {...(valide ? {} : { erreur: 'Format attendu : #RRGGBB.' })}
+                    {...(valide ? {} : { erreur: t('Format attendu : #RRGGBB.') })}
                     onChange={(e) => regler(zone, e.target.value.trim())}
                   />
                   <SelecteurCouleur
-                    label={`${LIBELLES[zone]} (sélecteur)`}
+                    label={t('{0} (sélecteur)', LIBELLES[zone])}
                     valeur={(valide ? saisie[zone] : base[zone]).toLowerCase()}
                     surSaisie={(v) => regler(zone, v, false)}
                     surValide={(v) => validerZone(zone, v)}
@@ -304,17 +309,17 @@ export function CouleursRubrique({
             <div className="flex items-start gap-2 sm:max-w-sm">
               <Field
                 className="min-w-0 flex-1"
-                label="Teinte du centre"
+                label={t('Teinte du centre')}
                 value={saisie.teinte_centre}
                 maxLength={7}
                 spellCheck={false}
                 autoComplete="off"
-                placeholder="Aucune"
-                {...(teinteValide ? {} : { erreur: 'Format attendu : #RRGGBB.' })}
+                placeholder={t('Aucune')}
+                {...(teinteValide ? {} : { erreur: t('Format attendu : #RRGGBB.') })}
                 onChange={(e) => regler('teinte_centre', e.target.value.trim())}
               />
               <SelecteurCouleur
-                label="Teinte du centre (sélecteur)"
+                label={t('Teinte du centre (sélecteur)')}
                 valeur={(estCouleurHexa(saisie.teinte_centre)
                   ? saisie.teinte_centre
                   : COULEURS_DEFAUT.barre_laterale
@@ -333,13 +338,13 @@ export function CouleursRubrique({
                   champsTexte().at(-1)?.focus();
                 }}
               >
-                Aucune teinte
+                {t('Aucune teinte')}
               </Button>
             </div>
           </div>
           {messages.length > 0 && (
             <ul
-              aria-label="Contrastes insuffisants"
+              aria-label={t('Contrastes insuffisants')}
               className="flex flex-col gap-1 rounded-ui border border-danger bg-danger-bg p-2 text-danger"
             >
               {messages.map((m) => (
@@ -348,13 +353,13 @@ export function CouleursRubrique({
             </ul>
           )}
           <div className="flex flex-col gap-1">
-            <span className="text-petit text-texte-aide">Aperçu</span>
+            <span className="text-petit text-texte-aide">{t('Aperçu')}</span>
             <Apercu couleurs={effectives} />
           </div>
           {courant !== null && (
             <div>
               <Button variante="secondaire" onClick={() => setConfirmer(true)}>
-                Rétablir les couleurs par défaut
+                {t('Rétablir les couleurs par défaut')}
               </Button>
             </div>
           )}
@@ -362,9 +367,11 @@ export function CouleursRubrique({
       </div>
       {confirmer && (
         <Confirmation
-          titre="Rétablir les couleurs par défaut ?"
-          description="Les couleurs choisies seront retirées : l’application reprend son apparence d’origine."
-          libelleConfirmer="Rétablir"
+          titre={t('Rétablir les couleurs par défaut ?')}
+          description={t(
+            'Les couleurs choisies seront retirées : l’application reprend son apparence d’origine.',
+          )}
+          libelleConfirmer={t('Rétablir')}
           variante="primaire"
           action={() => api('/api/parametres', { method: 'PATCH', body: { couleurs: null } })}
           messageErreur={texteRefus}
@@ -377,7 +384,7 @@ export function CouleursRubrique({
               engage: normaliser(versSaisie(COULEURS_DEFAUT)),
             };
             void surChangement().then(() =>
-              setRetour({ type: 'succes', texte: 'Paramètres enregistrés.' }),
+              setRetour({ type: 'succes', texte: t('Paramètres enregistrés.') }),
             );
           }}
           focusRetour={() => champsTexte()[0] ?? null}

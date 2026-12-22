@@ -691,7 +691,7 @@ Projet et modèle (POST et PATCH /api/projets, /api/modeles) :
 | priorite | (modifié par D-289) hors écran : le champ « Priorité » est retiré des dialogues de création et de modification ; l'ordre des projets se règle par le geste d'ordre (rang), la priorité reste lue et écrite par l'API (ORP-10) | E2E-746, E2E-54-r1 |
 | clos | Clos (modification seulement ; sans objet à la création) | E2E-54 |
 | chef_id | Chef de projet (création : facultatif, « Moi (par défaut) » = non envoyé, D-078 ; modification pour l'administrateur sur un projet ordinaire) | E2E-58, E2E-75 |
-| parent_id | « Projet parent » (création et modification d'un projet ordinaire, D-079). Modèles : hors écran en V1, l'écran Modèles n'a pas d'arborescence (D-079 9) ; la copie reste un projet racine | E2E-79, E2E-82, E2E-83, E2E-84-r1 |
+| parent_id | « Projet parent » (création et modification d'un projet ordinaire, D-079). Modèles : hors écran en V1, l'écran Modèles n'a pas d'arborescence (D-079 9) ; la copie reste un projet racine (modifié par D-490 : champ « Projet parent » de « Créer un projet depuis <nom> », E2E-1150) | E2E-79, E2E-82, E2E-83, E2E-84-r1 |
 | est_modele | Hors écran : fixé à la création par la route (POST /api/modeles), jamais modifiable (D-038) | — |
 
 ## Tests du lot 3c, Calcul (D-074)
@@ -7588,3 +7588,308 @@ Fondé sur SPEC §6 « Calcul global » point 1 (modifié par D-456). Tag `tests
 | CGL-13 | CG-8 : planifié d'une activité close d'un projet clos supprimé au calcul, disponibilité rendue, Plan de charge sans double compte | point 1 | planifie-clos | packages/api/test/calcul-global.test.ts |
 
 Couverture des champs (planifie-clos, D-456) : aucun champ modifiable nouveau.
+
+## Lot dates-closes (D-458) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §6 « Calcul global » point 1 (modifié par D-458). Tag `tests-dates-closes`. CGL-16 et CGL-17 : comportements déjà codés (D-456), rouge prouvé par mutation. Domaine e2e : plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CGL-14 | CG-9 : dates d'une activité close, de sa parente et de son projet clos ramenées au réel ; successeur d'un autre projet avancé | point 1 | dates-closes | packages/api/test/calcul-global.test.ts |
+| CGL-15 | CG-10 : aucun réel, aucune date, dépendance ignorée | point 1 | dates-closes | packages/api/test/calcul-global.test.ts |
+| CGL-16 | CG-11 : calcul refusé (422), planifié périmé et dates inchangés | points 1, 3 | dates-closes | packages/api/test/calcul-global.test.ts |
+| CGL-17 | CG-12 : planifié et dates d'un modèle épargnés | point 1 | dates-closes | packages/api/test/calcul-global.test.ts |
+| CGL-18 | (ajouté après @reviewer) CG-13 : projet clos parent réagrégé, sous-projet et jalon compris ; vert d'emblée, rouge prouvé par mutation | point 1 | dates-closes | packages/api/test/calcul-global.test.ts |
+
+Couverture des champs (dates-closes, D-458) : aucun champ modifiable nouveau.
+
+## Lot etale-affectation (D-459) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §5.6 « ETAL » et §4 point 12 (modifiés par D-459). Tag `tests-etale-affectation`.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CT-27 à CT-29 | Cas moteur du même nom : fin d'affectation dans la fenêtre (charge depuis le taux, charge saisie), début d'affectation dans la fenêtre | §5.6 « ETAL », §4 point 12 | etale-affectation | packages/engine/test/etal.test.ts |
+
+Couverture des champs (etale-affectation, D-459) : aucun champ modifiable nouveau.
+
+## Lot plafond-equipe (D-460) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §3 « Affectation en masse » points 4, 7 et 8 (modifiés par D-460, SEC-160). Tag `tests-plafond-equipe`.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| AFM-7 | Cas de l'API du même nom | points 4, 8 | plafond-equipe | packages/api/test/affectation-masse.test.ts |
+| AFW-4 | Refus 422 du plafond : « 500 ressources au plus à la fois. » ; 501 cases cochées : même message, rien d'envoyé ; 500 : corps envoyé | point 7 | plafond-equipe | packages/web/test/affectation-masse.test.ts |
+
+Couverture des champs (plafond-equipe, D-460) : aucun champ modifiable nouveau.
+
+## Lot tags-origine (D-461) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §13 point 7 (modifié par D-461, SEC-162). Tag `tests-tags-origine`.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| TAG-10 | `origin` absente, autre dépôt, autre hôte, ou `pushurl` vers un autre dépôt : code 1, message, aucun tag posé, dans les deux modes | §13 point 7 | tags-origine | scripts/test/poser-tags.test.ts |
+| TAG-1-r1 à TAG-6-r1 | Révision (D-271) : `origin` porte l'adresse GitHub du dépôt attendu, redirigée vers le dépôt local par `url.<local>.insteadOf` ; avant : `origin` = chemin local. Valeurs attendues inchangées ; TAG-1-r1 : adresse finie par `.git` | §13 point 7 | tags-origine | scripts/test/poser-tags.test.ts |
+
+Couverture des champs (tags-origine, D-461) : aucun champ modifiable nouveau.
+## Lot langue-1 (D-470) : langue de l'instance et langue du compte
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| LNG-1 | `langue` : `fr` par défaut ; `PATCH { langue: 'en' }` (administrateur) → 200, lue par le `GET` et la route publique ; base et historique | §8 point 12 a, c | langue-1 | packages/api/test/langue.test.ts |
+| LNG-2 | Réglage de l'instance refusé : 401, 403, 400 (`de`, `EN`, vide, null, nombre) ; base, historique et cache inchangés | §8 point 12 c | langue-1 | packages/api/test/langue.test.ts |
+| LNG-3 | Langue du compte : null au départ ; chaque rôle choisit la sienne (204), null la retire, les autres comptes inchangés | §8 point 12 c | langue-1 | packages/api/test/langue.test.ts |
+| LNG-4 | Langue du compte refusée : 401, 400 (corps vide, valeur inconnue, clé en trop) ; base inchangée | §8 point 12 c | langue-1 | packages/api/test/langue.test.ts |
+| LNG-5 | La connexion rend la langue du compte (ou null) ; la liste des utilisateurs ne rend pas `langue` ; choisir et lire sa langue ne relit pas les paramètres | §8 points 0 et 12 c | langue-1 | packages/api/test/langue.test.ts |
+| LNG-6 | Migration 049 sur une base peuplée jusqu'à 048 : seule 049 appliquée, données conservées, `fr` et null, contraintes | §8 point 12 a | langue-1 | packages/api/test/langue-migration.test.ts |
+| LNGW-1 | Français : texte source rendu tel quel, valeurs insérées, contexte retiré, virgule décimale | §8 point 12 e, f | langue-1 | packages/web/test/langue.test.ts |
+| LNGW-2 | Anglais : traduction, valeurs insérées, point décimal | §8 point 12 e, f | langue-1 | packages/web/test/langue.test.ts |
+| LNGW-3 | Langue effective : celle du compte, sinon celle de l'instance | §8 point 12 b | langue-1 | packages/web/test/langue.test.ts |
+| LNGW-4 | Mémoire du poste : valeur inconnue ou panne = null ; écriture refusée signalée (pas de rechargement en boucle) | §8 point 12 b, d | langue-1 | packages/web/test/langue.test.ts |
+| E2E-1100 | L'administrateur règle « Langue par défaut » sur English à l'écran ; l'écran de connexion d'un autre poste et une ressource sans choix passent en anglais ; `lang` de la page | §8 point 12 b, d | langue-1 | e2e/tests/langue.spec.ts |
+| E2E-1101 | Une ressource choisit « EN » dans la barre latérale : écran en anglais, gardé après rechargement et sur un autre poste ; un autre compte reste en français ; retour en « FR » | §8 point 12 b, d | langue-1 | e2e/tests/langue.spec.ts |
+| E2E-1102 | En français, le dictionnaire anglais n'est jamais demandé ; en anglais, il l'est | §8 point 12 d | langue-1 | e2e/tests/langue.spec.ts |
+| PRM-1-r4, PRM-3-r4, PRM-4-r4 | Révisions de PRM-1-r3, PRM-3-r3, PRM-4-r3 (D-271, D-470) : clé `langue` (`fr`) dans les corps exacts | §8 point 12 c | langue-1 | packages/api/test/parametres.test.ts |
+| CLR-2-r3 | Révision de CLR-2-r2 (D-271, D-470) : clés de la route publique avec `langue` | §8 point 12 c | langue-1 | packages/api/test/parametres-couleurs.test.ts |
+
+Couverture des champs (langue-1, D-470) :
+
+| champ modifiable de l'API | champ d'écran |
+|---|---|
+| `PATCH /api/parametres` : `langue` | liste « Langue par défaut » de la rubrique « Langue » (E2E-1100) ; écran consommateur : écran de connexion et barre latérale (E2E-1100) |
+| `PATCH /api/auth/langue` : `langue` | commande « Langue » de la barre latérale (E2E-1101) ; `null` hors écran : aucun besoin de revenir à « suivre l'instance » |
+
+## Lot langue-2 (D-471) : textes et formats des écrans
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| LNGW-5 | Le détecteur de textes bruts trouve un texte et laisse passer classes, clés et comparaisons | §8 point 12 e | langue-2 | packages/web/test/langue-textes.test.ts |
+| LNGW-6 | Garde-fou : aucun texte d'écran hors de `t()` dans packages/web/src, hors liste fermée de codes et de noms propres | §8 point 12 e | langue-2 | packages/web/test/langue-textes.test.ts |
+| LNGW-7 | Chaque traduction garde les valeurs `{n}` de sa clé, sans texte vide ni ponctuation française | §8 point 12 e | langue-2 | packages/web/test/langue-textes.test.ts |
+| LNGW-8 | Anglais : point décimal, « d », semaines « W », montants, dates JJ/MM/AAAA ; saisie avec virgule ou point | §8 point 12 f | langue-2 | packages/web/test/langue-textes.test.ts |
+| LNGW-9 | Libellés renommables en anglais : défaut traduit, libellé choisi repris tel quel | §8 point 12 e | langue-2 | packages/web/test/langue-textes.test.ts |
+| GDL-7-r1 | Révision de GDL-7 (D-271, D-471) : même contrôle, texte du bouton lu dans `t('Annuler')` | §6 (garde des dialogues) | langue-2 | packages/web/test/garde-dialogue-structure.test.ts |
+
+Couverture des champs (langue-2, D-471) : aucun champ modifiable nouveau.
+
+## Lot langue-3 (D-472) : textes du serveur (Pilotage, exports)
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| LNG-7 | Tableau de Pilotage construit en anglais : libellés, titres des cases, nombres, montants, taux, « Closed » ; sans langue : français inchangé | §8 point 12 e, f | langue-3 | packages/api/test/langue-serveur.test.ts |
+| LNG-8 | Catalogue des colonnes en anglais : libellés, menus, libellé renommé repris tel quel | §8 point 12 e | langue-3 | packages/api/test/langue-serveur.test.ts |
+| LNG-9 | Export des coûts : anglais pour un compte en anglais ou sans choix sur une instance en anglais ; français à l'octet pour un compte en français | §8 point 12 b, e | langue-3 | packages/api/test/langue-serveur.test.ts |
+| LNG-10 | Export du Pilotage en anglais, en direct et sur un bilan : en-têtes, « Available », « Variance » ; virgule décimale et nombres inchangés | §8 point 12 e, f | langue-3 | packages/api/test/langue-serveur.test.ts |
+| LNG-11 | Export du bilan en anglais ; bilan enregistré par un compte en anglais : données enregistrées identiques à celles d'un compte en français | §8 point 12 e | langue-3 | packages/api/test/langue-serveur.test.ts |
+| LNG-12 | Export des imputations en anglais : en-têtes, statuts, « (deleted) » | §8 point 12 e | langue-3 | packages/api/test/langue-serveur.test.ts |
+| LNG-13 | Export des écarts en anglais : en-têtes, « (milestone) », « (new) », « (removed) », « Total » ; route dans la langue du compte | §8 point 12 e | langue-3 | packages/api/test/langue-serveur.test.ts |
+| E2E-1103 | En anglais, les textes gardés dans une constante de module (rôles, mois, monnaies) sont traduits aussi | §8 point 12 d, e | langue-3 | e2e/tests/langue.spec.ts |
+| LNGW-10 | Le dictionnaire du serveur et celui de l'écran donnent la même traduction à chaque clé commune ; valeurs gardées | §8 point 12 e | langue-3 | packages/web/test/langue-serveur-commun.test.ts |
+| LNGW-11 | Nom d'un utilisateur supprimé ou inactif à l'écran : « (deleted) » en anglais, texte reçu inchangé en français | §8 point 12 e | langue-3 | packages/web/test/langue-serveur-commun.test.ts |
+| LNGW-12 | `main.tsx` n'importe aucun écran avant que la langue soit posée (serveur de développement : textes des constantes de module) | §8 point 12 d | langue-3 | packages/web/test/langue-serveur-commun.test.ts |
+| LNG-14 | `PATCH /api/auth/langue` : 403 si le changement de mot de passe est exigé, 403 si l'origine est étrangère ; base inchangée (SEC-166) | §8 point 12 c | langue-3 | packages/api/test/langue.test.ts |
+| LNG-15 | Suppression d'un utilisateur : sa langue est effacée (SEC-167) | §8 point 12 a | langue-3 | packages/api/test/langue.test.ts |
+| LNGW-13 | Dictionnaire injoignable : la synchronisation ne recharge plus ; un choix de la personne retente (SEC-165) | §8 point 12 d | langue-3 | packages/web/test/langue.test.ts |
+| E2E-1104 | Dictionnaire anglais injoignable : écran en français, un seul chargement (SEC-165) | §8 point 12 d | langue-3 | e2e/tests/langue.spec.ts |
+| LNGW-14 | Aucun nombre affiché n'impose la virgule décimale hors de `nombreAffiche` | §8 point 12 f | langue-3 | packages/web/test/langue-textes.test.ts |
+| LNGW-15 | Accords : zéro au pluriel en anglais, au singulier en français ; « Reste à faire » laissé à son défaut = « Remaining work » | §8 point 12 e | langue-3 | packages/web/test/langue-textes.test.ts |
+| LNGW-16 | Français choisi sur un écran déjà en français : remplace l'anglais gardé sur le poste, sans recharger | §8 point 12 b | langue-3 | packages/web/test/langue.test.ts |
+| E2E-1105 | Langue choisie sur l'écran de connexion : pour cet écran seulement, aucun compte modifié | §8 point 12 b | langue-3 | e2e/tests/langue.spec.ts |
+| GFM-1-r4 | Révision de GFM-1 (D-271, D-472) : `langue/en.ts` en liste blanche (textes d'en-têtes, aucune valeur) ; constaté à la suite du lot | §2 matrice, D-395 (1) | langue-3 | packages/api/test/garde-fou-montants.test.ts |
+
+Couverture des champs (langue-3, D-472) : aucun champ modifiable nouveau.
+
+## Lot dates (D-473) : dates en AAAA/MM/JJ
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| AMJ-1 | Écriture des dates : jour, mois, jour court, instant local | §8 point 13 a, b | dates | packages/web/test/dates.test.ts |
+| AMJ-2 | Frappe : barres ajoutées, tirets et JJ/MM/AAAA compris, effacement possible, chiffres seuls complétés à la sortie | §8 point 13 c | dates | packages/web/test/dates.test.ts |
+| AMJ-3 | Lecture : date ou mois réel seulement, sinon vide ; message de format et de bornes | §8 point 13 c | dates | packages/web/test/dates.test.ts |
+| AMJ-4 | Garde : aucun champ de date natif hors de `ChampDate`, aucune date écrite jour d'abord dans les écrans ni l'API | §8 point 13 a, c, d | dates | packages/web/test/dates.test.ts |
+| AMJ-5 | Historique d'un projet : une valeur qui est une date est écrite AAAA/MM/JJ, seule ou dans un objet ; autre texte inchangé | §8 point 13 b | dates | packages/web/test/dates.test.ts |
+| E2E-1106 | Jour férié saisi « 20270501 » à l'écran : case « 2027/05/01 », ligne « 2027/05/01 » ; date impossible : message, rien n'est envoyé, liste inchangée | §8 point 13 a, c | dates | e2e/tests/dates.spec.ts |
+| E2E-1107 | Bouton « Ouvrir le sélecteur » : la date choisie remplit la case et s'enregistre ; Échap ensuite demande confirmation | §8 point 13 c | dates | e2e/tests/dates.spec.ts |
+| E2E-1108 | En anglais : même format, rappel « YYYY/MM/DD » et message traduits ; « 01/05/2027 » compris comme le 1er mai | §8 point 13 a, c | dates | e2e/tests/dates.spec.ts |
+| E2E-1109 | Taux journalier, « Au » impossible ou incomplet : message, aucun taux sans fin enregistré ; « 2027/6/3 » complété par Entrée puis ajouté avec sa fin | §8 point 13 c | dates | e2e/tests/dates.spec.ts |
+| SMB-5-r7 | Révision de SMB-5 (D-271, D-473) : bouton « Ouvrir le sélecteur » écarté du relevé, comme les commandes ajoutées après la référence ; clés de dates réécrites, aucune couleur changée | §8 point 7 | dates | e2e/tests/mode-reference.spec.ts |
+
+Révisions (D-271, D-473) : les tests existants qui attendent une date à l'écran ou dans un export l'attendent en AAAA/MM/JJ, AAAA/MM ou MM/JJ ; même jour, identifiants gardés. Quatre changent aussi de geste ou d'assertion : E2E-1007 (frappe « 202703 »), E2E-909 (attribut `max` remplacé par le message de bornes, sélecteur ouvert avant la saisie juste), E2E-372 et E2E-384 (attribut `type` remplacé par le format rappelé dans la case).
+
+Couverture des champs (dates, D-473) : aucun champ modifiable nouveau ; chaque champ de date ou de mois passe par `ChampDate`.
+
+## Lot rapidite-2 (D-480) : identifiants déclarés avant l'écriture des tests
+
+Domaines e2e des passes ciblées : plan-de-charge, vue-ressource, accueil. Aucun écran modifié, aucun nouvel e2e. Jeu : `packages/api/test/jeu-mesures.ts` (volumétrie réduite, imputations, validations et taux posés en SQL).
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| VOL-4 | Mesures et `mois_jours` de `GET /api/charge` (données fines comprises) identiques à l'ancien calcul jour par jour : semaines à cheval sur deux mois et deux années, date de lecture en milieu de semaine, semaines validées, sans validation et sans feuille | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-5 | Coûts fins identiques à l'ancien calcul : taux propre qui change en cours de mois et de semaine, trou entre deux périodes (taux manquant), repli sur l'équipe, aucun taux | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-6 | Lignes d'un bilan créé identiques à l'ancien calcul (jours et euros) | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-7 | Mesures, coûts et création d'un bilan : aucune requête ne rend une ligne par jour (moins de lignes rendues que le tiers des jours du jeu) | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-8 | Mes tâches et planning d'une ressource : mêmes lignes que l'ancien calcul pour chaque ressource, avec activité close, activités parentes closes (un et deux niveaux), projet clos, projet parent clos et modèle | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-9 | Lignes ouvertes d'une ressource : la requête lit moins du tiers des blocs de l'ancienne (`EXPLAIN (ANALYZE, BUFFERS)`) | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-7-r1 | Révision de VOL-7 (D-271, tag `tests-rapidite-2-r1`) : moins de la moitié des jours du jeu au lieu du tiers ; le jeu coupe exprès chaque mois (lecture, validations, taux) et n'a que 34 000 jours, seuil du tiers mal choisi ; l'ancien calcul rend toujours 34 000 lignes, rouge | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+| VOL-10 | Taux propre et taux d'équipe finissant le 9999-12-31 : coûts et bilan identiques à des périodes ouvertes (SEC-168) | « Rapidité » point 6 | rapidite-2 | packages/api/test/rapidite-mesures.test.ts |
+
+Couverture des champs (rapidite-2, D-480) : aucun champ modifiable nouveau.
+
+## Lot dates-courtes (D-474) : jour court avec le mois en lettres
+
+| id | énoncé | section SPEC | lot | fichier |
+|---|---|---|---|---|
+| AMJ-6 | Jour court : « 4 janv. » à « 4 déc. », « Mon 11 Jan » en anglais | §8 point 13 f | dates-courtes | packages/web/test/dates.test.ts |
+| E2E-1110-r1 | (révision : lignes comptées sur le texte, tag `tests-dates-courtes-r1`) Feuille de temps, en-têtes des jours : « lun. » puis « 14 sept. », deux lignes, sans débordement (1440 et 1024 px) | §8 point 13 f | dates-courtes | e2e/tests/feuille-1024.spec.ts |
+
+Révisions (D-271, D-474) : les tests existants qui attendent un jour court l'attendent en lettres (« lun. 01/12 » → « lun. 12 janv. ») ; même jour, identifiants gardés (AMJ-1, FTE-6, CHF-5 et les e2e de la feuille de temps).
+
+## Lot modele-parent (D-490) : identifiants déclarés avant l'écriture des tests
+
+Domaine e2e des passes ciblées : projets.
+
+| ID | Test | Spec | Lot | Fichier |
+|---|---|---|---|---|
+| MPA-1 | Création depuis un modèle sous un projet parent : rattachée en fin de fratrie, sous-modèle copié sous elle, modèle inchangé | §11.3, MPA-1 | modele-parent | packages/api/test/modele-parent.test.ts |
+| MPA-2 | `parent_id` null ou absent : projet racine | §11.3, MPA-2 | modele-parent | packages/api/test/modele-parent.test.ts |
+| MPA-3 | Refus du parent (inconnu, sans écriture, modèle, clos) : base inchangée | §11.3, MPA-3 | modele-parent | packages/api/test/modele-parent.test.ts |
+| MPA-4 | `parent_id` refusé hors « Créer depuis un modèle » : base inchangée | §11.3, MPA-4 | modele-parent | packages/api/test/modele-parent.test.ts |
+| E2E-1150 | Un chef crée à l'écran un projet, puis un projet depuis un modèle avec ce « Projet parent » : choix limités aux projets où il écrit ; la liste Projets montre le nouveau projet sous son parent | §11.3 ; §3 Projet parent | modele-parent | e2e/tests/modele-parent.spec.ts |
+| E2E-1151 | Projet parent clos : « Le projet parent est clos. », dialogue ouvert, rien n'est créé ; « Aucun (projet racine) » ensuite : projet racine | §11.3 | modele-parent | e2e/tests/modele-parent.spec.ts |
+| E2E-1152 | « Copier <nom> » d'un projet ordinaire : pas de champ « Projet parent » | §11.3 | modele-parent | e2e/tests/modele-parent.spec.ts |
+| MPA-1-r1 | Révision de MPA-1 (D-271, tag `tests-modele-parent-r1`) : « modèle inchangé » compare aussi le sous-modèle et les lignes de projet des modèles | §11.3, MPA-1 | modele-parent | packages/api/test/modele-parent.test.ts |
+| SIM-18 | Création depuis un modèle sous un parent, auteur supprimé entre le contrôle et l'écriture : 422, rien n'est créé (SEC-169) | §11.3 | modele-parent | packages/api/test/actions-simultanees.test.ts |
+| E2E-1153 | Liste des projets non lue : « Projet parent » inactif, « Chargement des projets… » | §11.3 | modele-parent | e2e/tests/modele-parent.spec.ts |
+
+Couverture des champs (modele-parent, D-490) : `parent_id` de `POST /api/projets/:id/copie` → champ « Projet parent » de « Créer un projet depuis <nom> » (E2E-1150).
+
+## Lot jalons-clos (D-491) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §6 « Calcul global » point 1 (modifié par D-491). Tag `tests-jalons-clos`. Domaine e2e : plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CGL-19 | CG-14 : jalon flottant d'un projet clos redaté, successeur d'un autre projet avancé, stable au second calcul | point 1 | jalons-clos | packages/api/test/calcul-global.test.ts |
+| CGL-20 | CG-15 : chaîne de jalons avec délai, activité parente et projet réagrégés, jalon sans lien inchangé | point 1 | jalons-clos | packages/api/test/calcul-global.test.ts |
+| CGL-21 | CG-16 : prédécesseur sans date ignoré | point 1 | jalons-clos | packages/api/test/calcul-global.test.ts |
+| CGL-22 | (ajouté après @reviewer) CG-17 : prédécesseur parente d'un projet calculé, dates enregistrées | point 1 | jalons-clos | packages/api/test/calcul-global.test.ts |
+| CGL-23 | (ajouté après @reviewer) chaîne de 5 000 jalons flottants redatée sans débordement de pile (base simulée) | point 1 | jalons-clos | packages/api/test/calcul-global.test.ts |
+
+Couverture des champs (jalons-clos, D-491) : aucun champ modifiable nouveau.
+
+## Lot duree-affectation (D-492) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §5.6 « FDUR » (modifié par D-492). Tag `tests-duree-affectation`. FDUR-23 : vert d'emblée. DDUR : comportement voulu (SPEC §5.6 « DDUR »), déjà testé par DDUR-10, aucun changement.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| FDUR-22 à FDUR-24 | Cas moteur du même nom : affectation qui finit dans la fenêtre, qui y commence, trop courte pour la charge | §5.6 « FDUR » | duree-affectation | packages/engine/test/modes-2c-reprises.test.ts |
+
+Couverture des champs (duree-affectation, D-492) : aucun champ modifiable nouveau.
+
+## Voie rapide rex-ecran (D-493)
+
+Fondée sur SPEC §3 « Écrans Utilisateurs et Projets » et §5.6 « EQUIPE, écrans » (modifiés par D-493). Tag `tests-rex-ecran`. Domaine e2e : utilisateurs-equipes-calendriers.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| E2E-1160 | Liste des utilisateurs : Nom, Rôle, Calendrier, Équipe, Taux du jour, Statut, Actions | §3 | rex-ecran | e2e/tests/rex1.spec.ts |
+| E2E-49-r1, E2E-51-r1 | Révision : capacité et « Ressource planifiable » relues dans « Modifier <nom> » ; avant : dans la liste (« 0.75 », « Oui ») | §3 | rex-ecran | e2e/tests/rex1.spec.ts |
+| E2E-71-r3, E2E-72-r3 | Révision : identifiant, initiales et email relus dans « Modifier <nom> » ; avant : dans la liste | §3 | rex-ecran | e2e/tests/rex2d.spec.ts |
+| CEW-1-r1, EFW-2-r1 | Révision : textes « montée en compétence » ; avant : « efficacité » | §5.6 | rex-ecran | packages/web/test/charge-equipe.test.ts |
+| MODL-1-r3 | Révision : même texte dans l'aide du mode « Charge d'équipe » (lue aussi par MODL-2) | §5.6 | rex-ecran | packages/web/test/rex3a.test.ts |
+| E2E-1062-r3, E2E-1063-r3 | Révision : libellés « montée en compétence » ; avant : « efficacité » | §5.6 | rex-ecran | e2e/tests/charge-equipe.spec.ts |
+| E2E-1069-r1 | Révision : région « Ma montée en compétence » ; avant : « Mon efficacité » | §5.6 | rex-ecran | e2e/tests/efficacite-personne.spec.ts |
+
+Couverture des champs (rex-ecran, D-493) : inchangée.
+
+## Lot equipe-activite (D-494) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §3 « Assigner une équipe à une activité (equipe-activite, D-494) ». Valeurs recopiées de la SPEC. Domaine e2e : projets.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| AEQ-1 à AEQ-6 | Cas de l'API, recopiés de la SPEC | points 1 à 5, 7 | equipe-activite | packages/api/test/equipe-activite.test.ts |
+| AEQW-1 | Choix d'équipe dans la liste « Ressource » (libellé, valeur, tri par nom), corps envoyé, 0 en « Charge d'équipe » | point 6 | equipe-activite | packages/web/test/equipe-activite.test.ts |
+| AEQW-2 | Texte du succès (singulier, pluriel, parties absentes à 0) et des refus | point 6 | equipe-activite | packages/web/test/equipe-activite.test.ts |
+| E2E-1161 | Onglet Planning, « Assigner une ressource » : équipe choisie, charge par personne, case cochée : membres assignés, le membre absent du projet affecté (onglet Affectations) | point 6 | equipe-activite | e2e/tests/equipe-activite.spec.ts |
+| E2E-1162 | Onglet « Charge » du dialogue d'activité, case décochée : membre absent du projet compté et non assigné ; aucune affectation créée | points 3, 6 | equipe-activite | e2e/tests/equipe-activite.spec.ts |
+
+Couverture des champs (equipe-activite, D-494) : `equipe_id` → liste « Ressource », « Équipe <nom> (tous ses membres) » ; `charge_assignee` → « Charge par personne (j) » ; `taux` → « Taux (%) » ; `charge_depuis_taux` → « Charge depuis le taux » ; `affecter` → « Affecter aussi au projet les membres qui n’y sont pas ».
+
+Révisions du lot equipe-activite (D-271, un commit, tag `-r1`) : AEQ-4-r1 (activité parente : même refus sans code que l'assignation d'une ressource, SPEC point 4) ; E2E-1162-r1 (dialogue « Modifier l’activité »).
+
+## Lot situation (D-495) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §3 « Situation datée d'une personne (situation, D-495) » et §12.6 point 3. Valeurs recopiées de la SPEC. Domaine e2e : utilisateurs-equipes-calendriers.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SIT-1 | SIT-A, SIT-C, SIT-D, SIT-E : taux du jour | points 2, 7 | situation | packages/api/test/situations.test.ts |
+| SIT-2 | SIT-B : coûts du Gantt | points 2, 7 | situation | packages/api/test/situations.test.ts |
+| SIT-3 | Création, lecture triée, modification (null efface), suppression ; historique `situation` | points 1, 3 | situation | packages/api/test/situations.test.ts |
+| SIT-4 | Refus 400, 422, 409, textes ; base inchangée | point 4 | situation | packages/api/test/situations.test.ts |
+| SIT-5 | Droits : 401, 403 pour tout rôle autre qu'administrateur (la personne elle-même comprise), 404 | points 3, 4 | situation | packages/api/test/situations.test.ts |
+| SIT-6 | Suppression d'une équipe nommée par une situation : refus ; personne supprimée : équipe effacée, historique | point 5 | situation | packages/api/test/situations.test.ts |
+| SIT-7 | Périodes d'équipe découpées (fonction pure) : fiche hors des périodes, bornes, période ouverte | point 2 | situation | packages/api/test/situations.test.ts |
+| SITW-1 | Corps envoyé (champs vides : null) et textes des refus | point 6 | situation | packages/web/test/situations.test.ts |
+| E2E-1163 | Administrateur, à l'écran : période passée dans l'ancienne équipe, puis équipe de la fiche changée ; le « Taux du jour » suit la période ; période modifiée puis supprimée ; chevauchement refusé | points 2, 6 | situation | e2e/tests/situations.spec.ts |
+
+Couverture des champs (situation, D-495) : `debut` → « Du » ; `fin` → « Au » ; `statut` → « Interne ou externe » ; `poste` → « Poste » ; `equipe_id` → « Équipe » (dialogue « Nouvelle situation » ou « Modifier la situation »).
+
+Révision du lot situation (D-271, tag `tests-situation`) : GFM-1-r5 (`routes/situations.ts` en liste blanche : `lireRessource`, existence de la ressource, aucun taux renvoyé), fichier packages/api/test/garde-fou-montants.test.ts.
+
+## Lot profil-conges (D-496) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §4 « Profil de congés (profil-conges, D-496) ». Valeurs recopiées de la SPEC. Domaine e2e : utilisateurs-equipes-calendriers.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CPP-1 à CPP-8 | Disponible du Plan de charge, cas de la SPEC | points 4, 5, 8 | profil-conges | packages/api/test/profil-conges.test.ts |
+| CPQ-1 à CPQ-3 | Calcul du planning, cas de la SPEC ; planifié jamais au-dessus du disponible | points 6, 9 | profil-conges | packages/api/test/profil-conges.test.ts |
+| PCG-1 | Création, lecture triée, modification partielle, historique | point 1 | profil-conges | packages/api/test/profil-conges.test.ts |
+| PCG-2 | Refus 400 et 422 (dates, chevauchement, dépassement, forfait abaissé sous le profil) ; base inchangée | point 2 | profil-conges | packages/api/test/profil-conges.test.ts |
+| PCGW-1 | Textes : lignes des périodes, reste, refus ; corps envoyé | point 7 | profil-conges | packages/web/test/profil-conges.test.ts |
+| E2E-1164 | Profil saisi à l'écran sur le calendrier par défaut, relu sur sa page ; Plan de charge d'août (CPP-1) | points 7, 8 | profil-conges | e2e/tests/profil-conges.spec.ts |
+
+Couverture des champs (profil-conges, D-496) : `profil_conges` → groupe « Périodes de congés » (« Du », « Au », « Jours »), dialogues « Nouveau calendrier » et « Modifier le calendrier ».
+
+Révisions du lot profil-conges (D-271, tag `-r1`) : CPQ-1-r1 à CPQ-3-r1 (l'aide `travail` rend aussi l'indicateur de surcharge : jour et charge seuls comparés, valeurs inchangées).
+
+## Lot champs-libres (D-497) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §3 « Champs libres d'une personne (champs-libres, D-497) ». Domaine e2e : utilisateurs-equipes-calendriers.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CHL-1 | Champs : création, tri, renommage, nombre de valeurs, suppression avec ses valeurs ; historique | points 1, 3 | champs-libres | packages/api/test/champs-libres.test.ts |
+| CHL-2 | Valeurs : lecture, écriture partielle, effacement (null, vide) ; aucune valeur dans l'historique | points 2, 3 | champs-libres | packages/api/test/champs-libres.test.ts |
+| CHL-3 | Refus 400, 422, 409 (30 champs, champ inconnu, doublon) ; base inchangée | point 4 | champs-libres | packages/api/test/champs-libres.test.ts |
+| CHL-4 | Droits : 401, 403 pour tout rôle autre qu'administrateur, 404 ; base inchangée | points 2, 4 | champs-libres | packages/api/test/champs-libres.test.ts |
+| CHL-5 | Personne supprimée : ses valeurs sont effacées, le champ reste | point 2 | champs-libres | packages/api/test/champs-libres.test.ts |
+| CHLW-1 | Corps envoyé (champs changés seulement) et textes des refus | points 5, 6 | champs-libres | packages/web/test/champs-libres.test.ts |
+| E2E-1165 | À l'écran : champ créé, doublon refusé, valeur remplie sur une personne et relue, champ renommé puis supprimé avec ses valeurs | points 5, 6 | champs-libres | e2e/tests/champs-libres.spec.ts |
+
+Couverture des champs (champs-libres, D-497) : `nom` → « Nom » (dialogue « Nouveau champ » ou « Renommer <champ> ») ; `valeurs` → dialogue « Champs libres de <nom> », un champ de saisie par champ.
+
+Révision du lot champs-libres (D-271, tag `tests-champs-libres`) : GFM-1-r6 (`routes/champs-libres.ts` en liste blanche : écriture de l'historique, aucun taux lu), fichier packages/api/test/garde-fou-montants.test.ts.
+
+## Corrections des relectures (@securite, @reviewer) des lots D-494 à D-497 : identifiants déclarés avant l'écriture des tests
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| AEQ-7 | Équipe assignée : contrôleur de gestion 403, ressource 404, leader métier 201 (couverture, vert dès l'écriture) | SPEC §3 D-494 ; SEC-171 à SEC-175, remarque 2 | champs-libres | packages/api/test/equipe-activite.test.ts |
+| SIT-8 | Situation : caractère de contrôle 400 ; personne supprimée 404 ; plus ressource 422 ; base inchangée | SEC-173, SEC-174 | champs-libres | packages/api/test/situations.test.ts |
+| CHL-6 | Champ libre : caractère de contrôle 400 (nom, valeur) ; base inchangée | SEC-174 | champs-libres | packages/api/test/champs-libres.test.ts |
+| SIT-9 | Personne avec une situation : elle reste ressource, 409 ; personne supprimée : 404 avant 400 ; base inchangée | SPEC §3 D-495 point 4 | champs-libres | packages/api/test/situations.test.ts |
+| PCGW-2 | « 1 jour » au singulier : période et reste | SPEC §4 D-496 point 7 | champs-libres | packages/web/test/profil-conges.test.ts |
+| E2E-1166 | Équipe assignée : le membre affecté par le geste est proposé sur une autre activité sans recharger la page | SPEC §3 D-494 | champs-libres | e2e/tests/equipe-activite.spec.ts |
+| E2E-1167 | Personne avec une situation : « Ressource planifiable » décochée est refusé, avec sa raison | SPEC §3 D-495 point 4 | champs-libres | e2e/tests/situations.spec.ts |
+| SIM-19 | Équipe assignée avec charge depuis le taux, mode changé avant l'écriture : 422, rien n'est écrit | SEC-175 | champs-libres | packages/api/test/actions-simultanees.test.ts |
+| SIM-20 | Situation et champ libre : l'auteur et l'équipe sont verrouillés avant la personne ou le champ | SEC-172 | champs-libres | packages/api/test/actions-simultanees.test.ts |
+
+Révisions (D-271, tag `tests-rex-securite-r1`) : SIM-19-r1 (`charge_assignee` exigée dans le corps, la requête partait en 400) ; AEQ-7-r1 (type du rôle, assertions inchangées).
+
+Révision (D-031, tag `tests-rex-relecture-r1`) : E2E-3-r2 (la ligne créée se cherche par le nom et le rôle, `/^Bob E2E Ressource/`, avant `/bob-e2e@example\.test/` : colonne « Email » retirée de la liste à la demande du porteur, D-493), fichier e2e/tests/login.spec.ts.

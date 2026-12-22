@@ -138,24 +138,24 @@ describe('absences-grille, logique (SPEC §4 points 25 à 28)', () => {
     });
   });
 
-  it('AGL-5 : libellés : « Alice, 05/01/2027, Congé, matin » ; lettres C, F, A', () => {
+  it('AGL-5 : libellés : « Alice, 2027/01/05, Congé, matin » ; lettres C, F, A', () => {
     expect(
       libelleCase('Alice', absence(1, '2027-01-05', '2027-01-05', 'matin', 'conge'), '2027-01-05'),
-    ).toBe('Alice, 05/01/2027, Congé, matin');
+    ).toBe('Alice, 2027/01/05, Congé, matin');
     expect(
       libelleCase(
         'Bob',
         absence(2, '2027-01-04', '2027-01-08', 'journee', 'formation'),
         '2027-01-06',
       ),
-    ).toBe('Bob, 06/01/2027, Formation, journée');
+    ).toBe('Bob, 2027/01/06, Formation, journée');
     expect(
       libelleCase(
         'Bob',
         absence(3, '2027-01-07', '2027-01-07', 'apres_midi', 'autre'),
         '2027-01-07',
       ),
-    ).toBe('Bob, 07/01/2027, Autre, après-midi');
+    ).toBe('Bob, 2027/01/07, Autre, après-midi');
     expect(LETTRE_MOTIF).toEqual({ conge: 'C', formation: 'F', autre: 'A' });
   });
 

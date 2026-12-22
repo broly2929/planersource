@@ -460,7 +460,7 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
     await refuse(ctx, m.alice, S2, ligne(999999), 422, 'assignation_invalide');
   });
 
-  it('IMP-16-r1 : jour au-delà du dimanche de la semaine courante + 52 semaines (16/01/2028) : 422 jour_trop_lointain, base inchangée ; ce dimanche, le jour même et un jour futur sont acceptés (D-292)', async () => {
+  it('IMP-16-r1 : jour au-delà du dimanche de la semaine courante + 52 semaines (2028/01/16) : 422 jour_trop_lointain, base inchangée ; ce dimanche, le jour même et un jour futur sont acceptés (D-292)', async () => {
     const { m, a } = await base(ctx);
     await refuse(
       ctx,
@@ -528,7 +528,7 @@ describe('Feuille de temps : GET et PUT /api/feuilles (lot 4a)', () => {
       ligne([{ jour: j(11), charge: 1, cle: 1 }]),
       ligne([{ jour: '2027-01-18', charge: 1 }]),
       ligne([{ jour: j(10), charge: 1 }]),
-      ligne([{ jour: '11/01/2027', charge: 1 }]),
+      ligne([{ jour: '2027/01/11', charge: 1 }]),
       ligne([
         { jour: j(11), charge: 1 },
         { jour: j(11), charge: 0.5 },

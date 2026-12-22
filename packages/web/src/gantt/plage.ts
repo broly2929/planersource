@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import {
   PX_PAR_JOUR,
   ajouterJours,
@@ -24,7 +25,7 @@ export function calculerPlage(entree: {
 }): { debut: string; fin: string } {
   const connus = [...entree.jours, ...(entree.debutProjet ? [entree.debutProjet] : [])];
   if (connus.length === 0 && entree.aujourdhui) connus.push(entree.aujourdhui);
-  if (connus.length === 0) throw new Error('Aucune date pour calculer la plage.');
+  if (connus.length === 0) throw new Error(t('Aucune date pour calculer la plage.'));
   const tries = [...connus].sort((a, b) => numeroJour(a) - numeroJour(b));
   const plusPetit = tries[0]!;
   let plusGrand = tries[tries.length - 1]!;

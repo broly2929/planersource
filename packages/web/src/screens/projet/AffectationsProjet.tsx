@@ -1,3 +1,5 @@
+import { formaterDate } from '../../gantt/libelles';
+import { t } from '../../langue';
 import { Coins, Gauge, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api';
@@ -7,7 +9,7 @@ import { Button } from '../../components/Button';
 import { Confirmation } from '../../components/Confirmation';
 import { Dialog } from '../../components/Dialog';
 import { Chargement, Vide } from '../../components/Etat';
-import { Field } from '../../components/Field';
+import { ChampDate } from '../../components/ChampDate';
 import { Notification } from '../../components/Notification';
 import { Select } from '../../components/Select';
 import { Table } from '../../components/Table';
@@ -35,7 +37,7 @@ function FormulaireAffectation({
   const [fin, setFin] = useState(affectation.date_fin ?? '');
   return (
     <FormulaireDialogue
-      libelle="Enregistrer"
+      libelle={t('Enregistrer')}
       envoyer={() =>
         api(`/api/affectations/${affectation.id}`, {
           method: 'PATCH',
@@ -46,13 +48,8 @@ function FormulaireAffectation({
       onAnnuler={onAnnuler}
     >
       <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_AFFECTATION} />
-      <Field
-        label="Date de début"
-        type="date"
-        value={debut}
-        onChange={(e) => setDebut(e.target.value)}
-      />
-      <Field label="Date de fin" type="date" value={fin} onChange={(e) => setFin(e.target.value)} />
+      <ChampDate label={t('Date de début')} value={debut} onChange={setDebut} />
+      <ChampDate label={t('Date de fin')} value={fin} onChange={setFin} />
     </FormulaireDialogue>
   );
 }
@@ -88,7 +85,7 @@ export function AffectationsProjet({
     (u) => u.est_ressource && u.actif && !affectees.includes(u.id),
   );
   const options = [
-    { value: '', label: 'Choisir une ressource' },
+    { value: '', label: t('Choisir une ressource') },
     ...candidates.map((u) => ({ value: String(u.id), label: u.nom })),
   ];
   const ouvrir = () => {
@@ -103,7 +100,7 @@ export function AffectationsProjet({
         <div className="flex flex-wrap gap-2">
           <Button onClick={ouvrir}>
             <Plus aria-hidden className="size-4" />
-            Affecter une ressource
+            {t('Affecter une ressource')}
           </Button>
           <Button
             variante="secondaire"
@@ -113,7 +110,7 @@ export function AffectationsProjet({
             }}
           >
             <Users aria-hidden className="size-4" />
-            Affecter plusieurs ressources
+            {t('Affecter plusieurs ressources')}
           </Button>
         </div>
       )}
@@ -131,25 +128,25 @@ export function AffectationsProjet({
           onFermer={() => setMasse(false)}
         />
       )}
-      {etat.statut === 'chargement' && <Chargement libelle="Chargement des affectations…" />}
+      {etat.statut === 'chargement' && <Chargement libelle={t('Chargement des affectations…')} />}
       {etat.statut === 'erreur' && (
-        <Notification type="erreur">Impossible de charger les affectations.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les affectations.')}</Notification>
       )}
       {etat.statut === 'ok' && etat.donnees.length === 0 && (
-        <Vide>Aucune ressource affectée à ce projet.</Vide>
+        <Vide>{t('Aucune ressource affectée à ce projet.')}</Vide>
       )}
       {etat.statut === 'ok' && etat.donnees.length > 0 && (
         <Table
-          legende="Affectations du projet"
+          legende={t('Affectations du projet')}
           colonnes={[
-            { titre: 'Ressource', cellule: (a) => nom(a.ressource_id) },
-            { titre: 'Taux (%)', cellule: (a) => a.taux },
-            { titre: 'Début', cellule: (a) => a.date_debut ?? '—' },
-            { titre: 'Fin', cellule: (a) => a.date_fin ?? '—' },
+            { titre: t('Ressource'), cellule: (a) => nom(a.ressource_id) },
+            { titre: t('Taux (%)'), cellule: (a) => a.taux },
+            { titre: t('Début'), cellule: (a) => formaterDate(a.date_debut) },
+            { titre: t('Fin'), cellule: (a) => formaterDate(a.date_fin) },
             ...(voitTaux
               ? [
                   {
-                    titre: 'Taux du jour',
+                    titre: t('Taux du jour'),
                     classeEntete: 'text-right',
                     classeCellule: 'text-right tabular-nums',
                     cellule: (a: Affectation) => duJour.texte(a.ressource_id),
@@ -159,12 +156,12 @@ export function AffectationsProjet({
             ...(peutEcrire
               ? [
                   {
-                    titre: 'Actions',
+                    titre: t('Actions'),
                     cellule: (a: Affectation) => (
                       <div className="flex gap-1">
                         {voitTaux && a.ressource_id !== moi && (
                           <BoutonIcone
-                            libelle={`Modifier les taux de ${nom(a.ressource_id)}`}
+                            libelle={t('Modifier les taux de {0}', nom(a.ressource_id))}
                             icone={Coins}
                             onClick={() => setTauxRessource(a)}
                           />
@@ -172,18 +169,21 @@ export function AffectationsProjet({
                         {/* D-447 point 4 : mêmes rôles que les taux (administrateur, chef de projet), jamais sa ligne */}
                         {voitTaux && a.ressource_id !== moi && (
                           <BoutonIcone
-                            libelle={`Modifier l'efficacité de ${nom(a.ressource_id)}`}
+                            libelle={t(
+                              'Modifier la montée en compétence de {0}',
+                              nom(a.ressource_id),
+                            )}
                             icone={Gauge}
                             onClick={() => setEfficaciteRessource(a)}
                           />
                         )}
                         <BoutonIcone
-                          libelle={`Modifier l'affectation de ${nom(a.ressource_id)}`}
+                          libelle={t("Modifier l'affectation de {0}", nom(a.ressource_id))}
                           icone={Pencil}
                           onClick={() => setEdition(a)}
                         />
                         <BoutonIcone
-                          libelle={`Supprimer l'affectation de ${nom(a.ressource_id)}`}
+                          libelle={t("Supprimer l'affectation de {0}", nom(a.ressource_id))}
                           icone={Trash2}
                           onClick={() => setSuppression(a)}
                         />
@@ -200,11 +200,11 @@ export function AffectationsProjet({
       <Dialog
         ouvert={dialogue}
         onOuvertChange={setDialogue}
-        titre="Affecter une ressource"
-        description="Choisissez une ressource active et son taux d’affectation."
+        titre={t('Affecter une ressource')}
+        description={t('Choisissez une ressource active et son taux d’affectation.')}
       >
         <FormulaireDialogue
-          libelle="Affecter"
+          libelle={t('Affecter')}
           envoyer={() => {
             if (!ressource) return Promise.reject(new Error('ressource'));
             return api(`/api/projets/${projetId}/affectations`, {
@@ -219,7 +219,7 @@ export function AffectationsProjet({
           onAnnuler={() => setDialogue(false)}
         >
           <Select
-            label="Ressource"
+            label={t('Ressource')}
             required
             value={ressource}
             onChange={(e) => setRessource(e.target.value)}
@@ -232,8 +232,11 @@ export function AffectationsProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && setEdition(null)}
-          titre="Modifier l’affectation"
-          description={`Modifiez le taux et la période d’affectation de ${nom(edition.ressource_id)}.`}
+          titre={t('Modifier l’affectation')}
+          description={t(
+            'Modifiez le taux et la période d’affectation de {0}.',
+            nom(edition.ressource_id),
+          )}
         >
           <FormulaireAffectation
             affectation={edition}
@@ -254,7 +257,7 @@ export function AffectationsProjet({
       )}
       {tauxRessource && (
         <DialogueTaux
-          titre={`Taux de ${nom(tauxRessource.ressource_id)}`}
+          titre={t('Taux de {0}', nom(tauxRessource.ressource_id))}
           aide={AIDE_TAUX_RESSOURCE}
           cible="ressource"
           id={tauxRessource.ressource_id}
@@ -266,7 +269,7 @@ export function AffectationsProjet({
       )}
       {suppression && (
         <Confirmation
-          nom={`l’affectation de ${nom(suppression.ressource_id)}`}
+          nom={t('l’affectation de {0}', nom(suppression.ressource_id))}
           action={() => api(`/api/affectations/${suppression.id}`, { method: 'DELETE' })}
           onSucces={() => {
             setSuppression(null);

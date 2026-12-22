@@ -338,7 +338,7 @@ test('E2E-331 : l’alerte est effacée au changement de semaine', async ({
   await boutonDe(page.getByRole('dialog'), 'Valider').click();
   await attendreAlerteAuDessus(page, 'La feuille a changé de statut.');
   await boutonDe(page, 'Semaine précédente').click();
-  await expect(page.getByText('Semaine du 05/01/2026 au 11/01/2026')).toBeVisible();
+  await expect(page.getByText('Semaine du 2026/01/05 au 2026/01/11')).toBeVisible();
   await expect(alertes(page)).toHaveCount(0);
   expect(await etatFeuille(id)).toEqual(SOUMISE);
 });

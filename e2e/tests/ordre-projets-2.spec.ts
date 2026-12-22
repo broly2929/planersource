@@ -94,8 +94,8 @@ test('E2E-744-r1 : parcours de l’administrateur : Monter, Descendre, glisser-d
   expect(await ordreAffiche(tableauAccueil(page), noms)).toEqual([m.beta, m.alpha]);
   await lancerCalcul(page);
   await page.goto('/projets');
-  await expect(debutDe(page, m.beta)).toContainText('2027-01-06');
-  await expect(debutDe(page, m.alpha)).toContainText('2027-01-08');
+  await expect(debutDe(page, m.beta)).toContainText('2027/01/06');
+  await expect(debutDe(page, m.alpha)).toContainText('2027/01/08');
 
   // Glisser-déposer : Alpha glissé sur Beta (vient d'en dessous : avant) → Alpha puis Beta (ORD-1).
   await t
@@ -110,8 +110,8 @@ test('E2E-744-r1 : parcours de l’administrateur : Monter, Descendre, glisser-d
   expect(await ordreAffiche(tableauAccueil(page), noms)).toEqual([m.alpha, m.beta]);
   await lancerCalcul(page);
   await page.goto('/projets');
-  await expect(debutDe(page, m.alpha)).toContainText('2027-01-06');
-  await expect(debutDe(page, m.beta)).toContainText('2027-01-08');
+  await expect(debutDe(page, m.alpha)).toContainText('2027/01/06');
+  await expect(debutDe(page, m.beta)).toContainText('2027/01/08');
 
   // Révision D-316 : plus de « Monter » sur l'Accueil ; le geste est refait par l'écran Projets, l'ordre est lu dans l'Accueil.
   await page.goto('/projets');

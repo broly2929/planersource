@@ -52,10 +52,10 @@ import {
 
 const A = '1 Tâche A';
 const B = '1 Tâche B';
-const LUN = 'lun. 12/01';
-const MAR = 'mar. 13/01';
-const MER = 'mer. 14/01';
-const JOURS_S = [LUN, MAR, MER, 'jeu. 15/01', 'ven. 16/01', 'sam. 17/01', 'dim. 18/01'];
+const LUN = 'lun. 12 janv.';
+const MAR = 'mar. 13 janv.';
+const MER = 'mer. 14 janv.';
+const JOURS_S = [LUN, MAR, MER, 'jeu. 15 janv.', 'ven. 16 janv.', 'sam. 17 janv.', 'dim. 18 janv.'];
 const CHARGE_INVALIDE = 'Saisir un nombre de jours entre 0 et 10, avec 2 décimales au plus.';
 const ENREGISTREE = 'Feuille enregistrée.';
 
@@ -120,7 +120,7 @@ test('E2E-221-r2 : entrée « Imputations » pour une ressource et pour un admin
   await expect(page).toHaveURL(adresseFeuille(S));
   await expect(lien).toHaveAttribute('aria-current', 'page');
   await expect(
-    page.getByText('Semaine du 12/01/2026 au 18/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/12 au 2026/01/18', { exact: true }),
   ).toBeVisible();
   await expect(statutFeuille(page)).toHaveAttribute('data-statut-feuille', 'brouillon');
   await expect(statutFeuille(page)).toHaveText('Brouillon');
@@ -139,14 +139,14 @@ test('E2E-222 : adresse absente ou invalide → lundi courant, adresse corrigée
     await page.goto(adresseFeuille(param));
     await expect(page).toHaveURL(adresseFeuille(S));
     await expect(
-      page.getByText('Semaine du 12/01/2026 au 18/01/2026', { exact: true }),
+      page.getByText('Semaine du 2026/01/12 au 2026/01/18', { exact: true }),
     ).toBeVisible();
     expect(chargements - avant, `rechargements pour ${String(param)}`).toBe(1);
   }
   await page.goto(adresseFeuille(SP));
   await expect(page).toHaveURL(adresseFeuille(SP));
   await expect(
-    page.getByText('Semaine du 05/01/2026 au 11/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/05 au 2026/01/11', { exact: true }),
   ).toBeVisible();
 });
 
@@ -197,12 +197,12 @@ test('E2E-223-r3 : colonnes, valeurs à la virgule décimale, tri par projet ; b
   await bouton(page, 'Semaine suivante').click();
   await expect(page).toHaveURL(adresseFeuille('2026-01-19'));
   await expect(
-    page.getByText('Semaine du 19/01/2026 au 25/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/19 au 2026/01/25', { exact: true }),
   ).toBeVisible();
   await bouton(page, 'Semaine précédente').click();
   await bouton(page, 'Semaine précédente').click();
   await expect(page).toHaveURL(adresseFeuille(SP));
-  await expect(caseCharge(page, A, 'lun. 05/01')).toHaveValue('');
+  await expect(caseCharge(page, A, 'lun. 5 janv.')).toHaveValue('');
   await bouton(page, 'Cette semaine').click();
   await expect(page).toHaveURL(adresseFeuille(S));
   await expect(caseCharge(page, A, LUN)).toHaveValue('0,5');
@@ -345,7 +345,7 @@ test('E2E-228 : jour à capacité 0 (samedi, dimanche) : colonne marquée, saisi
   await expect(entete(jS(10))).toHaveAttribute('data-capacite-nulle', /.*/);
   await expect(entete(jS(11))).toHaveAttribute('data-capacite-nulle', /.*/);
   await expect(entete(jS(9))).not.toHaveAttribute('data-capacite-nulle', /.*/);
-  const samedi = caseCharge(page, A, 'sam. 10/01');
+  const samedi = caseCharge(page, A, 'sam. 10 janv.');
   await expect(samedi).toBeEnabled();
   await samedi.fill('0,5');
   await expect(depassementJour(page, jS(10))).toHaveText('Dépassement');
@@ -649,10 +649,10 @@ test('E2E-242-r1 : refus jour_trop_lointain (navigateur en 2099, serveur à la d
   await connecterAvec(page, EMAIL_ALICE);
   await page.goto(adresseFeuille());
   await expect(page).toHaveURL(adresseFeuille('2099-01-05'));
-  await caseCharge(page, A, 'lun. 05/01').fill('1');
+  await caseCharge(page, A, 'lun. 5 janv.').fill('1');
   await bouton(page, 'Enregistrer').click();
   await expect(alerte(page, 'Impossible d’imputer plus de 52 semaines à l’avance.')).toBeVisible();
-  await expect(caseCharge(page, A, 'lun. 05/01')).toHaveValue('1');
+  await expect(caseCharge(page, A, 'lun. 5 janv.')).toHaveValue('1');
   const f = await lireFeuilleApi(await sessionDe(playwright, EMAIL_ALICE), '2099-01-05');
   expect(f.feuille.id).toBeNull();
   expect(imputationsDe(f, 'Tâche A')).toEqual([]);
@@ -680,11 +680,11 @@ test('E2E-243 : changement de semaine avec des modifications : confirmation ; «
   await dialogue.getByRole('button', { name: 'Abandonner', exact: true }).click();
   await expect(page).toHaveURL(adresseFeuille(SP));
   await expect(
-    page.getByText('Semaine du 05/01/2026 au 11/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/05 au 2026/01/11', { exact: true }),
   ).toBeVisible();
 
   // « Cette semaine » passe aussi par la confirmation.
-  await caseCharge(page, A, 'lun. 05/01').fill('0,5');
+  await caseCharge(page, A, 'lun. 5 janv.').fill('0,5');
   await bouton(page, 'Cette semaine').click();
   await expect(dialogue).toBeVisible();
   await dialogue.getByRole('button', { name: 'Abandonner', exact: true }).click();

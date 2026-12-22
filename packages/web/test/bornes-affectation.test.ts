@@ -10,13 +10,13 @@ const SUITE = " Rien n'est planifié ni imputé hors de ces dates.";
 describe('bornes de l’affectation au projet (D-449)', () => {
   it('BAF-1 : du … au …, à partir du …, jusqu’au … ; aucun texte sans borne ni sans affectation', () => {
     expect(texteBornesAffectation({ date_debut: '2027-06-01', date_fin: '2027-12-31' })).toBe(
-      `Affectation au projet : du 01/06/2027 au 31/12/2027.${SUITE}`,
+      `Affectation au projet : du 2027/06/01 au 2027/12/31.${SUITE}`,
     );
     expect(texteBornesAffectation({ date_debut: '2027-06-01', date_fin: null })).toBe(
-      `Affectation au projet : à partir du 01/06/2027.${SUITE}`,
+      `Affectation au projet : à partir du 2027/06/01.${SUITE}`,
     );
     expect(texteBornesAffectation({ date_debut: null, date_fin: '2027-03-15' })).toBe(
-      `Affectation au projet : jusqu'au 15/03/2027.${SUITE}`,
+      `Affectation au projet : jusqu'au 2027/03/15.${SUITE}`,
     );
     expect(texteBornesAffectation({ date_debut: null, date_fin: null })).toBeNull();
     expect(texteBornesAffectation(undefined)).toBeNull();

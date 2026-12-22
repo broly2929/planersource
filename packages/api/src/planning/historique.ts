@@ -13,7 +13,9 @@ export type Entite =
   | 'absence'
   | 'utilisateur'
   | 'parametres'
-  | 'efficacite';
+  | 'efficacite'
+  | 'situation'
+  | 'champ_libre';
 
 export const ENTITES: readonly Entite[] = [
   'projet',
@@ -29,6 +31,8 @@ export const ENTITES: readonly Entite[] = [
   'utilisateur',
   'parametres',
   'efficacite',
+  'situation',
+  'champ_libre',
 ];
 
 export type Objet = object;

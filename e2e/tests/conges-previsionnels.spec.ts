@@ -70,7 +70,7 @@ test('E2E-1057 : forfait de congés réglé à l’écran sur le calendrier par 
   await d.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(d).toBeHidden();
   await expect(section(page)).toContainText('Forfait : 26,1 jours par an');
-  await expect(section(page)).toContainText("Congés connus jusqu'au 30/06/2027");
+  await expect(section(page)).toContainText("Congés connus jusqu'au 2027/06/30");
 
   await page.goto('/pilotage?onglet=charge&debut=2027-01');
   await expect

@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import type { ElementGantt } from './GanttSvg';
 
 /** Entrées du menu contextuel d'une ligne (D-111 (3)). */
@@ -9,9 +10,9 @@ export function entreesMenu(type: 'activite' | 'jalon'): EntreeMenu[] {
 }
 
 const LIBELLES: Record<EntreeMenu, string> = {
-  activite: 'Nouvelle activité',
-  jalon: 'Nouveau jalon',
-  'sous-activite': 'Nouvelle sous-activité',
+  activite: t('Nouvelle activité'),
+  jalon: t('Nouveau jalon'),
+  'sous-activite': t('Nouvelle sous-activité'),
 };
 export const libelleEntree = (entree: EntreeMenu): string => LIBELLES[entree];
 

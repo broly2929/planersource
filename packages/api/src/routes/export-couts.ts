@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { exporterCouts } from '../export/couts.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import type { AppDeps } from '../app.js';
+import { libellesDans, textesRequete } from '../langue/serveur.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { roleVoitMontants, voitMontants } from '../droits/montants.js';
@@ -25,13 +26,16 @@ export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: Ap
         return reply.code(403).send({ erreur: 'Interdit' });
       }
       const jour = jourDuServeur();
+      const parametres = await app.parametres.lire();
+      const textes = textesRequete(user, parametres);
       const corps = await exporterCouts(
         pool,
         user,
         acces.projet,
         jour,
-        libellesDeEtat(await app.parametres.lire()),
+        libellesDans(textes, libellesDeEtat(parametres)),
         acces.dansPerimetre,
+        textes,
       );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')

@@ -1,3 +1,5 @@
+import { formaterDate } from '../gantt/libelles';
+import { t } from '../langue';
 import * as Tabs from '@radix-ui/react-tabs';
 import { ChevronDown, ChevronRight, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -10,6 +12,7 @@ import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
 import { Dialog, useDialoguePret, useEnvoiEnCours, useFermeture } from '../components/Dialog';
 import { Chargement, Vide } from '../components/Etat';
+import { ChampDate } from '../components/ChampDate';
 import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
@@ -72,7 +75,8 @@ function useChargement<T>(chemin: string, message: string) {
       .catch((err) =>
         setEtat({
           statut: 'erreur',
-          message: err instanceof ApiError && err.status === 404 ? 'Projet introuvable.' : message,
+          message:
+            err instanceof ApiError && err.status === 404 ? t('Projet introuvable.') : message,
         }),
       );
   }, [chemin, message]);
@@ -94,7 +98,7 @@ function Actions({
   return (
     <div className="flex justify-end gap-2">
       <Button variante="secondaire" onClick={fermer}>
-        Annuler
+        {t('Annuler')}
       </Button>
       <Button type="submit" enCours={enCours}>
         {libelle}
@@ -137,7 +141,7 @@ function FormulaireProjet({
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const optionsParent = [
-    { value: '', label: 'Aucun (projet racine)' },
+    { value: '', label: t('Aucun (projet racine)') },
     ...optionsProjetParent(projets),
   ];
 
@@ -148,7 +152,7 @@ function FormulaireProjet({
       : String(u.id) === String(user?.id),
   );
   const options = [
-    ...(admin ? [{ value: '', label: 'Moi (par défaut)' }] : []),
+    ...(admin ? [{ value: '', label: t('Moi (par défaut)') }] : []),
     ...candidats.map((u) => ({ value: String(u.id), label: u.nom })),
   ];
 
@@ -179,10 +183,10 @@ function FormulaireProjet({
           : parCode
             ? parCode
             : err instanceof ApiError && (err.status === 400 || err.status === 422)
-              ? 'Données invalides : vérifiez le code, le nom, le chef et la date.'
+              ? t('Données invalides : vérifiez le code, le nom, le chef et la date.')
               : err instanceof ApiError && err.status === 403
-                ? 'Vous n’avez pas le droit de créer ce projet.'
-                : 'Création impossible pour le moment. Réessayez.',
+                ? t('Vous n’avez pas le droit de créer ce projet.')
+                : t('Création impossible pour le moment. Réessayez.'),
       );
       setEnCours(false);
     }
@@ -191,29 +195,23 @@ function FormulaireProjet({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-4">
       {erreur && <Notification type="erreur">{erreur}</Notification>}
-      <Field label="Code" required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field label="Nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
+      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
       <Select
-        label="Chef de projet"
+        label={t('Chef de projet')}
         value={chef}
         onChange={(e) => setChef(e.target.value)}
         options={options}
       />
       <Select
-        label="Projet parent"
+        label={t('Projet parent')}
         value={parent}
         onChange={(e) => setParent(e.target.value)}
         options={optionsParent}
       />
-      <Field
-        label="Pas avant le"
-        type="date"
-        required
-        value={debut}
-        onChange={(e) => setDebut(e.target.value)}
-      />
+      <ChampDate label={t('Pas avant le')} required value={debut} onChange={setDebut} />
       <ChampOtp valeur={otp} onChange={setOtp} aide={aide} />
-      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle="Créer" />
+      <Actions onAnnuler={onAnnuler} enCours={enCours} libelle={t('Créer')} />
     </form>
   );
 }
@@ -239,7 +237,7 @@ export function ListeProjets() {
   const annuaire = useAnnuaire();
   const [etat, charger] = useChargement<Projet[]>(
     '/api/projets',
-    'Impossible de charger les projets.',
+    t('Impossible de charger les projets.'),
   );
   const [dialogue, setDialogue] = useState(false);
   const [aCopier, setACopier] = useState<Projet | null>(null);
@@ -293,11 +291,11 @@ export function ListeProjets() {
       const c = contenus.get(p.id);
       const texte =
         !c || c.statut === 'chargement'
-          ? 'Chargement du contenu…'
+          ? t('Chargement du contenu…')
           : c.statut === 'erreur'
-            ? 'Impossible de charger le contenu du projet.'
+            ? t('Impossible de charger le contenu du projet.')
             : c.elements.length === 0 && sousProjets(projets, p.id).length === 0
-              ? 'Aucune activité ni jalon.'
+              ? t('Aucune activité ni jalon.')
               : null;
       return texte ? { type: 'message', cle: `m${p.id}`, texte, profondeur: profondeur + 1 } : null;
     };
@@ -310,12 +308,12 @@ export function ListeProjets() {
 
   const colonnes: Colonne<LigneEcran>[] = [
     {
-      titre: 'Code',
+      titre: t('Code'),
       cellule: (l) =>
         l.type === 'projet' ? l.projet.code : l.type === 'element' ? l.element.wbs : null,
     },
     {
-      titre: 'Nom',
+      titre: t('Nom'),
       cellule: (l) => {
         if (l.type === 'message') {
           return (
@@ -328,7 +326,7 @@ export function ListeProjets() {
           return (
             <span className="flex items-center gap-2" style={indentation(l.profondeur, true)}>
               <span>{l.element.nom}</span>
-              {l.element.type === 'jalon' && <Badge statut="neutre">Jalon</Badge>}
+              {l.element.type === 'jalon' && <Badge statut="neutre">{t('Jalon')}</Badge>}
             </span>
           );
         }
@@ -342,7 +340,7 @@ export function ListeProjets() {
           >
             {ordre.controles(p)}
             <BoutonIcone
-              libelle={`${ouvert ? 'Replier' : 'Déplier'} ${p.nom}`}
+              libelle={`${ouvert ? t('Replier') : t('Déplier')} ${p.nom}`}
               icone={ouvert ? ChevronDown : ChevronRight}
               aria-expanded={ouvert}
               onClick={() => basculer(p.id)}
@@ -350,38 +348,38 @@ export function ListeProjets() {
             <Link to={`/projets/${p.id}`} className="text-accent underline hover:text-accent-hover">
               {p.nom}
             </Link>
-            {!p.peut_ecrire && <Badge statut="neutre">Lecture seule</Badge>}
+            {!p.peut_ecrire && <Badge statut="neutre">{t('Lecture seule')}</Badge>}
           </span>
         );
       },
     },
     {
-      titre: 'Chef de projet',
+      titre: t('Chef de projet'),
       cellule: (l) => (l.type === 'projet' ? nomDe(annuaire, l.projet.chef_id) : null),
     },
     {
-      titre: 'Début',
+      titre: t('Début'),
       cellule: (l) =>
         l.type === 'projet'
-          ? (l.projet.debut_planifie ?? '—')
+          ? formaterDate(l.projet.debut_planifie ?? null)
           : l.type === 'element'
-            ? (l.element.debut_planifie ?? l.element.date_planifiee ?? '—')
+            ? formaterDate(l.element.debut_planifie ?? l.element.date_planifiee ?? null)
             : null,
     },
     ...(projets.some((p) => p.peut_ecrire)
       ? [
           {
-            titre: 'Actions',
+            titre: t('Actions'),
             cellule: (l: LigneEcran) =>
               l.type === 'projet' && l.projet.peut_ecrire ? (
                 <span className="inline-flex gap-1">
                   <BoutonIcone
-                    libelle={`Modifier ${l.projet.nom}`}
+                    libelle={t('Modifier {0}', l.projet.nom)}
                     icone={Pencil}
                     onClick={() => setAModifier(l.projet)}
                   />
                   <BoutonIcone
-                    libelle={`Copier ${l.projet.nom}`}
+                    libelle={t('Copier {0}', l.projet.nom)}
                     icone={Copy}
                     onClick={() => setACopier(l.projet)}
                   />
@@ -394,18 +392,18 @@ export function ListeProjets() {
 
   return (
     <Layout
-      titre="Projets"
+      titre={t('Projets')}
       actions={
         <>
           {etat.statut === 'ok' && projets.length > 0 && (
             <Button variante="secondaire" onClick={basculerTout}>
-              {toutOuvert ? 'Tout replier' : 'Tout déplier'}
+              {toutOuvert ? t('Tout replier') : t('Tout déplier')}
             </Button>
           )}
           {peutCreer && (
             <Button onClick={() => setDialogue(true)}>
               <Plus aria-hidden className="size-4" />
-              Nouveau projet
+              {t('Nouveau projet')}
             </Button>
           )}
         </>
@@ -417,20 +415,21 @@ export function ListeProjets() {
           auth.user.role === 'chef_de_projet' &&
           !projets.some((p) => p.peut_ecrire) && (
             <Notification type="info">
-              Vous n'êtes chef d'aucun projet. L'administrateur désigne le chef dans Modifier le
-              projet.
+              {t(
+                "Vous n'êtes chef d'aucun projet. L'administrateur désigne le chef dans Modifier le projet.",
+              )}
             </Notification>
           )}
-        {etat.statut === 'chargement' && <Chargement libelle="Chargement des projets…" />}
+        {etat.statut === 'chargement' && <Chargement libelle={t('Chargement des projets…')} />}
         {etat.statut === 'erreur' && <Notification type="erreur">{etat.message}</Notification>}
         {etat.statut === 'ok' && etat.donnees.length === 0 && (
-          <Vide>Aucun projet pour le moment.</Vide>
+          <Vide>{t('Aucun projet pour le moment.')}</Vide>
         )}
         {ordre.alerte}
         {ordre.succes}
         {etat.statut === 'ok' && etat.donnees.length > 0 && (
           <Table
-            legende="Liste des projets"
+            legende={t('Liste des projets')}
             colonnes={colonnes}
             lignes={lignes}
             sansRessource={(l) => l.type !== 'message' && sansRessourceDeLigne(l)}
@@ -464,8 +463,10 @@ export function ListeProjets() {
         <Dialog
           ouvert={dialogue}
           onOuvertChange={setDialogue}
-          titre="Nouveau projet"
-          description="Renseignez le code, le nom, le chef de projet (vous par défaut) et la date « pas avant le »."
+          titre={t('Nouveau projet')}
+          description={t(
+            'Renseignez le code, le nom, le chef de projet (vous par défaut) et la date « pas avant le ».',
+          )}
         >
           <FormulaireProjet
             annuaire={annuaire}
@@ -485,7 +486,7 @@ export function ListeProjets() {
 export function ProjetDetail({ id }: { id: string }) {
   const [etat, charger] = useChargement<Projet>(
     `/api/projets/${id}`,
-    'Impossible de charger le projet.',
+    t('Impossible de charger le projet.'),
   );
   const [dialogue, setDialogue] = useState(false);
   const [suppression, setSuppression] = useState(false);
@@ -524,7 +525,7 @@ export function ProjetDetail({ id }: { id: string }) {
 
   return (
     <Layout
-      titre={projet?.nom ?? 'Projet'}
+      titre={projet?.nom ?? t('Projet')}
       menuTitre={
         projet ? (
           <SelecteurProjet
@@ -536,53 +537,55 @@ export function ProjetDetail({ id }: { id: string }) {
         ) : undefined
       }
       mention={
-        projet && !projet.peut_ecrire ? <Badge statut="neutre">Lecture seule</Badge> : undefined
+        projet && !projet.peut_ecrire ? (
+          <Badge statut="neutre">{t('Lecture seule')}</Badge>
+        ) : undefined
       }
       actions={
         projet?.peut_ecrire && (
           <>
             <Button variante="secondaire" onClick={() => setDialogue(true)}>
               <Pencil aria-hidden className="size-4" />
-              Modifier le projet
+              {t('Modifier le projet')}
             </Button>
             <Button variante="secondaire" onClick={() => setSuppression(true)}>
               <Trash2 aria-hidden className="size-4" />
-              Supprimer le projet
+              {t('Supprimer le projet')}
             </Button>
           </>
         )
       }
     >
-      {etat.statut === 'chargement' && <Chargement libelle="Chargement du projet…" />}
+      {etat.statut === 'chargement' && <Chargement libelle={t('Chargement du projet…')} />}
       {etat.statut === 'erreur' && <Notification type="erreur">{etat.message}</Notification>}
       {projet && nonCopies > 0 && (
         <Notification type="avertissement">
-          {nonCopies} lien(s) vers un autre projet non copié(s)
+          {nonCopies} {t('lien(s) vers un autre projet non copié(s)')}
         </Notification>
       )}
       {projet && (
         <>
           <Tabs.Root value={onglet} onValueChange={changerOnglet} className="flex flex-col gap-4">
             <Tabs.List
-              aria-label="Sections du projet"
+              aria-label={t('Sections du projet')}
               className="flex gap-2 border-b border-bordure"
             >
               {!controleur && (
                 <Tabs.Trigger value="planning" className={ONGLET}>
-                  Planning
+                  {t('Planning')}
                 </Tabs.Trigger>
               )}
               <Tabs.Trigger value="gantt" className={ONGLET}>
-                Gantt
+                {t('Gantt')}
               </Tabs.Trigger>
               {!controleur && (
                 <Tabs.Trigger value="affectations" className={ONGLET}>
-                  Affectations
+                  {t('Affectations')}
                 </Tabs.Trigger>
               )}
               {historique && (
                 <Tabs.Trigger value="historique" className={ONGLET}>
-                  Historique
+                  {t('Historique')}
                 </Tabs.Trigger>
               )}
             </Tabs.List>

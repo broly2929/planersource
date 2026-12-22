@@ -115,13 +115,13 @@ test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, format
   const d = page.getByRole('dialog', { name: 'Nouvelle absence', exact: true });
   await expect(d).toBeVisible();
   await expect(d.getByLabel('Ressource', { exact: true })).toHaveValue(String(m.alice.id));
-  await expect(d.getByLabel('Du', { exact: true })).toHaveValue('2027-01-12');
-  await expect(d.getByLabel('Au', { exact: true })).toHaveValue('2027-01-12');
+  await expect(d.getByLabel('Du', { exact: true })).toHaveValue('2027/01/12');
+  await expect(d.getByLabel('Au', { exact: true })).toHaveValue('2027/01/12');
   await expect(d.getByLabel('Portion', { exact: true })).toHaveValue('journee');
   await d.getByLabel('Motif', { exact: true }).selectOption({ label: 'Formation' });
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
-  const nom = 'Alice Grille, 12/01/2027, Formation, journée';
+  const nom = 'Alice Grille, 2027/01/12, Formation, journée';
   const f = cellule(page, 'Alice Grille', '2027-01-12').getByRole('button', { name: nom });
   await expect(f).toHaveText('F');
   await expect(f).toHaveAttribute('title', nom);
@@ -143,12 +143,12 @@ test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, format
   await expect(e).toBeHidden();
   await expect(
     cellule(page, 'Alice Grille', '2027-01-12').getByRole('button', {
-      name: 'Alice Grille, 12/01/2027, Congé, journée',
+      name: 'Alice Grille, 2027/01/12, Congé, journée',
     }),
   ).toHaveText('C');
   // Suppression depuis le dialogue.
   await cellule(page, 'Alice Grille', '2027-01-12')
-    .getByRole('button', { name: 'Alice Grille, 12/01/2027, Congé, journée' })
+    .getByRole('button', { name: 'Alice Grille, 2027/01/12, Congé, journée' })
     .click();
   await page
     .getByRole('dialog', { name: "Modifier l'absence", exact: true })
@@ -160,7 +160,7 @@ test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, format
       r.request().method() === 'DELETE' && /\/api\/absences\/\d+$/.test(new URL(r.url()).pathname),
   );
   await page
-    .getByRole('alertdialog', { name: "Supprimer l'absence du 12/01/2027 ?" })
+    .getByRole('alertdialog', { name: "Supprimer l'absence du 2027/01/12 ?" })
     .getByRole('button', { name: 'Supprimer', exact: true })
     .click();
   expect((await supprimee).status()).toBe(204);
@@ -251,16 +251,16 @@ test('E2E-735 : demi-journées en deux demi-cases ; hors portée, infobulle seul
   });
   await ouvrirGrille(page, 'chef@grille.test');
   const c13 = cellule(page, 'Alice Grille', '2027-01-13');
-  const matin = c13.getByRole('button', { name: 'Alice Grille, 13/01/2027, Congé, matin' });
+  const matin = c13.getByRole('button', { name: 'Alice Grille, 2027/01/13, Congé, matin' });
   const apres = c13.getByRole('button', {
-    name: 'Alice Grille, 13/01/2027, Formation, après-midi',
+    name: 'Alice Grille, 2027/01/13, Formation, après-midi',
   });
   await expect(matin).toHaveText('C');
   await expect(apres).toHaveText('F');
   const [bm, ba] = [await matin.boundingBox(), await apres.boundingBox()];
   expect(bm!.x).toBeLessThan(ba!.x);
   // Bob est hors de la portée du chef : infobulle seule, aucune case activable sur sa ligne.
-  const titreBob = 'Bob Grille, 14/01/2027, Congé, journée';
+  const titreBob = 'Bob Grille, 2027/01/14, Congé, journée';
   await expect(cellule(page, 'Bob Grille', '2027-01-14').getByTitle(titreBob)).toBeVisible();
   await expect(ligne(page, 'Bob Grille').getByRole('button')).toHaveCount(0);
   await expect(ligne(page, 'Alice Grille').getByRole('button').first()).toBeVisible();
@@ -284,7 +284,7 @@ test('E2E-736-r1 : clavier (Entrée), bouton « Nouvelle absence » limité à l
   await page.keyboard.press('Enter');
   const d = page.getByRole('dialog', { name: 'Nouvelle absence', exact: true });
   await expect(d).toBeVisible();
-  await expect(d.getByLabel('Du', { exact: true })).toHaveValue('2027-01-18');
+  await expect(d.getByLabel('Du', { exact: true })).toHaveValue('2027/01/18');
   await d.getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(d).toBeHidden();
   // Bouton « Nouvelle absence » : la liste ne propose que la portée d'écriture du chef (Alice).

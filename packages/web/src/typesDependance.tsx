@@ -1,3 +1,4 @@
+import { t } from './langue';
 import { useId } from 'react';
 import { Select } from './components/Select';
 
@@ -5,18 +6,18 @@ import { Select } from './components/Select';
 export const TYPES_DEPENDANCE: readonly { code: string; libelle: string; aide: string }[] = [
   {
     code: 'FD',
-    libelle: 'Fin → début (FD)',
-    aide: 'Le successeur commence après la fin du prédécesseur.',
+    libelle: t('Fin → début (FD)'),
+    aide: t('Le successeur commence après la fin du prédécesseur.'),
   },
   {
     code: 'DD',
-    libelle: 'Début → début (DD)',
-    aide: 'Le successeur commence après le début du prédécesseur.',
+    libelle: t('Début → début (DD)'),
+    aide: t('Le successeur commence après le début du prédécesseur.'),
   },
   {
     code: 'FF',
-    libelle: 'Fin → fin (FF)',
-    aide: 'Le successeur finit après la fin du prédécesseur.',
+    libelle: t('Fin → fin (FF)'),
+    aide: t('Le successeur finit après la fin du prédécesseur.'),
   },
 ];
 
@@ -36,7 +37,7 @@ export function SelectTypeDependance({
   return (
     <div className="flex flex-col gap-1">
       <Select
-        label="Type"
+        label={t('Type')}
         value={valeur}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={idAide}

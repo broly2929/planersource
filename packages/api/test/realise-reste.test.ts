@@ -38,7 +38,7 @@ describe('Mode Réalisé / Reste : données et export (SPEC §12.7 point 41)', (
   const RR = 'affichage=realise-reste';
   const TROIS = 'debut=2027-01&fin=2027-03';
 
-  it('RRS-1 : `realise_reste=oui` (J = 20/02/2027) : `mois_jours` exact ; sans le paramètre, aucune clé `mois_jours`', async () => {
+  it('RRS-1 : `realise_reste=oui` (J = 2027/02/20) : `mois_jours` exact ; sans le paramètre, aucune clé `mois_jours`', async () => {
     const m = await monde();
     const f = await lire(m.adm, '?debut=2027-01&realise_reste=oui');
     // Une entrée par paire et par mois non nul ; paires par activité puis ressource, mois croissants.
@@ -88,7 +88,7 @@ describe('Mode Réalisé / Reste : données et export (SPEC §12.7 point 41)', (
     expect(leader.mois_jours).toHaveLength(7);
   });
 
-  it('RRS-3 : export en direct « Par projet », 01/2027 à 03/2027 : deux colonnes par mois, fichier de la SPEC', async () => {
+  it('RRS-3 : export en direct « Par projet », 2027/01 à 2027/03 : deux colonnes par mois, fichier de la SPEC', async () => {
     const m = await monde();
     const r = await sansEffet(ctx, 200, () =>
       exporter(m.adm, `?${TROIS}&${RR}&regroupement=projet`),
@@ -100,7 +100,7 @@ describe('Mode Réalisé / Reste : données et export (SPEC §12.7 point 41)', (
     expect(r.body.startsWith(BOM)).toBe(true);
     expect(r.body).toBe(
       fichier([
-        'Projet;Activité;Ressource;01/2027 Réalisé;01/2027 Reste;02/2027 Réalisé;02/2027 Reste;03/2027 Réalisé;03/2027 Reste',
+        'Projet;Activité;Ressource;2027/01 Réalisé;2027/01 Reste;2027/02 Réalisé;2027/02 Reste;2027/03 Réalisé;2027/03 Reste',
         'PT · Projet test;;;3;0;2;0,5;0;2',
         'PT · Projet test;1 Conception;;1;0;2;0,5;0;1',
         'PT · Projet test;1 Conception;Alice;1;0;2;0,5;0;1',
@@ -120,7 +120,7 @@ describe('Mode Réalisé / Reste : données et export (SPEC §12.7 point 41)', (
     );
     expect(r.body).toBe(
       fichier([
-        'Ressource;Projet;Activité;Équipe;01/2027 Réalisé;01/2027 Reste;02/2027 Réalisé;02/2027 Reste;03/2027 Réalisé;03/2027 Reste',
+        'Ressource;Projet;Activité;Équipe;2027/01 Réalisé;2027/01 Reste;2027/02 Réalisé;2027/02 Reste;2027/03 Réalisé;2027/03 Reste',
         'Alice;;;Dev;1;0;2;0,5;0;1',
         'Alice;PT · Projet test;;;1;0;2;0,5;0;1',
         'Alice;PT · Projet test;1 Conception;;1;0;2;0,5;0;1',
@@ -169,12 +169,12 @@ describe('Mode Réalisé / Reste : données et export (SPEC §12.7 point 41)', (
     }
   });
 
-  it('RRS-6 : bilan du 15/02/2027 exporté en `realise-reste` : valeurs figées, inchangées après une nouvelle imputation', async () => {
+  it('RRS-6 : bilan du 2027/02/15 exporté en `realise-reste` : valeurs figées, inchangées après une nouvelle imputation', async () => {
     const m = await monde();
     const a = await enregistrer(ctx, m.adm);
     const requete = `?${TROIS}&${RR}&regroupement=projet&arrete=${a.id}`;
     const attendu = fichier([
-      'Projet;Activité;Ressource;01/2027 Réalisé;01/2027 Reste;02/2027 Réalisé;02/2027 Reste;03/2027 Réalisé;03/2027 Reste',
+      'Projet;Activité;Ressource;2027/01 Réalisé;2027/01 Reste;2027/02 Réalisé;2027/02 Reste;2027/03 Réalisé;2027/03 Reste',
       'PT · Projet test;;;3;0;1;1,5;0;2',
       'PT · Projet test;1 Conception;;1;0;1;1,5;0;1',
       'PT · Projet test;1 Conception;Alice;1;0;1;1,5;0;1',

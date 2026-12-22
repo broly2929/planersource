@@ -1,3 +1,4 @@
+import { nomUtilisateur, t } from '../langue';
 import { Fragment } from 'react';
 import type { AssignationGantt } from './GanttSvg';
 import { formaterNombre } from './libelles';
@@ -20,8 +21,9 @@ export function CelluleRessources({
   return (
     <>
       {assignations.map((a, i) => {
-        const texte = a.initiales ?? a.nom;
-        const titre = `${a.nom} — ${formaterNombre(a.charge_assignee)} j`;
+        const nom = nomUtilisateur(a.nom);
+        const texte = a.initiales ?? nom;
+        const titre = t('{0} — {1} j', nom, formaterNombre(a.charge_assignee));
         return (
           <Fragment key={a.id}>
             {i > 0 && ', '}
@@ -31,7 +33,7 @@ export function CelluleRessources({
                 title={titre}
                 onClick={() => modifier(a)}
                 className="cursor-pointer text-left text-accent underline focus-visible:rounded-ui"
-                aria-label={`Modifier l'assignation de ${a.nom} à ${nomActivite}`}
+                aria-label={t("Modifier l'assignation de {0} à {1}", nom, nomActivite)}
               >
                 {texte}
               </button>

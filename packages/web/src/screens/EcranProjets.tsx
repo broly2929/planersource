@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { FournisseurOnglets } from '../components/Onglets';
 import { navigate, useSearch } from '../router';
 import { Modeles } from './Modeles';
@@ -17,11 +18,11 @@ export function Projets() {
   return (
     <FournisseurOnglets
       etat={{
-        libelle: 'Sections des projets',
+        libelle: t('Sections des projets'),
         onglets: [
-          { valeur: 'projets', titre: 'Projets' },
-          { valeur: 'modeles', titre: 'Modèles' },
-          { valeur: 'priorites', titre: 'Priorités' },
+          { valeur: 'projets', titre: t('Projets') },
+          { valeur: 'modeles', titre: t('Modèles') },
+          { valeur: 'priorites', titre: t('Priorités') },
         ],
         actif,
         changer: (v) => navigate(ADRESSES[v] ?? '/projets'),

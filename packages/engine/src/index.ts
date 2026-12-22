@@ -1,5 +1,8 @@
 export type * from './types.js';
 export { calculer, ErreurMoteur } from './calculer.js';
+export { compilerCalendrier } from './calendrier.js';
+export { joursDepuis, versJour } from './dates.js';
+export { dateJalon } from './jalons.js';
 export {
   CLES_LIBELLES,
   libelleDerive,

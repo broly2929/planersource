@@ -1,3 +1,4 @@
+import { nomUtilisateur, t } from '../../langue';
 import {
   useCallback,
   useEffect,
@@ -126,7 +127,7 @@ type ColonneGantt = Colonne<LigneGantt> & { id: string };
 const colonnesVendu: ColonneGantt[] = [
   {
     id: 'vendu',
-    titre: 'Vendu',
+    titre: t('Vendu'),
     cellule: (l) =>
       l.genre === 'element' && l.element.type === 'activite'
         ? formaterJours(l.element.charge_vendue ?? null)
@@ -134,7 +135,7 @@ const colonnesVendu: ColonneGantt[] = [
   },
   {
     id: 'marge',
-    titre: 'Marge',
+    titre: t('Marge'),
     cellule: (l) =>
       l.genre === 'element' && l.element.type === 'activite'
         ? formaterJours(l.element.marge ?? null)
@@ -148,7 +149,7 @@ const colonnesVendu: ColonneGantt[] = [
 const colonnesCouts: ColonneGantt[] = [
   {
     id: 'cout_planifie',
-    titre: 'Coût planifié',
+    titre: t('Coût planifié'),
     cellule: (l) =>
       l.genre === 'element' && l.element.type === 'activite' ? (
         <CelluleCout montant={l.element.cout_planifie} manquant={l.element.taux_manquant} />
@@ -158,7 +159,7 @@ const colonnesCouts: ColonneGantt[] = [
   },
   {
     id: 'cout_reel',
-    titre: 'Coût à terminaison',
+    titre: t('Coût à terminaison'),
     cellule: (l) =>
       l.genre === 'element' && l.element.type === 'activite' ? (
         <CelluleCout montant={l.element.cout_reel} manquant={l.element.taux_manquant} />
@@ -180,7 +181,7 @@ function TotauxProjetRegion({
   return (
     <div
       role="region"
-      aria-label="Totaux du projet"
+      aria-label={t('Totaux du projet')}
       className="flex flex-wrap items-baseline gap-x-1 rounded-ui border border-bordure bg-surface px-3 py-2 shadow-ui"
     >
       {parties.map((p, i) => (
@@ -195,7 +196,7 @@ function TotauxProjetRegion({
       {totaux.taux_manquant && <MarqueIncomplet />}
       {hrefCouts && (
         <span className="ml-3">
-          <LienTelechargement href={hrefCouts}>Exporter les coûts</LienTelechargement>
+          <LienTelechargement href={hrefCouts}>{t('Exporter les coûts')}</LienTelechargement>
         </span>
       )}
     </div>
@@ -236,7 +237,7 @@ const colonnes = (
     },
     {
       id: 'nom',
-      titre: 'Nom',
+      titre: t('Nom'),
       cellule: (l) =>
         l.genre === 'sous-projet' ? (
           <div className="flex items-center gap-2">
@@ -250,7 +251,7 @@ const colonnes = (
             {modifierSousProjet(l.sousProjet) && (
               <BoutonIcone
                 serre
-                libelle={`Modifier le projet ${l.sousProjet.nom}`}
+                libelle={t('Modifier le projet {0}', l.sousProjet.nom)}
                 icone={Pencil}
                 className="shrink-0"
                 onClick={modifierSousProjet(l.sousProjet)!}
@@ -282,21 +283,21 @@ const colonnes = (
     },
     {
       id: 'planification',
-      titre: 'Planification',
+      titre: t('Planification'),
       cellule: (l) =>
         l.genre === 'sous-projet' ? (
-          <Badge statut="neutre">Sous-projet</Badge>
+          <Badge statut="neutre">{t('Sous-projet')}</Badge>
         ) : l.element.mode ? (
           libelleMode(l.element.mode)
         ) : (
           VIDE
         ),
     },
-    { id: 'debut', titre: 'Début', cellule: (l) => formaterDate(datesLigne(l)?.debut ?? null) },
-    { id: 'fin', titre: 'Fin', cellule: (l) => formaterDate(datesLigne(l)?.fin ?? null) },
+    { id: 'debut', titre: t('Début'), cellule: (l) => formaterDate(datesLigne(l)?.debut ?? null) },
+    { id: 'fin', titre: t('Fin'), cellule: (l) => formaterDate(datesLigne(l)?.fin ?? null) },
     {
       id: 'ressources',
-      titre: 'Ressources',
+      titre: t('Ressources'),
       cellule: (l) =>
         l.genre === 'element' && l.element.type === 'activite' ? (
           <CelluleRessources
@@ -308,7 +309,7 @@ const colonnes = (
     },
     {
       id: 'charge',
-      titre: 'Charge',
+      titre: t('Charge'),
       cellule: (l) =>
         l.genre === 'element' && l.element.type === 'activite'
           ? formaterNombre(l.element.charge_assignee ?? null)
@@ -317,7 +318,7 @@ const colonnes = (
     ...(finances ? colonnesVendu : []),
     {
       id: 'avancement',
-      titre: 'Avancement',
+      titre: t('Avancement'),
       cellule: (l) =>
         l.genre === 'element' && l.element.type === 'activite'
           ? formaterAvancement(l.element.avancement ?? null)
@@ -334,13 +335,13 @@ const colonnes = (
     ...(finances ? colonnesCouts : []),
     {
       id: 'notes',
-      titre: 'Notes',
+      titre: t('Notes'),
       titreCellule: (l) => (l.genre === 'element' ? (l.element.notes ?? undefined) : undefined),
       cellule: (l) => (l.genre === 'element' ? <CelluleNotes notes={l.element.notes} /> : null),
     },
     {
       id: 'drapeaux',
-      titre: 'Drapeaux',
+      titre: t('Drapeaux'),
       classeEntete: CLASSE_ENTETE_DRAPEAUX,
       classeCellule: CLASSE_CELLULE_DRAPEAUX,
       cellule: (l) =>
@@ -374,8 +375,9 @@ type DialogueEdition =
       projetId: number;
     };
 
-const TEXTE_ECHEC_ANNULATION =
-  'Impossible d’annuler ce geste ; les annulations précédentes ne sont plus possibles.';
+const TEXTE_ECHEC_ANNULATION = t(
+  'Impossible d’annuler ce geste ; les annulations précédentes ne sont plus possibles.',
+);
 
 interface CalendrierApi extends CalendrierGeste {
   est_defaut: boolean;
@@ -383,10 +385,10 @@ interface CalendrierApi extends CalendrierGeste {
 
 /** Description du dialogue d'un lien vers un autre projet : l'autre extrémité et le sens (D-305). */
 function descriptionLienExterne(lien: LienExterne, nomElement: string): string {
-  if (!lien.autre) return 'Dépendance avec un autre projet.';
+  if (!lien.autre) return t('Dépendance avec un autre projet.');
   const { nom, projet_code: code } = lien.autre;
-  const mot = lien.sens === 'apres' ? 'après' : 'avant';
-  return `Dépendance avec ${nom} (${code}) : ${nomElement} ${mot} ${nom}.`;
+  const mot = lien.sens === 'apres' ? t('après') : t('avant');
+  return t('Dépendance avec {0} ({1}) : {2} {3} {4}.', nom, code, nomElement, mot, nom);
 }
 
 export function GanttProjet({
@@ -499,7 +501,7 @@ export function GanttProjet({
     calendrierDefaut.current ??= api<CalendrierApi[]>('/api/calendriers')
       .then((liste) => {
         const c = liste.find((x) => x.est_defaut);
-        if (!c) throw new Error('Pas de calendrier par défaut');
+        if (!c) throw new Error(t('Pas de calendrier par défaut'));
         return c;
       })
       .catch((err: unknown) => {
@@ -654,7 +656,7 @@ export function GanttProjet({
           setEdition({ kind: 'activite', activite, ...(ciblePriorite ? { ciblePriorite } : {}) });
       }
     } catch {
-      setAlerte('Impossible de charger l’élément à modifier.');
+      setAlerte(t('Impossible de charger l’élément à modifier.'));
     }
   };
 
@@ -804,9 +806,9 @@ export function GanttProjet({
     vendu: etat.statut === 'ok' && montantsIci(etat.donnees.projet),
   });
 
-  if (etat.statut === 'chargement') return <Chargement libelle="Chargement du Gantt…" />;
+  if (etat.statut === 'chargement') return <Chargement libelle={t('Chargement du Gantt…')} />;
   if (etat.statut === 'erreur') {
-    return <Notification type="erreur">Impossible de charger le Gantt.</Notification>;
+    return <Notification type="erreur">{t('Impossible de charger le Gantt.')}</Notification>;
   }
 
   const { projet, elements, dependances, sous_projets: sousProjets } = etat.donnees;
@@ -817,7 +819,7 @@ export function GanttProjet({
   const hrefCouts = montantsIci(projet) ? `/api/projets/${projet.id}/couts/export` : undefined;
   const boutonCalculer = (
     <Button variante="secondaire" onClick={() => setCalcul(true)}>
-      Calculer
+      {t('Calculer')}
     </Button>
   );
   const mention = peutCalculer && <MentionDernierCalcul lu={dernierCalcul.lu} />;
@@ -829,7 +831,7 @@ export function GanttProjet({
           <div className="flex flex-wrap items-center gap-4">
             <span>{alerte}</span>
             <Button variante="secondaire" onClick={() => setAlerte(null)}>
-              Fermer
+              {t('Fermer')}
             </Button>
           </div>
         </Notification>
@@ -837,16 +839,16 @@ export function GanttProjet({
       {aRecalculer && (
         <Notification type="info">
           <div className="flex flex-wrap items-center gap-4">
-            <span>Planning à recalculer</span>
+            <span>{t('Planning à recalculer')}</span>
             {peutCalculer && boutonCalculer}
           </div>
         </Notification>
       )}
-      {succes && <Notification type="succes">Planning calculé.</Notification>}
-      {annule && <Notification type="succes">Geste annulé.</Notification>}
+      {succes && <Notification type="succes">{t('Planning calculé.')}</Notification>}
+      {annule && <Notification type="succes">{t('Geste annulé.')}</Notification>}
       {avertissements.length > 0 && (
         <Notification type="avertissement">
-          <p className="font-semibold">Une partie de la charge n’a pas pu être posée.</p>
+          <p className="font-semibold">{t('Une partie de la charge n’a pas pu être posée.')}</p>
           <ul>
             {avertissements.map((ligne) => (
               <li key={ligne}>{ligne}</li>
@@ -861,12 +863,12 @@ export function GanttProjet({
   );
   if (elements.length === 0 && sousProjets.length === 0) {
     return (
-      <section aria-label="Gantt" className="flex flex-col gap-4">
+      <section aria-label={t('Gantt')} className="flex flex-col gap-4">
         {retours}
         {montantsIci(projet) && projet.totaux && (
           <TotauxProjetRegion totaux={projet.totaux} hrefCouts={hrefCouts} />
         )}
-        <Vide>Ce projet ne contient encore aucun élément.</Vide>
+        <Vide>{t('Ce projet ne contient encore aucun élément.')}</Vide>
         {peutCalculer && (
           <div className="flex items-center justify-end gap-4">
             {boutonCalculer}
@@ -947,12 +949,12 @@ export function GanttProjet({
   );
 
   return (
-    <section aria-label="Gantt" className="flex flex-col gap-4">
+    <section aria-label={t('Gantt')} className="flex flex-col gap-4">
       {retours}
       {!calcule && (
         <Notification type="info">
           <div className="flex flex-wrap items-center gap-4">
-            <span>Planning non calculé : aucune date planifiée pour ce projet.</span>
+            <span>{t('Planning non calculé : aucune date planifiée pour ce projet.')}</span>
             {peutCalculer && boutonCalculer}
           </div>
         </Notification>
@@ -967,21 +969,21 @@ export function GanttProjet({
           {peutCopier && (
             <Button variante="secondaire" onClick={() => setCopie(true)}>
               <Copy aria-hidden className="size-4" />
-              Copier
+              {t('Copier')}
             </Button>
           )}
           <Button
             variante="secondaire"
             title={
               pile.videParCalcul && pile.entrees.length === 0
-                ? 'Rien à annuler depuis le dernier calcul'
-                : 'Annuler (Ctrl+Z)'
+                ? t('Rien à annuler depuis le dernier calcul')
+                : t('Annuler (Ctrl+Z)')
             }
             disabled={!peutAnnuler}
             onClick={() => void annuler()}
           >
             <Undo2 aria-hidden className="size-4" />
-            Annuler
+            {t('Annuler')}
           </Button>
         </div>
         {mention}
@@ -995,20 +997,20 @@ export function GanttProjet({
         propsTableau={{
           ref: zoneTableau,
           onContextMenu: surMenuNavigateur('tableau'),
-          'aria-label': 'Tableau du Gantt',
+          'aria-label': t('Tableau du Gantt'),
           className: g ? 'cursor-grabbing select-none' : '',
         }}
         propsCalendrier={{
           ref: refZone,
           onKeyDown: surTouche,
           onContextMenu: surMenuNavigateur('calendrier'),
-          'aria-label': 'Calendrier du Gantt',
+          'aria-label': t('Calendrier du Gantt'),
           className: 'pl-2',
         }}
         tableau={
           <Table
             compact
-            legende="Éléments du projet"
+            legende={t('Éléments du projet')}
             poigneeLargeur={poigneeColonne(disposition)}
             colonnes={disposition.colonnes(
               colonnes(
@@ -1162,14 +1164,14 @@ export function GanttProjet({
           titre={libelleEntree(creation.entree)}
           description={
             creation.entree === 'activite'
-              ? 'Saisissez le nom de l’activité.'
+              ? t('Saisissez le nom de l’activité.')
               : creation.entree === 'jalon'
-                ? 'Saisissez le nom du jalon.'
-                : `Saisissez le nom de la sous-activité de ${creation.parent}.`
+                ? t('Saisissez le nom du jalon.')
+                : t('Saisissez le nom de la sous-activité de {0}.', creation.parent)
           }
         >
           <FormulaireNom
-            libelle="Créer"
+            libelle={t('Créer')}
             projetId={projetId}
             chemin={`/api/projets/${projetId}/${creation.entree === 'jalon' ? 'jalons' : 'activites'}`}
             corps={creation.corps}
@@ -1191,9 +1193,9 @@ export function GanttProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermerEdition()}
-          titre="Modifier l’activité"
+          titre={t('Modifier l’activité')}
           ample
-          description={`Modifiez ${edition.activite.nom}.`}
+          description={t('Modifiez {0}.', edition.activite.nom)}
         >
           <FormulaireActivite
             activite={edition.activite}
@@ -1210,7 +1212,7 @@ export function GanttProjet({
           id={edition.assignation.id}
           charge={edition.assignation.charge_assignee}
           taux={edition.assignation.taux}
-          nomRessource={edition.assignation.nom}
+          nomRessource={nomUtilisateur(edition.assignation.nom)}
           nomActivite={edition.activite}
           regul={edition.regul}
           equipe={edition.equipe}
@@ -1224,11 +1226,17 @@ export function GanttProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && !suppression && fermerEdition()}
-          titre="Modifier la dépendance"
+          titre={t('Modifier la dépendance')}
           description={
             edition.externe
-              ? `${descriptionLienExterne(edition.externe, elements.find((e) => e.id === edition.externe!.element_id)?.nom ?? '')} Modifiez le type et le délai.`
-              : 'Modifiez le type et le délai.'
+              ? t(
+                  '{0} Modifiez le type et le délai.',
+                  descriptionLienExterne(
+                    edition.externe,
+                    elements.find((e) => e.id === edition.externe!.element_id)?.nom ?? '',
+                  ),
+                )
+              : t('Modifiez le type et le délai.')
           }
         >
           <FormulaireModifDependance
@@ -1241,9 +1249,9 @@ export function GanttProjet({
               const d = edition.dependance;
               const ext = edition.externe;
               const nom = (id: number) =>
-                elements.find((e) => e.id === id)?.nom ?? ext?.autre?.nom ?? 'un autre projet';
+                elements.find((e) => e.id === id)?.nom ?? ext?.autre?.nom ?? t('un autre projet');
               setSuppression({
-                nom: `la dépendance ${nom(d.predecesseur_id)} → ${nom(d.successeur_id)}`,
+                nom: t('la dépendance {0} → {1}', nom(d.predecesseur_id), nom(d.successeur_id)),
                 dependance: d,
                 externe: ext,
               });
@@ -1282,8 +1290,8 @@ export function GanttProjet({
         <Dialog
           ouvert
           onOuvertChange={(o) => !o && fermerEdition()}
-          titre="Modifier le jalon"
-          description={`Modifiez ${edition.jalon.nom}.`}
+          titre={t('Modifier le jalon')}
+          description={t('Modifiez {0}.', edition.jalon.nom)}
         >
           <FormulaireJalon
             jalon={edition.jalon}

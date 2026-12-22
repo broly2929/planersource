@@ -11,6 +11,7 @@ import { lireArbreWbs } from '../planning/arbre-wbs.js';
 import {
   abattementConges,
   anneePrevisionnelle,
+  type PeriodeConges,
   estOuvre,
   type AnneePrevisionnelle,
 } from '../planning/conges-previsionnels.js';
@@ -94,8 +95,9 @@ export async function lireDisponibles(
     jours_travailles: number[];
     conges_annuels: number;
     conges_connus_jusqu_au: string | null;
+    profil_conges: PeriodeConges[];
   }>(
-    `SELECT id, jours_travailles, conges_annuels::float8 AS conges_annuels,
+    `SELECT id, jours_travailles, conges_annuels::float8 AS conges_annuels, profil_conges,
             to_char(conges_connus_jusqu_au, 'YYYY-MM-DD') AS conges_connus_jusqu_au
        FROM calendrier`,
   );
@@ -156,18 +158,26 @@ export async function lireDisponibles(
     const retrait = retraitAbsences(mois, absences, capacite, travailles, feriesU);
     const cal = calendrierDe.get(u.calendrier_id);
     const bascule = cal?.conges_connus_jusqu_au ?? null;
+    const centsForfait = Math.round((cal?.conges_annuels ?? 0) * 100);
     const annees = (annee: number): AnneePrevisionnelle => {
       const cle = `${u.calendrier_id}:${annee}`;
       let a = anneesDe.get(cle);
       if (!a) {
-        a = anneePrevisionnelle(annee, bascule, travailles, feriesU);
+        a = anneePrevisionnelle(
+          annee,
+          bascule,
+          travailles,
+          feriesU,
+          cal?.profil_conges,
+          centsForfait,
+        );
         anneesDe.set(cle, a);
       }
       return a;
     };
     const abattement = abattementConges(
       mois,
-      Math.round((cal?.conges_annuels ?? 0) * 100),
+      centsForfait,
       annees,
       absences,
       capacite,
@@ -209,24 +219,24 @@ export async function lireChargeFine(
 
   // Charge par ressource, activité et mois ; modèles jamais (D-154 (5)) ; sommes et conversions en SQL.
   const { rows: brutes } = await db.query<LigneSql>(
+    // Cumul par assignation et par mois à la source : la mise en texte du mois ne se fait qu'une fois par cumul (D-480).
     `WITH brut AS (
-       SELECT s.ressource_id, s.activite_id, to_char(t.jour, 'YYYY-MM') AS mois,
-              0::numeric AS reel, t.charge AS planifie
+       SELECT t.assignation_id, date_trunc('month', t.jour) AS mois, 0::numeric AS reel, sum(t.charge) AS planifie
          FROM travail_planifie t
-         JOIN assignation s ON s.id = t.assignation_id
         WHERE t.jour >= $1::date AND t.jour < $2::date
+        GROUP BY 1, 2
        UNION ALL
-       SELECT s.ressource_id, s.activite_id, to_char(i.jour, 'YYYY-MM'), i.charge, 0::numeric
+       SELECT i.assignation_id, date_trunc('month', i.jour), sum(i.charge), 0::numeric
          FROM imputation i
-         JOIN assignation s ON s.id = i.assignation_id
-        WHERE i.jour >= $1::date AND i.jour < $2::date)
-     SELECT b.ressource_id, e.projet_id, e.id AS element_id, b.mois,
+        WHERE i.jour >= $1::date AND i.jour < $2::date
+        GROUP BY 1, 2)
+     SELECT s.ressource_id, s.projet_id, s.activite_id AS element_id, to_char(b.mois, 'YYYY-MM') AS mois,
             sum(b.reel)::text AS reel, sum(b.planifie)::text AS planifie
        FROM brut b
-       JOIN element e ON e.id = b.activite_id
-       JOIN projet p ON p.id = e.projet_id
+       JOIN assignation s ON s.id = b.assignation_id
+       JOIN projet p ON p.id = s.projet_id
       WHERE NOT p.est_modele
-      GROUP BY b.ressource_id, e.projet_id, e.id, b.mois`,
+      GROUP BY 1, 2, 3, b.mois`,
     [d, f],
   );
 

@@ -1,4 +1,6 @@
 // Tableau des imputations d'une semaine (lot 4b, D-120 ; réutilisé en lecture seule par l'écran Validation, D-135 (4)).
+import { t } from '../langue';
+import { formaterJourCourt } from '../dates';
 import { TriangleAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import { titreAbsence, type Motif } from '../absences/logique';
@@ -7,6 +9,7 @@ import {
   analyserCharge,
   etatJour,
   formaterJours,
+  jourAbrege,
   libelleJour,
   MENTION_A_VENIR,
   TITRE_AU_DELA,
@@ -16,7 +19,7 @@ import {
   type LigneFeuille,
   type Saisie,
 } from './logique';
-import { useLibelles } from '../libelles';
+import { resteAFaire, useLibelles } from '../libelles';
 import { Badge } from '../components/Badge';
 
 export const nomLigne = (l: LigneFeuille) => `${l.wbs} ${l.activite_nom}`;
@@ -63,7 +66,7 @@ export function TableauFeuille({
   return (
     <div className="overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui">
       <table className="w-full table-fixed border-collapse text-left">
-        <caption className="sr-only">Imputations de la semaine</caption>
+        <caption className="sr-only">{t('Imputations de la semaine')}</caption>
         <colgroup>
           <col className="w-24 min-[1280px]:w-28" />
           <col />
@@ -76,7 +79,7 @@ export function TableauFeuille({
         </colgroup>
         <thead className="bg-surface-entete text-petit text-texte-second">
           <tr>
-            {['Projet', 'Activité', 'Planifié (semaine)', 'Réel cumulé'].map((t, i) => (
+            {[t('Projet'), t('Activité'), t('Planifié (semaine)'), t('Réel cumulé')].map((t, i) => (
               <th
                 key={t}
                 scope="col"
@@ -95,9 +98,12 @@ export function TableauFeuille({
                   data-jour={j.jour}
                   aria-label={aVenir ? `${libelleJour(j.jour)}, ${MENTION_A_VENIR}` : undefined}
                   data-capacite-nulle={j.capacite === 0 ? '' : undefined}
-                  className={`border-b border-bordure px-1 py-2 text-right font-semibold ${aVenir ? 'text-texte' : ''} ${fond}`}
+                  className={`border-b border-bordure pr-0.5 py-2 text-right font-semibold ${aVenir ? 'text-texte' : ''} ${fond}`}
                 >
-                  {libelleJour(j.jour)}
+                  <span className="block">{jourAbrege(j.jour)}</span>{' '}
+                  <span className="block whitespace-nowrap tracking-tight">
+                    {formaterJourCourt(j.jour)}
+                  </span>
                   {aVenir && (
                     <span className="block text-petit font-normal text-texte-aide">
                       {MENTION_A_VENIR}
@@ -107,7 +113,7 @@ export function TableauFeuille({
               );
             })}
             <th scope="col" className="border-b border-bordure px-1 py-2 text-right font-semibold">
-              {`${libelles.reste} à faire`}
+              {resteAFaire(libelles)}
             </th>
           </tr>
         </thead>
@@ -149,7 +155,7 @@ export function TableauFeuille({
                   {l.projet_code}
                 </th>
                 <td
-                  title={l.automatique ? `${nomLigne(l)} (automatique)` : nomLigne(l)}
+                  title={l.automatique ? t('{0} (automatique)', nomLigne(l)) : nomLigne(l)}
                   className="px-2 py-2 align-top leading-8"
                 >
                   {/* D-418 : ligne imputée par le serveur ; le badge reste visible, seul le nom est tronqué */}
@@ -157,7 +163,7 @@ export function TableauFeuille({
                     <span className="min-w-0 truncate">{nomLigne(l)}</span>
                     {l.automatique && (
                       <span className="shrink-0">
-                        <Badge statut="info">Automatique</Badge>
+                        <Badge statut="info">{t('Automatique')}</Badge>
                       </span>
                     )}
                   </div>
@@ -203,22 +209,22 @@ export function TableauFeuille({
         <tfoot>
           <tr className="bg-surface-alt">
             <th scope="row" colSpan={4} className="px-2 py-2 text-left align-top font-semibold">
-              Total
+              {t('Total')}
             </th>
-            {totaux.map((t) => (
+            {totaux.map((total) => (
               <td
-                key={t.jour}
-                data-total-jour={t.jour}
+                key={total.jour}
+                data-total-jour={total.jour}
                 className="px-1 py-2 align-top font-semibold"
               >
-                <span className="block text-right">{formaterJours(t.total)}</span>
-                {t.depassement && (
+                <span className="block text-right">{formaterJours(total.total)}</span>
+                {total.depassement && (
                   <span
-                    data-depassement-jour={t.jour}
+                    data-depassement-jour={total.jour}
                     className="flex items-center justify-end gap-1 text-petit text-flag"
                   >
                     <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                    Dépassement
+                    {t('Dépassement')}
                   </span>
                 )}
               </td>

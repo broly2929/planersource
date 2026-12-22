@@ -35,7 +35,7 @@ async function nbFeuilles(ctx: TestCtx): Promise<number> {
 describe('Compléments du lot 4a (D-119)', () => {
   const ctx = useTestApp(() => AUJOURDHUI);
 
-  it('IMP-26-r1 : charge 0 sur un jour au-delà de la borne (17/01/2028) acceptée sans écriture ; charge > 0 : 422 jour_trop_lointain (D-292)', async () => {
+  it('IMP-26-r1 : charge 0 sur un jour au-delà de la borne (2028/01/17) acceptée sans écriture ; charge > 0 : 422 jour_trop_lointain (D-292)', async () => {
     const { m, a } = await base(ctx);
     const avant = await empreinte(ctx);
     const res = await ecrireFeuille(ctx, m.alice, '2028-01-17', {

@@ -109,7 +109,7 @@ test('E2E-300 : adresse absente ou invalide → lundi courant, adresse corrigée
   await page.goto(adresseValidation(SP));
   await expect(page).toHaveURL(adresseValidation(SP));
   await expect(
-    page.getByText('Semaine du 05/01/2026 au 11/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/05 au 2026/01/11', { exact: true }),
   ).toBeVisible();
 });
 
@@ -128,7 +128,7 @@ test('E2E-301 : navigation de semaine : boutons, libellé, liste de la semaine',
   await boutonDe(page, 'Semaine précédente').click();
   await expect(page).toHaveURL(adresseValidation(SP));
   await expect(
-    page.getByText('Semaine du 05/01/2026 au 11/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/05 au 2026/01/11', { exact: true }),
   ).toBeVisible();
   await expect(page.getByText(VIDE_SEMAINE, { exact: true })).toBeVisible();
 
@@ -139,7 +139,7 @@ test('E2E-301 : navigation de semaine : boutons, libellé, liste de la semaine',
   await boutonDe(page, 'Semaine suivante').click();
   await expect(page).toHaveURL(adresseValidation('2026-01-19'));
   await expect(
-    page.getByText('Semaine du 19/01/2026 au 25/01/2026', { exact: true }),
+    page.getByText('Semaine du 2026/01/19 au 2026/01/25', { exact: true }),
   ).toBeVisible();
   await boutonDe(page, 'Cette semaine').click();
   await expect(page).toHaveURL(adresseValidation(S));
@@ -302,7 +302,7 @@ test('E2E-307 : « Voir » : lignes du chef seulement, lecture seule, total, dé
   const voir = boutonDe(ligneValidation(page, 'Alice 4B'), VOIR);
   await voir.click();
   const dialogue = page.getByRole('dialog', {
-    name: 'Feuille de Alice 4B, semaine du 12/01/2026 au 18/01/2026',
+    name: 'Feuille de Alice 4B, semaine du 2026/01/12 au 2026/01/18',
   });
   await expect(dialogue).toBeVisible();
   const tableau = dialogue.getByRole('table', { name: 'Imputations de la semaine', exact: true });
@@ -312,7 +312,7 @@ test('E2E-307 : « Voir » : lignes du chef seulement, lecture seule, total, dé
   await expect(tableau).not.toContainText('Tâche B');
   await expect(dialogue.locator('input:not([disabled])')).toHaveCount(0);
   await expect(
-    dialogue.getByRole('textbox', { name: '1 Tâche A, lun. 12/01', exact: true }),
+    dialogue.getByRole('textbox', { name: '1 Tâche A, lun. 12 janv.', exact: true }),
   ).toHaveValue('1,5');
   await expect(dialogue.locator(`[data-total-jour="${jS(12)}"]`)).toContainText('1,5');
   await expect(dialogue.locator(`[data-depassement-jour="${jS(12)}"]`)).toContainText(
@@ -554,7 +554,7 @@ const RESSOURCE = 'Ressource 4C';
 const EMAIL_CHEF = 'chef-4c@lot4c.test';
 const EMAIL_RES = 'ressource-4c@lot4c.test';
 const ACTIVITE = '1 Tâche 4C';
-const LUN = 'lun. 12/01';
+const LUN = 'lun. 12 janv.';
 
 /** L'administrateur crée tout à l'écran ; la ressource saisit, enregistre et soumet. Finit déconnecté. */
 async function parcoursJusquaSoumission(page: Page): Promise<void> {

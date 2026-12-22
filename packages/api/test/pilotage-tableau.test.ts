@@ -669,8 +669,8 @@ describe('Tableau unique : replis, catalogue, choix de colonnes (SPEC §12.7 poi
     expect(celluleColonne(t, pt, 'projet.code').texte).toBe('PT');
     expect(celluleColonne(t, pt, 'projet.otp').texte).toBe('OTP-T');
     expect(celluleColonne(t, pt, 'projet.chef').texte).toBe('C');
-    expect(celluleColonne(t, pt, 'projet.debut').texte).toBe('04/01/2027');
-    expect(celluleColonne(t, pt, 'projet.fin').texte).toBe('15/07/2027');
+    expect(celluleColonne(t, pt, 'projet.debut').texte).toBe('2027/01/04');
+    expect(celluleColonne(t, pt, 'projet.fin').texte).toBe('2027/07/15');
     expect(celluleColonne(t, pt, 'projet.clos').texte).toBe('');
     expect(celluleColonne(t, pt, 'activite.wbs').texte).toBe('—');
     expect(celluleColonne(t, pt, 'ressource.equipe').texte).toBe('—');
@@ -841,7 +841,7 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
   it('ARG-10-r1 : ARX-2 (Coût, Par projet, vendu et écart), ARX-1 sans arrêté (Charge), Par ressource avec Disponible', () => {
     const cout = csv(tableau('cout', 'projet'), ['mesure.vendu', 'mesure.ecart_terminaison']);
     expect(SANS_BOM(cout).split('\r\n')).toEqual([
-      'Projet;Activité;Ressource;Vendu (j);Écart à terminaison (j);01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
+      'Projet;Activité;Ressource;Vendu (j);Écart à terminaison (j);2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07;2027/08;2027/09;2027/10;2027/11;2027/12',
       'PT · Projet test;;;9;0,5;1400;1000;1100;0;0;0;0;0;0;0;0;0',
       'PT · Projet test;1 Conception;;6;1,5;600;1000;700;0;0;0;0;0;0;0;0;0',
       'PT · Projet test;1 Conception;Alice;;;600;1000;700;0;0;0;0;0;0;0;0;0',
@@ -860,7 +860,7 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
       'mesure.terminaison',
     ]);
     expect(SANS_BOM(charge1).split('\r\n')).toEqual([
-      'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
+      'Projet;Activité;Ressource;Réalisé à date;Reste à faire;Terminaison;2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07;2027/08;2027/09;2027/10;2027/11;2027/12',
       'PT · Projet test;;;4;4,5;8,5;3;2,5;2;0;0;0;1;0;0;0;0;0',
       'PT · Projet test;1 Conception;;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
       'PT · Projet test;1 Conception;Alice;2;2,5;4,5;1;2,5;1;0;0;0;0;0;0;0;0;0',
@@ -874,7 +874,7 @@ describe("Tableau unique : lignes d'export (SPEC §12.7 point 9)", () => {
 
     const res = SANS_BOM(csv(tableau('charge', 'ressource'), [])).split('\r\n');
     expect(res.slice(0, 8)).toEqual([
-      'Ressource;Projet;Activité;01/2027;02/2027;03/2027;04/2027;05/2027;06/2027;07/2027;08/2027;09/2027;10/2027;11/2027;12/2027',
+      'Ressource;Projet;Activité;2027/01;2027/02;2027/03;2027/04;2027/05;2027/06;2027/07;2027/08;2027/09;2027/10;2027/11;2027/12',
       'Alice;;;1;2,5;1;0;0;0;0;0;0;0;0;0',
       'Alice;Disponible;;21;20;23;22;21;22;22;22;22;21;22;23',
       'Alice;Écart;;20;17,5;22;22;21;22;22;22;22;21;22;23',

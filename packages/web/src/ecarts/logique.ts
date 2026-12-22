@@ -1,6 +1,8 @@
 // Lot reference (D-325, SPEC §7 « Planning de référence et écarts », point 6) : fonctions pures de l'onglet
 // « Écarts » du Pilotage. Aucune dépendance au DOM.
 
+import { formaterJour } from '../dates';
+import { nombreAffiche } from '../langue';
 import type { OngletPilotage } from '../plan-de-charge/logique';
 
 export type OngletPilotageEcarts = OngletPilotage;
@@ -12,20 +14,17 @@ export function ongletPilotage(brut: string | null, leader: boolean): OngletPilo
   return 'charge';
 }
 
-/** AAAA-MM-JJ → JJ/MM/AAAA. */
-const jjmmaaaa = (jour: string): string => jour.split('-').reverse().join('/');
-
-/** « <nom> (<JJ/MM/AAAA>) », date UTC de `cree_le`. */
+/** « <nom> (<AAAA/MM/JJ>) », date UTC de `cree_le`. */
 export function libelleVersion(nom: string, creeLe: string): string {
-  return `${nom} (${jjmmaaaa(creeLe.slice(0, 10))})`;
+  return `${nom} (${formaterJour(creeLe.slice(0, 10))})`;
 }
 
-/** Valeur d'une cellule : null « — » ; nombre à virgule, 2 décimales au plus ; date AAAA-MM-JJ → JJ/MM/AAAA. */
+/** Valeur d'une cellule : null « — » ; nombre à virgule, 2 décimales au plus ; date AAAA-MM-JJ → AAAA/MM/JJ. */
 export function valeurEcart(v: number | string | null): string {
   if (v === null) return '—';
-  if (typeof v === 'string') return jjmmaaaa(v);
+  if (typeof v === 'string') return formaterJour(v);
   const arrondi = Math.round(v * 100) / 100;
-  return String(arrondi === 0 ? 0 : arrondi).replace('.', ',');
+  return nombreAffiche(arrondi === 0 ? 0 : arrondi);
 }
 
 /** Adresse de l'export CSV de l'écart. */

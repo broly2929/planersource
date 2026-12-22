@@ -242,7 +242,7 @@ Définis une seule fois dans `packages/web/src/index.css` (`@theme` Tailwind 4) 
 
 - Jeton `avenir-bg` (`#eef2ff`, index.css) : fond de l'en-tête d'un jour postérieur à la date du navigateur et saisissable. Texte `gray-900`, texte secondaire « à venir » en `gray-600` (`text-petit`) sous le libellé du jour. Contrastes (formule WCAG) : `gray-900` sur `avenir-bg` 15,9 ; `gray-600` sur `avenir-bg` 6,8 (IFW-6, E2E-755 à 1440 et 1024 px). Un jour de capacité nulle garde `bg-gray-200` (la mention « à venir » reste).
 - Case d'un jour au-delà de la borne : désactivée (`bg-gray-100`, `text-gray-600`), `title` « Au-delà de 52 semaines ».
-- « Soumission possible à partir du JJ/MM/AAAA. » : `text-petit text-gray-700`, dans la barre d'outils à côté de « Soumettre », `id` relié par `aria-describedby`.
+- « Soumission possible à partir du AAAA/MM/JJ. » : `text-petit text-gray-700`, dans la barre d'outils à côté de « Soumettre », `id` relié par `aria-describedby`.
 - En-tête d'un jour à venir : `aria-label` « <jour>, à venir » (D-295 (1)) ; le texte visible reste le libellé du jour puis « à venir » sur sa propre ligne ; nom accessible des cases inchangé.
 
 ## Repères de dépendance entre projets (dep-projets-3, D-305)
@@ -405,3 +405,17 @@ Motif proposé par @ui-designer au lot libelles, repris tel qu'il est dans `scre
 - Feuille de temps et dialogue « Voir » : badge `info` « Automatique » après le nom de l'activité, hors de la troncature (nom seul tronqué) ; cases de la ligne en lecture seule par `aria-disabled` (D-124 (1)), `title` « Imputation automatique ».
 - (D-423) Mode de l'imputation automatique : sous la case cochée, `fieldset` `ml-6 flex flex-col gap-1`, légende « Mode d’imputation automatique » (`mb-1 font-semibold text-texte-fort`, comme la légende « Options » de la copie) ; deux radios natives (`size-4 accent-accent`, même `name`, libellé englobant `text-texte-fort`), chacune suivie de son aide (`ml-6 text-petit text-texte-aide`, `aria-describedby`). En « Temps restant » : case « Charge depuis le taux » retirée du dialogue (les champs du dessous remontent, le focus reste sur la radio), aide de la case remplacée par celle du temps restant, « Charge assignée (j) » en lecture seule avec son aide. Feuille de temps : `title` « Imputation automatique (temps restant) » (information portée par `title` seul, comme pour le taux fixe : non bloquant noté par @ui-designer).
 - Onglet Priorités (D-426) : Projet et Ressources `max-w-40 truncate` ; Activité `max-w-72`, chemin des parentes tronqué, nom de la ligne visible ; `title` = texte complet ; aucun défilement horizontal à 1024 px.
+
+## Langue : français et anglais (langue-1 à langue-3, D-470 à D-472)
+
+- Tout texte d'écran passe par `t('texte français', valeurs…)` (`packages/web/src/langue`) ; sa traduction s'ajoute à `langue/en.ts`, sinon le typage échoue. Texte partagé avec l'API (tableau de Pilotage, exports) : `packages/api/src/langue/en.ts`. Garde : LNGW-6.
+- Homonymes : « texte|contexte ». Nombre : `nombreAffiche` ; accord : `pluriel` ; nom d'utilisateur reçu de l'API : `nomUtilisateur` ; refus de l'API : `messageServeur`.
+- Une valeur traduite ne se stocke pas, ne se compare pas et ne s'envoie pas à l'API : un code le fait.
+- Vocabulaire anglais : Pilotage = Monitoring, Plan de charge = Workload plan, Bilan = Snapshot, Référence = Baseline, Imputations = Time entries, Charge = Work, Réalisé = Actual, Reste à faire = Remaining work, Terminaison = At completion, Écart = Variance, Code d'imputation = Charge code, Assignation = Assignment, Jalon = Milestone.
+- Commande « FR / EN » : deux boutons sous la commande du mode d'affichage, mêmes classes, `aria-pressed`.
+
+## Dates : AAAA/MM/JJ (dates, D-473)
+
+- Écrire une date : `packages/web/src/dates.ts` (`formaterJour`, `formaterMois`, `formaterJourCourt`, `jourDeInstant`, `heureDeInstant`) ; `formaterDate` de `gantt/libelles.ts` ajoute « — » si absente. Exports : `packages/api/src/export/csv.ts`. Garde : AMJ-4. Jour sans année : `formaterJourCourt`, mois en lettres (D-474) ; dans les en-têtes de la feuille de temps, « lun. » puis « 11 janv. » sur sa propre ligne, `whitespace-nowrap tracking-tight`, cellule `pr-0.5` (colonne de 46 px).
+- Saisir une date ou un mois : `ChampDate` (`type="month"` pour un mois), jamais `Field type="date"`. `value` et `onChange` sont en AAAA-MM-JJ (AAAA-MM). Case de texte de `Field`, `pr-8`, bouton `CalendarDays` de 32 px à droite, hors tabulation (Alt+Flèche bas au clavier) ; rappel du format dans la case vide ; message sous la case à la sortie ou à l'envoi.
+- Le calendrier est celui du navigateur : sa langue et son premier jour de semaine en dépendent.

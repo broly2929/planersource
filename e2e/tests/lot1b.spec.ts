@@ -27,7 +27,7 @@ test('E2E-12-r2 : l’administrateur crée un modèle, le voit dans « Modèles 
   await dialog.getByLabel('Date de début').fill('2027-01-04');
   await dialog.getByRole('button', { name: 'Créer' }).click();
   await expect(
-    page.getByRole('row', { name: /MOD-E2E12.*Modèle E2E12.*2027-01-04/ }),
+    page.getByRole('row', { name: /MOD-E2E12.*Modèle E2E12.*2027\/01\/04/ }),
   ).toBeVisible();
 
   await page.getByRole('link', { name: 'Projets' }).click();

@@ -53,14 +53,14 @@ test('E2E-737 : chef, case d’absence non modifiable (ressource hors de sa port
   await page.getByRole('tab', { name: 'Absences', exact: true }).click();
   await expect(grille(page)).toBeVisible();
 
-  const nomBob = 'Bob Nom, 14/01/2027, Congé, journée, non modifiable';
+  const nomBob = 'Bob Nom, 2027/01/14, Congé, journée, non modifiable';
   const caseBob = ligne(page, 'Bob Nom').getByRole('img', { name: nomBob, exact: true });
   await expect(caseBob).toBeVisible();
   await expect(caseBob).toHaveText('C');
   await expect(caseBob).toHaveAttribute('title', nomBob);
   await expect(ligne(page, 'Bob Nom').getByRole('button')).toHaveCount(0);
 
-  const nomAlice = 'Alice Nom, 14/01/2027, Congé, journée';
+  const nomAlice = 'Alice Nom, 2027/01/14, Congé, journée';
   await expect(
     ligne(page, 'Alice Nom').getByRole('button', { name: nomAlice, exact: true }),
   ).toBeVisible();

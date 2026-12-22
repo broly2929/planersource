@@ -1,3 +1,4 @@
+import { t } from '../langue';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAnnuaire } from '../annuaire';
@@ -44,7 +45,7 @@ interface Vue {
   jours: JourFeuille[];
 }
 
-const MESSAGE_CHOIX = 'Choisissez une ressource.';
+const MESSAGE_CHOIX = t('Choisissez une ressource.');
 
 export function FeuilleTemps() {
   const { etat } = useAuth();
@@ -68,14 +69,14 @@ export function FeuilleTemps() {
       />
     );
   return (
-    <Layout titre="Feuille de temps">
+    <Layout titre={t('Feuille de temps')}>
       <Onglets>
         <Redirect
           to={adresseImputations(semaine, null)}
           when={corrigee || paramRessource !== null || paramOnglet !== null}
         />
         {!ressource ? (
-          <Vide>Cette page est réservée aux ressources.</Vide>
+          <Vide>{t('Cette page est réservée aux ressources.')}</Vide>
         ) : corrigee || paramRessource !== null || paramOnglet !== null ? null : (
           <Feuille
             semaine={semaine}
@@ -111,7 +112,7 @@ function FeuilleAdmin({
   const estSoi = ressource === null || ressource === user.id;
   const liste = (
     <Select
-      label="Ressource"
+      label={t('Ressource')}
       className="w-56"
       value={ressource === null ? '' : String(ressource)}
       onChange={(e) => {
@@ -252,7 +253,7 @@ function Feuille({
           method: 'PUT',
           body: { lignes: modifications },
         }),
-      'Feuille enregistrée.',
+      t('Feuille enregistrée.'),
     );
 
   const agir = (verbe: 'soumettre' | 'rappeler') => {
@@ -264,7 +265,9 @@ function Feuille({
   };
 
   if (erreurChargement) {
-    return <Notification type="erreur">Impossible de charger la feuille de temps.</Notification>;
+    return (
+      <Notification type="erreur">{t('Impossible de charger la feuille de temps.')}</Notification>
+    );
   }
   if (!vue) return <Chargement />;
 
@@ -293,7 +296,7 @@ function Feuille({
                 disabled={modifications.length === 0 || !valide}
                 enCours={enCours}
               >
-                Enregistrer
+                {t('Enregistrer')}
               </Button>
               {dateSoumission !== null && (
                 <span id="soumission-possible" className="text-petit text-texte-second">
@@ -307,25 +310,27 @@ function Feuille({
                 aria-describedby={dateSoumission !== null ? 'soumission-possible' : undefined}
                 enCours={enCours}
               >
-                Soumettre
+                {t('Soumettre')}
               </Button>
             </>
           )}
           {statut === 'soumise' && (
             <Button variante="secondaire" onClick={() => agir('rappeler')} enCours={enCours}>
-              Rappeler
+              {t('Rappeler')}
             </Button>
           )}
         </div>
       </div>
 
       {statut === 'rejetee' && commentaire && (
-        <Notification type="erreur">Feuille rejetée : {commentaire}</Notification>
+        <Notification type="erreur">
+          {t('Feuille rejetée :')} {commentaire}
+        </Notification>
       )}
       {retour && <Notification type={retour.type}>{retour.texte}</Notification>}
 
       {vue.lignes.length === 0 ? (
-        <Vide>Aucune activité à imputer cette semaine.</Vide>
+        <Vide>{t('Aucune activité à imputer cette semaine.')}</Vide>
       ) : (
         <TableauFeuille
           lignes={vue.lignes}

@@ -1,3 +1,5 @@
+import { nombreAffiche, t } from '../langue';
+import { NOMS_MOIS } from '../plan-de-charge/exercice';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { api, ApiError } from '../api';
@@ -39,10 +41,18 @@ interface Saisie {
 }
 
 const MOIS_VALIDE = /^(20\d{2})-(0[1-9]|1[0-2])$/;
-const INITIALES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+const INITIALES = [
+  t('D|dimanche'),
+  t('L|lundi'),
+  t('M|mardi'),
+  t('M|mercredi'),
+  t('J|jeudi'),
+  t('V|vendredi'),
+  t('S|samedi'),
+];
 const DEMIS = [
-  { cle: 'matin', libelle: 'matin' },
-  { cle: 'apres_midi', libelle: 'après-midi' },
+  { cle: 'matin', libelle: t('matin') },
+  { cle: 'apres_midi', libelle: t('après-midi') },
 ] as const;
 
 /** Bornes du mois des saisies (D-060 2). */
@@ -62,8 +72,7 @@ function decalerMois(mois: string, delta: number): string {
   return `${d.getUTCFullYear()}-${deuxChiffres(d.getUTCMonth() + 1)}`;
 }
 
-const nomMois = (mois: string) =>
-  new Date(`${mois}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', timeZone: 'UTC' });
+const nomMois = (mois: string) => NOMS_MOIS[Number(mois.slice(5, 7)) - 1]!;
 
 /** Jours du mois : numéro, initiale, week-end ou non, date ISO. */
 function joursDuMois(mois: string) {
@@ -83,17 +92,17 @@ function joursDuMois(mois: string) {
 
 const cle = (assignation: number, jour: string, demi: string) => `${assignation}|${jour}|${demi}`;
 
-const formaterJours = (demis: number) => String(demis / 2).replace('.', ',');
+const formaterJours = (demis: number) => nombreAffiche(demis / 2);
 
 function messageEchec(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 403) return 'Vous n’avez pas le droit de modifier ces saisies.';
+    if (err.status === 403) return t('Vous n’avez pas le droit de modifier ces saisies.');
     if (err.status === 422 && err.code === 'jour_non_ouvre') {
-      return 'Ce jour n’est pas ouvré pour la ressource.';
+      return t('Ce jour n’est pas ouvré pour la ressource.');
     }
-    if (err.status === 422) return 'Ces saisies enfreignent une règle du planning.';
+    if (err.status === 422) return t('Ces saisies enfreignent une règle du planning.');
   }
-  return 'Enregistrement impossible pour le moment. Réessayez.';
+  return t('Enregistrement impossible pour le moment. Réessayez.');
 }
 
 function Grille({
@@ -118,12 +127,12 @@ function Grille({
     jours_non_ouvres: { assignation_id: number; jours: string[] }[];
   }>(`/api/activites/${activite.id}/jours-non-ouvres?mois=${mois}`);
   if (etat.statut === 'chargement' || jours.statut === 'chargement') {
-    return <Chargement libelle="Chargement des saisies…" />;
+    return <Chargement libelle={t('Chargement des saisies…')} />;
   }
   if (etat.statut === 'erreur' || jours.statut === 'erreur') {
     return (
       <div className="flex flex-col gap-4">
-        <Notification type="erreur">Impossible de charger les saisies.</Notification>
+        <Notification type="erreur">{t('Impossible de charger les saisies.')}</Notification>
         <div>
           <Button
             variante="secondaire"
@@ -132,7 +141,7 @@ function Grille({
               if (jours.statut === 'erreur') rechargerJours();
             }}
           >
-            Réessayer
+            {t('Réessayer')}
           </Button>
         </div>
       </div>
@@ -219,7 +228,7 @@ function GrilleChargee({
         body: { saisies },
       });
       setReference(courant);
-      setRetour({ type: 'succes', texte: 'Saisies enregistrées.' });
+      setRetour({ type: 'succes', texte: t('Saisies enregistrées.') });
     } catch (err) {
       setRetour({ type: 'erreur', texte: messageEchec(err) });
     } finally {
@@ -238,13 +247,13 @@ function GrilleChargee({
         <div className="flex items-center gap-2">
           <Button variante="secondaire" disabled={mois <= MOIS_MIN} onClick={() => allerAuMois(-1)}>
             <ChevronLeft aria-hidden className="size-4" />
-            Mois précédent
+            {t('Mois précédent')}
           </Button>
           <h2 className="min-w-40 text-center text-titre font-semibold first-letter:uppercase">
             {libelleMois} {annee}
           </h2>
           <Button variante="secondaire" disabled={mois >= MOIS_MAX} onClick={() => allerAuMois(1)}>
-            Mois suivant
+            {t('Mois suivant')}
             <ChevronRight aria-hidden className="size-4" />
           </Button>
         </div>
@@ -258,10 +267,10 @@ function GrilleChargee({
                 setRetour(null);
               }}
             >
-              Annuler
+              {t('Annuler')}
             </Button>
             <Button disabled={!modifie} enCours={enCours} onClick={() => void enregistrer()}>
-              Enregistrer
+              {t('Enregistrer')}
             </Button>
           </div>
         )}
@@ -274,7 +283,7 @@ function GrilleChargee({
       <div className="overflow-x-auto rounded-ui border border-bordure bg-surface shadow-ui">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
-            {`Saisies de ${activite.nom}, ${libelleMois} ${annee}`}
+            {t('Saisies de {0}, {1} {2}', activite.nom, libelleMois, annee ?? '')}
           </caption>
           <thead className="bg-surface-entete text-texte-second">
             <tr>
@@ -282,7 +291,7 @@ function GrilleChargee({
                 scope="col"
                 className="sticky left-0 z-10 min-w-40 border-r border-b border-bordure bg-surface-entete px-3 py-2 font-semibold whitespace-nowrap"
               >
-                Ressource
+                {t('Ressource')}
               </th>
               {jours.map((j) => (
                 <th
@@ -300,7 +309,7 @@ function GrilleChargee({
                 scope="col"
                 className="sticky right-0 z-10 border-b border-l border-bordure bg-surface-entete px-3 py-2 text-right font-semibold whitespace-nowrap"
               >
-                Total du mois (j)
+                {t('Total du mois (j)')}
               </th>
             </tr>
           </thead>
@@ -374,7 +383,9 @@ function GrilleChargee({
         </table>
       </div>
       <p className="text-petit text-texte-aide">
-        Première case de chaque jour : matin, seconde : après-midi. Chaque case compte 0,5 jour.
+        {t(
+          'Première case de chaque jour : matin, seconde : après-midi. Chaque case compte 0,5 jour.',
+        )}
       </p>
     </div>
   );
@@ -395,38 +406,38 @@ export function PlanningManuel({ projetId, activiteId }: { projetId: string; act
     activites.statut === 'ok'
       ? activites.donnees.find((a) => String(a.id) === activiteId)
       : undefined;
-  const titre = activite ? `Planning manuel : ${activite.nom}` : 'Planning manuel';
+  const titre = activite ? t('Planning manuel : {0}', activite.nom) : t('Planning manuel');
 
   let contenu;
   if (etats.some((e) => e.statut === 'erreur')) {
     contenu = (
       <Notification type="erreur">
         {projet.statut === 'erreur'
-          ? 'Projet introuvable ou inaccessible.'
-          : 'Impossible de charger les données de l’activité.'}
+          ? t('Projet introuvable ou inaccessible.')
+          : t('Impossible de charger les données de l’activité.')}
       </Notification>
     );
   } else if (etats.some((e) => e.statut === 'chargement')) {
-    contenu = <Chargement libelle="Chargement du planning manuel…" />;
+    contenu = <Chargement libelle={t('Chargement du planning manuel…')} />;
   } else if (
     projet.statut !== 'ok' ||
     planning.statut !== 'ok' ||
     assignations.statut !== 'ok' ||
     !activite
   ) {
-    contenu = <Notification type="erreur">Activité introuvable.</Notification>;
+    contenu = <Notification type="erreur">{t('Activité introuvable.')}</Notification>;
   } else {
     const parente = planning.donnees.some((l) => l.parent_id === activite.id);
     const propres = assignations.donnees.filter((a) => a.activite_id === activite.id);
     const lectureSeule = !projet.donnees.peut_ecrire || activite.close;
     if (activite.mode !== 'MAN' || parente) {
-      contenu = <Vide>{"Cette activité n'est pas en planning manuel."}</Vide>;
+      contenu = <Vide>{t("Cette activité n'est pas en planning manuel.")}</Vide>;
     } else if (propres.length === 0) {
-      contenu = <Vide>Cette activité n’a aucune assignation : rien à saisir.</Vide>;
+      contenu = <Vide>{t('Cette activité n’a aucune assignation : rien à saisir.')}</Vide>;
     } else {
       contenu = (
         <div className="flex flex-col gap-4">
-          {activite.close && <p className="font-semibold text-texte-fort">Activité close</p>}
+          {activite.close && <p className="font-semibold text-texte-fort">{t('Activité close')}</p>}
           <Grille
             key={mois}
             activite={activite}
@@ -435,7 +446,9 @@ export function PlanningManuel({ projetId, activiteId }: { projetId: string; act
             lectureSeule={lectureSeule}
             projetId={projetId}
           />
-          <p className="text-texte-aide">Les saisies sont prises en compte au prochain calcul.</p>
+          <p className="text-texte-aide">
+            {t('Les saisies sont prises en compte au prochain calcul.')}
+          </p>
         </div>
       );
     }
@@ -449,7 +462,7 @@ export function PlanningManuel({ projetId, activiteId }: { projetId: string; act
             to={`/projets/${projetId}`}
             className="text-accent underline hover:text-accent-hover"
           >
-            Retour au projet
+            {t('Retour au projet')}
           </Link>
         </div>
         {contenu}

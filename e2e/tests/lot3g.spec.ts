@@ -92,8 +92,8 @@ async function mondeSurcharge(request: Parameters<typeof monde3b>[0], suffixe: s
   return { ...m, manM, manN };
 }
 
-const LIBELLE_M = 'Manuelle M, du 09/01/2027 au 09/01/2027, surcharge';
-const LIBELLE_N = 'Manuelle N, du 05/01/2027 au 05/01/2027';
+const LIBELLE_M = 'Manuelle M, du 2027/01/09 au 2027/01/09, surcharge';
+const LIBELLE_N = 'Manuelle N, du 2027/01/05 au 2027/01/05';
 
 test('E2E-210-r1 : jour rouge de M le samedi 09/01 (aux trois zooms) : un seul rect, bonne géométrie, aria-hidden, sans événement, après la barre ; rien pour N ; aria-label inchangé', async ({
   page,
@@ -177,7 +177,7 @@ test('E2E-211-r1 : GET /travail seulement avec un drapeau surcharge : 0 sans ; a
   await expect(rouges(page)).toHaveCount(1);
 });
 
-test('E2E-212-r1 : annonce de la barre active (↓) : nom accessible + « , jours en surcharge : 09/01/2027 » pour M, nom seul pour N ; Échap la vide', async ({
+test('E2E-212-r1 : annonce de la barre active (↓) : nom accessible + « , jours en surcharge : 2027/01/09 » pour M, nom seul pour N ; Échap la vide', async ({
   page,
   request,
 }) => {
@@ -189,7 +189,7 @@ test('E2E-212-r1 : annonce de la barre active (↓) : nom accessible + « , jour
 
   await zone(page).focus();
   await page.keyboard.press('ArrowDown');
-  await expect(annonce(page)).toHaveText(`${LIBELLE_M}, jours en surcharge : 09/01/2027`);
+  await expect(annonce(page)).toHaveText(`${LIBELLE_M}, jours en surcharge : 2027/01/09`);
   await expect(barre(page, m.manM.id)).toHaveAttribute('aria-label', LIBELLE_M);
   await page.keyboard.press('ArrowDown');
   await expect(annonce(page)).toHaveText(LIBELLE_N);
@@ -506,7 +506,7 @@ test('E2E-219-r1 : chef B sur le Gantt de S : dialogue « Calculer » sans cases
   await page.goto(gantt(m.s.id));
   await expect(barre(page, m.tache.id)).toHaveAttribute(
     'aria-label',
-    'Tâche S, du 11/01/2027 au 15/01/2027',
+    'Tâche S, du 2027/01/11 au 2027/01/15',
   );
 
   const dialogue = await ouvrirDialogueCalcul(page);
@@ -538,7 +538,7 @@ test('E2E-220-r1 : chef B sur le Gantt de S : pas de case « Recalcul automatiqu
   await page.goto(gantt(m.s.id));
   await expect(barre(page, m.tache.id)).toHaveAttribute(
     'aria-label',
-    'Tâche S, du 11/01/2027 au 15/01/2027',
+    'Tâche S, du 2027/01/11 au 2027/01/15',
   );
   await expect(
     page.getByRole('checkbox', { name: 'Recalcul automatique', exact: true }),

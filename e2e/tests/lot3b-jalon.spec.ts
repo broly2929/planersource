@@ -23,9 +23,9 @@ test('E2E-40 : jalon en retard nommé « …, retard » ; jalon à l’heure san
   await page.goto(`/projets/${p}?onglet=gantt`);
 
   await expect(
-    page.getByRole('img', { name: 'Jalon JAL-2, le 06/01/2027, retard', exact: true }),
+    page.getByRole('img', { name: 'Jalon JAL-2, le 2027/01/06, retard', exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole('img', { name: 'Jalon libre, le 06/01/2027', exact: true }),
+    page.getByRole('img', { name: 'Jalon libre, le 2027/01/06', exact: true }),
   ).toHaveCount(1);
 });

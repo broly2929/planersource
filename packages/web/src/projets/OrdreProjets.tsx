@@ -1,5 +1,6 @@
 // Geste d'ordre des projets de l'administrateur (D-289, SPEC §5.10 point 8) : poignée de glisser-déposer natif, boutons
 // « Monter » et « Descendre », envoi de la fratrie complète. Partagé par l'Accueil et l'écran Projets.
+import { t } from '../langue';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { api } from '../api';
@@ -8,8 +9,8 @@ import { BoutonIcone } from '../components/BoutonIcone';
 import { Notification } from '../components/Notification';
 import { corpsOrdre, deplacer, inserer, limites, type Ordre, type ProjetOrdre } from './ordre';
 
-export const MESSAGE_ORDRE_ENREGISTRE = 'Ordre enregistré.';
-export const MESSAGE_ORDRE_REFUSE = 'L’ordre des projets n’a pas été enregistré. Réessayez.';
+export const MESSAGE_ORDRE_ENREGISTRE = t('Ordre enregistré.');
+export const MESSAGE_ORDRE_REFUSE = t('L’ordre des projets n’a pas été enregistré. Réessayez.');
 
 export interface GestesOrdre {
   /** Poignée et boutons de la ligne d'un projet ; `null` hors administrateur. */
@@ -77,8 +78,8 @@ export function useOrdreProjets(
           draggable={!enCours}
           disabled={enCours}
           tabIndex={-1}
-          aria-label={`Déplacer ${nom}`}
-          title={`Déplacer ${nom}`}
+          aria-label={t('Déplacer {0}', nom)}
+          title={t('Déplacer {0}', nom)}
           data-poignee-ordre={id}
           onDragStart={(e: DragEvent) => {
             e.dataTransfer.setData('text/plain', String(id));
@@ -97,14 +98,14 @@ export function useOrdreProjets(
           <>
             <BoutonIcone
               serre={serre}
-              libelle={`Monter ${nom}`}
+              libelle={t('Monter {0}', nom)}
               icone={ArrowUp}
               disabled={premier || enCours}
               onClick={() => void envoyer(deplacer(projets, id, 'monter', visibles))}
             />
             <BoutonIcone
               serre={serre}
-              libelle={`Descendre ${nom}`}
+              libelle={t('Descendre {0}', nom)}
               icone={ArrowDown}
               disabled={dernier || enCours}
               onClick={() => void envoyer(deplacer(projets, id, 'descendre', visibles))}
