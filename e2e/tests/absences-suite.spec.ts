@@ -118,7 +118,7 @@ test('E2E-728 : Gantt d’un projet, « Modifier l’assignation » d’une REGU
   await expect(bouton(page, 'Support')).toHaveAttribute('title', 'Alice AS — 3 j');
 });
 
-test('E2E-729 : Accueil, « Modifier l’assignation » d’une REGUL : case cochée ; taux enregistré sans refus ; case cochée à la réouverture', async ({
+test('E2E-729-r1 : Accueil, « Modifier l’assignation » d’une REGUL : case cochée ; taux enregistré sans refus ; case cochée à la réouverture', async ({
   page,
   request,
 }) => {
@@ -130,8 +130,16 @@ test('E2E-729 : Accueil, « Modifier l’assignation » d’une REGUL : case coc
   await expect(d.getByRole('checkbox', { name: CASE })).toBeChecked();
   await expect(d.getByLabel('Charge assignée (j)')).toHaveAttribute('readonly', '');
   await d.getByLabel('Taux (%)').fill('40');
+  // D-452 : l'Accueil garde l'ancien contenu jusqu'à la relecture du Gantt ; on attend cette relecture avant de
+  // rouvrir le dialogue (taux 50 relu sinon, E2E-729).
+  const relu = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'GET' &&
+      /\/api\/projets\/\d+\/gantt$/.test(new URL(r.url()).pathname),
+  );
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toBeHidden();
+  expect((await relu).status()).toBe(200);
 
   await bouton(page, 'Support').click();
   d = dialogue(page);

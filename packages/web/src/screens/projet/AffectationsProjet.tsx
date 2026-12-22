@@ -1,4 +1,4 @@
-import { Coins, Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Coins, Gauge, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
@@ -18,6 +18,8 @@ import { useIdNonAdmin, useVoitMontants } from '../../droits';
 import { useTauxDuJour } from '../../tauxDuJour';
 import { DialogueTaux } from '../TauxJournaliers';
 import { DialogueEfficacite } from '../Efficacites';
+import { texteSuccesMasse } from '../../affectationMasse';
+import { DialogueAffectationMasse } from './DialogueAffectationMasse';
 
 function FormulaireAffectation({
   affectation,
@@ -71,6 +73,9 @@ export function AffectationsProjet({
   const [taux, setTaux] = useState('100');
   const [edition, setEdition] = useState<Affectation | null>(null);
   const [suppression, setSuppression] = useState<Affectation | null>(null);
+  // D-450 : affectation en masse, résultat affiché après la fermeture du dialogue
+  const [masse, setMasse] = useState(false);
+  const [succesMasse, setSuccesMasse] = useState<string | null>(null);
 
   const affectees = etat.statut === 'ok' ? etat.donnees.map((a) => a.ressource_id) : [];
   const [tauxRessource, setTauxRessource] = useState<Affectation | null>(null);
@@ -95,12 +100,36 @@ export function AffectationsProjet({
   return (
     <div className="flex flex-col gap-4">
       {peutEcrire && (
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button onClick={ouvrir}>
             <Plus aria-hidden className="size-4" />
             Affecter une ressource
           </Button>
+          <Button
+            variante="secondaire"
+            onClick={() => {
+              setSuccesMasse(null);
+              setMasse(true);
+            }}
+          >
+            <Users aria-hidden className="size-4" />
+            Affecter plusieurs ressources
+          </Button>
         </div>
+      )}
+      {/* D-450 : `Notification` porte déjà `role="status"` (pas de zone annoncée imbriquée, @reviewer) */}
+      {succesMasse && <Notification type="succes">{succesMasse}</Notification>}
+      {masse && (
+        <DialogueAffectationMasse
+          projetId={projetId}
+          affectees={affectees}
+          onSucces={(r) => {
+            setMasse(false);
+            setSuccesMasse(texteSuccesMasse(r));
+            charger();
+          }}
+          onFermer={() => setMasse(false)}
+        />
       )}
       {etat.statut === 'chargement' && <Chargement libelle="Chargement des affectations…" />}
       {etat.statut === 'erreur' && (

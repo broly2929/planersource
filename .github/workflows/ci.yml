@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   verify:
+    # Dépôt d'archive privé, minutes comptées et gardées pour les tags (D-454).
+    if: github.repository != 'broly2929/planersource-archive'
     runs-on: ubuntu-latest
     services:
       postgres:

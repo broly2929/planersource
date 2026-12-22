@@ -46,6 +46,16 @@ async function requireEfficacites(request: FastifyRequest, reply: FastifyReply):
   }
 }
 
+/** Lecture (D-451, SEC-156) : la personne lit toujours les siennes ; sinon la liste blanche de l'écriture. */
+async function requireLectureEfficacites(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+): Promise<void> {
+  if (!request.user) return reply.code(401).send({ erreur: 'Non authentifié' });
+  if (identifiant(request.params.id) === request.user.id) return;
+  return requireEfficacites(request, reply);
+}
+
 export function efficacitesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
   const opts = { preHandler: requireEfficacites };
   type Utilisateur = NonNullable<FastifyRequest['user']>;
@@ -64,13 +74,16 @@ export function efficacitesRoutes(app: FastifyInstance, { pool }: AppDeps): void
 
   app.get<{ Params: { id: string } }>(
     '/api/utilisateurs/:id/efficacites',
-    opts,
+    { preHandler: requireLectureEfficacites },
     async (request, reply) => {
       const id = identifiant(request.params.id);
       if (id === null || !(await lireRessource(pool, id))) {
         return reply.code(404).send(utilisateurIntrouvable);
       }
-      if (!(await peutLire(request.user!, id))) return reply.code(403).send(interdit);
+      // D-451 : la personne lit les siennes, quel que soit son rôle
+      if (request.user!.id !== id && !(await peutLire(request.user!, id))) {
+        return reply.code(403).send(interdit);
+      }
       return lireEfficacites(pool, id);
     },
   );

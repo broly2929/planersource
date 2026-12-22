@@ -1,5 +1,6 @@
 // Lot controleur-2 (D-434) : E2E-1048 à E2E-1051 (docs/tests.md, section « Lot controleur-2 »). Règle recopiée de
 // SPEC §2 « Rôle contrôleur de gestion, écrans (controleur-2, D-434) », points 1 à 8.
+// Lot dette-tests (D-453) : E2E-1070 à E2E-1072, cas ajoutés au point 8 (tests demandés par @reviewer, D-434).
 // Jeu : chef C, chef de P (CTP) et de Q (CTQ), racines ; Alice affectée et assignée sur une activité de chacun, taux
 // 500 €, charge vendue 10 sur l'activité de P. Base « administrateur seul » avant et après chaque test.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
@@ -36,6 +37,7 @@ test.afterEach(remettre);
 interface Monde {
   p: number;
   q: number;
+  ap: number;
 }
 
 async function monde(request: APIRequestContext): Promise<Monde> {
@@ -55,13 +57,18 @@ async function monde(request: APIRequestContext): Promise<Monde> {
   await api.assignation(aq.id, alice.id, 3);
   const v = await request.patch(`/api/activites/${ap.id}`, { data: { charge_vendue: 10 } });
   expect(v.ok(), await v.text()).toBeTruthy();
-  return { p: p.id, q: q.id };
+  return { p: p.id, q: q.id, ap: ap.id };
 }
 
 /** Contrôleur K créé par l'API (administrateur), périmètre [P]. */
-async function controleur(request: APIRequestContext, m: Monde, arretes: boolean): Promise<void> {
+async function controleur(
+  request: APIRequestContext,
+  m: Monde,
+  arretes: boolean,
+  estRessource = false,
+): Promise<void> {
   const api = await preparer(request);
-  const k = await api.utilisateur('Contrôleur K', LOGIN_K, CONTROLEUR);
+  const k = await api.utilisateur('Contrôleur K', LOGIN_K, CONTROLEUR, estRessource);
   const r = await request.put(`/api/utilisateurs/${k.id}/perimetre`, {
     data: { projets: [m.p], peut_enregistrer_arretes: arretes },
   });
@@ -203,4 +210,69 @@ test('E2E-1052 : l’administrateur coche « Peut enregistrer des bilans » à l
   await connecterAvec(page, LOGIN_K);
   await page.goto('/pilotage?onglet=arretes');
   await expect(page.getByRole('button', { name: 'Enregistrer un bilan' })).toBeVisible();
+});
+
+test('E2E-1070 : contrôleur ressource planifiable : menu Accueil et Pilotage seulement', async ({
+  page,
+  request,
+}) => {
+  const m = await monde(request);
+  await controleur(request, m, false, true);
+  expect(
+    (
+      await enBase((c) =>
+        c.query('SELECT est_ressource FROM utilisateur WHERE email = $1', [LOGIN_K]),
+      )
+    ).rows,
+  ).toEqual([{ est_ressource: true }]);
+  await connecterAvec(page, LOGIN_K);
+  await expect(navigation(page).getByRole('link', { name: 'Accueil', exact: true })).toBeVisible();
+  await expect(navigation(page).getByRole('link')).toHaveText(['Accueil', 'Pilotage']);
+});
+
+test('E2E-1071 : contrôleur : /modeles, /validation, /parametres, /calendriers/:id, planning manuel ramenés à « / »', async ({
+  page,
+  request,
+}) => {
+  const m = await monde(request);
+  await controleur(request, m, false);
+  const calendriers = (await (await request.get('/api/calendriers')).json()) as { id: number }[];
+  expect(calendriers.length).toBeGreaterThan(0);
+  await connecterAvec(page, LOGIN_K);
+  for (const adresse of [
+    '/modeles',
+    '/validation',
+    '/parametres',
+    `/calendriers/${calendriers[0]!.id}`,
+    `/projets/${m.p}/planning-manuel/${m.ap}`,
+  ]) {
+    await page.goto(adresse);
+    await expect(page, adresse).toHaveURL(/\/$/);
+  }
+});
+
+test('E2E-1072 : contrôleur : menu « Colonnes » du Gantt de P avec Vendu, Marge et coûts ; de Q sans', async ({
+  page,
+  request,
+}) => {
+  const m = await monde(request);
+  await controleur(request, m, false);
+  await connecterAvec(page, LOGIN_K);
+  const MONTANTS = ['Vendu', 'Marge', 'Coût planifié', 'Coût à terminaison'];
+  const proposees = async () => {
+    await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const textes = (await menu.getByRole('menuitemcheckbox').allTextContents()).map((t) =>
+      t.trim(),
+    );
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    return textes;
+  };
+  await ouvrirGantt(page, m.p);
+  expect(await proposees()).toEqual(expect.arrayContaining(MONTANTS));
+  await ouvrirGantt(page, m.q);
+  const surQ = await proposees();
+  for (const t of MONTANTS) expect(surQ, t).not.toContain(t);
 });

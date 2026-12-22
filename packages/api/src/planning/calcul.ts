@@ -1,7 +1,13 @@
 import { calculer, type Entree, type Mode, type Sortie } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
 import { nomAffiche } from '../db/utilisateurs.js';
-import { joursAbsence, type Portion } from './absences.js';
+import { joursAbsence, type JourAbsence, type Portion } from './absences.js';
+import {
+  abattementConges,
+  anneePrevisionnelle,
+  type AnneePrevisionnelle,
+} from './conges-previsionnels.js';
+import { listerMois } from './plan-de-charge.js';
 
 /** Années de l'horizon du calcul (D-440 ; avant : 3 ans, D-042 (5)). */
 const ANNEES_HORIZON = 10;
@@ -18,6 +24,72 @@ function lundiDe(jour: string): string {
   const d = new Date(`${jour}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
+}
+
+const finDeMois = (mois: string): string =>
+  new Date(Date.UTC(Number(mois.slice(0, 4)), Number(mois.slice(5, 7)), 0))
+    .toISOString()
+    .slice(0, 10);
+
+const lendemain = (jour: string): string =>
+  new Date(Date.parse(`${jour}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+interface CalendrierLu {
+  id: number;
+  jours: number[];
+  feries: string[];
+  forfait: number;
+  bascule: string | null;
+}
+
+/**
+ * Congés prévisionnels donnés au moteur (D-455, SPEC §4 « Congés prévisionnels dans le calcul », point 1) : par
+ * ressource d'un calendrier à forfait, abattement de chaque mois de D0 à l'horizon, sur ses jours postérieurs à la
+ * bascule. `absences` : celles de ces ressources, années civiles entières.
+ */
+function abattementsDe(
+  ressources: { id: number; capacite: number; calendrier_id: number }[],
+  calendriers: CalendrierLu[],
+  absences: ReadonlyMap<number, JourAbsence[]>,
+  mois: string[],
+): Map<number, { debut: string; fin: string; charge: number }[]> {
+  const resultat = new Map<number, { debut: string; fin: string; charge: number }[]>();
+  for (const c of calendriers) {
+    if (c.forfait <= 0) continue;
+    const feries = new Set(c.feries);
+    // jours prévisionnels partagés entre les ressources du calendrier (SEC-152)
+    const lues = new Map<number, AnneePrevisionnelle>();
+    const annees = (annee: number): AnneePrevisionnelle => {
+      let a = lues.get(annee);
+      if (!a) {
+        a = anneePrevisionnelle(annee, c.bascule, c.jours, feries);
+        lues.set(annee, a);
+      }
+      return a;
+    };
+    const apres = c.bascule === null ? null : lendemain(c.bascule);
+    for (const r of ressources) {
+      if (r.calendrier_id !== c.id) continue;
+      const charges = abattementConges(
+        mois,
+        c.forfait,
+        annees,
+        absences.get(r.id) ?? [],
+        r.capacite,
+        c.jours,
+        feries,
+      );
+      resultat.set(
+        r.id,
+        mois.flatMap((m, i) => {
+          const premier = `${m}-01`;
+          const debut = apres !== null && apres > premier ? apres : premier;
+          return charges[i]! > 0 ? [{ debut, fin: finDeMois(m), charge: charges[i]! }] : [];
+        }),
+      );
+    }
+  }
+  return resultat;
 }
 
 /**
@@ -48,8 +120,11 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
     jours: number[];
     feries: string[];
     est_defaut: boolean;
+    forfait: number;
+    bascule: string | null;
   }>(
     `SELECT c.id, c.jours_travailles::int[] AS jours, c.est_defaut,
+            (c.conges_annuels * 100)::int AS forfait, c.conges_connus_jusqu_au::text AS bascule,
             COALESCE((SELECT array_agg(f.jour::text ORDER BY f.jour)
                         FROM calendrier_ferie f WHERE f.calendrier_id = c.id), '{}') AS feries
        FROM calendrier c ORDER BY c.id`,
@@ -89,13 +164,41 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
   }
   // Absences (D-276, point 3) : toutes celles des ressources, jour par jour, à partir de la semaine de D0.
   // SEC-21 : bornées à l'horizon du calcul, regroupées par ressource.
-  const absences = new Map<number, { jour: string; portion: Portion }[]>();
-  for (const a of await joursAbsence(db, null, lundiDe(d0), horizonDe(d0))) {
-    absences.set(a.ressource_id, [
-      ...(absences.get(a.ressource_id) ?? []),
-      { jour: a.jour, portion: a.portion },
-    ]);
+  // D-455 : pour les ressources d'un calendrier à forfait, années civiles entières (congés posés de l'année) ; le
+  // moteur reçoit alors les absences des mois entiers de D0 et de l'horizon.
+  const horizon = horizonDe(d0);
+  const lundi = lundiDe(d0);
+  const mois = listerMois(d0.slice(0, 7), ANNEES_HORIZON * 12 + 1);
+  const premierJour = `${mois[0]!}-01`;
+  const aForfait = new Set(calendriers.filter((c) => c.forfait > 0).map((c) => c.id));
+  const avecForfait = new Set(
+    ressources.filter((r) => aForfait.has(r.calendrier_id)).map((r) => r.id),
+  );
+  const annees: [string, string] = [`${lundi.slice(0, 4)}-01-01`, `${horizon.slice(0, 4)}-12-31`];
+  const lues = new Map<number, JourAbsence[]>();
+  const ajouter = (a: JourAbsence): void => {
+    const liste = lues.get(a.ressource_id);
+    if (liste) liste.push(a);
+    else lues.set(a.ressource_id, [a]);
+  };
+  const sansForfait = ressources.filter((r) => !avecForfait.has(r.id)).map((r) => r.id);
+  for (const a of await joursAbsence(db, sansForfait, lundi, horizon)) ajouter(a);
+  if (avecForfait.size > 0) {
+    for (const a of await joursAbsence(db, [...avecForfait], ...annees)) ajouter(a);
   }
+  const debutAbsences = lundi < premierJour ? lundi : premierJour;
+  const finAbsences = finDeMois(horizon.slice(0, 7));
+  const absences = new Map<number, { jour: string; portion: Portion }[]>();
+  for (const [id, liste] of lues) {
+    const gardees = liste.filter((a) => a.jour >= debutAbsences && a.jour <= finAbsences);
+    if (gardees.length > 0) {
+      absences.set(
+        id,
+        gardees.map((a) => ({ jour: a.jour, portion: a.portion })),
+      );
+    }
+  }
+  const abattements = abattementsDe(ressources, calendriers, lues, mois);
   const projets = await lire<{
     id: number;
     parent_id: number | null;
@@ -237,7 +340,7 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
 
   return {
     d0,
-    horizon: horizonDe(d0),
+    horizon,
     calendriers: calendriers.map((c) => ({ id: c.id, joursTravailles: c.jours, feries: c.feries })),
     calendrierDefautId: calendriers.find((c) => c.est_defaut)!.id,
     ressources: ressources.map((r) => {
@@ -247,6 +350,7 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
         capacite: r.capacite,
         calendrierId: r.calendrier_id,
         ...(siennes ? { absences: siennes } : {}),
+        ...(abattements.get(r.id)?.length ? { abattements: abattements.get(r.id)! } : {}),
         ...(efficacites.has(r.id) ? { efficacites: efficacites.get(r.id)! } : {}),
       };
     }),
@@ -332,6 +436,21 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
       x.debut !== null && x.fin !== null ? { id: x.id, debut: x.debut, fin: x.fin } : { id: x.id },
     ),
   };
+}
+
+/**
+ * Travail planifié périmé (D-456, SPEC §6 « Calcul global » point 1) : une activité close n'a plus de travail planifié ;
+ * dans un projet hors calcul (clos), il n'était jamais purgé. Supprimé avant la lecture du travail externe ; modèles
+ * exceptés.
+ */
+async function purgerPlanifieClos(db: Db): Promise<void> {
+  await db.query(
+    `DELETE FROM travail_planifie t
+      USING assignation s
+       JOIN activite a ON a.id = s.activite_id
+       JOIN projet p ON p.id = s.projet_id
+      WHERE t.assignation_id = s.id AND a.close AND NOT p.est_modele`,
+  );
 }
 
 /** Écriture des résultats (D-044 7) : purge, insertion et mises à jour en bloc ; rien n'est historisé. */
@@ -442,6 +561,7 @@ export interface Reponse {
 }
 
 export async function lancerCalcul(db: Db, utilisateurId: number, d0: string): Promise<Reponse> {
+  await purgerPlanifieClos(db);
   const effectifs = await ensembleCalcule(db);
   const reponse = { d0, horizon: horizonDe(d0), projets: effectifs, ignores: [] as never[] };
   let resultat: Reponse = { ...reponse, lignes: 0, avertissements: [] };

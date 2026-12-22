@@ -7452,3 +7452,139 @@ Révisions du lot charge-equipe-3 (un commit chacune, D-271) : `-r1` f53ef80 (E2
 | E2E-1062-r2 | Révision (même tag) : ligne d'efficacité vérifiée cellule par cellule (01/01/2026, —, 0,5) ; avant : date et valeur seulement | point 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
 | E2E-1063-r2 | Révision (même tag) : chef de projet ressource affecté, sans bouton sur sa ligne ; ligne vérifiée cellule par cellule ; avant : valeur seulement, chef non affecté | point 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
 | E2E-1061-r1, E2E-1062-r1, E2E-1063-r1 | Révision `tests-charge-equipe-3-r1` (f53ef80), noms non suffixés à l'époque : calcul depuis l'onglet Gantt, remise à zéro des efficacités | points 1 à 4 | charge-equipe-3 | e2e/tests/charge-equipe.spec.ts |
+
+## Lot bornes-affectation (D-449) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-449 et SPEC §4 « Absences et charge depuis le taux », point 12 (modifié par D-449, cas moteur CT-23 à CT-26, identifiants de la SPEC) et point 15 (modifié par D-449). Valeurs recopiées de la SPEC, jamais recalculées. Aucun test sous tag révisé à l'ouverture.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| BAF-1 | Texte des bornes d'affectation : du … au …, à partir du …, jusqu'au … ; aucun texte sans borne ni sans affectation | point 15 | bornes-affectation | packages/web/test/bornes-affectation.test.ts |
+| BAF-2 | Candidats du formulaire « Assigner une ressource » : bornes de l'affectation portées par chaque candidat | point 15 | bornes-affectation | packages/web/test/bornes-affectation.test.ts |
+| E2E-1065 | Onglet Planning, « Assigner une ressource » : Alice affectée à partir du 01/06/2027 → texte « Affectation au projet : à partir du 01/06/2027. … » relié à la liste ; Bob sans borne → aucun texte ; assignation d'Alice enregistrée, visible dans le Planning | point 15 | bornes-affectation | e2e/tests/bornes-affectation.spec.ts |
+
+Couverture des champs (bornes-affectation, D-449) : aucun champ modifiable nouveau ; `affectation_projet.date_debut` et `date_fin` restent saisis dans l'onglet Affectations, lus en plus par le formulaire « Assigner une ressource ».
+
+## Lot affectation-masse (D-450) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-450 et SPEC §3 « Affectation en masse (affectation-masse, D-450) », points 1 à 9. Valeurs recopiées de la SPEC (messages, libellés, cas AFM-1 à AFM-6), jamais recalculées. Aucun test sous tag révisé à l'ouverture. Les cas AFM-n de la SPEC sont aussi les identifiants des tests d'API.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| AFM-1 à AFM-6 | Cas de l'API, recopiés de la SPEC | points 1 à 6, 8 | affectation-masse | packages/api/test/affectation-masse.test.ts |
+| AFW-1 | Corps envoyé : `ressource_ids` des cases cochées (absent si aucune), `equipe_id` si une équipe est choisie, `taux`, `date_debut` et `date_fin` s'ils sont saisis ; ni case ni équipe : message « Cochez au moins une ressource ou choisissez une équipe. », rien d'envoyé | point 7 | affectation-masse | packages/web/test/affectation-masse.test.ts |
+| AFW-2 | Texte du succès : « 1 ressource affectée. », « 3 ressources affectées. », « 0 ressource affectée. », suivi de « 2 déjà affectées. », « 1 déjà affectée. », « 1 ignorée (non ressource ou inactive). », « 2 ignorées (non ressource ou inactive). » s'il y a lieu ; textes des refus | point 7 | affectation-masse | packages/web/test/affectation-masse.test.ts |
+| AFW-3 | Filtre : sans tenir compte de la casse ni des accents (« eve » trouve « Ève ») ; une case cochée reste visible | point 7 | affectation-masse | packages/web/test/affectation-masse.test.ts |
+| E2E-1066 | Chef de P, onglet Affectations, « Affecter plusieurs ressources » : Carla et Dan cochées, taux 80, Affecter ; notification « 2 ressources affectées. » ; tableau : Carla et Dan à 80 ; onglet Planning, « Assigner une ressource » : Carla et Dan proposées | points 7, 1 à 6 | affectation-masse | e2e/tests/affectation-masse.spec.ts |
+| E2E-1067 | Chef de P : équipe « Dév » choisie (Alice déjà affectée, Bob, Eve désactivée), Affecter ; notification « 1 ressource affectée. 1 déjà affectée. 1 ignorée (non ressource ou inactive). » ; tableau : Bob ajouté, Alice inchangée (taux 50) | points 3, 7 | affectation-masse | e2e/tests/affectation-masse.spec.ts |
+
+Couverture des champs (affectation-masse, D-450) : `ressource_ids` → cases du groupe « Ressources » ; `equipe_id` → liste « Équipe » ; `taux` → « Taux (%) » ; `date_debut` → « Date de début » ; `date_fin` → « Date de fin » (dialogue « Affecter plusieurs ressources » ; libellés corrigés après @reviewer).
+
+Révisions du lot affectation-masse (un commit, D-271) : `-r1` 8bc737b (SEC-158, @securite : `ignorees` devient un nombre, SPEC point 6 modifiée en phase verte).
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| AFM-1-r1, AFM-2-r1, AFM-3-r1 | Révision (tag `tests-affectation-masse-r1`) : `ignorees` attendu 0, 2 et 2 ; avant : [], [Eve, Fred], [Eve, Fred] | point 6 | affectation-masse | packages/api/test/affectation-masse.test.ts |
+| AFW-2-r1 | Révision (même tag) : résultat lu avec `ignorees` nombre ; avant : tableau d'identifiants ; textes inchangés | point 7 | affectation-masse | packages/web/test/affectation-masse.test.ts |
+| E2E-1068 | (ajouté après @reviewer) Dialogue « Affecter plusieurs ressources » : filtre « carla » → seule « Carla » ; filtre « zzz » → « Aucune ressource ne correspond au filtre. » ; filtre vidé, « Tout cocher » → toutes cochées, « Tout décocher » → aucune ; « Affecter » sans case ni équipe → « Cochez au moins une ressource ou choisissez une équipe. », dialogue ouvert, aucune affectation créée ; projet où toutes les ressources sont affectées → « Aucune ressource à affecter. » | point 7 | affectation-masse | e2e/tests/affectation-masse.spec.ts |
+
+## Lot efficacite-personne (D-451) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-451 et SPEC §5.6 « Efficacité lue par la personne (efficacite-personne, D-451) », points 1 à 5. Valeurs recopiées de la SPEC, jamais recalculées. Les cas EFP-n de la SPEC sont aussi les identifiants des tests d'API. Aucun test sous tag révisé à l'ouverture.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| EFP-1 à EFP-4 | Cas de l'API, recopiés de la SPEC | points 1, 2, 4 | efficacite-personne | packages/api/test/efficacite-personne.test.ts |
+| EFPW-1 | Lignes du tableau « Mon efficacité » : Du et Au en JJ/MM/AAAA (« — » sans fin), Valeur à virgule (« 0,8 », « 1,25 »), triées par début ; aucune ligne → section absente | point 3 | efficacite-personne | packages/web/test/efficacite-personne.test.ts |
+| E2E-1069 | Alice (efficacité 0,8 à partir du 01/01/2027, posée par l'API) ouvre « Mes tâches » : région « Mon efficacité », aide du point 3, ligne 01/01/2027, —, 0,8 ; Bob sans efficacité : pas de région | point 3 | efficacite-personne | e2e/tests/efficacite-personne.spec.ts |
+
+Couverture des champs (efficacite-personne, D-451) : aucun champ modifiable nouveau ; les efficacités restent saisies dans « Modifier <nom> » et « Efficacité de <nom> » (D-447), lues en plus dans « Mes tâches ».
+
+## Voie rapide intermittents-e2e (D-452) : révisions d'e2e intermittents
+
+Fondé sur D-452 (D-271, D-332). Rouges constatés dans les suites complètes des lots cités (backlog, famille A), non reproduits en ciblé. Un commit (9459de56), valeurs attendues inchangées, aucun code de production. Tags `tests-accueil-g2-r9`, `tests-garde-dialogue-r5`, `tests-absences-suite-r5`, `tests-absences-grille-r6`, `tests-absences-r5`, `tests-lot3b-regle12-r8`.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| E2E-88-r1 | Révision : remise à zéro de `accueil-g2.spec.ts` par l'aide commune `remettreAdminSeul` de `lot3c-helpers.ts` (nouvel essai sur interblocage 40P01, D-262 (7)) ; avant : aide locale sans nouvel essai (« deadlock detected », suite charge-equipe-3, D-447) ; vaut pour tout le fichier (E2E-86 à E2E-92) | D-452 | intermittents-e2e | e2e/tests/accueil-g2.spec.ts |
+| E2E-439-r3 à E2E-442-r3 | Révision : après « Annuler » (rester), attente du dialogue « Nouvelle équipe » rendu à l'assistance (`aria-hidden` levé), puis valeur vide relue après l'effacement ; avant : action aussitôt la confirmation retirée du DOM (dialogue encore ouvert, D-410, D-445) | D-452 | intermittents-e2e | e2e/tests/garde-dialogue.spec.ts |
+| E2E-718-r3 | Révision : réponse 204 du `DELETE /api/absences/:id` attendue avant la lecture de la base ; avant : base lue dès la grille vide (absence relue, D-418) | D-452 | intermittents-e2e | e2e/tests/absences.spec.ts |
+| E2E-729-r1 | Révision : relecture `GET /api/projets/:id/gantt` de l'Accueil attendue après « Enregistrer » avant de rouvrir « Modifier l'assignation » ; avant : réouverture sur l'ancien contenu (taux 50 relu, D-451) | D-452 | intermittents-e2e | e2e/tests/absences-suite.spec.ts |
+| E2E-732-r2 | Révision : réponse 204 du `DELETE /api/absences/:id` attendue avant la lecture de la base ; avant : absence « conge » relue (D-434) | D-452 | intermittents-e2e | e2e/tests/absences-grille.spec.ts |
+| E2E-44-r1 | Révision : ArrowLeft envoyé une fois la position stable après ArrowRight (deux lectures égales à 100 ms) ; avant : envoyé pendant l'animation (`scrollLeft` non nul, D-450) | D-452 | intermittents-e2e | e2e/tests/lot3b-focus.spec.ts |
+
+## Lot dette-tests (D-453) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-453 (backlog : tests manquants signalés par @reviewer et @securite). Valeurs recopiées de la SPEC (§2 controleur-1 point 7 et controleur-2 point 8, cas ajoutés par D-453 ; §5.6 « Efficacité lue par la personne » point 4 ; §5.10 « Onglet Priorités » point 1 ; §8 rapidite-1 points 2 et 4 ; §4 IA-20), jamais recalculées. Comportements déjà codés : rouge prouvé par mutation du code de production, annulée ensuite (sorties dans D-453).
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CTG-21 à CTG-25 | Cas de l'API, recopiés de la SPEC (historique avec charge vendue, export du Pilotage en Coût, taux d'équipe 403, arrêté hors périmètre 404, PATCH vers le rôle) | §2 controleur-1 points 1, 4 à 6 | dette-tests | packages/api/test/controleur-gestion.test.ts |
+| EFP-5 | Cas de l'API, recopié de la SPEC (SEC-161) | §5.6 efficacite-personne points 1 et 4 | dette-tests | packages/api/test/efficacite-personne.test.ts |
+| E2E-1070 à E2E-1072 | Cas d'écran recopiés de la SPEC (menu du contrôleur ressource, adresses ramenées à « / », colonnes de montants du Gantt) | §2 controleur-2 points 1 à 3 | dette-tests | e2e/tests/controleur-gestion.spec.ts |
+| PRV-4 | Plafond de Priorités quand la ligne-limite partage priorité et projet avec des lignes au-delà : `lirePriorites(db, admin, 7)` = les 7 premières lignes de l'ancien calcul (WBS 1.1, 1.2, 2.1 à 2.5), `tronque` { total: 11, affichees: 7 } | §5.10 point 1 (D-412) | dette-tests | packages/api/test/priorites-instantane.test.ts |
+| VGR-1-r1, VGR-2-r1 | Révision (tag `tests-rapidite-1-r1`) : en plus, en-tête `Retry-After: 5` de chaque 503 ; avant : non relevé | §8 rapidite-1 point 2 | dette-tests | packages/api/test/verrou-graphe.test.ts |
+| BAT-1-r1 | Révision (même tag) : en plus, `Retry-After: 5` sur chacun des 10 refus 503 ; avant : non relevé | §8 rapidite-1 point 4 | dette-tests | packages/api/test/bilans-attente.test.ts |
+| SIM-8-r1, SIM-9-r1 | Révision (tag `tests-actions-simultanees-r1`) : historique relevé, une seule entrée de plus (la suppression de la ressource), aucune pour l'affectation ou l'assignation refusée ; avant : historique non relevé (D-420) | SEC-55, D-420 | dette-tests | packages/api/test/actions-simultanees.test.ts |
+| IAU-20-r1 | Révision (tag `tests-imputation-auto-r3`) : lignes de la seconde assignation (non vides) gardées à l'identique après le décochage de `charge_depuis_taux` ; avant : non relevées | §4 IA-20 | dette-tests | packages/api/test/imputation-auto-api.test.ts |
+
+Couverture des champs (dette-tests, D-453) : aucun champ modifiable nouveau.
+
+Révisions de clôture (dette-tests, D-453, un commit chacune, D-271) :
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| VGR-1-r2, VGR-2-r2 | Révision (tag `tests-rapidite-1-r2`, 7acad5b6) : type de la réponse de `sousVerrou` avec `headers` (typecheck, @reviewer) ; titres « -r1 » gardés ; aucune assertion changée | §8 rapidite-1 point 2 | dette-tests | packages/api/test/verrou-graphe.test.ts |
+| CTG-22-r1 | Révision (tag `tests-dette-tests-r1`, 685fc831) : codes des projets des lignes de l'export (1re colonne) inclus dans {PDR, PDR1}, PDR présent ; avant : « PDR » contenu et « QDR » absent du corps | §2 controleur-1 CTG-22 | dette-tests | packages/api/test/controleur-gestion.test.ts |
+| E2E-88-r2 | Révision (tag `tests-accueil-g2-r10`, faa95b98) : garde en ligne du nom `_test` remise dans `clore` (fichier hérité de GBT-9 et GBT-10) ; avant (E2E-88-r1) : garde partie avec l'aide locale | D-452, GBT-9 | dette-tests | e2e/tests/accueil-g2.spec.ts |
+| E2E-144-r2 | Révision (tag `tests-lot3d3b-r2`, ad01b393) : position relue une fois le défilement stable après ArrowRight ; avant : lue pendant l'animation (rouge de la suite dette-tests) | D-453 | dette-tests | e2e/tests/lot3d3b.spec.ts |
+
+## Lot tags-auto (D-454) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §13 point 7. Dépôt distant simulé par un dépôt git nu local ; aucun accès réseau, aucune base.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| TAG-1 | archive : les tags absents sont posés sur leur commit (pas sur le dernier) ; lignes vides et commentaires ignorés ; code 0 | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-2 | archive : tag déjà posé sur le même commit (léger ou annoté) : rien n'est poussé, code 0 | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-3 | archive : tag déjà posé sur un autre commit : jamais déplacé, message, les autres tags posés, code 1 | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-4 | archive : ligne mal formée, nom hors `tests-…` (dont `v…`), nom en double, commit inconnu ou hors de l'historique : aucun de ces tags posé, chaque ligne signalée, les autres posés, code 1 | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-5 | mauvais dépôt (`GITHUB_REPOSITORY`) : mode archive hors de l'archive, mode version hors du dépôt public : code 1, aucun tag posé | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-6 | version : `v<version>` du package.json posé sur HEAD ; relancé : rien, code 0 ; sur un commit suivant sans changement de version : tag non déplacé, code 1 | §13 points 1 et 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-7 | workflows `tags-archive.yml` (push sur `travail`, `docs/tags.txt`) et `tag-version.yml` (push sur `main`) : bornés à leur dépôt, `contents: write` dans le job seulement, actions épinglées, historique complet | §13 point 7, SEC-12 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-8 | `docs/tags.txt` du dépôt : aucune ligne fautive (forme, noms, doublons) | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+| TAG-9 | `ci.yml` : le job ne s'exécute pas dans le dépôt d'archive | D-454 | tags-auto | scripts/test/poser-tags.test.ts |
+
+Couverture des champs (tags-auto, D-454) : aucun champ modifiable nouveau.
+
+Révisions (tags-auto, D-454) :
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| TAG-7-r1 | Révision (D-271, tag `tests-tags-auto-r1`) : `tags-archive.yml` en `contents: read` avec `token: secrets.TAGS_TOKEN`, un seul `contents:` par workflow ; avant : `contents: write` pour les deux, sans secret (refus constaté de GitHub) | §13 point 7 | tags-auto | scripts/test/poser-tags.test.ts |
+
+## Lot conges-moteur (D-455) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §4 « Congés prévisionnels dans le calcul (conges-moteur, D-455) », points 1 à 9. Valeurs recopiées des cas, jamais recalculées. Tag `tests-conges-moteur`. Domaine e2e : plan-de-charge (aucun e2e nouveau : aucun écran modifié).
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CPM-1 à CPM-17 | Cas moteur du même nom (CPM-17 ajouté après la relecture) | points 2 à 8 | conges-moteur | packages/engine/test/conges-moteur.test.ts |
+| CPC-1 | CPV-1, 40 j : planifié par jour et par mois, jamais plus que le disponible | points 1, 9 | conges-moteur | packages/api/test/conges-moteur.test.ts |
+| CPC-2 | CPV-3 : absences posées après la bascule | points 1, 9 | conges-moteur | packages/api/test/conges-moteur.test.ts |
+| CPC-3 | CPV-4 : congé posé avant D0 compté dans l'année | points 1, 9 | conges-moteur | packages/api/test/conges-moteur.test.ts |
+| CPC-4 | CPV-2 : pleine capacité avant la bascule | points 1, 9 | conges-moteur | packages/api/test/conges-moteur.test.ts |
+| CPC-5 | CPV-3, D0 en cours de mois | points 1, 9 | conges-moteur | packages/api/test/conges-moteur.test.ts |
+| CPC-6 | CPV-11 : forfait 0, neutre | points 1, 9 | conges-moteur | packages/api/test/conges-moteur.test.ts |
+
+Couverture des champs (conges-moteur, D-455) : aucun champ modifiable nouveau.
+
+## Lot planifie-clos (D-456) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §6 « Calcul global » point 1 (modifié par D-456). Tag `tests-planifie-clos`. Domaine e2e : plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CGL-13 | CG-8 : planifié d'une activité close d'un projet clos supprimé au calcul, disponibilité rendue, Plan de charge sans double compte | point 1 | planifie-clos | packages/api/test/calcul-global.test.ts |
+
+Couverture des champs (planifie-clos, D-456) : aucun champ modifiable nouveau.

@@ -29,6 +29,18 @@ export interface Ressource {
    * Périodes d'efficacité (SPEC §5.6 « EQUIPE », D-445), lues par le seul mode EQUIPE ; hors période : 1 (100).
    */
   efficacites?: PeriodeEfficacite[];
+  /**
+   * Congés prévisionnels (SPEC §4 « Congés prévisionnels dans le calcul », D-455) : capacité à retirer par période,
+   * répartie sur les jours de présence de la période ; périodes sans chevauchement. Absent ou vide : aucun effet.
+   */
+  abattements?: Abattement[];
+}
+
+/** Capacité à retirer d'une ressource sur une période, bornes incluses (D-455). */
+export interface Abattement {
+  debut: Jour;
+  fin: Jour;
+  charge: Cs;
 }
 
 /** Période d'efficacité d'une ressource (D-445) : bornes facultatives, valeur en centièmes (100 = 1), 1 à 1000. */

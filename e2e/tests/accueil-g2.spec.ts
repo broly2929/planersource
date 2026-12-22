@@ -7,13 +7,16 @@ import { colonnesCompletes } from './colonnes-completes.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { chefLecteur } from './lot6b-helpers.js';
 import { activiteAvec, calculer, sousProjet } from './lot3b-helpers.js';
+// D-452 : remise à zéro commune, avec nouvel essai sur interblocage (D-262 (7)) ; l'aide locale n'en avait pas (E2E-88).
+import { remettreAdminSeul } from './lot3c-helpers.js';
 import { replierTout } from './retouches-rex6-helpers.js';
 
 const NOM_ADMIN_E2E = 'Admin E2E';
 const J06 = '2027-01-06T10:00:00';
 
-/** Remet la base dans l'état « administrateur seul », par le nom. Refuse toute base hors *_test. */
-async function remettreAdminSeul(): Promise<void> {
+/** Clôt un projet en SQL, sans contrôle de l'API (donnée incohérente, D-083 (10)). */
+async function clore(projetId: number): Promise<void> {
+  // Garde en ligne (fichier hérité, GBT-9, GBT-10) : gardée ici depuis que la remise à zéro est commune (D-452).
   const url = process.env.TEST_DATABASE_URL ?? '';
   if (
     !url ||
@@ -23,24 +26,6 @@ async function remettreAdminSeul(): Promise<void> {
     throw new Error('TEST_DATABASE_URL doit désigner une base dont le nom finit par _test');
   }
   const client = new pg.Client({ connectionString: url });
-  await client.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query('TRUNCATE projet, historique RESTART IDENTITY CASCADE');
-    await client.query('DELETE FROM utilisateur WHERE nom <> $1', [NOM_ADMIN_E2E]);
-    await client.query('DELETE FROM calendrier WHERE NOT est_defaut');
-    await client.query('COMMIT');
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    await client.end();
-  }
-}
-
-/** Clôt un projet en SQL, sans contrôle de l'API (donnée incohérente, D-083 (10)). */
-async function clore(projetId: number): Promise<void> {
-  const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
   await client.connect();
   try {
     await client.query('UPDATE projet SET clos = true WHERE id = $1', [projetId]);
@@ -183,7 +168,7 @@ test('E2E-87-r2 colonnes, dates, barres de synthèse et trait du jour', async ({
   );
 });
 
-test('E2E-88 zoom dans l’adresse, conservé au rechargement, valeur inconnue = semaine', async ({
+test('E2E-88-r1 zoom dans l’adresse, conservé au rechargement, valeur inconnue = semaine', async ({
   page,
   request,
 }) => {

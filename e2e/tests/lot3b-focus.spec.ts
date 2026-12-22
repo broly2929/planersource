@@ -160,7 +160,7 @@ for (const largeur of LARGEURS) {
   });
 }
 
-test('E2E-44 (1024 px, zoom jour) : ArrowRight puis ArrowLeft font défiler la zone du SVG focalisée', async ({
+test('E2E-44-r1 (1024 px, zoom jour) : ArrowRight puis ArrowLeft font défiler la zone du SVG focalisée', async ({
   page,
   request,
 }) => {
@@ -185,6 +185,21 @@ test('E2E-44 (1024 px, zoom jour) : ArrowRight puis ArrowLeft font défiler la z
       message: 'scrollLeft après ArrowRight',
     })
     .toBeGreaterThan(0);
+  // D-452 : défilement du clavier animé ; ArrowLeft n'est envoyé qu'une fois la position stable (deux lectures
+  // égales à 100 ms d'écart), pour ne pas se mêler à l'animation d'ArrowRight sous charge (E2E-44).
+  await expect
+    .poll(
+      () =>
+        calendrier.evaluate(
+          (e) =>
+            new Promise<boolean>((r) => {
+              const avant = e.scrollLeft;
+              setTimeout(() => r(e.scrollLeft === avant && avant > 0), 100);
+            }),
+        ),
+      { message: 'défilement stable après ArrowRight' },
+    )
+    .toBe(true);
   await page.keyboard.press('ArrowLeft');
   await expect
     .poll(() => calendrier.evaluate((e) => e.scrollLeft), { message: 'scrollLeft après ArrowLeft' })

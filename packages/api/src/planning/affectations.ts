@@ -110,6 +110,75 @@ export async function estRessourceActive(
   return (rowCount ?? 0) > 0;
 }
 
+export interface LotAffectations {
+  projet_id: number;
+  ressource_ids: number[];
+  equipe_id: number | null;
+  taux: number;
+  date_debut: string | null;
+  date_fin: string | null;
+}
+
+export interface ResultatLot {
+  creees: Affectation[];
+  deja_affectees: number[];
+  /** nombre de membres ignorés (SEC-158 : jamais leurs identifiants) */
+  ignorees: number;
+}
+
+/**
+ * Affectation en masse (D-450, SPEC §3 points 3 à 6), dans la transaction de l'appelant : ressources listées (toutes
+ * actives, sinon refus) et membres de l'équipe (ressources actives non supprimées ; les autres ignorés) ; déjà
+ * affectées ni recréées ni modifiées. Contrôles faits sous verrou des lignes lues (FOR KEY SHARE). Un refus n'écrit rien.
+ */
+export async function affecterEnMasse(
+  db: Db,
+  par: number,
+  d: LotAffectations,
+): Promise<ResultatLot | 'equipe_inconnue' | 'ressource_inactive'> {
+  if (d.equipe_id !== null) {
+    const eq = await db.query('SELECT 1 FROM equipe WHERE id = $1 FOR KEY SHARE', [d.equipe_id]);
+    if (!eq.rowCount) return 'equipe_inconnue';
+  }
+  // SEC-159 : listées et membres verrouillés en une requête, ordre global par identifiant
+  const { rows: personnes } = await db.query<{ id: number; active: boolean; membre: boolean }>(
+    `SELECT id, (est_ressource AND actif AND supprime_le IS NULL) AS active,
+            (equipe_id IS NOT DISTINCT FROM $2::int AND $2::int IS NOT NULL) AS membre
+       FROM utilisateur WHERE id = ANY($1::int[]) OR equipe_id = $2::int ORDER BY id FOR KEY SHARE`,
+    [d.ressource_ids, d.equipe_id],
+  );
+  const actives = new Set(personnes.filter((p) => p.active).map((p) => p.id));
+  if (d.ressource_ids.some((id) => !actives.has(id))) return 'ressource_inactive';
+  const membres = personnes.filter((p) => p.membre);
+  const ignorees = membres.filter((m) => !m.active).length;
+  const voulues = [
+    ...new Set([...d.ressource_ids, ...membres.filter((m) => m.active).map((m) => m.id)]),
+  ].sort((x, y) => x - y);
+  const { rows: deja } = await db.query<{ ressource_id: number }>(
+    'SELECT ressource_id FROM affectation_projet WHERE projet_id = $1 AND ressource_id = ANY($2::int[])',
+    [d.projet_id, voulues],
+  );
+  const dejaIds = new Set(deja.map((x) => x.ressource_id));
+  const creees: Affectation[] = [];
+  for (const ressource_id of voulues) {
+    if (dejaIds.has(ressource_id)) continue;
+    creees.push(
+      await creerAffectation(db, par, {
+        projet_id: d.projet_id,
+        ressource_id,
+        taux: d.taux,
+        date_debut: d.date_debut,
+        date_fin: d.date_fin,
+      }),
+    );
+  }
+  return {
+    creees,
+    deja_affectees: voulues.filter((x) => dejaIds.has(x)),
+    ignorees,
+  };
+}
+
 /** Les dates facultatives sont cohérentes : la fin n'est pas antérieure au début. */
 export const datesCoherentes = (debut: string | null, fin: string | null): boolean =>
   debut === null || fin === null || fin >= debut;

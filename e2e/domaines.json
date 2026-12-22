@@ -16,6 +16,7 @@
     "version.spec.ts"
   ],
   "utilisateurs-equipes-calendriers": [
+    "efficacite-personne.spec.ts",
     "absences-grille.spec.ts",
     "absences-suite.spec.ts",
     "absences.spec.ts",
@@ -54,6 +55,8 @@
     "feries-pays.spec.ts"
   ],
   "projets": [
+    "affectation-masse.spec.ts",
+    "bornes-affectation.spec.ts",
     "charge-equipe.spec.ts",
     "selecteur-projet.spec.ts",
     "charge-lisible.spec.ts",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculer } from '../src/index.js';
 import type { Assignation, Entree, Ressource, Sortie } from '../src/index.js';
-import { activite, ALICE, at, BOB, cs, entree, J, tache, trav } from './helpers.js';
+import { activite, ALICE, at, BOB, cs, entree, J, projet, tache, trav } from './helpers.js';
 
 /**
  * Charge depuis le taux (SPEC §4, « Absences et charge depuis le taux (absences, D-276) », points 12 et 19,
@@ -263,5 +263,55 @@ describe('charge depuis le taux (SPEC §4 D-276, CT-n)', () => {
       ),
     );
     expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2), charge: cs(3.5) });
+  });
+
+  // CT-23 à CT-26 (D-449) : seuls les jours couverts par l'affectation au projet comptent dans la part taux.
+  const affecte = (alice: { debut?: string; fin?: string } | null) => ({
+    projets: [
+      projet(1, {
+        affectations: [
+          ...(alice === null ? [] : [{ ressourceId: ALICE, taux: 10000, ...alice }]),
+          { ressourceId: BOB, taux: 10000 },
+        ],
+      }),
+    ],
+  });
+
+  it('CT-23 : fenêtre 04–15/01, taux 50 %, Alice affectée à partir du 11/01 : charge 2,5 j, reste 2,5 j, 0,5 j/jour du 11 au 15/01, sans retard', () => {
+    const s = calculer(regul(4, 15, 2, { taux: 5000 }, affecte({ debut: J(11) })));
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2.5), charge: cs(2.5) });
+    expect(trav(s, 1)).toEqual(at({ 11: 50, 12: 50, 13: 50, 14: 50, 15: 50 }));
+    expect(activite(s, 1).drapeaux).not.toContain('retard');
+  });
+
+  it('CT-24 : fenêtre 04–15/01, taux 100 %, Alice affectée du 01/01 au 08/01 : charge 5 j, reste 5 j, 1 j/jour du 04 au 08/01, sans retard ni avertissement', () => {
+    const s = calculer(
+      regul(4, 15, 2, { taux: 10000 }, affecte({ debut: '2027-01-01', fin: J(8) })),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(5), charge: cs(5) });
+    expect(trav(s, 1)).toEqual(at({ 4: 100, 5: 100, 6: 100, 7: 100, 8: 100 }));
+    expect(activite(s, 1).drapeaux).not.toContain('retard');
+    expect(s.avertissements).toEqual([]);
+  });
+
+  it('CT-25 : fenêtre 04–15/01, taux 50 %, Alice affectée du 04/01 au 08/01, réel 1 j le 13/01 : charge 3,5 j, reste 2,5 j', () => {
+    const s = calculer(
+      regul(
+        4,
+        15,
+        2,
+        { taux: 5000, chargeReelle: cs(1), resteAFaire: cs(1) },
+        {
+          ...affecte({ debut: J(4), fin: J(8) }),
+          travailReel: [{ assignationId: 1, jour: J(13), charge: 100 }],
+        },
+      ),
+    );
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: cs(2.5), charge: cs(3.5) });
+  });
+
+  it('CT-26 : fenêtre 04–08/01, taux 100 %, Alice non affectée au projet : charge 0, reste 0', () => {
+    const s = calculer(regul(4, 8, 2, { taux: 10000 }, affecte(null)));
+    expect(sortieDe(s, 1)).toEqual({ id: 1, reste: 0, charge: 0 });
   });
 });

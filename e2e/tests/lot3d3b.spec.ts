@@ -189,7 +189,7 @@ test('E2E-143-r1 : ↑ ↓ Échap : barre active, anneau, annonce, bornes, un se
   expect(await zone(page).evaluate((el) => el.contains(document.activeElement))).toBe(false);
 });
 
-test('E2E-144-r1 : ← et → font défiler la zone, la barre active reste', async ({
+test('E2E-144-r2 : ← et → font défiler la zone, la barre active reste', async ({
   page,
   request,
 }) => {
@@ -206,6 +206,19 @@ test('E2E-144-r1 : ← et → font défiler la zone, la barre active reste', asy
 
   await appuyer(page, 'ArrowRight');
   await expect.poll(() => zone(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(avant);
+  // Révision -r2 (D-453) : défilement du clavier animé ; position relue une fois stable (deux lectures égales à
+  // 100 ms d'écart), sinon `droite` est lue en cours d'animation (rouge de la suite dette-tests, comme E2E-44).
+  await expect
+    .poll(() =>
+      zone(page).evaluate(
+        (el) =>
+          new Promise<boolean>((r) => {
+            const a = el.scrollLeft;
+            setTimeout(() => r(el.scrollLeft === a), 100);
+          }),
+      ),
+    )
+    .toBe(true);
   const droite = await zone(page).evaluate((el) => el.scrollLeft);
   await activeEst(page, m.a.id);
 

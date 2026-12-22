@@ -459,6 +459,18 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.23.0 (D-449 à D-456, D-457)
+
+- Sauvegarde recommandée avant la mise à jour (`backup.sh`).
+- Aucune migration, rien à changer dans `.env`.
+- **Après la mise à jour, relancer « Calculer le planning »** : les corrections du calcul ne s'appliquent aux plannings existants qu'au prochain calcul.
+- Congés prévisionnels dans le calcul (D-455) : après la date de bascule du calendrier, le calcul déduit le forfait annuel de congés. Les dates de fin situées après cette date reculent ; les mois futurs ne passent plus en surcharge à cause du seul forfait. Forfait à 0 : aucun changement.
+- Projets clos (D-456) : le planifié périmé d'un projet clos, compté en plus du réalisé au Plan de charge, est supprimé au prochain calcul.
+- Assignation « Taux fixe » ou « Régulier entre 2 dates » (D-449) : la charge est calculée sur les seules dates d'affectation de la ressource au projet, affichées dans « Assigner une ressource ». Les mois hors affectation restent vides.
+- Affectation en masse (D-450) : bouton « Affecter plusieurs ressources » dans l'onglet Affectations, par cases à cocher ou par équipe.
+- « Mon efficacité » (D-451) : la personne lit ses périodes d'efficacité dans « Mes tâches ».
+- Export du Pilotage plus rapide (D-453).
+
 ### Notes de mise à jour 1.22.0 (D-443 à D-447, D-448)
 
 - Sauvegarde recommandée avant la mise à jour (`backup.sh`).

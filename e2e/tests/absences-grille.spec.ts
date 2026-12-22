@@ -105,7 +105,7 @@ test('E2E-731 : chef, onglet Absences : grille de toutes les ressources sans sé
   }
 });
 
-test('E2E-732-r1 : parcours IHM : chef, clic sur une case vide d’Alice, formation créée, case « F », relue, modifiée puis supprimée à l’écran', async ({
+test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, formation créée, case « F », relue, modifiée puis supprimée à l’écran', async ({
   page,
   request,
 }) => {
@@ -154,10 +154,16 @@ test('E2E-732-r1 : parcours IHM : chef, clic sur une case vide d’Alice, format
     .getByRole('dialog', { name: "Modifier l'absence", exact: true })
     .getByRole('button', { name: 'Supprimer', exact: true })
     .click();
+  // D-452 : la réponse du DELETE est attendue avant la lecture de la base (absence relue sinon, E2E-732-r1).
+  const supprimee = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'DELETE' && /\/api\/absences\/\d+$/.test(new URL(r.url()).pathname),
+  );
   await page
     .getByRole('alertdialog', { name: "Supprimer l'absence du 12/01/2027 ?" })
     .getByRole('button', { name: 'Supprimer', exact: true })
     .click();
+  expect((await supprimee).status()).toBe(204);
   await expect(cellule(page, 'Alice Grille', '2027-01-12').locator('[data-portion]')).toHaveCount(
     0,
   );

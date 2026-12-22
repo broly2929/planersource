@@ -51,7 +51,12 @@ async function tenirVerrou(): Promise<{ rendre: () => Promise<void> }> {
 /** Requête sous verrou tenu : réponse, ou « attente » si elle attend plus de 9 s (pas de délai). */
 async function sousVerrou(
   ctx: TestCtx,
-  requete: () => Promise<{ statusCode: number; body: string; json: () => unknown }>,
+  requete: () => Promise<{
+    statusCode: number;
+    body: string;
+    json: () => unknown;
+    headers: Record<string, unknown>;
+  }>,
 ) {
   const verrou = await tenirVerrou();
   const debut = Date.now();
@@ -75,7 +80,7 @@ function poolRendu(ctx: TestCtx) {
 describe('Lot rapidite-1 : délai du verrou de planification (D-412 (4), SEC-41)', () => {
   const ctx = useTestApp(() => '2027-01-06');
 
-  it('VGR-1 : dépendance sous verrou tenu plus de 5 s : 503 après 5 s, base inchangée, pool rendu', async () => {
+  it('VGR-1-r1 : dépendance sous verrou tenu plus de 5 s : 503 après 5 s, base inchangée, pool rendu', async () => {
     const m = await monde(ctx);
     await refusSansEffet(ctx, TABLES, 503, async () => {
       const { r, duree } = await sousVerrou(ctx, () =>
@@ -87,6 +92,7 @@ describe('Lot rapidite-1 : délai du verrou de planification (D-412 (4), SEC-41)
         }),
       );
       expect(r.json()).toEqual(CALCUL_EN_COURS);
+      expect(r.headers['retry-after']).toBe('5'); // révision -r1 (D-453), SPEC §8 rapidite-1 point 2
       expect(duree).toBeGreaterThanOrEqual(4500);
       expect(duree).toBeLessThan(8000);
       return r as never;
@@ -94,7 +100,7 @@ describe('Lot rapidite-1 : délai du verrou de planification (D-412 (4), SEC-41)
     poolRendu(ctx);
   }, 30000);
 
-  it('VGR-2 : déplacement et création sous un parent sous verrou tenu : 503, base inchangée', async () => {
+  it('VGR-2-r1 : déplacement et création sous un parent sous verrou tenu : 503, base inchangée', async () => {
     const m = await monde(ctx);
     await refusSansEffet(ctx, TABLES, 503, async () => {
       const { r } = await sousVerrou(ctx, () =>
@@ -106,6 +112,7 @@ describe('Lot rapidite-1 : délai du verrou de planification (D-412 (4), SEC-41)
         }),
       );
       expect(r.json()).toEqual(CALCUL_EN_COURS);
+      expect(r.headers['retry-after']).toBe('5'); // révision -r1 (D-453), SPEC §8 rapidite-1 point 2
       return r as never;
     });
     await refusSansEffet(ctx, TABLES, 503, async () => {
@@ -118,6 +125,7 @@ describe('Lot rapidite-1 : délai du verrou de planification (D-412 (4), SEC-41)
         }),
       );
       expect(r.json()).toEqual(CALCUL_EN_COURS);
+      expect(r.headers['retry-after']).toBe('5'); // révision -r1 (D-453), SPEC §8 rapidite-1 point 2
       return r as never;
     });
     poolRendu(ctx);

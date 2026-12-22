@@ -1,5 +1,5 @@
-// Lot calcul-global (D-318) : calcul global, droits, corps strict, dernier calcul. CGL-1 à CGL-11.
-// Valeurs attendues recopiées de SPEC §6 « Calcul global (calcul-global, D-318) », cas CG-1 à CG-7
+// Lot calcul-global (D-318) : calcul global, droits, corps strict, dernier calcul. CGL-1 à CGL-11, CGL-13 (D-456).
+// Valeurs attendues recopiées de SPEC §6 « Calcul global (calcul-global, D-318) », cas CG-1 à CG-8
 // (jeu de 5.5 : D0 = lundi 04/01/2027, Alice et Bob 1 j/jour, affectations à 100 %).
 import { describe, expect, it } from 'vitest';
 import { buildApp, type AppDeps } from '../src/app.js';
@@ -16,6 +16,7 @@ import {
   travail,
 } from './lot2a-helpers.js';
 import { LEADER } from './droits-helpers.js';
+import { imputer } from './lot4a-helpers.js';
 
 const D0 = '2027-01-04';
 const calcul = { d0: D0 };
@@ -150,6 +151,39 @@ describe('Calcul global (SPEC §6 « Calcul global », D-318)', () => {
     });
     expect(await datesProjet(ctx, m.id)).toEqual({ debut_planifie: null, fin_planifiee: null });
     expect(await travail(ctx, t1.assignation.id)).toEqual(plein(4, 5));
+  });
+
+  it('CGL-13 : CG-8, activité puis projet clos sans calcul entre les deux : planifié périmé supprimé au calcul suivant', async () => {
+    const a = await acteurs(ctx);
+    const p1 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
+    const p3 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
+    await affecter(ctx, p1.id, a.alice.id);
+    await affecter(ctx, p3.id, a.alice.id);
+    const a3 = await tache(ctx, a.admin, p3.id, a.alice.id, 4);
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await travail(ctx, a3.assignation.id)).toEqual(plein(4, 5, 6, 7));
+    await imputer(ctx, a.alice, D0, [
+      {
+        assignation_id: a3.assignation.id,
+        imputations: jours(4, 5).map((jour) => ({ jour, charge: 1 })),
+      },
+    ]);
+    const api = appel(ctx, a.admin);
+    expect((await api.patch(`/api/activites/${a3.activite.id}`, { close: true })).statusCode).toBe(
+      200,
+    );
+    expect((await api.patch(`/api/projets/${p3.id}`, { clos: true })).statusCode).toBe(200);
+    const a1 = await tache(ctx, a.admin, p1.id, a.alice.id, 2);
+    for (let passe = 1; passe <= 2; passe += 1) {
+      expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+      expect(await travail(ctx, a3.assignation.id), `calcul ${passe}`).toEqual([]);
+      expect(await travail(ctx, a1.assignation.id), `calcul ${passe}`).toEqual(plein(6, 7));
+      const { lignes } = (await api.get('/api/charge?debut=2027-01')).json() as {
+        lignes: { projet_id: number; mois: string; reel: number; planifie: number }[];
+      };
+      const deP3 = lignes.filter((l) => l.projet_id === p3.id && l.mois === '2027-01');
+      expect(deP3.map((l) => [l.reel, l.planifie])).toEqual([[2, 0]]);
+    }
   });
 
   it('CGL-5 : CG-5, sous-projets compris, sous-projet d’un projet clos exclu ; nombre_projets = 2 avant et après', async () => {

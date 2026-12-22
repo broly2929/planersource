@@ -695,9 +695,13 @@ export function construireTableau(e: EntreeTableau): Tableau {
     return l;
   };
 
+  // Index des lignes par clé (première ligne d'une clé, comme une recherche linéaire) : le parent se trouve en temps
+  // constant (D-453 : la recherche linéaire coûtait l'essentiel de l'export du Pilotage sur un gros jeu).
+  const parCle = new Map<string, LigneTableau>();
   const lier = (l: LigneTableau): LigneTableau => {
     lignes.push(l);
-    const parent = l.parent === null ? undefined : lignes.find((x) => x.cle === l.parent);
+    if (!parCle.has(l.cle)) parCle.set(l.cle, l);
+    const parent = l.parent === null ? undefined : parCle.get(l.parent);
     parent?.enfants.push(l.cle);
     return l;
   };

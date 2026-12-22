@@ -1,0 +1,24 @@
+# Tag v<version> du dépôt public, posé à chaque clôture (SPEC §13 points 1 et 7, D-454).
+name: Tag de version
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: tag-version-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.repository == 'broly2929/planersource'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - run: node scripts/poser-tags.mjs version

@@ -1,0 +1,8 @@
+# Tags de lot à poser sur l'archive (SPEC §13 point 7, D-454) : <tag> <empreinte complète du commit>
+# Ajouter en fin de fichier, dans le commit de documentation du lot. Ne jamais changer une ligne posée.
+# Un tag déjà pris n'est jamais déplacé : choisir le suffixe -rN suivant.
+tests-tags-auto 4f25e670243353a9b7f31b22b22e48814b68970c
+tests-tags-auto-r1 0e295c49d7fe5a9709ec0e7efa882b6c857c7916
+tests-conges-moteur ed95c50a220f338f3fa12ed5b0804d520ddea6f9
+tests-conges-moteur-r1 b97559c4e67d72411ad2b5e8d880172945b5cfd4
+tests-planifie-clos e09f5c13070c07e16f5b525ec5520d78d218f798

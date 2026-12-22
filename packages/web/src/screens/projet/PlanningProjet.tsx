@@ -36,6 +36,7 @@ import { messagePosition, wbsDe } from './deplacement';
 import { ChampParent, useArbo } from './ChampParent';
 import { parentChange } from '../../saisieActivites';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
+import { candidatsAssignation } from '../../bornesAffectation';
 import { FormulaireAssignation } from './ChargeActivite';
 import { FormulaireDeplacement } from './FormulaireDeplacement';
 import { inverseLigne } from '../../gantt/annulation';
@@ -396,12 +397,12 @@ export function PlanningProjet({
     const deja = listeAssignations
       .filter((a) => a.activite_id === ligne.id)
       .map((a) => a.ressource_id);
-    return (
-      (affectations.statut === 'ok' ? affectations.donnees : [])
-        .filter((a) => !deja.includes(a.ressource_id))
-        // un utilisateur supprimé n'est plus proposé (D-326)
-        .filter((a) => annuaire === null || annuaire.some((u) => u.id === a.ressource_id))
-        .map((a) => ({ value: String(a.ressource_id), label: nomRessource(a.ressource_id) }))
+    // un utilisateur supprimé n'est plus proposé (D-326) ; bornes de l'affectation portées (D-449)
+    return candidatsAssignation(
+      affectations.statut === 'ok' ? affectations.donnees : [],
+      deja,
+      annuaire,
+      nomRessource,
     );
   };
 

@@ -37,7 +37,7 @@ export function posesMan(
   const poses: Pose[] = [];
   for (const [jour, charge] of jours ?? []) {
     if (jour < d0) continue;
-    const libre = dispo.disponible(ressourceId, projetId, jour);
+    const libre = dispo.disponiblePleine(ressourceId, projetId, jour);
     poses.push({ jour, charge, surcharge: Math.max(0, charge - libre) });
   }
   return poses;

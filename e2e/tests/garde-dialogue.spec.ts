@@ -1,4 +1,4 @@
-// Confirmation à la fermeture des dialogues-formulaires (D-188). E2E-439 à E2E-455 (révisions -r1, D-031 : dialogue recouvert masqué
+// Confirmation à la fermeture des dialogues-formulaires (D-188). E2E-439 à E2E-455 (révisions -r3 de E2E-439 à E2E-442 : D-452 ; révisions -r1, D-031 : dialogue recouvert masqué
 // par Radix (`includeHidden`), base relue par SQL, équipes remises à zéro, focus avant `selectOption`). Base « administrateur
 // seul » avant et après chaque test, horloge figée au 14/01/2026. Données par l'API, actions à l'écran.
 // Contrat : garde-dialogue-helpers.ts.
@@ -61,30 +61,36 @@ async function parcoursDeclencheur(page: Page, d: Declencheur) {
   await expect(dialogue).toBeVisible();
   await rester(page).click();
   await expect(confirmation(page)).toHaveCount(0);
+  // D-452 : la confirmation est retirée du DOM avant que Radix ne rende le dialogue à l'assistance (`aria-hidden`
+  // levé au démontage) ; on attend cet état observable avant d'agir sur le formulaire (E2E-441-r2, E2E-442-r2).
+  await expect(
+    page.getByRole('dialog', { name: 'Nouvelle équipe', exact: true, includeHidden: false }),
+  ).toBeVisible();
   await expect(dialogue.getByLabel('Nom')).toHaveValue('Équipe G');
   // Saisie effacée : plus de modification, fermeture directe.
   await dialogue.getByLabel('Nom').fill('');
+  await expect(dialogue.getByLabel('Nom')).toHaveValue('');
   await declencher(page, dialogue, d);
   await expect(dialogue).toHaveCount(0);
   await expect(confirmation(page)).toHaveCount(0);
 }
 
-test('E2E-439-r2 : Échap : confirmation seulement si le formulaire est modifié', async ({
+test('E2E-439-r3 : Échap : confirmation seulement si le formulaire est modifié', async ({
   page,
 }) => {
   await parcoursDeclencheur(page, 'echap');
 });
-test('E2E-440-r2 : clic hors du dialogue : confirmation seulement si le formulaire est modifié', async ({
+test('E2E-440-r3 : clic hors du dialogue : confirmation seulement si le formulaire est modifié', async ({
   page,
 }) => {
   await parcoursDeclencheur(page, 'dehors');
 });
-test('E2E-441-r2 : bouton « Annuler » : confirmation seulement si le formulaire est modifié', async ({
+test('E2E-441-r3 : bouton « Annuler » : confirmation seulement si le formulaire est modifié', async ({
   page,
 }) => {
   await parcoursDeclencheur(page, 'annuler');
 });
-test('E2E-442-r2 : croix « Fermer » : confirmation seulement si le formulaire est modifié', async ({
+test('E2E-442-r3 : croix « Fermer » : confirmation seulement si le formulaire est modifié', async ({
   page,
 }) => {
   await parcoursDeclencheur(page, 'croix');

@@ -1,4 +1,5 @@
 import { ApiError } from './api';
+import { formaterDate, formaterNombre } from './gantt/libelles';
 
 /** Efficacité d'une ressource (D-447, SPEC §5.6 « EQUIPE, écrans » point 4). */
 export interface Efficacite {
@@ -32,4 +33,23 @@ export function texteRefusEfficacite(err: unknown): string {
     if (err.status === 404) return "Cette efficacité n'existe plus.";
   }
   return 'Opération impossible pour le moment. Réessayez.';
+}
+
+/** Section « Mon efficacité » de « Mes tâches » (D-451, SEC-156, SPEC §5.6 « Efficacité lue par la personne » point 3). */
+export const AIDE_MON_EFFICACITE =
+  "Lue seulement par le mode « Charge d'équipe » : à 0,8, une journée occupée produit 0,8 j. 1 hors de ces périodes.";
+
+/** Lignes du tableau, triées par début ; null sans période (section absente). */
+export function lignesMonEfficacite(
+  periodes: readonly Efficacite[],
+): { id: number; du: string; au: string; valeur: string }[] | null {
+  if (periodes.length === 0) return null;
+  return [...periodes]
+    .sort((a, b) => (a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : a.id - b.id))
+    .map((e) => ({
+      id: e.id,
+      du: formaterDate(e.debut),
+      au: formaterDate(e.fin),
+      valeur: formaterNombre(e.valeur),
+    }));
 }

@@ -270,7 +270,7 @@ describe('imputation automatique, API (SPEC §4 D-418, IA-13 à IA-22)', () => {
     expect(ensemble.json()).toMatchObject({ charge_depuis_taux: true, imputation_auto: true });
   });
 
-  it('IAU-20 : retour à faux : REGUL → ETAL (historisé, charge depuis le taux gardée) ; décochage de la charge depuis le taux ; lignes gardées (IA-20)', async () => {
+  it('IAU-20-r1 : retour à faux : REGUL → ETAL (historisé, charge depuis le taux gardée) ; décochage de la charge depuis le taux ; lignes gardées (IA-20)', async () => {
     const m = await jeuIA(ctx);
     cree(m);
     const j1 = await creerJalon(ctx, m.admin, m.projetId, {
@@ -303,11 +303,15 @@ describe('imputation automatique, API (SPEC §4 D-418, IA-13 à IA-22)', () => {
     expect(await imputations(ctx, m.id)).toEqual(auto(OUVRES_04_15, '0.30'));
     // autre assignation : décochage de la charge depuis le taux
     const n = await jeuIAAutre(ctx, m);
+    // révision -r1 (D-453) : lignes de la seconde assignation relevées avant et après (IA-20 « lignes écrites gardées »)
+    const lignesN = await imputations(ctx, n);
+    expect(lignesN.length).toBeGreaterThan(0);
     const off = await appel(ctx, m.admin).patch(`/api/assignations/${n}`, {
       charge_depuis_taux: false,
     });
     expect(off.statusCode, off.body).toBe(200);
     expect(off.json()).toMatchObject({ charge_depuis_taux: false, imputation_auto: false });
+    expect(await imputations(ctx, n)).toEqual(lignesN);
   });
 
   it('IAU-21 : case décochée : plus de ligne nouvelle, lignes gardées automatiques, PUT de la feuille accepté (IA-21)', async () => {

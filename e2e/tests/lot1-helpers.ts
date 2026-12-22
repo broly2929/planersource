@@ -53,6 +53,7 @@ export async function preparer(request: APIRequestContext) {
         successeur_id: successeurId,
       }),
     calendrier: (nom: string) => envoyer('POST', '/api/calendriers', { nom }),
+    equipe: (nom: string) => envoyer('POST', '/api/equipes', { nom }),
     ferie: (calendrierId: number, jour: string, libelle: string) =>
       envoyer('POST', `/api/calendriers/${calendrierId}/feries`, { jour, libelle }),
   };

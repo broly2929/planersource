@@ -5,6 +5,8 @@ import { useAuth } from '../auth';
 import { Chargement, Vide } from '../components/Etat';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
+import { Table } from '../components/Table';
+import { AIDE_MON_EFFICACITE, lignesMonEfficacite, type Efficacite } from '../efficacites';
 import { stockageNavigateur } from '../gantt/disposition';
 import { formaterDate, formaterNombre } from '../gantt/libelles';
 import { ecrireReplis, grouperParProjet, lireReplis } from './mesTaches';
@@ -129,6 +131,40 @@ function TableauGroupe({
   );
 }
 
+/** « Mon efficacité » (D-451, SEC-156) : lecture seule, absente sans période ou si la lecture échoue. */
+function MonEfficacite({ id }: { id: number }) {
+  const [lignes, setLignes] = useState<ReturnType<typeof lignesMonEfficacite>>(null);
+  const titre = useId();
+  useEffect(() => {
+    let annule = false;
+    api<Efficacite[]>(`/api/utilisateurs/${id}/efficacites`)
+      .then((p) => !annule && setLignes(lignesMonEfficacite(p)))
+      .catch(() => !annule && setLignes(null));
+    return () => {
+      annule = true;
+    };
+  }, [id]);
+  if (lignes === null) return null;
+  return (
+    <section aria-labelledby={titre} className="mt-6 flex flex-col gap-2">
+      <h2 id={titre} className="font-semibold text-texte-fort">
+        Mon efficacité
+      </h2>
+      <p className="text-petit text-texte-aide">{AIDE_MON_EFFICACITE}</p>
+      <Table
+        legende="Mon efficacité"
+        colonnes={[
+          { titre: 'Du', cellule: (l) => l.du },
+          { titre: 'Au', cellule: (l) => l.au },
+          { titre: 'Valeur', cellule: (l) => l.valeur },
+        ]}
+        lignes={lignes}
+        cle={(l) => l.id}
+      />
+    </section>
+  );
+}
+
 /** Écran « Mes tâches » (lot 6b, D-148 (4) ; groupé par projet, D-314) : les assignations ouvertes de l'utilisateur, en lecture seule. */
 export function MesTaches() {
   const [etat, setEtat] = useState<Etat>({ statut: 'chargement' });
@@ -153,6 +189,7 @@ export function MesTaches() {
         ) : (
           <TableauGroupe key={utilisateurId} taches={etat.taches} utilisateurId={utilisateurId} />
         ))}
+      {utilisateurId !== undefined && <MonEfficacite id={Number(utilisateurId)} />}
     </Layout>
   );
 }

@@ -1,5 +1,5 @@
 import { CircleCheck, Pencil, UserMinus, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
 import { api, ApiError } from '../../api';
 import { Button } from '../../components/Button';
@@ -28,6 +28,11 @@ import {
   texteRefusAssignation,
 } from '../../chargeTaux';
 import { texteChargeAssignee } from '../../champsActivite';
+import {
+  candidatsAssignation,
+  texteBornesAffectation,
+  type CandidatAssignation,
+} from '../../bornesAffectation';
 import { MOTIF_RESTE_EQUIPE, motifResteCalcule } from '../../resteActivite';
 import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
 import { CaseImputationAuto } from './CaseImputationAuto';
@@ -104,11 +109,13 @@ export function useChargeActivite({
   const lignes = (liste.statut === 'ok' ? liste.donnees : []).filter(
     (a) => a.activite_id === activiteId,
   );
-  const candidats = (affectations.statut === 'ok' ? affectations.donnees : [])
-    .filter((a) => !lignes.some((l) => l.ressource_id === a.ressource_id))
-    // un utilisateur supprimé n'est plus proposé (D-326) ; l'annuaire sans « supprimés » le tait
-    .filter((a) => annuaire === null || annuaire.some((u) => u.id === a.ressource_id))
-    .map((a) => ({ value: String(a.ressource_id), label: nomRessource(a.ressource_id) }));
+  // un utilisateur supprimé n'est plus proposé (D-326) ; bornes de l'affectation portées (D-449)
+  const candidats = candidatsAssignation(
+    affectations.statut === 'ok' ? affectations.donnees : [],
+    lignes.map((l) => l.ressource_id),
+    annuaire,
+    nomRessource,
+  );
   const apres = () => {
     setDialogue(null);
     recharger();
@@ -290,13 +297,16 @@ export function FormulaireAssignation({
   /** activité en mode REGUL : case « Charge depuis le taux » (D-276) */
   regul: boolean;
   autoPermise: boolean;
-  candidats: { value: string; label: string }[];
+  candidats: CandidatAssignation[];
   /** activité « Charge d'équipe » (D-447 point 3) : pas de champ de charge, 0 envoyé */
   equipe?: boolean;
   onSucces: () => void;
   onAnnuler: () => void;
 }) {
   const [ressource, setRessource] = useState('');
+  // D-449 : bornes de l'affectation de la ressource choisie, sous la liste
+  const idBornes = useId();
+  const bornes = texteBornesAffectation(candidats.find((c) => c.value === ressource)?.bornes);
   const [charge, setCharge] = useState('');
   const [taux, setTaux] = useState('100');
   const [depuisTaux, setDepuisTaux] = useState(false);
@@ -331,8 +341,17 @@ export function FormulaireAssignation({
         required
         value={ressource}
         onChange={(e) => setRessource(e.target.value)}
-        options={[{ value: '', label: 'Choisir une ressource' }, ...candidats]}
+        options={[
+          { value: '', label: 'Choisir une ressource' },
+          ...candidats.map(({ value, label }) => ({ value, label })),
+        ]}
+        aria-describedby={bornes ? idBornes : undefined}
       />
+      {bornes && (
+        <p id={idBornes} className="text-petit text-texte-aide">
+          {bornes}
+        </p>
+      )}
       {regul && caseChargeTauxVisible(etat) && (
         <Case
           label={CASE_CHARGE_TAUX}

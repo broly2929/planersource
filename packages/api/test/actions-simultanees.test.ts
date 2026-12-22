@@ -187,7 +187,7 @@ describe('actions simultanées (D-420)', () => {
     }
   });
 
-  it('SIM-8 : SEC-55, POST affectation, ressource supprimée entre le contrôle et l’écriture → 422, aucune affectation', async () => {
+  it('SIM-8-r1 : SEC-55, POST affectation, ressource supprimée entre le contrôle et l’écriture → 422, aucune affectation', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
     const P = await creerProjet(ctx, admin, { code: 'PA', nom: 'Projet A' });
@@ -200,6 +200,8 @@ describe('actions simultanées (D-420)', () => {
     });
     try {
       const affectations = await releve(ctx, 'affectation_projet');
+      // révision -r1 (D-453) : historique relevé ; seule la suppression de la ressource y entre
+      const historique = (await releve(ctx, 'historique')).length;
       await refusSansEcriture(
         () =>
           appelSur(app, admin).post(`/api/projets/${P.id}/affectations`, {
@@ -209,12 +211,13 @@ describe('actions simultanées (D-420)', () => {
         RESSOURCE_INACTIVE,
       );
       expect(await releve(ctx, 'affectation_projet')).toEqual(affectations);
+      expect((await releve(ctx, 'historique')).length).toBe(historique + 1);
     } finally {
       await app.close();
     }
   });
 
-  it('SIM-9 : SEC-55, POST assignation, ressource supprimée entre le contrôle et l’écriture → 422 utilisateur_supprime, aucune assignation', async () => {
+  it('SIM-9-r1 : SEC-55, POST assignation, ressource supprimée entre le contrôle et l’écriture → 422 utilisateur_supprime, aucune assignation', async () => {
     const admin = await creerActeur(ctx, 'admin@example.test', 'administrateur');
     const alice = await creerActeur(ctx, 'alice@example.test', 'ressource', true);
     const P = await creerProjet(ctx, admin, { code: 'PS', nom: 'Projet S' });
@@ -229,6 +232,8 @@ describe('actions simultanées (D-420)', () => {
     });
     try {
       const assignations = await releve(ctx, 'assignation');
+      // révision -r1 (D-453) : historique relevé ; seule la suppression de la ressource y entre
+      const historique = (await releve(ctx, 'historique')).length;
       await refusSansEcriture(
         () =>
           appelSur(app, admin).post(`/api/activites/${x.id}/assignations`, {
@@ -239,6 +244,7 @@ describe('actions simultanées (D-420)', () => {
         UTILISATEUR_SUPPRIME,
       );
       expect(await releve(ctx, 'assignation')).toEqual(assignations);
+      expect((await releve(ctx, 'historique')).length).toBe(historique + 1);
     } finally {
       await app.close();
     }

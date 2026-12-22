@@ -7,7 +7,12 @@ import { drapeauxJalon } from './drapeaux.js';
 import { dateJalon } from './jalons.js';
 import type { Contrainte } from './dependances.js';
 import { cheminWbs, comparerCles } from './tri.js';
-import { Disponibilites } from './disponibilite.js';
+import {
+  abattementsInvalides,
+  capaciteJour,
+  capacitesReduites,
+  Disponibilites,
+} from './disponibilite.js';
 import type { FenetreAffectation, RessourceCtx } from './disponibilite.js';
 import { joursDepuis, versJour } from './dates.js';
 import { aretesDeCycle, construireArbre, idsEnCycle, requis } from './graphe.js';
@@ -39,6 +44,7 @@ import type {
   Avertissement,
   Entree,
   Mode,
+  Projet,
   Ressource,
   Sortie,
   SortieActivite,
@@ -116,6 +122,8 @@ function idsInvalides(entree: Entree): number[] {
   // périodes d'efficacité (D-445) : valeur de 1 à 1000, fin ≥ début, sans chevauchement
   for (const r of entree.ressources) {
     if (r.efficacites && efficacitesInvalides(r.efficacites)) fautifs.add(r.id);
+    // congés prévisionnels (D-455, point 7)
+    if (r.abattements && abattementsInvalides(r.abattements)) fautifs.add(r.id);
   }
   // ERR-10 (SPEC 5.6, D-056) : une saisie porte sur une assignation d'une feuille MAN (close permise),
   // vaut 0,5 j et est unique par (assignation, jour, demi-journée)
@@ -137,9 +145,15 @@ function idsInvalides(entree: Entree): number[] {
 /**
  * Contexte d'une ressource (D-276) : sans absence, son calendrier tel quel ; sinon un calendrier propre où
  * chaque jour d'absence en journée entière (ou matin et après-midi le même jour) est férié, et l'ensemble
- * des jours en demi-journée.
+ * des jours en demi-journée. Un forfait de congés (D-455) y ajoute la capacité des jours réduits.
  */
 function contexteRessource(r: Ressource, cal: CalendrierCompile): RessourceCtx {
+  const ctx = contexteAbsences(r, cal);
+  if (!r.abattements || r.abattements.length === 0) return ctx;
+  return { ...ctx, reduits: capacitesReduites(ctx, r.abattements) };
+}
+
+function contexteAbsences(r: Ressource, cal: CalendrierCompile): RessourceCtx {
   if (!r.absences || r.absences.length === 0) return { capacite: r.capacite, cal };
   const portions = new Map<number, Set<string>>();
   for (const a of r.absences) {
@@ -178,7 +192,8 @@ function regrouperReel(entree: Entree): ReelParAssignation {
 /**
  * Charge depuis le taux d'une assignation sur les jours de `debutCompte` à `fin` (D-276, D-292, D-294) :
  * part taux = ⌊taux × capacité × demi-jours ouvrés de la ressource⌋ ; reste = max(0, part − réel de ces
- * jours) ; charge = réel total + reste. Jours vides (`fin` < `debutCompte`) : part 0.
+ * jours) ; charge = réel total + reste. Un jour réduit par un forfait de congés compte son plafond d'assignation (D-455).
+ * Jours vides (`fin` < `debutCompte`) : part 0.
  */
 function chargeTaux(
   a: Assignation,
@@ -186,17 +201,54 @@ function chargeTaux(
   debutCompte: number,
   fin: number,
   reel: ReelParAssignation,
+  aff: BornesAffectation | null,
 ): Assignation {
+  // D-449 : seuls les jours couverts par l'affectation au projet comptent ; sans affectation, aucun
+  const debut = aff === null ? fin + 1 : Math.max(debutCompte, aff.debut ?? debutCompte);
+  const dernier = aff === null ? fin : Math.min(fin, aff.fin ?? fin);
   let demiJours = 0;
-  for (let j = debutCompte; j <= fin; j += 1) {
-    if (estOuvre(r.cal, j)) demiJours += r.demi?.has(j) ? 1 : 2;
+  let partReduite = 0;
+  for (let j = debut; j <= dernier; j += 1) {
+    if (!estOuvre(r.cal, j)) continue;
+    if (r.reduits?.has(j)) partReduite += plafondAssignation(capaciteJour(r, j), a.taux);
+    else demiJours += r.demi?.has(j) ? 1 : 2;
   }
-  const part = Math.floor((a.taux * r.capacite * demiJours) / 20000);
+  const part = Math.floor((a.taux * r.capacite * demiJours) / 20000) + partReduite;
   const reelCompte = (reel.get(a.id) ?? [])
-    .filter((t) => t.jour >= debutCompte && t.jour <= fin)
+    .filter((t) => t.jour >= debut && t.jour <= dernier)
     .reduce((somme, t) => somme + t.charge, 0);
   const reste = Math.max(0, part - reelCompte);
   return { ...a, charge: a.chargeReelle + reste, resteAFaire: reste };
+}
+
+/** Bornes de l'affectation d'une ressource à un projet, en jours ; null : pas de borne. */
+interface BornesAffectation {
+  debut: number | null;
+  fin: number | null;
+}
+
+/** Affectation de la ressource au projet (D-449, même source que le moteur au §5.4) ; null sans affectation. */
+function bornesAffectation(
+  projet: Projet | undefined,
+  ressourceId: number,
+): BornesAffectation | null {
+  const f = projet?.affectations.find((x) => x.ressourceId === ressourceId);
+  if (!f) return null;
+  return {
+    debut: f.debut === undefined ? null : joursDepuis(f.debut),
+    fin: f.fin === undefined ? null : joursDepuis(f.fin),
+  };
+}
+
+/**
+ * REGUL (D-449, SPEC §5.6) : la cible se répartit sur les seuls jours de la fenêtre couverts par l'affectation ;
+ * sans affectation, la fenêtre entière (rien n'y est posable).
+ */
+function joursAffectes(jours: number[], aff: BornesAffectation | null): number[] {
+  if (aff === null) return jours;
+  return jours.filter(
+    (j) => (aff.debut === null || j >= aff.debut) && (aff.fin === null || j <= aff.fin),
+  );
 }
 
 /**
@@ -232,7 +284,14 @@ function chargesDepuisTaux(
     const f = fenetreRegul(e, Math.max(d0, joursDepuis(projet.debut)));
     calculees.add(a.id);
     // D-292, D-294 (1) : la part taux couvre de debutCompte à la fin de fenêtre ; seul le réel de ces jours en est déduit
-    return chargeTaux(a, r, Math.max(d0, f.debut), f.fin, reelParAssignation);
+    return chargeTaux(
+      a,
+      r,
+      Math.max(d0, f.debut),
+      f.fin,
+      reelParAssignation,
+      bornesAffectation(projet, a.ressourceId),
+    );
   });
   return { calculees, assignations };
 }
@@ -596,6 +655,7 @@ export function calculer(brute: Entree): Sortie {
           f.vide ? f.fin + 1 : Math.max(d0, f.debut),
           f.fin,
           reelParAssignation,
+          bornesAffectation(projets.get(act.projetId), a.ressourceId),
         );
         recalcul.calculees.add(a.id);
         courantes.set(a.id, c);
@@ -686,7 +746,7 @@ export function calculer(brute: Entree): Sortie {
           act.projetId,
           a.taux,
           a.resteAFaire,
-          jours,
+          joursAffectes(jours, bornesAffectation(projets.get(act.projetId), a.ressourceId)),
           false,
           Math.max(regul.fin + 1, regul.debut),
           horizon,

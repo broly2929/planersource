@@ -1989,3 +1989,55 @@ Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; 
 4. Utilisateurs, « Modifier » la 2e ressource, section « Efficacité » : Du 01/01/2026, Valeur 0,5, « Ajouter l'efficacité » ; recalculer. Attendu : 4 j par ressource.
 5. Onglet Affectations du projet : bouton « Modifier l'efficacité de <nom> » ; ajouter une période qui chevauche. Attendu : « Cette période chevauche une autre efficacité. ».
 6. « Modifier l'assignation » d'une ressource de l'activité. Attendu : charge et reste en lecture seule, seul le taux se modifie.
+
+## Recette bornes-affectation (D-449)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; un projet avec une ressource affectée.
+
+1. Onglet Affectations : « Modifier l'affectation » de la ressource, date de début dans trois mois. Puis onglet Planning, « Assigner une ressource » à une activité, choisir cette ressource. Attendu : « Affectation au projet : à partir du JJ/MM/AAAA. Rien n'est planifié ni imputé hors de ces dates. » sous la liste.
+2. Même dialogue, choisir une ressource sans dates d'affectation. Attendu : aucun texte.
+3. Activité REGUL sur un an, assignation à 50 % avec « Charge depuis le taux », « Calculer ». Attendu : charge assignée égale à 50 % des seuls jours ouvrés à partir du début d'affectation ; aucun drapeau « retard ».
+4. Pilotage, Plan de charge. Attendu : charge de cette ressource vide avant le début d'affectation, puis environ la moitié des jours ouvrés chaque mois jusqu'à la fin de l'activité ; « Disponible » = jours ouvrés moins absences (inchangé).
+5. Modifier l'affectation : date de fin au milieu de la fenêtre, « Calculer ». Attendu : charge posée jusqu'à cette date seulement, aucun « reste non posé » dans la notification.
+
+## Recette affectation-masse (D-450)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; une équipe avec au moins trois membres, dont un désactivé.
+
+1. Fiche d'un projet, onglet Affectations, « Affecter plusieurs ressources ». Attendu : dialogue avec « Équipe », cases des ressources actives non affectées, « Filtrer », « Tout cocher », « Tout décocher », taux et dates.
+2. Taper une partie d'un nom dans « Filtrer », puis un texte sans résultat. Attendu : seules les cases correspondantes, puis « Aucune ressource ne correspond au filtre. ».
+3. Cocher deux ressources, taux 80, « Affecter ». Attendu : « 2 ressources affectées. » ; les deux lignes à 80 dans le tableau.
+4. Rouvrir, choisir l'équipe, « Affecter ». Attendu : membres actifs non encore affectés ajoutés ; message avec « déjà affectée(s) » et « ignorée(s) (non ressource ou inactive) » selon le cas ; les affectations existantes gardent leur taux.
+5. « Affecter » sans case ni équipe. Attendu : « Cochez au moins une ressource ou choisissez une équipe. », dialogue ouvert.
+6. Onglet Planning, « Assigner une ressource » sur une activité. Attendu : les ressources ajoutées sont proposées.
+
+## Recette efficacite-personne (D-451)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; une ressource avec une efficacité saisie par l'administrateur (« Modifier <nom> », section « Efficacité »), et une autre sans efficacité.
+
+1. Se connecter avec la ressource qui a une efficacité, ouvrir « Mes tâches ». Attendu : section « Mon efficacité » sous le tableau, périodes (début, fin ou « — », valeur), aide sur l'usage de l'efficacité.
+2. Se connecter avec la ressource sans efficacité, « Mes tâches ». Attendu : pas de section « Mon efficacité ».
+3. Connecté en administrateur, modifier la valeur de la période, puis revenir sur la ressource. Attendu : la nouvelle valeur s'affiche.
+4. Connecté en ressource, appeler `/api/utilisateurs/<id d'un autre>/efficacites` dans le navigateur. Attendu : 403 « Interdit ».
+5. Connecté en chef de projet ayant une efficacité, « Mes tâches ». Attendu : sa section en lecture seule, aucun bouton pour la modifier.
+
+## Recette dette-tests (D-452, D-453)
+
+Prérequis : `npm run demo:programme` puis `npm run dev:demo:programme` (grand jeu), et `npm run demo` pour le contrôleur `controle`.
+
+1. Pilotage du grand jeu, « Exporter CSV » en regroupement « Par projet ». Attendu : fichier obtenu plus vite qu'avant (1,45 s mesurées en D-427), mêmes lignes.
+2. Même écran, tableau en « Par projet » puis « Par ressource ». Attendu : affichage sans attente sensible, lignes dépliables comme avant.
+3. Démo, se connecter en `controle`. Attendu : menu « Accueil » et « Pilotage » seulement ; `/parametres` ou `/modeles` tapés dans l'adresse ramènent à l'Accueil.
+4. Fiche d'un projet du périmètre du contrôleur, menu « Colonnes ». Attendu : « Vendu », « Marge », « Coût planifié », « Coût à terminaison » proposés ; sur un projet hors périmètre, absents.
+5. Connecté en ressource, appeler `/api/utilisateurs/abc/efficacites` dans le navigateur. Attendu : 403 « Interdit ».
+
+
+## Recette conges-moteur (D-455) et planifie-clos (D-456)
+
+Prérequis : un calendrier avec « Congés prévisionnels (jours par an) » non nul et « Congés connus jusqu'au » à la fin d'un mois proche.
+
+1. Accueil, « Calculer », date du jour. Puis Pilotage, « Plan de charge », mois après la date de bascule, ressource dont toutes les activités sont « Dès que possible ». Attendu : plus de rouge ; la charge du mois est égale ou un peu inférieure au « Disponible ».
+2. Gantt d'une de ces activités. Attendu : fin planifiée plus tardive qu'avant si elle dépasse la date de bascule, inchangée sinon.
+3. Calendrier, forfait remis à 0, puis « Calculer ». Attendu : les dates d'avant la livraison reviennent. Remettre le forfait, recalculer.
+4. Activité en « Durée imposée » après la bascule, 1 j par jour. Attendu : aucun badge « Surcharge » dû au seul forfait.
+5. Clore les activités d'un projet qui a du planifié et du réalisé, puis clore le projet sans calculer, puis « Calculer ». Attendu : au Plan de charge, la charge de ce projet est son seul réalisé.

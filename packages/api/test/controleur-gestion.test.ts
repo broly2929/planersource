@@ -1,5 +1,6 @@
 // Lot controleur-1 (D-433) : rôle contrôleur de gestion, API. CTG-1 à CTG-16 (docs/tests.md, section « Lot
 // controleur-1 »). Valeurs recopiées de SPEC §2 « Rôle contrôleur de gestion, API (controleur-1, D-433) », point 7.
+// Lot dette-tests (D-453) : CTG-21 à CTG-25, cas ajoutés au point 7 de controleur-1.
 // Lot controleur-2 (D-434) : CTG-17, SPEC §2 « Rôle contrôleur de gestion, écrans (controleur-2, D-434) », point 8.
 // Lot controleur-3 (D-435) : CTG-18, CTG-19, SPEC §2 « Rôle contrôleur de gestion, changement de rôle », point 2.
 import { describe, expect, it } from 'vitest';
@@ -401,5 +402,81 @@ describe('Lot controleur-3 : changement de rôle (SPEC §2, D-435)', () => {
     const res = await appel(ctx, m.admin).delete(`/api/utilisateurs/${m.k.id}`);
     expect(res.statusCode, res.body).toBe(204);
     expect(await lignesK(m.k.id)).toBe(0);
+  });
+});
+
+// Lot dette-tests (D-453) : CTG-21 à CTG-25, cas ajoutés à SPEC §2 controleur-1 point 7 (tests demandés par @reviewer, D-433).
+describe('Lot dette-tests : contrôleur de gestion, cas complémentaires (SPEC §2, D-453)', () => {
+  const ctx = useTestApp(() => JOUR);
+  type LigneHistorique = { entite: string; operation: string; nouvelle_valeur: Corps | null };
+
+  it('CTG-21 : historique de P : la création de la feuille de P porte charge_vendue 10', async () => {
+    const m = await monde(ctx);
+    const h = await lire<LigneHistorique[]>(ctx, m.k, `/api/projets/${m.p.id}/historique`);
+    const creation = h.find(
+      (l) =>
+        l.entite === 'activite' &&
+        l.operation === 'creation' &&
+        l.nouvelle_valeur?.nom === 'Feuille P',
+    );
+    expect(creation?.nouvelle_valeur).toHaveProperty('charge_vendue', 10);
+  });
+
+  it('CTG-22-r1 : export du Pilotage en Coût : lignes de P seulement, aucune de Q', async () => {
+    const m = await monde(ctx);
+    const res = await requete(
+      ctx,
+      m.k,
+      'GET',
+      `/api/pilotage/export?debut=${DEBUT}&affichage=cout&regroupement=projet`,
+    );
+    expect(res.statusCode, res.body).toBe(200);
+    // révision -r1 (D-453, @reviewer) : codes des projets des lignes (1re colonne « <code> · <nom> ») dans {P, P1}
+    const codes = new Set(
+      res.body
+        .split('\r\n')
+        .slice(1)
+        .filter((l) => l !== '')
+        .map((l) => l.split(';')[0]!.split(' · ')[0]),
+    );
+    expect(codes.has('PDR')).toBe(true);
+    for (const c of codes) expect(['PDR', 'PDR1'], c).toContain(c);
+  });
+
+  it('CTG-23 : taux d’une équipe : 403, base inchangée', async () => {
+    const m = await monde(ctx);
+    await refusSansEffet(
+      ctx,
+      403,
+      () => requete(ctx, m.k, 'GET', `/api/equipes/${m.equipe.id}/taux`),
+      INTERDIT,
+    );
+  });
+
+  it('CTG-24 : arrêté de H (lignes de Q seules) : 404 pour K, absent de sa liste', async () => {
+    const m = await monde(ctx, true);
+    const res = await requete(ctx, m.horsPortee, 'POST', '/api/arretes', {
+      nom: 'Bilan H',
+      date_arrete: '2027-01-15',
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const id = (res.json() as { id: number }).id;
+    const lu = await requete(ctx, m.k, 'GET', `/api/arretes/${id}?debut=${DEBUT}`);
+    expect(lu.statusCode, lu.body).toBe(404);
+    const liste = await lire<{ id: number }[]>(ctx, m.k, '/api/arretes');
+    expect(liste.map((a) => a.id)).not.toContain(id);
+  });
+
+  it('CTG-25 : PATCH de Zoé vers controleur_gestion : 200, périmètre vide, case fausse', async () => {
+    const m = await monde(ctx);
+    const res = await appel(ctx, m.admin).patch(`/api/utilisateurs/${m.zoe.id}`, {
+      role: 'controleur_gestion',
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ role: 'controleur_gestion' });
+    expect(await lire(ctx, m.admin, url.perimetre(m.zoe.id))).toEqual({
+      projets: [],
+      peut_enregistrer_arretes: false,
+    });
   });
 });

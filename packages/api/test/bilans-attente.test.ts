@@ -11,7 +11,7 @@ const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 describe('Lot rapidite-1 : bilans en attente du verrou (D-412 (5), SEC-116)', () => {
   const ctx = useTestApp(() => J_FEVRIER);
 
-  it('BAT-1 : 10 bilans simultanés sous verrou tenu : 3 au plus en attente, les autres 503 sans attendre, pool jamais épuisé', async () => {
+  it('BAT-1-r1 : 10 bilans simultanés sous verrou tenu : 3 au plus en attente, les autres 503 sans attendre, pool jamais épuisé', async () => {
     const m = await mondeArretes(ctx);
     const pool = new pg.Pool({ connectionString: testDbUrl() });
     const app = buildApp({
@@ -60,6 +60,8 @@ describe('Lot rapidite-1 : bilans en attente du verrou (D-412 (5), SEC-116)', ()
       const reponses = await Promise.all(demandes);
       expect(reponses.map((r) => r.statusCode)).toEqual(Array(10).fill(503));
       for (const r of reponses) expect(r.json()).toEqual({ erreur: 'Service occupé' });
+      // révision -r1 (D-453), SPEC §8 rapidite-1 point 4
+      for (const r of reponses) expect(r.headers['retry-after']).toBe('5');
       // 7 refus immédiats (moins d'1 s), 3 refus après le délai d'attente du verrou
       durees.sort((a, b) => a - b);
       expect(durees.slice(0, 7).every((d) => d < 1000)).toBe(true);

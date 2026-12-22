@@ -1260,3 +1260,67 @@ Diff du lot sur `packages/`, lecture seule, aucun test ni base. Aucun bloquant. 
 - **Preuve** : `planning/calcul.ts` lisait les périodes de toutes les ressources, sans borne de dates ; le moteur refuse l'entrée entière si une période est invalide (`entree_invalide`), par exemple deux périodes qui se chevauchent écrites hors API.
 - **Correction** : seules les périodes des ressources assignées à une feuille EQUIPE ouverte des projets calculés, finissant au plus tôt le lundi de la semaine de D0 ; SPEC point 4, CEA-9.
 - **Statut** : fait (D-446, 9cd6f56). Une période invalide d'un membre EQUIPE bloque encore le calcul de ses projets (comportement voulu du moteur).
+
+### Passe lot affectation-masse (D-450), 2026-12-21, commit audité 8d7e580
+
+Diff `cbf9ae2..8d7e580 -- packages`, lecture seule ; `packages/api/test/affectation-masse.test.ts` : 6/6 (vitest, 2026-12-21). Aucun bloquant. Vérifié sans constat : ordre 404, 403, 400, 422 identique à la route unitaire ; corps strict (500 au plus, sans doublon) ; SQL paramétré ; contrôles refaits sous `FOR KEY SHARE`, en conflit avec le `FOR UPDATE` du PATCH et de la suppression d'utilisateur ; doublon concurrent : 409, rien d'écrit ; écran sans HTML injecté. Remarques antérieures au lot : projet supprimé en même temps, 23503 en 500 ; 409 absent du point 4 de la SPEC.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-158 | `ignorees` révèle l'équipe de non-ressources et d'inactifs | basse | S |
+| SEC-159 | Verrous des personnes en deux requêtes, ordre non global | basse | XS |
+| SEC-160 | Rattrapage ressource par ressource, taille d'équipe sans plafond | basse | XS |
+
+#### SEC-158 `ignorees` révèle l'appartenance d'équipe
+
+- **Preuve** : `packages/api/src/planning/affectations.ts` (8d7e580) renvoyait les identifiants des membres ignorés ; l'annuaire ne donne pas l'équipe, la grille des absences seulement pour les ressources actives.
+- **Risque** : un chef qui écrit sur un projet apprend l'équipe des administrateurs, chefs et comptes désactivés ou supprimés.
+- **Correction** : `ignorees` est un nombre (SPEC point 6, révision AFM-1-r1 à AFM-3-r1, AFW-2-r1, tag `tests-affectation-masse-r1`) ; b87ac66.
+- **Statut** : corrigée (choix à ratifier, D-450).
+
+#### SEC-159 Verrous des personnes, ordre non global
+
+- **Preuve** : membres verrouillés triés, puis ressources listées sans tri (8d7e580).
+- **Correction** : une requête `id = ANY($1) OR equipe_id = $2 ORDER BY id FOR KEY SHARE` ; b87ac66.
+- **Statut** : corrigée.
+
+#### SEC-160 Coût d'un lot
+
+- **Preuve** : un `rattraperApres` par affectation créée, en série (8d7e580) ; membres d'équipe non plafonnés.
+- **Correction** : un seul rattrapage pour toutes les ressources créées (b87ac66). Plafond de la taille d'équipe : non fait (équipes créées par l'administrateur seul), backlog.
+- **Statut** : en partie corrigée.
+
+### Lot efficacite-personne (D-451), 2026-12-21, commit audité f6a6b0e
+
+Diff `f81ef54..f6a6b0e`, lecture seule ; `packages/api/test/efficacite-personne.test.ts` : 4/4 (vitest, 2026-12-21). Aucun bloquant. Vérifié sans constat : lecture d'autrui impossible (preHandler `requireLectureEfficacites`, `routes/efficacites.ts:50-57`, puis second contrôle dans le handler, `:84-86`) ; preHandler et handler passent par `identifiant()`, sans écart possible ; id invalide ou d'autrui pour une ressource : 403 avant 404, aucune énumération ; utilisateur supprimé : 404 (`planning/taux.ts:60`), session exigeant un compte actif (`auth/session.ts:118`) ; POST, PATCH, DELETE inchangés ; messages `Interdit` et `Utilisateur introuvable` seuls ; écran en texte React, URL construite depuis la session. Le preHandler répond par `reply` selon le motif existant (`requireUser`, `requireEfficacites`) ; le handler ne reçoit aucun `reply` d'un contrôle.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-161 | Lecture de sa propre efficacité : cas limites non testés | basse | XS |
+
+#### SEC-161 Cas limites non testés
+
+- **Preuve** : `packages/api/test/efficacite-personne.test.ts` (EFP-1 à EFP-4) ne teste pas : une ressource qui demande un id non numérique ou `0` ; le contrôleur de gestion qui lit la sienne (cité au point 1 de la SPEC) ; un non-ressource qui lit la sienne (200, liste vide, non écrit dans la SPEC).
+- **Risque** : une régression du preHandler vers un accès ouvert à tous ne serait détectée par aucun test, le second contrôle du handler la masquant ; aucune exposition aujourd'hui.
+- **Correction proposée** : EFP-5 (id `abc` et `0` pour une ressource : 403, base inchangée ; contrôleur de gestion : 200) ; préciser dans la SPEC le cas du non-ressource.
+- **Effort** : XS.
+- **Statut** : ouvert (backlog). Corrigé (D-453, a68047b3) : EFP-5 ; SPEC §5.6 point 1 précisé (non-ressource : 200 et liste vide, à ratifier).
+
+#### SEC-156 (suivi)
+
+- **Statut** : corrigé en partie (D-451, f6a6b0e). Lecture par la personne faite (SPEC §5.6 « Efficacité lue par la personne », EFP-1 à EFP-4, écran « Mes tâches ») ; conservation après suppression gardée, justifiée par le calcul du reste commun et plus lue par aucune route (EFP-4) ; effacement ou anonymisation non retenus, choix à ratifier par le porteur.
+
+### Lot tags-auto (D-454), 2026-12-22, commit audité d535c866
+
+Diff `f3f70087..d535c866`, lecture seule. Aucun bloquant ni moyen. Vérifié sans constat : `permissions: {}` au niveau du workflow et `contents: write` sur le seul job qui pousse ; déclencheur `push` seul, dépôt exact exigé ; aucun code tiers hors checkout épinglé ; noms et empreintes filtrés, aucun shell ; push jamais forcé. `docs/tags.txt` est publié avec l'arbre : noms et empreintes déjà présents dans docs/decisions.md, acceptés.
+
+| Id | Titre | Gravité | Effort |
+|---|---|---|---|
+| SEC-162 | Garde de dépôt fondée sur `GITHUB_REPOSITORY` seul | basse | XS |
+
+#### SEC-162 Garde de dépôt
+
+- **Preuve** : `scripts/poser-tags.mjs` compare `GITHUB_REPOSITORY`, pas l'adresse d'`origin`.
+- **Risque** : lancé à la main avec la variable de l'archive dans un clone dont `origin` est le dépôt public, il y pousserait des tags `tests-…`. Sans effet dans GitHub Actions.
+- **Correction proposée** : comparer aussi l'adresse d'`origin`.
+- **Statut** : ouvert (backlog).

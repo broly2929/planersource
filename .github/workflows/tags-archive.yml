@@ -1,0 +1,27 @@
+# Tags de lot du dépôt d'archive, lus dans docs/tags.txt (SPEC §13 point 7, D-454).
+name: Tags de lot
+on:
+  push:
+    branches: [travail]
+    paths: ['docs/tags.txt']
+
+permissions: {}
+
+concurrency:
+  group: tags-archive
+  cancel-in-progress: false
+
+jobs:
+  tags:
+    if: github.repository == 'broly2929/planersource-archive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          # Le jeton de l'action ne peut pas poser un tag sur un commit dont les workflows ont changé.
+          token: ${{ secrets.TAGS_TOKEN }}
+      - run: node scripts/poser-tags.mjs archive

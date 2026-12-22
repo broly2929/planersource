@@ -30,7 +30,7 @@
 - `git add` ciblé, fichier par fichier. Jamais `git add .` ni `-A`.
 - Preuve après chaque commit : `git log -3 --oneline && git status -sb`.
 - Tout commit qui touche la documentation exécute `npx vitest run scripts/test/aucune-reference-externe.test.ts` (PUB-1, PUB-2) avant le push (D-179).
-- Chaque push vers archive pousse aussi les tags : `git push archive travail` puis `git push archive --tags` (D-237). Preuve : aucun tag local absent de `git ls-remote --tags archive`.
+- Chaque push vers archive pousse aussi les tags : `git push archive travail` puis `git push archive --tags` (D-237). Preuve : aucun tag local absent de `git ls-remote --tags archive`. (modifié par D-454 : chaque lot ajoute ses tags en fin de `docs/tags.txt`, `<tag> <git rev-parse <tag>^{commit}>`, dans son commit de documentation ; l'action « Tags de lot » les pose au push de `travail`, et l'action « Tag de version » pose `v<version>` au push de `main` du dépôt public. Preuve : `git ls-remote --tags` du dépôt concerné. Plus aucun bloc de commandes de tag à donner au porteur.)
 
 ## Fin de lot
 

@@ -144,7 +144,7 @@ test('E2E-717-r1 : ressource, onglet Absences, congé créé à l’écran ; cas
   );
 });
 
-test('E2E-718-r2 : modifier, supprimer avec confirmation, refus de chevauchement dans le dialogue', async ({
+test('E2E-718-r3 : modifier, supprimer avec confirmation, refus de chevauchement dans le dialogue', async ({
   page,
   request,
 }) => {
@@ -188,7 +188,13 @@ test('E2E-718-r2 : modifier, supprimer avec confirmation, refus de chevauchement
     .getByRole('button', { name: 'Supprimer', exact: true })
     .click();
   const conf = page.getByRole('alertdialog', { name: "Supprimer l'absence du 12/01/2027 ?" });
+  // D-452 : la réponse du DELETE est attendue avant la lecture de la base (absence relue sinon, E2E-718-r2).
+  const supprimee = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'DELETE' && /\/api\/absences\/\d+$/.test(new URL(r.url()).pathname),
+  );
   await conf.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  expect((await supprimee).status()).toBe(204);
   await expect(absencesDeLaGrille(page)).toHaveCount(0);
   expect(await absencesEnBase()).toEqual([]);
 });

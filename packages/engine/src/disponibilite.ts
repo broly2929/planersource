@@ -1,6 +1,8 @@
 import type { CalendrierCompile } from './calendrier.js';
 import { estOuvre } from './calendrier.js';
+import { joursDepuis } from './dates.js';
 import { requis } from './graphe.js';
+import type { Abattement } from './types.js';
 
 export interface RessourceCtx {
   capacite: number;
@@ -8,11 +10,57 @@ export interface RessourceCtx {
   cal: CalendrierCompile;
   /** jours d'absence en demi-journée : capacité du jour divisée par deux (D-276) */
   demi?: ReadonlySet<number>;
+  /** capacité des jours ouvrés réduits par un forfait de congés (D-455) ; jour absent : capacité ordinaire */
+  reduits?: ReadonlyMap<number, number>;
 }
 
-/** Capacité d'un jour (D-276) : moitié, au centième inférieur, un jour de demi-journée d'absence. */
-function capaciteJour(r: RessourceCtx, jour: number): number {
+/** Capacité d'un jour sans forfait de congés (D-276) : moitié, au centième inférieur, un jour de demi-journée d'absence. */
+function capacitePleine(r: RessourceCtx, jour: number): number {
   return r.demi?.has(jour) ? Math.floor(r.capacite / 2) : r.capacite;
+}
+
+/** Capacité d'un jour, forfait de congés déduit (D-455). */
+export function capaciteJour(r: RessourceCtx, jour: number): number {
+  return r.reduits?.get(jour) ?? capacitePleine(r, jour);
+}
+
+/**
+ * Capacité des jours réduits (D-455, SPEC §4 « Congés prévisionnels dans le calcul », point 2) : sur chaque période,
+ * C = capacité des jours ouvrés, absences déduites ; capacité du jour × max(0, C − A) ÷ C, plancher au centième.
+ */
+export function capacitesReduites(
+  r: RessourceCtx,
+  abattements: readonly Abattement[],
+): Map<number, number> {
+  const reduits = new Map<number, number>();
+  for (const a of abattements) {
+    if (a.charge === 0) continue;
+    const jours: number[] = [];
+    let total = 0;
+    const fin = joursDepuis(a.fin);
+    for (let j = joursDepuis(a.debut); j <= fin; j += 1) {
+      if (!estOuvre(r.cal, j)) continue;
+      jours.push(j);
+      total += capacitePleine(r, j);
+    }
+    const garde = Math.max(0, total - a.charge);
+    for (const j of jours) {
+      reduits.set(j, total === 0 ? 0 : Math.floor((capacitePleine(r, j) * garde) / total));
+    }
+  }
+  return reduits;
+}
+
+/** Abattements refusés (entree_invalide, D-455) : charge non entière ou négative, fin avant début, chevauchement. */
+export function abattementsInvalides(abattements: readonly Abattement[]): boolean {
+  const tries = [...abattements].sort((a, b) => (a.debut < b.debut ? -1 : 1));
+  return tries.some(
+    (a, i) =>
+      !Number.isInteger(a.charge) ||
+      a.charge < 0 ||
+      a.fin < a.debut ||
+      (i > 0 && (tries[i - 1] as Abattement).fin >= a.debut),
+  );
 }
 
 export interface FenetreAffectation {
@@ -54,12 +102,15 @@ export class Disponibilites {
     const r = requis(this.ressources, ressourceId);
     const taux = requis(this.fenetres, `${projetId}:${ressourceId}`).taux;
     const debut = 4 + 7 * semaine;
-    let ouvres = 0;
-    // une demi-journée d'absence compte pour 0,5 jour ouvré (D-276)
+    // en demi-centièmes : une demi-journée d'absence compte pour 0,5 jour ouvré (D-276), un jour réduit pour sa
+    // capacité (D-455)
+    let capacite = 0;
     for (let j = debut; j < debut + 7; j += 1) {
-      if (estOuvre(r.cal, j)) ouvres += r.demi?.has(j) ? 0.5 : 1;
+      if (!estOuvre(r.cal, j)) continue;
+      const reduit = r.reduits?.get(j);
+      capacite += reduit === undefined ? r.capacite * (r.demi?.has(j) ? 1 : 2) : 2 * reduit;
     }
-    return Math.floor((taux * r.capacite * ouvres) / 10000);
+    return Math.floor((taux * capacite) / 20000);
   }
 
   /** Reliquat du plafond de projet le plus serré qui s'applique ce jour-là ; infini sans plafond. */
@@ -92,7 +143,12 @@ export class Disponibilites {
     return requis(this.ressources, ressourceId).capacite;
   }
 
-  /** Capacité de la ressource ce jour-là (demi-journée d'absence comprise, D-276). */
+  /** Vrai si un forfait de congés réduit la capacité de la ressource ce jour-là (D-455). */
+  estReduit(ressourceId: number, jour: number): boolean {
+    return requis(this.ressources, ressourceId).reduits?.has(jour) ?? false;
+  }
+
+  /** Capacité de la ressource ce jour-là (demi-journée d'absence, D-276, et forfait de congés, D-455, déduits). */
   capaciteDuJour(ressourceId: number, jour: number): number {
     return capaciteJour(requis(this.ressources, ressourceId), jour);
   }
@@ -123,11 +179,25 @@ export class Disponibilites {
   }
 
   disponible(ressourceId: number, projetId: number, jour: number): number {
+    return this.libre(ressourceId, projetId, jour, capaciteJour);
+  }
+
+  /** Disponibilité sans forfait de congés : juge la surcharge des modes DDUR et MAN (D-455, point 4). */
+  disponiblePleine(ressourceId: number, projetId: number, jour: number): number {
+    return this.libre(ressourceId, projetId, jour, capacitePleine);
+  }
+
+  private libre(
+    ressourceId: number,
+    projetId: number,
+    jour: number,
+    capacite: (r: RessourceCtx, jour: number) => number,
+  ): number {
     const r = requis(this.ressources, ressourceId);
     const f = this.fenetres.get(`${projetId}:${ressourceId}`);
     if (!f || !estOuvre(r.cal, jour)) return 0;
     if ((f.debut !== null && jour < f.debut) || (f.fin !== null && jour > f.fin)) return 0;
     const pris = this.consomme.get(ressourceId)?.get(jour) ?? 0;
-    return Math.max(0, capaciteJour(r, jour) - pris);
+    return Math.max(0, capacite(r, jour) - pris);
   }
 }

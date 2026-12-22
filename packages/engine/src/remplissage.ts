@@ -1,4 +1,4 @@
-import { cibleDuJour, plafondAssignation } from './charge.js';
+import { cibleDuJour, ciblePonderee, plafondAssignation } from './charge.js';
 import { semaineDe } from './disponibilite.js';
 import type { Disponibilites } from './disponibilite.js';
 
@@ -81,7 +81,8 @@ export function remplirArriere(
 
 /**
  * Remplissage d'une fenêtre (FDUR, DDUR, REGUL ; SPEC 5.4 et 5.6) : chaque jour de `jours`, cible =
- * reste ÷ jours ouvrés restants de la ressource dans `jours`.
+ * reste ÷ jours ouvrés restants de la ressource dans `jours` (FDUR, REGUL, ETAL avec un jour réduit par un forfait de
+ * congés : proportionnelle au plafond d'assignation de chaque jour, D-455).
  * - `ignorerCapacite` faux (FDUR, REGUL) : la cible est plafonnée par la disponibilité et le plafond
  *   d'assignation ; sans jour ouvré de la ressource, rien n'est posé.
  * - `ignorerCapacite` vrai (DDUR) : la cible est posée telle quelle, la part au-delà de la disponibilité
@@ -103,10 +104,21 @@ export function remplirFenetre(
   const plafond = (jour: number) =>
     plafondAssignation(dispo.capaciteDuJour(ressourceId, jour), taux);
   const poses: Pose[] = [];
+  // D-455, point 5 : poids des jours, seulement si l'un d'eux est réduit
+  const poids =
+    !ignorerCapacite && jours.some((j) => dispo.estReduit(ressourceId, j))
+      ? jours.map(plafond)
+      : null;
+  let poidsRestant = poids?.reduce((t, p) => t + p, 0) ?? 0;
   let restant = reste;
   jours.forEach((jour, i) => {
-    const cible = Math.min(cibleDuJour(restant, jours.length - i), restant);
-    const libre = dispo.disponible(ressourceId, projetId, jour);
+    const brute =
+      poids === null
+        ? cibleDuJour(restant, jours.length - i)
+        : ciblePonderee(restant, poids[i] as number, poidsRestant);
+    poidsRestant -= poids?.[i] ?? 0;
+    const cible = Math.min(brute, restant);
+    const libre = dispo.disponiblePleine(ressourceId, projetId, jour);
     const charge = ignorerCapacite
       ? cible
       : Math.min(
