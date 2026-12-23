@@ -15,7 +15,7 @@ import {
 import { lectureParDefaut } from '../planning/liens-externes.js';
 import { controlerCycle } from '../planning/bornes.js';
 import { verrouillerRacines } from '../planning/cloture.js';
-import { verrouiller } from '../planning/historique.js';
+import { verrouillerDansProjet } from '../planning/deplacer-projet.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
 import { invalide, traduireErreur } from './erreurs-planning.js';
@@ -105,7 +105,7 @@ export function dependancesRoutes(
     if (!body.success) return reply.code(400).send(invalide);
     const resultat = await transaction(pool, async (db) => {
       // relecture sous verrou : la fusion part de l'état courant
-      await verrouiller(db, 'dependance', dependance.id);
+      await verrouillerDansProjet(db, 'dependance', dependance);
       const courante = await lireDependance(db, dependance.id);
       if (!courante) return null;
       return modifierDependance(db, request.user!.id, dependance.id, {
@@ -124,7 +124,10 @@ export function dependancesRoutes(
     if (!(await predecesseurLisible(dependance.predecesseur_id, request.user!))) {
       return refuser(reply, 'interdit');
     }
-    await transaction(pool, (db) => supprimerDependance(db, request.user!.id, dependance.id));
+    await transaction(pool, async (db) => {
+      await verrouillerDansProjet(db, 'dependance', dependance);
+      await supprimerDependance(db, request.user!.id, dependance.id);
+    });
     return reply.code(204).send();
   });
 }

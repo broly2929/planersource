@@ -23,7 +23,7 @@ Dans `.env` (troisième commande), changer avant le premier démarrage :
 - `SESSION_SECRET` : au moins 32 caractères aléatoires, par exemple le résultat de `openssl rand -hex 32`.
 - `PORT` : port de l'application sur le serveur (8080 par défaut).
 - Facultatif, recommandé : `TZ`, fuseau horaire de l'application au nom IANA (par exemple `TZ=Europe/Paris`). La date du jour du serveur (bornes des imputations, bilans, jour J du pilotage, date de calcul par défaut, noms des fichiers exportés) suit ce fuseau ; sans `TZ`, elle est en UTC, donc de minuit à 1 h (2 h en été) heure de Paris c'est encore la veille. Le navigateur utilise toujours le fuseau du poste. Sans Docker : la même ligne dans le `.env` de la section 8.
-- Facultatif, recommandé sur une installation neuve : `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`, rôle PostgreSQL de l'application, non superutilisateur (section 11).
+- Compte de base de l'application : rien à régler, un compte limité est créé tout seul (section 11, D-506).
 
 La première construction prend quelques minutes. Vérifier ensuite :
 
@@ -31,13 +31,13 @@ La première construction prend quelques minutes. Vérifier ensuite :
 docker compose ps
 ```
 
-Les deux services `db` et `app` doivent être `Up`, `db` avec la mention `healthy`. Les migrations de la base sont appliquées automatiquement au démarrage de `app`.
+Les deux services `db` et `app` doivent être `Up`, `db` avec la mention `healthy` ; le service `role`, terminé, n'apparaît qu'avec `docker compose ps -a`, en `Exited (0)` (section 11). Les migrations de la base sont appliquées automatiquement au démarrage de `app`.
 
 ## 3. Premier accès
 
 1. Ouvrir `http://<serveur>:<PORT>` dans un navigateur. Cet accès en HTTP simple (`COOKIE_SECURE=0`, valeur du modèle) est réservé au premier essai : passer ensuite par HTTPS (section 4).
 2. Se connecter avec l'identifiant `admin` et le mot de passe `admin`. Ce compte est créé au premier démarrage, seulement si la base ne contient aucun utilisateur.
-3. La page « Changez votre mot de passe » s'affiche aussitôt : rien d'autre n'est accessible avant d'avoir choisi un autre mot de passe que `admin` (SEC-1, D-272). Le bouton « Changer mon mot de passe » (pied de la barre latérale) permet à chaque utilisateur de changer le sien ; le changement ferme les autres sessions du compte (D-254).
+3. La page « Changez votre mot de passe » s'affiche aussitôt : rien d'autre n'est accessible avant d'avoir choisi un autre mot de passe que `admin` (SEC-1, D-272). Le bouton « Changer mon mot de passe » (pied de la barre latérale, menu « Préférences ») permet à chaque utilisateur de changer le sien ; le changement ferme les autres sessions du compte (D-254).
 
 - `<serveur>` : `localhost` sur le serveur lui-même ; depuis un autre poste, son adresse IP ou son nom sur le réseau ; derrière Caddy (section 4), l'adresse HTTPS du domaine, sans port.
 - `<PORT>` : la valeur de `PORT` dans `.env` (8080 par défaut).
@@ -157,10 +157,10 @@ docker compose exec db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && creat
 docker compose cp scripts/restore.sh db:/tmp/restore.sh
 docker compose cp backups/<fichier>.dump db:/tmp/sauvegarde.dump
 docker compose exec db sh -c 'DATABASE_URL="postgresql://$POSTGRES_USER@/$POSTGRES_DB" bash /tmp/restore.sh /tmp/sauvegarde.dump'
-docker compose start app
+docker compose up -d
 ```
 
-Avec le rôle de l'application (section 11) : la restauration rend les objets au superutilisateur ; avant `docker compose start app`, relancer le script du rôle (section 11, étape 4).
+Finir par `docker compose up -d`, et non `docker compose start app` : la restauration rend les objets au superutilisateur, et le service `role` les redonne au compte de l'application avant son démarrage (section 11).
 
 `restore.sh` refuse un fichier qui ne vient pas de cet outil et une base non vide, puis demande de taper `oui`.
 
@@ -459,6 +459,25 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.25.0, compte de base limité (D-506)
+
+- Mise à jour par la commande habituelle ; rien à changer dans `.env`. Le conteneur `db` n'est pas recréé, aucune donnée n'est modifiée. Sauvegarde recommandée avant (`backup.sh`).
+- Docker : l'application passe seule à un compte de base limité, préparé par le nouveau service `role`, et ne reçoit plus le mot de passe de `POSTGRES_USER` (section 11). Une installation qui a déjà `POSTGRES_APP_USER` garde son compte.
+- À vérifier après la mise à jour : `docker compose logs role` finit par `Compte de base de l'application : … (droits limités).`
+- Restauration : la dernière commande est maintenant `docker compose up -d` (section 5).
+- Sans Docker : aucun changement.
+
+### Notes de mise à jour 1.25.0 (D-499 à D-514, D-515)
+
+- **Sauvegarde à faire avant la mise à jour** (`backup.sh`) : une base migrée n'est plus lue par une version plus ancienne (section 6, « En cas d'échec »).
+- Migrations 053 à 055, appliquées au démarrage, non destructives : clés étrangères du déplacement entre projets, vues « Sur mesure », site d'origine dans la situation d'une personne. Rien à changer dans `.env`.
+- **Compte de base limité par défaut** (D-506, section 11) : un service ponctuel `role` le prépare avant l'application. Après la mise à jour, `docker compose logs role` doit finir par « (droits limités) ». Sinon l'application tourne avec l'ancien compte et ce journal dit pourquoi.
+- **Restauration** : finir par `docker compose up -d`, et non plus par `docker compose start app`.
+- **Contrôleur de gestion** (D-512, D-513) : un compte qui a déjà ce rôle lit désormais tous les projets, les coûts, les taux individuels et l'export des imputations ; il ne modifie rien, et ne lit plus le motif des absences d'autrui. Le périmètre par projet n'existe plus ; la case « Peut enregistrer des bilans » reste. Vérifier qui a ce rôle avant la mise à jour.
+- Pilotage, onglet « Sur mesure » (D-508 à D-511) : lignes, découpage et filtres au choix, par mois, jalon ou maturité ; nombre de personnes ; graphiques empilés ; vues enregistrées ; export CSV.
+- Déplacer une activité ou un jalon vers un autre projet, avec ses imputations (D-503).
+- Gantt : sous-activités repliées à l'ouverture (D-504), vue par mois et initiales par défaut (D-502). Langue, mode et mot de passe dans le menu « Préférences » (D-500).
+
 ### Notes de mise à jour 1.24.0 (D-458 à D-497, D-498)
 
 - **Sauvegarde à faire avant la mise à jour** (`backup.sh`) : le premier calcul remplace, sans historique, les dates planifiées des activités closes des projets clos (D-458, D-491), et une base migrée n'est plus lue par une version plus ancienne (section 6, « En cas d'échec »).
@@ -603,7 +622,7 @@ Mise à jour sans Docker : sauvegarde préalable (section 6 pour le principe, `s
 
 ## 9. Dépannage
 
-- **Base injoignable** (`app` redémarre en boucle, journal avec `ECONNREFUSED` ou `password authentication failed`) : `docker compose ps` et `docker compose logs db`. Si `POSTGRES_PASSWORD` a été changé après le premier démarrage, la base garde l'ancien mot de passe : remettre l'ancien dans `.env`, ou, sur une installation sans données à garder, `docker compose down -v` puis `docker compose up -d`. Sans Docker : vérifier `DATABASE_URL` et que PostgreSQL tourne (`systemctl status postgresql`).
+- **Base injoignable** (`app` redémarre en boucle ou ne démarre pas, journal avec `ECONNREFUSED`, `password authentication failed` ou `permission denied`) : `docker compose ps -a`, `docker compose logs db` et `docker compose logs role`, puis `docker compose up -d`, qui prépare de nouveau le compte de base de l'application (section 11). C'est le remède après une restauration terminée par `docker compose start app`. `role` en `Exited (126)` ou `Exited (127)` : ses scripts sont illisibles, vérifier les droits de lecture de `scripts/acces-base.sh` et `scripts/role-application.sh`. Sans Docker : vérifier `DATABASE_URL` et que PostgreSQL tourne (`systemctl status postgresql`).
 - **Port déjà pris** (`port is already allocated` ou `EADDRINUSE`) : choisir un autre `PORT` dans `.env` (par exemple 8081), puis `docker compose up -d`. Voir qui l'occupe : `ss -ltnp | grep 8080`.
 - **admin / admin refusé** : le compte initial n'est créé que si la base ne contient aucun utilisateur (et si `INITIAL_ADMIN` ne vaut pas 0). Si la base a déjà des utilisateurs (restauration, mot de passe déjà changé), se connecter avec un compte existant ou créer un administrateur par la commande de la section 3.
 - **Connexion acceptée puis retour à l'écran de connexion** : `COOKIE_SECURE=1` alors que l'accès se fait en HTTP. Passer par l'adresse HTTPS, ou mettre `COOKIE_SECURE=0`.
@@ -612,53 +631,35 @@ Mise à jour sans Docker : sauvegarde préalable (section 6 pour le principe, `s
 
 ## 10. Jeux de démonstration (développement seulement)
 
-`npm run demo` (base `planersource_demo`) et `npm run demo:bl` (base `planersource_demo_bl`, jeu nominal de trois projets, D-351) servent au développement et aux démonstrations locales. Leurs comptes ont des mots de passe prévisibles (`<identifiant>-demonstration`, `admin` / `admin`) : ne jamais les lancer ni les proposer en production (SEC-18). Ces bases ne doivent jamais être exposées sur un réseau : les lancer sur un poste personnel, API et web écoutant en local seulement, jamais derrière un reverse proxy, un pare-feu ouvert ou un partage de port ; toute personne qui atteint l'écran de connexion peut entrer avec ces mots de passe publics. Pour changer un mot de passe d'un compte de démonstration : bouton « Changer mon mot de passe » (pied de la barre latérale) pour son propre compte, ou, pour l'administrateur, « Modifier <nom> » dans l'écran des utilisateurs (guide utilisateur, section 11). Recréer la base (`npm run demo`) rétablit les mots de passe d'origine (D-406). Chacune recrée sa base (DROP, CREATE) et refuse tout nom de base qui ne finit pas par `_demo` ou `_demo_bl`.
+`npm run demo` (base `planersource_demo`) et `npm run demo:bl` (base `planersource_demo_bl`, jeu nominal de trois projets, D-351) servent au développement et aux démonstrations locales. Leurs comptes ont des mots de passe prévisibles (`<identifiant>-demonstration`, `admin` / `admin`) : ne jamais les lancer ni les proposer en production (SEC-18). Ces bases ne doivent jamais être exposées sur un réseau : les lancer sur un poste personnel, API et web écoutant en local seulement, jamais derrière un reverse proxy, un pare-feu ouvert ou un partage de port ; toute personne qui atteint l'écran de connexion peut entrer avec ces mots de passe publics. Pour changer un mot de passe d'un compte de démonstration : bouton « Changer mon mot de passe » (pied de la barre latérale, menu « Préférences ») pour son propre compte, ou, pour l'administrateur, « Modifier <nom> » dans l'écran des utilisateurs (guide utilisateur, section 11). Recréer la base (`npm run demo`) rétablit les mots de passe d'origine (D-406). Chacune recrée sa base (DROP, CREATE) et refuse tout nom de base qui ne finit pas par `_demo` ou `_demo_bl`.
 
-## 11. Rôle PostgreSQL de l'application (SEC-5, D-371)
+## 11. Compte de base de l'application (SEC-5, D-371, D-506)
 
-Par défaut, l'application se connecte à la base avec `POSTGRES_USER`, superutilisateur du conteneur `db`. Un rôle propre à l'application, non superutilisateur (ni `CREATEDB` ni `CREATEROLE`), propriétaire de la base et de ses objets, limite ce qu'une faille future permettrait (lecture d'autres bases, `COPY … TO PROGRAM`). Le superutilisateur ne sert plus qu'aux sauvegardes et aux restaurations. Sans les deux variables ci-dessous, rien ne change.
+Avec Docker, l'application se connecte à la base avec un compte limité, non superutilisateur (ni `CREATEDB` ni `CREATEROLE`), propriétaire de la base et de ses objets. Une faille future ne donnerait ni les données des autres bases, ni l'exécution de commandes sur le serveur de la base (`COPY … TO PROGRAM`). Le mot de passe de `POSTGRES_USER` doit rester fort : ne pas garder celui du modèle. `POSTGRES_USER` (superutilisateur) ne sert plus qu'aux sauvegardes, aux restaurations et à la préparation de ce compte ; l'application ne reçoit plus son mot de passe.
 
-Variables de `.env` (tout caractère imprimable pour le mot de passe, même règle d'écriture que `POSTGRES_PASSWORD`, section 2) :
+**Rien à régler**, ni sur une installation neuve ni à la mise à jour : avant chaque démarrage de `app`, le service `role` prépare le compte, écrit son accès dans le volume `acces`, puis se termine. Relancé, il ne change rien ; il ne supprime ni ne modifie aucune donnée. Une `DATABASE_URL` qui contient déjà un compte (serveur externe, posée par `docker-compose.override.yml`) garde la priorité.
 
-- `POSTGRES_APP_USER` : nom du rôle, différent de `POSTGRES_USER` (par exemple `planersource_app`) ;
-- `POSTGRES_APP_PASSWORD` : son mot de passe.
+- `docker compose ps -a` montre `role` en `Exited (0)` : c'est l'état normal. Son compte rendu : `docker compose logs role`, qui finit par `Compte de base de l'application : planersource_app (droits limités).`
+- Compte utilisé par l'application :
 
-### Installation neuve
+  ```sh
+  docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = current_database() AND client_addr IS NOT NULL"'
+  ```
 
-Ajouter les deux variables dans `.env` avant le premier `docker compose up -d --build` : à la création de la base, `docker/initdb/role-application.sh` crée le rôle et lui donne la base ; l'application s'y connecte (`DATABASE_URL` et `PGPASSWORD` construits par `docker-compose.yml`).
+- Mot de passe : généré au premier démarrage, gardé dans le volume `acces`. Volume perdu : un nouveau est posé au démarrage suivant (`docker compose up -d`). Il n'est pas à sauvegarder.
 
-### Installation existante
+### Choisir le compte (facultatif)
 
-Le script `scripts/role-application.sh` crée le rôle s'il n'existe pas et le rend propriétaire de la base et de tous ses objets (tables, dont `schema_version`, séquences, fonctions). Il ne supprime rien et ne modifie aucune donnée ; relancé, il ne change rien (le mot de passe d'un rôle existant n'est pas touché). Il refuse, sans rien changer, un rôle existant superutilisateur ou avec `CREATEDB` ou `CREATEROLE`.
+`POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD` dans `.env` (même règle d'écriture que `POSTGRES_PASSWORD`, section 2), puis `docker compose up -d`. Le nom doit différer de `POSTGRES_USER`. Une installation qui les a déjà garde son compte et son mot de passe. Le mot de passe d'un compte qui existe déjà n'est jamais modifié quand il est fourni : choisir un autre nom que `planersource_app`, ou mettre dans `.env` le mot de passe que le compte a dans la base. Un mot de passe refusé par la base est signalé, et l'application garde l'accès en service.
 
-1. Sauvegarder la base (section 5).
-2. Ajouter `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD` dans `.env`.
-3. Recréer le conteneur `db` seul, qui reçoit les variables (les données du volume sont gardées ; `app` reste connecté avec le superutilisateur) :
+### Avertissement « compte de base limité non préparé »
 
-   ```sh
-   docker compose up -d db
-   ```
+Si le compte ne peut pas être préparé (par exemple, un rôle du même nom existe avec des droits étendus), l'application démarre avec la connexion d'avant et `docker compose logs role` donne la cause. La connexion d'avant est le compte limité s'il était déjà en service, sinon celle du `.env`. Corriger la cause, ou choisir un autre nom (`POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`), puis :
 
-4. Lancer le script dans le conteneur `db` (le mot de passe est lu dans l'environnement du conteneur, jamais en argument) :
+```sh
+docker compose up -d --force-recreate app
+```
 
-   ```sh
-   docker compose exec db sh -c 'PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" bash /opt/planersource/role-application.sh'
-   ```
+### Sans Docker
 
-   La sortie se termine par `Base … : propriétaire <rôle>, … objet(s) transféré(s).`
-
-5. Redémarrer l'application avec le rôle :
-
-   ```sh
-   docker compose up -d
-   ```
-
-6. Vérifier : `docker compose ps` (`app` `Up`), connexion à l'application, puis le rôle des connexions de l'application, qui doit être `POSTGRES_APP_USER` :
-
-   ```sh
-   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = current_database() AND usename <> current_user"'
-   ```
-
-Retour arrière : retirer les deux variables de `.env`, puis `docker compose up -d` ; l'application se reconnecte avec le superutilisateur, qui garde tous ses droits.
-
-Sans Docker (section 8), la base est déjà créée avec un rôle propriétaire non superutilisateur : rien à faire. Le script s'y applique aussi, avec les variables `PGHOST`, `PGUSER`, `PGPASSWORD` (superutilisateur) et `PGDATABASE`.
+Section 8 : la base est créée avec un rôle propriétaire non superutilisateur, rien à faire. `scripts/role-application.sh` s'y applique aussi, avec `PGHOST`, `PGUSER`, `PGPASSWORD` (superutilisateur), `PGDATABASE`, `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD`. Il refuse, sans rien changer, un rôle existant superutilisateur ou avec `CREATEDB` ou `CREATEROLE`.

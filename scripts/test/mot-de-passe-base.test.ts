@@ -1,4 +1,5 @@
-// Lot securite-3b (D-372) : mot de passe de base libre (tout caractère imprimable). MPB-1 à MPB-7 (MPB-5-r1).
+// Lot securite-3b (D-372) : mot de passe de base libre (tout caractère imprimable). MPB-1 à MPB-7.
+// Révisions D-506 : accès de l'application par le fichier du service `role`, plus aucun mot de passe dans `app`.
 // docker-compose.yml : DATABASE_URL sans mot de passe, PGPASSWORD lu par le pilote pg. Conteneurs postgres:18
 // éphémères et serveur réel de l'API (tsx), supprimés et arrêtés à la fin ; aucune base locale touchée.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -54,7 +55,8 @@ function projetCompose(env: string): { nom: string; dir: string } {
   );
   writeFileSync(join(dir, '.env'), env);
   mkdirSync(join(dir, 'scripts'));
-  cpSync(SCRIPT_ROLE, join(dir, 'scripts/role-application.sh'));
+  for (const f of ['role-application.sh', 'acces-base.sh'])
+    cpSync(join(RACINE, 'scripts', f), join(dir, 'scripts', f));
   cpSync(join(RACINE, 'docker'), join(dir, 'docker'), { recursive: true });
   const p = { nom: `ps-mpb-${process.pid}-${projets.length}`, dir };
   projets.push(p);
@@ -163,6 +165,24 @@ async function requete(port: number, db: Service, sql: string, params: unknown[]
   }
 }
 
+/** Service `role` (D-506) joué contre le conteneur `db` donné ; renvoie le fichier d'accès, copié localement. */
+function preparerAcces(p: { dir: string }, role: Service, conteneurDb: string): string {
+  const volume = `${conteneurDb}-acces`;
+  volumes.push(volume);
+  const communs = ['run', '--rm', '-v', `${volume}:/acces`];
+  const args = [...communs, '--network', `container:${conteneurDb}`];
+  for (const [k, v] of Object.entries(role.environment)) args.push('-e', `${k}=${v}`);
+  args.push('-v', `${join(p.dir, 'scripts')}:/opt/planersource:ro`, '--entrypoint', 'bash');
+  const r = sh('docker', [...args, IMAGE, '/opt/planersource/acces-base.sh'], { env: envDocker() });
+  if (r.code !== 0) throw new Error(`service role : ${r.err}`);
+  const lu = sh('docker', [...communs, '--entrypoint', 'cat', IMAGE, '/acces/base'], {
+    env: envDocker(),
+  });
+  const fichier = join(p.dir, 'acces-base');
+  writeFileSync(fichier, lu.out, { mode: 0o600 });
+  return fichier;
+}
+
 async function portLibre(): Promise<number> {
   const s = net.createServer();
   s.listen(0);
@@ -183,7 +203,7 @@ async function demarrerServeur(env: Record<string, string>, portDb: number) {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     ...env,
-    DATABASE_URL: env.DATABASE_URL!.replace('@db:5432/', `@127.0.0.1:${portDb}/`),
+    DATABASE_URL: env.DATABASE_URL!.replace('db:5432/', `127.0.0.1:${portDb}/`),
     PORT: String(port),
     NODE_ENV: 'production',
     ENV_FILE: '/inexistant/.env',
@@ -238,31 +258,24 @@ afterAll(async () => {
 describe('Mot de passe de base libre (D-372)', () => {
   let journalMpb2 = '';
 
-  it('MPB-1 : sans variables du rôle, DATABASE_URL sans mot de passe, PGPASSWORD ; même connexion effective qu’à 0fd73ce ; avec le rôle, idem', () => {
-    const sans = configCompose(
-      projetCompose(`POSTGRES_PASSWORD=mdpbase\nSESSION_SECRET=${SECRET}\n`),
-    ).services.app!.environment;
-    expect(sans.DATABASE_URL).toBe('postgres://planersource@db:5432/planersource');
-    expect(sans.PGPASSWORD).toBe('mdpbase');
-    expect(
-      connexionEffective({ DATABASE_URL: sans.DATABASE_URL, PGPASSWORD: sans.PGPASSWORD }),
-    ).toEqual(connexionEffective({ DATABASE_URL: urlAvant('mdpbase') }));
-    const avec = configCompose(
-      projetCompose(
-        `POSTGRES_PASSWORD=mdpbase\nSESSION_SECRET=${SECRET}\nPOSTGRES_APP_USER=${ROLE}\nPOSTGRES_APP_PASSWORD=mdprole\n`,
-      ),
-    ).services.app!.environment;
-    expect(avec.DATABASE_URL).toBe(`postgres://${ROLE}@db:5432/planersource`);
-    expect(avec.PGPASSWORD).toBe('mdprole');
+  it('MPB-1-r1 : avec ou sans variables du rôle, DATABASE_URL sans compte ni mot de passe, fichier d’accès, pas de PGPASSWORD', () => {
+    for (const role of ['', `POSTGRES_APP_USER=${ROLE}\nPOSTGRES_APP_PASSWORD=mdprole\n`]) {
+      const app = configCompose(
+        projetCompose(`POSTGRES_PASSWORD=mdpbase\nSESSION_SECRET=${SECRET}\n${role}`),
+      ).services.app!.environment;
+      expect(app.DATABASE_URL).toBe('postgres://db:5432/planersource');
+      expect(app.DATABASE_ACCES_FICHIER).toBe('/acces/base');
+      expect(app).not.toHaveProperty('PGPASSWORD');
+    }
   });
 
-  it('MPB-2 : mot de passe de gestionnaire écrit selon la règle documentée : Compose le transmet intact, l’application se connecte', async () => {
+  it('MPB-2-r1 : mot de passe de gestionnaire écrit selon la règle documentée : Compose le transmet intact, l’application se connecte', async () => {
     const p = projetCompose(
       `POSTGRES_PASSWORD=${valeurEnv(MDP_DIFFICILE)}\nSESSION_SECRET=${SECRET}\n`,
     );
     const { services } = configCompose(p);
     expect(services.db!.environment.POSTGRES_PASSWORD).toBe(MDP_DIFFICILE);
-    expect(services.app!.environment.PGPASSWORD).toBe(MDP_DIFFICILE);
+    expect(services.role!.environment.POSTGRES_PASSWORD).toBe(MDP_DIFFICILE);
     const reel = compose(p, [
       'run',
       '--rm',
@@ -276,14 +289,18 @@ describe('Mot de passe de base libre (D-372)', () => {
     expect(reel.code, reel.err).toBe(0);
     expect(reel.out).toBe(`${MDP_DIFFICILE}\n`);
     const portDb = await demarrerDb(services.db!);
-    const serveur = await demarrerServeur(services.app!.environment, portDb);
+    const DATABASE_ACCES_FICHIER = preparerAcces(p, services.role!, conteneurs.at(-1)!);
+    const serveur = await demarrerServeur(
+      { ...services.app!.environment, DATABASE_ACCES_FICHIER },
+      portDb,
+    );
     expect(await connexionAdmin(serveur.port)).toBe(200);
     await serveur.arreter();
     journalMpb2 = serveur.sortie.texte;
     expect(journalMpb2).toContain('incoming request');
   }, 180_000);
 
-  it('MPB-3 : rôle d’application au mot de passe difficile, créé à l’initialisation ; l’application s’y connecte', async () => {
+  it('MPB-3-r1 : rôle d’application au mot de passe difficile, créé à l’initialisation ; l’application s’y connecte', async () => {
     const p = projetCompose(
       [
         `POSTGRES_PASSWORD=${valeurEnv(MDP_DIFFICILE)}`,
@@ -295,9 +312,13 @@ describe('Mot de passe de base libre (D-372)', () => {
     );
     const { services } = configCompose(p);
     expect(services.db!.environment.POSTGRES_APP_PASSWORD).toBe(MDP_ROLE_DIFFICILE);
-    expect(services.app!.environment.PGPASSWORD).toBe(MDP_ROLE_DIFFICILE);
+    expect(services.role!.environment.POSTGRES_APP_PASSWORD).toBe(MDP_ROLE_DIFFICILE);
     const portDb = await demarrerDb(services.db!);
-    const serveur = await demarrerServeur(services.app!.environment, portDb);
+    const DATABASE_ACCES_FICHIER = preparerAcces(p, services.role!, conteneurs.at(-1)!);
+    const serveur = await demarrerServeur(
+      { ...services.app!.environment, DATABASE_ACCES_FICHIER },
+      portDb,
+    );
     expect(await connexionAdmin(serveur.port)).toBe(200);
     expect(
       await requete(
@@ -359,7 +380,7 @@ describe('Mot de passe de base libre (D-372)', () => {
     expect(r1.out + r1.err + r2.out + r2.err).not.toContain(mdp);
   }, 120_000);
 
-  it('MPB-5-r1 : mot de passe absent du journal de l’application et de docker compose config hors de ses variables', () => {
+  it('MPB-5-r2 : mot de passe absent du journal de l’application et de docker compose config hors de ses variables', () => {
     expect(journalMpb2).not.toBe('');
     for (const forme of [MDP_DIFFICILE, encodeURIComponent(MDP_DIFFICILE)])
       expect(journalMpb2).not.toContain(forme);
@@ -385,11 +406,12 @@ describe('Mot de passe de base libre (D-372)', () => {
           expect(reste).not.toContain(forme);
   });
 
-  it('MPB-6 : installation existante (ancien compose, mot de passe alphanumérique) mise à jour sans changer .env : démarre et lit ses données', async () => {
+  it('MPB-6-r1 : installation existante (ancien compose, mot de passe alphanumérique) mise à jour sans changer .env : démarre et lit ses données', async () => {
     const env = `POSTGRES_PASSWORD=ancienmdp42\nSESSION_SECRET=${SECRET}\n`;
     const volume = `ps-mpb-vol-${process.pid}`;
     volumes.push(volume);
-    const { services } = configCompose(projetCompose(env));
+    const p = projetCompose(env);
+    const { services } = configCompose(p);
     // Ancien compose (0fd73ce) : mêmes variables du service db, sans montage ; app avec le mot de passe dans l'URL.
     const dbAvant: Service = {
       environment: {
@@ -403,7 +425,7 @@ describe('Mot de passe de base libre (D-372)', () => {
       ...services.app!.environment,
       DATABASE_URL: urlAvant('ancienmdp42'),
     };
-    delete appAvant.PGPASSWORD;
+    delete appAvant.DATABASE_ACCES_FICHIER;
     const avant = await demarrerServeur(appAvant, portAvant);
     expect(await connexionAdmin(avant.port)).toBe(200);
     await avant.arreter();
@@ -415,7 +437,11 @@ describe('Mot de passe de base libre (D-372)', () => {
     );
     arreterDb(conteneurs.at(-1)!);
     const portApres = await demarrerDb(services.db!, { volume });
-    const apres = await demarrerServeur(services.app!.environment, portApres);
+    const DATABASE_ACCES_FICHIER = preparerAcces(p, services.role!, conteneurs.at(-1)!);
+    const apres = await demarrerServeur(
+      { ...services.app!.environment, DATABASE_ACCES_FICHIER },
+      portApres,
+    );
     expect(await connexionAdmin(apres.port)).toBe(200);
     expect(
       await requete(portApres, services.db!, "SELECT nom FROM utilisateur WHERE login = 'temoin'"),

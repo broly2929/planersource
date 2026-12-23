@@ -6,6 +6,7 @@ import { loginAsAdmin } from './helpers.js';
 import { preparer } from './lot1-helpers.js';
 import { remettreAdminSeul6a as remettreAdminSeul } from './lot6a-helpers.js';
 import { J06 } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul();
@@ -80,13 +81,14 @@ async function verifierTabulation(
   expect(apres).toContain(`Monter ${m.beta}`);
 }
 
-test('E2E-797-r4 : Accueil, administrateur : Tab ne s’arrête jamais sur la poignée « Déplacer » ; ni « Monter » ni « Descendre » sur l’Accueil (D-316)', async ({
+test('E2E-797-r5 : Accueil, administrateur : Tab ne s’arrête jamais sur la poignée « Déplacer » ; ni « Monter » ni « Descendre » sur l’Accueil (D-316)', async ({
   page,
   request,
 }) => {
   const m = await monde(request, '797');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   await expect(t.getByRole('link', { name: m.beta, exact: true })).toBeVisible();
   const poignee = t.getByRole('button', { name: `Déplacer ${m.beta}`, exact: true });

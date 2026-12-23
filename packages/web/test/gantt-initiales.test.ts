@@ -26,11 +26,11 @@ describe('Initiales du Gantt (lot 3d-1)', () => {
     }
   });
 
-  it('GEO-12 : libellé « AB, CD » ; lecture de initiales=1 dans l’adresse', () => {
+  it('GEO-12-r1 : libellé « AB, CD » ; lecture de initiales=0 dans l’adresse', () => {
     expect(libelleInitiales(['AB', 'CD'])).toBe('AB, CD');
     expect(libelleInitiales(['AB'])).toBe('AB');
     expect(libelleInitiales([])).toBe('');
-    expect(lireInitiales('1')).toBe(true);
-    for (const v of [null, '0', 'oui', '']) expect(lireInitiales(v)).toBe(false);
+    for (const v of [null, '1', 'oui', '']) expect(lireInitiales(v)).toBe(true);
+    expect(lireInitiales('0')).toBe(false);
   });
 });

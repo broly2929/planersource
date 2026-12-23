@@ -19,6 +19,7 @@ import { EMAIL_ALICE, EMAIL_CHEF_P } from './lot4b-helpers.js';
 import { confirmation, quitter, rester } from './garde-dialogue-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { JOUR_SP, monde4c, soumettreSemaine } from './recette-auto-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const J06 = '2027-01-06T10:00:00';
@@ -171,7 +172,7 @@ test('E2E-481 : ligne 63 : chef, « Tous les projets » après « Planning de »
   await expect(bouton(page, 'Mois')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('E2E-482-r2 : ligne 64 : chef, Accueil, « Tout déplier » : badge « Retard » sur l’activité en retard, cellule vide sur la ligne de projet', async ({
+test('E2E-482-r3 : ligne 64 : chef, Accueil, « Tout déplier » : badge « Retard » sur l’activité en retard, cellule vide sur la ligne de projet', async ({
   page,
   request,
 }) => {
@@ -186,7 +187,7 @@ test('E2E-482-r2 : ligne 64 : chef, Accueil, « Tout déplier » : badge « Reta
   await calculer(request, [m.projet.id]);
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
-  await expect(bouton(page, 'Tout replier')).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  await deplierTout(page); // D-502 : replié au chargement
   const tableau = page.getByRole('region', { name: 'Tableau du Gantt global', exact: true });
   const ligneActivite = tableau.getByRole('row').filter({ hasText: 'Livraison' });
   await expect(
@@ -214,7 +215,7 @@ async function ouvrirGantt(page: Page, projetId: number): Promise<void> {
   await page.locator('svg[data-zoom]').waitFor();
 }
 
-test('E2E-483-r2 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Cadrage 4 et +1, Conception 2 et −1 en couleur flag, Phase 1 vendu 6, jalon vide)', async ({
+test('E2E-483-r3 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Cadrage 4 et +1, Conception 2 et −1 en couleur flag, Phase 1 vendu 6, jalon vide)', async ({
   page,
   request,
 }) => {
@@ -235,13 +236,15 @@ test('E2E-483-r2 : ligne 73 : chef, Gantt du projet, colonnes Vendu et Marge (Ca
   await calculer(request, [m.projet.id]);
   await connecterAvec(page, m.emailChef);
   await ouvrirGantt(page, m.projet.id);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect(await cellule(page, 'Cadrage', 'Vendu')).toHaveText('4');
   await expect(await cellule(page, 'Cadrage', 'Marge')).toHaveText('1');
   await expect(await cellule(page, 'Conception', 'Vendu')).toHaveText('2');
   const marge = await cellule(page, 'Conception', 'Marge');
   await expect(marge).toHaveText('−1');
   await expect(marge).toHaveCSS('color', FLAG);
-  await expect(await cellule(page, 'Phase 1', 'Vendu')).toHaveText('6');
+  // Révision D-504 : la cellule d'une activité parente porte aussi son bouton de repli.
+  await expect(await cellule(page, 'Replier Phase 1 Phase 1', 'Vendu')).toHaveText('6');
   await expect(await cellule(page, 'Fin de phase 1', 'Vendu')).toHaveText('');
   await expect(await cellule(page, 'Fin de phase 1', 'Marge')).toHaveText('');
 });

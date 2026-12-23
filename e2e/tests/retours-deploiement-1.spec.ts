@@ -6,6 +6,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const RETABLIR = "Rétablir l'affichage par défaut";
@@ -28,10 +29,10 @@ const REGIONS: Record<Vue, string> = {
   accueil: 'Tableau du Gantt global',
   ressource: 'Tableau du planning de la ressource',
 };
-/** Colonnes par défaut, recopiées de D-227 (B). */
+/** Colonnes par défaut, recopiées de D-227 (B) et D-502 (sans Ressources). */
 const DEFAUTS: Record<Vue, string[]> = {
-  projet: ['WBS', 'Nom', 'Début', 'Fin', 'Ressources'],
-  accueil: ['Nom', 'Début', 'Fin', 'Ressources'],
+  projet: ['WBS', 'Nom', 'Début', 'Fin'],
+  accueil: ['Nom', 'Début', 'Fin'],
   // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
   ressource: ['Activité', 'Début', 'Fin'],
 };
@@ -70,8 +71,8 @@ const MENUS: Record<Vue, string[]> = {
   ressource: ['Début', 'Fin', 'Assigné', 'Réel', 'Reste', 'Drapeaux'],
 };
 const COCHEES: Record<Vue, string[]> = {
-  projet: ['Début', 'Fin', 'Ressources'],
-  accueil: ['Début', 'Fin', 'Ressources'],
+  projet: ['Début', 'Fin'],
+  accueil: ['Début', 'Fin'],
   ressource: ['Début', 'Fin'],
 };
 
@@ -104,7 +105,7 @@ async function attendre(page: Page, v: Vue) {
   const texte = v === 'ressource' ? '1 Tâche 01' : 'Tâche 01';
   await page.locator('svg[data-zoom]').waitFor();
   if (v === 'accueil') {
-    await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible();
+    await deplierTout(page); // D-502
   }
   await expect(zoneTableau(page, v).getByText(texte, { exact: true }).first()).toBeVisible();
 }
@@ -127,7 +128,7 @@ async function basculer(page: Page, titres: string[]) {
   await expect(menu(page)).toHaveCount(0);
 }
 
-test('E2E-623-r6 : colonnes par défaut des trois vues, sans stockage ; autres colonnes décochées au menu', async ({
+test('E2E-623-r7 : colonnes par défaut des trois vues, sans stockage ; autres colonnes décochées au menu', async ({
   page,
   request,
 }) => {
@@ -155,7 +156,7 @@ test('E2E-623-r6 : colonnes par défaut des trois vues, sans stockage ; autres c
   }
 });
 
-test("E2E-624-r1 : colonne Drapeaux absente par défaut, puis cochée par le menu (Gantt d'un projet)", async ({
+test("E2E-624-r2 : colonne Drapeaux absente par défaut, puis cochée par le menu (Gantt d'un projet)", async ({
   page,
   request,
 }) => {
@@ -168,21 +169,14 @@ test("E2E-624-r1 : colonne Drapeaux absente par défaut, puis cochée par le men
   expect(await entetes(page, 'projet')).toEqual([...DEFAUTS.projet, 'Drapeaux']);
 });
 
-test("E2E-625-r1 : « Rétablir l'affichage par défaut » donne les nouveaux défauts (Gantt d'un projet)", async ({
+test("E2E-625-r2 : « Rétablir l'affichage par défaut » donne les nouveaux défauts (Gantt d'un projet)", async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E625');
   await ouvrir(page, m, 'projet');
   await basculer(page, ['Drapeaux', 'Charge', 'Début']);
-  expect(await entetes(page, 'projet')).toEqual([
-    'WBS',
-    'Nom',
-    'Fin',
-    'Ressources',
-    'Charge',
-    'Drapeaux',
-  ]);
+  expect(await entetes(page, 'projet')).toEqual(['WBS', 'Nom', 'Fin', 'Charge', 'Drapeaux']);
   await ouvrirMenu(page);
   await menu(page).getByRole('menuitem', { name: RETABLIR, exact: true }).click();
   await expect.poll(() => entetes(page, 'projet')).toEqual(DEFAUTS.projet);
@@ -191,18 +185,18 @@ test("E2E-625-r1 : « Rétablir l'affichage par défaut » donne les nouveaux d�
 const CHOIX: Record<Vue, { basculer: string[]; attendu: string[] }> = {
   projet: {
     basculer: ['Début', 'Charge', 'Drapeaux'],
-    attendu: ['WBS', 'Nom', 'Fin', 'Ressources', 'Charge', 'Drapeaux'],
+    attendu: ['WBS', 'Nom', 'Fin', 'Charge', 'Drapeaux'],
   },
   accueil: {
     basculer: ['Fin', 'Avancement'],
-    attendu: ['Nom', 'Début', 'Ressources', 'Avancement'],
+    attendu: ['Nom', 'Début', 'Avancement'],
   },
   // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
   ressource: { basculer: ['Début', 'Reste'], attendu: ['Activité', 'Fin', 'Reste'] },
 };
 const NUMEROS: Record<Vue, string> = {
-  projet: 'E2E-626-r1',
-  accueil: 'E2E-627-r1',
+  projet: 'E2E-626-r2',
+  accueil: 'E2E-627-r2',
   ressource: 'E2E-628-r1',
 };
 

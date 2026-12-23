@@ -14,6 +14,7 @@ import { chefLecteur } from './lot6b-helpers.js';
 import { clore } from './lot2e-helpers.js';
 import { activiteAvec, calculer, jalonAvec, monde3b, sousProjet } from './lot3b-helpers.js';
 import { bandeauNonCalcule, remettreAdminSeul } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 
@@ -139,6 +140,7 @@ async function verifierMonde(page: Page, m: Monde): Promise<void> {
 async function ouvrirGantt(page: Page, m: Monde, email = m.emailChef): Promise<void> {
   await connecterAvec(page, email);
   await page.goto(gantt(m.projet.id));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await verifierMonde(page, m);
 }
 
@@ -154,7 +156,7 @@ async function dialoguePlanning(page: Page, nom: string, titre: string) {
 const TITRE_ACTIVITE = 'Modifier l’activité';
 const TITRE_JALON = 'Modifier le jalon';
 
-test('E2E-143-r1 : ↑ ↓ Échap : barre active, anneau, annonce, bornes, un seul arrêt de tabulation', async ({
+test('E2E-143-r2 : ↑ ↓ Échap : barre active, anneau, annonce, bornes, un seul arrêt de tabulation', async ({
   page,
   request,
 }) => {
@@ -189,7 +191,7 @@ test('E2E-143-r1 : ↑ ↓ Échap : barre active, anneau, annonce, bornes, un se
   expect(await zone(page).evaluate((el) => el.contains(document.activeElement))).toBe(false);
 });
 
-test('E2E-144-r2 : ← et → font défiler la zone, la barre active reste', async ({
+test('E2E-144-r3 : ← et → font défiler la zone, la barre active reste', async ({
   page,
   request,
 }) => {
@@ -227,7 +229,7 @@ test('E2E-144-r2 : ← et → font défiler la zone, la barre active reste', asy
   await activeEst(page, m.a.id);
 });
 
-test('E2E-145-r1 : la barre active est amenée dans la zone visible', async ({ page, request }) => {
+test('E2E-145-r2 : la barre active est amenée dans la zone visible', async ({ page, request }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   const m = await mondeClavier(request, 'E2E145', { avecF: true });
   await ouvrirGantt(page, m);
@@ -249,7 +251,7 @@ test('E2E-145-r1 : la barre active est amenée dans la zone visible', async ({ p
   await expect.poll(dedans).toBe(true);
 });
 
-test('E2E-146-r2 : Entrée ouvre « Modifier l’activité » ; enregistrer recharge le Gantt, bandeau, focus rendu', async ({
+test('E2E-146-r3 : Entrée ouvre « Modifier l’activité » ; enregistrer recharge le Gantt, bandeau, focus rendu', async ({
   page,
   request,
 }) => {
@@ -287,7 +289,7 @@ test('E2E-146-r2 : Entrée ouvre « Modifier l’activité » ; enregistrer rech
   await expect(planning.getByLabel('Début validé')).toHaveValue('2027/01/18');
 });
 
-test('E2E-147 : double-clic sur le losange d’un jalon ouvre « Modifier le jalon »', async ({
+test('E2E-147-r1 : double-clic sur le losange d’un jalon ouvre « Modifier le jalon »', async ({
   page,
   request,
 }) => {
@@ -309,7 +311,7 @@ test('E2E-147 : double-clic sur le losange d’un jalon ouvre « Modifier le jal
   await expect(planning.getByLabel('Date validée')).toHaveValue('2027/01/19');
 });
 
-test('E2E-148-r1 : Entrée puis Annuler : focus rendu à la zone, barre active gardée, rien d’envoyé', async ({
+test('E2E-148-r2 : Entrée puis Annuler : focus rendu à la zone, barre active gardée, rien d’envoyé', async ({
   page,
   request,
 }) => {
@@ -332,7 +334,7 @@ test('E2E-148-r1 : Entrée puis Annuler : focus rendu à la zone, barre active g
   expect(patchs.length).toBe(0);
 });
 
-test('E2E-149-r2 : le dialogue s’ouvre aussi sur un parent et sur une activité close', async ({
+test('E2E-149-r3 : le dialogue s’ouvre aussi sur un parent et sur une activité close', async ({
   page,
   request,
 }) => {
@@ -359,7 +361,7 @@ test('E2E-149-r2 : le dialogue s’ouvre aussi sur un parent et sur une activit�
   await expect(zone(page)).toBeFocused();
 });
 
-test('E2E-150-r2 : sans droit d’écriture, la barre est active et annoncée mais aucun dialogue ne s’ouvre', async ({
+test('E2E-150-r3 : sans droit d’écriture, la barre est active et annoncée mais aucun dialogue ne s’ouvre', async ({
   page,
   request,
 }) => {
@@ -380,7 +382,7 @@ test('E2E-150-r2 : sans droit d’écriture, la barre est active et annoncée ma
   await expect(dialogues(page)).toHaveCount(0);
 });
 
-test('E2E-151-r2 : refus réel dans le dialogue : il reste ouvert, base inchangée', async ({
+test('E2E-151-r3 : refus réel dans le dialogue : il reste ouvert, base inchangée', async ({
   page,
   request,
 }) => {
@@ -410,7 +412,7 @@ test('E2E-151-r2 : refus réel dans le dialogue : il reste ouvert, base inchang�
   expect(lignes.find((l) => l.id === m.a.id)?.debut_valide).toBe('2027-01-11');
 });
 
-test('E2E-152 : un clic sur une barre donne le focus et la rend active ; la synthèse d’un sous-projet ne change rien', async ({
+test('E2E-152-r1 : un clic sur une barre donne le focus et la rend active ; la synthèse d’un sous-projet ne change rien', async ({
   page,
   request,
 }) => {
@@ -432,7 +434,7 @@ test('E2E-152 : un clic sur une barre donne le focus et la rend active ; la synt
   await activeEst(page, m.p.id);
 });
 
-test('E2E-153 : Échap pendant un glisser l’annule : barre en place, aucun PATCH, barre active', async ({
+test('E2E-153-r1 : Échap pendant un glisser l’annule : barre en place, aucun PATCH, barre active', async ({
   page,
   request,
 }) => {
@@ -515,15 +517,16 @@ test('E2E-154 : calendrier par défaut illisible : alerte générique, aucun PAT
   await expect.poll(() => patchs.length, 'témoin positif').toBe(1);
 });
 
-test('E2E-155-r2 : l’Accueil ne change pas : ni barre active, ni annonce, ni dialogue ; témoin positif sur le projet', async ({
+test('E2E-155-r4 : l’Accueil ne change pas : ni barre active, ni annonce, ni dialogue ; témoin positif sur le projet', async ({
   page,
   request,
 }) => {
   const m = await mondeClavier(request, 'E2E155');
   await loginAsAdmin(page);
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier Projet E2E155`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   const zoneGlobale = page.getByRole('region', {
     name: 'Calendrier du Gantt global',
     exact: true,
@@ -542,13 +545,14 @@ test('E2E-155-r2 : l’Accueil ne change pas : ni barre active, ni annonce, ni d
 
   // Témoin positif : sur le Gantt du projet, la même séquence donne une barre active annoncée.
   await page.goto(gantt(m.projet.id));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await verifierMonde(page, m);
   await tabulerJusqua(page);
   await appuyer(page, 'ArrowDown');
   await activeEst(page, m.a.id);
 });
 
-test('E2E-156-r1 : au zoom mois, le clavier et le double-clic ouvrent le dialogue, sans PATCH', async ({
+test('E2E-156-r2 : au zoom mois, le clavier et le double-clic ouvrent le dialogue, sans PATCH', async ({
   page,
   request,
 }) => {
@@ -556,6 +560,7 @@ test('E2E-156-r1 : au zoom mois, le clavier et le double-clic ouvrent le dialogu
   const patchs = suivrePatchs(page);
   await connecterAvec(page, m.emailChef);
   await page.goto(gantt(m.projet.id, 'mois'));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await verifierMonde(page, m);
 
   await tabulerJusqua(page);

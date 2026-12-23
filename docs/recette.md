@@ -1882,6 +1882,8 @@ Prérequis : `npm run demo` puis `npm run dev:demo`. Aucun écran nouveau : le l
 
 ## Recette controleur-1 (D-433)
 
+(modifié par D-513 : plus de périmètre, le contrôleur lit tout ; jouer la recette controleur-4 pour ces points)
+
 Prérequis : `npm run demo` puis `npm run dev:demo`. API seule (écrans au lot controleur-2) : gestes par `curl` avec un cookie de session (`-c`/`-b`), ou par l'onglet Réseau du navigateur.
 
 1. En `admin` : `POST /api/utilisateurs` { login: 'ctrl', nom: 'Contrôleur', role: 'controleur_gestion', mot_de_passe: 'ctrl' }, puis `PUT /api/utilisateurs/<id>/perimetre` { projets: [<un projet racine>], peut_enregistrer_arretes: false }. Attendu : 201 puis 200, `projets` trié sans doublon.
@@ -1892,6 +1894,8 @@ Prérequis : `npm run demo` puis `npm run dev:demo`. API seule (écrans au lot c
 
 ## Recette controleur-2 (D-434)
 
+(modifié par D-513 : plus de périmètre, le contrôleur lit tout ; jouer la recette controleur-4 pour ces points)
+
 Prérequis : `npm run demo` puis `npm run dev:demo`.
 
 1. Connexion `admin` / `admin`, Utilisateurs, « Nouvel utilisateur » : rôle « Contrôleur de gestion ». Attendu : la liste affiche « Contrôleur de gestion » dans la colonne Rôle.
@@ -1901,6 +1905,8 @@ Prérequis : `npm run demo` puis `npm run dev:demo`.
 5. Pilotage. Attendu : bascule avec « Coût » (lignes du périmètre seulement), onglet « Bilan à date » sans « Enregistrer un bilan » ; après la case cochée par `admin` : bouton présent.
 
 ## Recette controleur-3 (D-435)
+
+(modifié par D-513 : plus de périmètre, le contrôleur lit tout ; jouer la recette controleur-4 pour ces points)
 
 Prérequis : `npm run demo` puis `npm run dev:demo`, connexion `admin` / `admin`.
 
@@ -2028,7 +2034,7 @@ Prérequis : `npm run demo:programme` puis `npm run dev:demo:programme` (grand j
 1. Pilotage du grand jeu, « Exporter CSV » en regroupement « Par projet ». Attendu : fichier obtenu plus vite qu'avant (1,45 s mesurées en D-427), mêmes lignes.
 2. Même écran, tableau en « Par projet » puis « Par ressource ». Attendu : affichage sans attente sensible, lignes dépliables comme avant.
 3. Démo, se connecter en `controle`. Attendu : menu « Accueil » et « Pilotage » seulement ; `/parametres` ou `/modeles` tapés dans l'adresse ramènent à l'Accueil.
-4. Fiche d'un projet du périmètre du contrôleur, menu « Colonnes ». Attendu : « Vendu », « Marge », « Coût planifié », « Coût à terminaison » proposés ; sur un projet hors périmètre, absents.
+4. Fiche d'un projet du périmètre du contrôleur, menu « Colonnes ». Attendu : « Vendu », « Marge », « Coût planifié », « Coût à terminaison » proposés ; sur un projet hors périmètre, absents (modifié par D-513 : proposés partout).
 5. Connecté en ressource, appeler `/api/utilisateurs/abc/efficacites` dans le navigateur. Attendu : 403 « Interdit ».
 
 
@@ -2141,3 +2147,110 @@ Prérequis : connexion administrateur.
 3. Modifier une personne, section « Champs libres », « Remplir les champs libres » : Site = Lyon, « Enregistrer ». Attendu : la section affiche Lyon, Badge reste « — ».
 4. Se connecter en chef de projet. Attendu : ces champs n'apparaissent nulle part.
 5. « Champs libres », supprimer « Site ». Attendu : la confirmation annonce qu'une valeur sera effacée ; ensuite la personne n'a plus que Badge.
+
+## Recette menu-preferences (D-500)
+
+1. Se déconnecter. Attendu : l'écran de connexion n'a que « Identifiant », « Mot de passe » et « Se connecter ».
+2. Se connecter. Attendu : en bas à gauche, « Préférences » fermé, « Se déconnecter » visible.
+3. Cliquer « Préférences ». Attendu : « Changer mon mot de passe », le mode d'affichage et la langue se déroulent ; un second clic les range.
+4. Choisir le mode sombre, puis se déconnecter. Attendu : l'écran de connexion reste sombre.
+
+## Recette actions-calendriers (D-501)
+
+Prérequis : connexion administrateur, un calendrier créé pour l'essai.
+
+1. Utilisateurs, onglet Calendriers. Attendu : colonne « Actions » à droite des jours fériés, un crayon et une corbeille par ligne.
+2. Crayon du calendrier d'essai : changer le nom, décocher un jour, « Enregistrer ». Attendu : la ligne montre le nouveau nom et les nouveaux jours.
+3. Corbeille du calendrier par défaut, confirmer. Attendu : refus expliqué dans la fenêtre, le calendrier est toujours là.
+4. Corbeille du calendrier d'essai, confirmer. Attendu : la ligne disparaît.
+
+## Recette gantt-defaut (D-502)
+
+Prérequis : `npm run demo` puis `npm run dev:demo` ; sur un navigateur où les colonnes ont déjà été réglées, menu « Colonnes », « Rétablir l'affichage par défaut ».
+
+1. Ouvrir l'Accueil. Attendu : vue « Mois », « Initiales » cochée, pas de colonne « Ressources », projets repliés.
+2. « Tout déplier ». Attendu : activités affichées, initiales à droite des barres.
+3. Ouvrir un projet, onglet Gantt. Attendu : vue « Mois », initiales affichées, pas de colonne « Ressources ».
+4. Décocher « Initiales », recharger la page. Attendu : elles restent masquées.
+5. Menu « Colonnes », cocher « Ressources », recharger. Attendu : la colonne reste affichée.
+
+## Recette deplacer-projet (D-503)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; une activité avec une personne assignée et des jours imputés, dans un projet ouvert.
+
+1. Projet de départ, onglet Planning, bouton « Déplacer » de l'activité. Attendu : une liste « Projet » avant « Activité parente », le projet courant choisi, « Déplacer » inactif.
+2. Choisir un autre projet. Attendu : « Activité parente » propose les activités de ce projet ; un texte prévient que les jours imputés, le réalisé et les coûts suivent.
+3. « Déplacer ». Attendu : l'activité disparaît du projet ; message vert avec le lien « Ouvrir ce projet ».
+4. Suivre le lien. Attendu : l'activité, ses sous-activités et la personne sont là ; la personne est dans l'onglet Affectations.
+5. Pilotage, Plan de charge, puis feuille de temps de la personne. Attendu : le réalisé, passé compris, est sous le nouveau projet.
+6. Onglet Historique des deux projets. Attendu : le déplacement y figure.
+
+## Recette repli-gantt (D-504)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur ; un projet avec des sous-activités.
+
+1. Ouvrir le projet, onglet Gantt. Attendu : seules les activités de premier niveau, une flèche devant celles qui ont des sous-activités.
+2. Cliquer une flèche. Attendu : ses sous-activités apparaissent, dans le tableau et dans le calendrier.
+3. « Tout déplier », puis « Tout replier ». Attendu : toutes les lignes, puis de nouveau le premier niveau ; les dates du calendrier ne bougent pas.
+4. Clic droit sur une activité repliée, « Nouvelle sous-activité ». Attendu : l'activité s'ouvre et montre la nouvelle ligne.
+5. Aller sur l'onglet Planning, revenir sur Gantt. Attendu : tout est de nouveau replié.
+
+## Recette compte-base-limite (D-506)
+
+Prérequis : installation Docker existante, sauvegarde faite ; mise à jour habituelle (docs/installation.md section 6), `.env` inchangé.
+
+1. `docker compose ps -a`. Attendu : `db` et `app` en `Up`, `role` en `Exited (0)`.
+2. `docker compose logs role`. Attendu : dernière ligne « Compte de base de l'application : planersource_app (droits limités). ».
+3. Se connecter à l'application, ouvrir un projet. Attendu : mêmes données qu'avant.
+4. `docker compose exec app env | grep PASSWORD`. Attendu : `POSTGRES_PASSWORD=` et `POSTGRES_APP_PASSWORD=`, vides.
+
+## Recette sur-mesure-1 (D-508)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur.
+
+1. Pilotage, onglet « Sur mesure ». Attendu : un tableau Projet, Équipe, Activité, Sous-activité, « Charge imputée à date », avec « Total » en bas.
+2. Liste « Vue », exemple « Temps imputé par équipe et par projet ». Attendu : une ligne par équipe, une colonne par projet.
+3. « Ajouter une ligne » : Activité, puis la faire passer devant avec sa flèche de gauche. Attendu : le tableau suit aussitôt.
+4. « Valeur » : Charge restante, « Découpage » : Par exercice. Attendu : une colonne par exercice, puis « Total ».
+5. « Enregistrer la vue », lui donner un nom, changer d'onglet, revenir et la choisir. Attendu : les mêmes choix reviennent.
+6. « Exporter CSV ». Attendu : le même tableau dans le fichier, avec les libellés répétés sur chaque ligne.
+
+## Recette sur-mesure-2 (D-509)
+
+Prérequis : comme la recette sur-mesure-1.
+
+1. Utilisateurs, « Modifier » une personne qui a des jours imputés, section « Situation », « Ajouter une situation » : une date passée, « Externe », un site d'origine. Attendu : la ligne apparaît avec le site.
+2. Pilotage, « Sur mesure », exemple « Temps imputé par équipe, interne ou externe, et par projet ». Attendu : la charge de cette personne passe sous « Externe » à partir de la date, « Non précisé » avant.
+3. « Ajouter une ligne » : Site d'origine. Attendu : une colonne de plus, « Non précisé » pour les autres.
+4. Même exemple avec un chef de projet. Attendu : les mêmes totaux, aucun nom.
+5. Avec le compte contrôleur de gestion. Attendu : les mêmes lignes et les mêmes totaux, aucun nom (modifié par D-512).
+
+## Recette sur-mesure-3 (D-510)
+
+Prérequis : `npm run demo:programme` puis `npm run dev:demo:programme`, connexion administrateur.
+
+1. Dans un projet, créer les jalons « Alpha 1 », « Alpha 2 » et « Beta », à des dates différentes. Pilotage, « Sur mesure », filtrer sur ce projet, « Découpage » : Par jalon. Attendu : une colonne par jalon dans l'ordre des dates, puis « Après le dernier jalon » s'il reste de la charge.
+2. « Découpage » : Par maturité. Attendu : une seule colonne « Alpha » qui réunit les deux.
+3. Menu « Jalons », ne garder que « Beta ». Attendu : la colonne « Beta » compte tout ce qui précède sa date.
+4. « Exporter CSV ». Attendu : les mêmes colonnes.
+
+## Recette sur-mesure-4 (D-511)
+
+Prérequis : comme la recette sur-mesure-3.
+
+1. Liste « Vue », exemple « Personnes par projet et par mois ». Attendu : des aires empilées, une couleur par projet, le tableau dessous.
+2. Passer sur le graphique, ou le choisir puis flèches gauche et droite. Attendu : les valeurs du mois visé.
+3. « Graphique » : Histogramme empilé. Attendu : une colonne par mois, sans nouveau chargement.
+4. Mode sombre (« Préférences »). Attendu : des couleurs lisibles.
+5. « Découpage » : Par projet. Attendu : le graphique disparaît ; le rechoisir remet « Par mois ».
+
+## Recette controleur-4 (D-513)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion avec le compte `controle` (contrôleur de gestion).
+
+1. Accueil, ouvrir un projet quelconque. Attendu : « Lecture seule », onglets Planning, Gantt, Affectations et Historique, « Totaux du projet » ; aucun bouton pour créer, modifier, supprimer ou calculer.
+2. Onglet « Affectations ». Attendu : le taux du jour de chaque personne, aucune action.
+3. Pilotage, Plan de charge, bascule Coût. Attendu : tous les projets.
+4. « Exporter les imputations », choisir une période, « Exporter ». Attendu : un fichier CSV avec les imputations de tous les projets.
+5. Accueil, planning d'une personne absente. Attendu : au survol d'un jour d'absence, « Absence » sans le motif.
+6. Connexion administrateur, Utilisateurs, crayon du contrôleur. Attendu : section « Contrôle de gestion » avec la seule case « Peut enregistrer des bilans ».

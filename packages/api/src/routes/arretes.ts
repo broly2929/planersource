@@ -8,7 +8,7 @@ import { produireCsv } from '../export/csv.js';
 import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin } from './acces.js';
 import { requireMontants } from '../droits/montants.js';
-import { peutEnregistrerArretes } from '../planning/perimetre.js';
+import { lireReglage } from '../planning/reglage-controleur.js';
 import { libellesDans, textesRequete } from '../langue/serveur.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { lireParametresPlan } from './plan-de-charge.js';
@@ -55,7 +55,10 @@ export function arretesRoutes(
   app.post('/api/arretes', { preHandler: requireMontants }, async (request, reply) => {
     // D-433 point 6 : le contrôleur de gestion enregistre un arrêté seulement si l'administrateur l'a permis.
     const user = request.user!;
-    if (user.role === 'controleur_gestion' && !(await peutEnregistrerArretes(pool, user.id))) {
+    if (
+      user.role === 'controleur_gestion' &&
+      !(await lireReglage(pool, user.id)).peut_enregistrer_arretes
+    ) {
       return reply.code(403).send({ erreur: 'Interdit' });
     }
     const body = corps.safeParse(request.body);

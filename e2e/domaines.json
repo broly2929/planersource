@@ -7,6 +7,7 @@
     "lot5b.spec.ts",
     "lot5i.spec.ts",
     "mdp-libre.spec.ts",
+    "menu-preferences.spec.ts",
     "mot-de-passe.spec.ts",
     "pile-worker.spec.ts",
     "rex2.spec.ts",
@@ -53,14 +54,17 @@
     "suppression-utilisateur.spec.ts",
     "taux-2.spec.ts",
     "situations.spec.ts",
+    "sur-mesure-situation.spec.ts",
     "champs-libres.spec.ts",
     "profil-conges.spec.ts",
     "libelles.spec.ts",
     "conges-previsionnels.spec.ts",
-    "feries-pays.spec.ts"
+    "feries-pays.spec.ts",
+    "actions-calendriers.spec.ts"
   ],
   "projets": [
     "modele-parent.spec.ts",
+    "deplacer-projet.spec.ts",
     "equipe-activite.spec.ts",
     "affectation-masse.spec.ts",
     "bornes-affectation.spec.ts",
@@ -102,7 +106,9 @@
     "surcharge-accueil.spec.ts",
     "taille-affichage.spec.ts",
     "taux-2.spec.ts",
-    "rapidite-1.spec.ts"
+    "rapidite-1.spec.ts",
+    "gantt-defaut.spec.ts",
+    "repli-gantt.spec.ts"
   ],
   "gantt": [
     "abandon-chargement.spec.ts",
@@ -160,7 +166,9 @@
     "imputation-auto-2.spec.ts",
     "imputation-auto-3.spec.ts",
     "imputation-auto-4.spec.ts",
-    "absences-mois-et-case-auto.spec.ts"
+    "absences-mois-et-case-auto.spec.ts",
+    "gantt-defaut.spec.ts",
+    "repli-gantt.spec.ts"
   ],
   "planning-manuel": [
     "absences.spec.ts",
@@ -188,6 +196,8 @@
     "focus-dialogues.spec.ts",
     "gantt-colonnes-2.spec.ts",
     "gantt-colonnes.spec.ts",
+    "gantt-defaut.spec.ts",
+    "repli-gantt.spec.ts",
     "lisibilite.spec.ts",
     "lot6e.spec.ts",
     "notes.spec.ts",
@@ -287,7 +297,9 @@
     "surcharge-accueil.spec.ts",
     "taux-2.spec.ts",
     "version.spec.ts",
-    "rapidite-1.spec.ts"
+    "rapidite-1.spec.ts",
+    "gantt-defaut.spec.ts",
+    "repli-gantt.spec.ts"
   ],
   "plan-de-charge": [
     "absences-suite.spec.ts",
@@ -322,7 +334,11 @@
     "imputation-auto-3.spec.ts",
     "imputation-auto-4.spec.ts",
     "absences-mois-et-case-auto.spec.ts",
-    "conges-previsionnels.spec.ts"
+    "conges-previsionnels.spec.ts",
+    "sur-mesure.spec.ts",
+    "sur-mesure-jalons.spec.ts",
+    "sur-mesure-graphique.spec.ts",
+    "sur-mesure-situation.spec.ts"
   ],
   "vue-ressource": [
     "accueil-liens.spec.ts",

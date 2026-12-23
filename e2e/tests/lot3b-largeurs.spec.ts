@@ -3,6 +3,7 @@ import { connecterAvec } from './lot1-helpers.js';
 import { colonnesCompletes } from './colonnes-completes.js';
 import { activite, poserSaisies } from './lot2e-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 /*
  * Largeurs du Gantt (D-069, SPEC §6 Affichage 15 et 16). Mesures par boundingBox et clientWidth, à 1440 puis
@@ -58,6 +59,7 @@ async function ouvrir(page: Page, projetId: number, largeur: number, zoom = 'sem
   await page.setViewportSize({ width: largeur, height: 800 });
   await page.goto(`/projets/${projetId}?onglet=gantt&zoom=${zoom}`);
   await page.locator('svg[data-zoom]').waitFor();
+  await deplierTout(page); // D-504 : replié à l’ouverture
 }
 
 const boite = async (l: Locator) => {
@@ -104,7 +106,7 @@ for (const largeur of LARGEURS) {
     }
   });
 
-  test(`E2E-41b-r1 (${largeur} px) : WBS et Nom entièrement visibles sur toutes les lignes, dont le nom de 60 caractères`, async ({
+  test(`E2E-41b-r2 (${largeur} px) : WBS et Nom entièrement visibles sur toutes les lignes, dont le nom de 60 caractères`, async ({
     page,
     request,
   }) => {

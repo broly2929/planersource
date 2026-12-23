@@ -30,6 +30,7 @@ import {
   remettreAdminSeul,
 } from './lot3c-helpers.js';
 import { fermerEnAbandonnant } from './garde-dialogue-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const TITRE_ACTIVITE = 'Modifier l’activité';
@@ -220,6 +221,7 @@ async function ouvrir(page: Page, m: Monde, options: { email?: string; zoom?: st
   await surveillerMenuNavigateur(page);
   await connecterAvec(page, options.email ?? m.emailChef);
   await page.goto(gantt(m.projet.id, options.zoom));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect(barre(page, m.q.id)).toHaveAttribute('aria-label', BARRE_Q);
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
 }
@@ -252,7 +254,7 @@ async function glisser(page: Page, source: string, cible: string, fy: number) {
   await laisserPasser(page);
 }
 
-test('E2E-194-r1 : menu au clic droit sur une ligne d’activité ou de jalon (tableau) et sur une barre ou un losange (SVG), tous zooms ; aucun sur un sous-projet', async ({
+test('E2E-194-r2 : menu au clic droit sur une ligne d’activité ou de jalon (tableau) et sur une barre ou un losange (SVG), tous zooms ; aucun sur un sous-projet', async ({
   page,
   request,
 }) => {
@@ -268,6 +270,7 @@ test('E2E-194-r1 : menu au clic droit sur une ligne d’activité ou de jalon (t
   for (const zoom of ['jour', 'semaine', 'mois']) {
     if (zoom !== 'jour') {
       await page.goto(gantt(m.projet.id, zoom));
+      await deplierTout(page); // D-504 : replié à l’ouverture
       await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
     }
     const cibles: [string, Locator][] = [
@@ -295,7 +298,7 @@ test('E2E-194-r1 : menu au clic droit sur une ligne d’activité ou de jalon (t
   expect(await etatBase(request, m.projet.id)).toBeTruthy();
 });
 
-test('E2E-195-r2 : aucun menu pour un chef en lecture seule, un modèle ni l’Accueil ; témoin positif : le chef l’a', async ({
+test('E2E-195-r4 : aucun menu pour un chef en lecture seule, un modèle ni l’Accueil ; témoin positif : le chef l’a', async ({
   page,
   request,
 }) => {
@@ -331,16 +334,17 @@ test('E2E-195-r2 : aucun menu pour un chef en lecture seule, un modèle ni l’A
   // Accueil : Gantt global déplié, ligne d'activité affichée, aucun menu.
   await page.goto('/');
   const global = page.getByRole('region', { name: 'Tableau du Gantt global', exact: true });
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: 'Replier Projet E2E195', exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   const ligneQ = global.getByRole('row').filter({ hasText: 'Tâche Q' });
   await expect(ligneQ).toHaveCount(1);
   expect(await clicDroit(page, ligneQ)).toBe(false);
   await expect(menu(page)).toHaveCount(0);
 });
 
-test('E2E-196 : entrées du menu dans l’ordre selon la ligne : activité (3), jalon (2, sans sous-activité), tableau et SVG', async ({
+test('E2E-196-r1 : entrées du menu dans l’ordre selon la ligne : activité (3), jalon (2, sans sous-activité), tableau et SVG', async ({
   page,
   request,
 }) => {
@@ -365,7 +369,7 @@ test('E2E-196 : entrées du menu dans l’ordre selon la ligne : activité (3), 
   }
 });
 
-test('E2E-197-r2 : Maj+F10 ou touche Menu sur la barre active ouvre le menu sur cette barre ; rien sans barre active ni pour un chef en lecture seule', async ({
+test('E2E-197-r3 : Maj+F10 ou touche Menu sur la barre active ouvre le menu sur cette barre ; rien sans barre active ni pour un chef en lecture seule', async ({
   page,
   request,
 }) => {
@@ -414,7 +418,7 @@ test('E2E-197-r2 : Maj+F10 ou touche Menu sur la barre active ouvre le menu sur 
   await expect(menu(page)).toHaveCount(0);
 });
 
-test('E2E-198-r1 : Échap ferme le menu et rend le focus à la zone d’origine, sans requête d’écriture', async ({
+test('E2E-198-r2 : Échap ferme le menu et rend le focus à la zone d’origine, sans requête d’écriture', async ({
   page,
   request,
 }) => {
@@ -448,7 +452,7 @@ test('E2E-198-r1 : Échap ferme le menu et rend le focus à la zone d’origine,
   expect(await ordre(page)).toEqual(ORDRE_INITIAL);
 });
 
-test('E2E-199-r1 : « Nouvelle activité » : POST de corps exact (rang de la ligne + 1), ordre, bandeau sans contour, barre active gardée, focus rendu', async ({
+test('E2E-199-r2 : « Nouvelle activité » : POST de corps exact (rang de la ligne + 1), ordre, bandeau sans contour, barre active gardée, focus rendu', async ({
   page,
   request,
 }) => {
@@ -514,7 +518,7 @@ test('E2E-199-r1 : « Nouvelle activité » : POST de corps exact (rang de la li
   expect(r.calculs.length).toBe(0);
 });
 
-test('E2E-200-r1 : « Nouveau jalon » depuis le tableau et « Nouvelle activité » depuis un losange : corps exacts, ordre', async ({
+test('E2E-200-r2 : « Nouveau jalon » depuis le tableau et « Nouvelle activité » depuis un losange : corps exacts, ordre', async ({
   page,
   request,
 }) => {
@@ -568,7 +572,7 @@ test('E2E-200-r1 : « Nouveau jalon » depuis le tableau et « Nouvelle activit�
   await expect(calendrier(page)).toBeFocused();
 });
 
-test('E2E-201-r1 : « Nouvelle sous-activité » : dernier enfant, corps sans rang, retrait d’un niveau', async ({
+test('E2E-201-r2 : « Nouvelle sous-activité » : dernier enfant, corps sans rang, retrait d’un niveau', async ({
   page,
   request,
 }) => {
@@ -622,7 +626,7 @@ test('E2E-201-r1 : « Nouvelle sous-activité » : dernier enfant, corps sans ra
     ]);
 });
 
-test('E2E-202-r1 : pas de case « Recalcul automatique » : une création par le menu, aucun calcul, bandeau (D-318)', async ({
+test('E2E-202-r2 : pas de case « Recalcul automatique » : une création par le menu, aucun calcul, bandeau (D-318)', async ({
   page,
   request,
 }) => {
@@ -658,7 +662,7 @@ test('E2E-202-r1 : pas de case « Recalcul automatique » : une création par le
   expect(r.ordre.length).toBe(1);
 });
 
-test('E2E-203-r4 : refus réels dans le dialogue laissé ouvert (parent assigné, parent clos), base inchangée ; témoin positif', async ({
+test('E2E-203-r5 : refus réels dans le dialogue laissé ouvert (parent assigné, parent clos), base inchangée ; témoin positif', async ({
   page,
   request,
 }) => {
@@ -709,7 +713,7 @@ test('E2E-203-r4 : refus réels dans le dialogue laissé ouvert (parent assigné
   await expect.poll(() => ordre(page)).toContain('3.1 Fille R');
 });
 
-test('E2E-204-r3 : bouton « Copier » après « Initiales » pour le chef et l’administrateur ; absent pour un chef en lecture seule et un modèle', async ({
+test('E2E-204-r4 : bouton « Copier » après « Initiales » pour le chef et l’administrateur ; absent pour un chef en lecture seule et un modèle', async ({
   page,
   request,
 }) => {
@@ -720,6 +724,7 @@ test('E2E-204-r3 : bouton « Copier » après « Initiales » pour le chef et l�
 
   for (const zoom of ['jour', 'semaine', 'mois']) {
     await page.goto(gantt(m.projet.id, zoom));
+    await deplierTout(page); // D-504 : replié à l’ouverture
     await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
     await expect(boutonCopier(page), zoom).toHaveCount(1);
     await expect(boutonCopier(page).locator('svg.lucide-copy'), zoom).toHaveCount(1);
@@ -730,6 +735,9 @@ test('E2E-204-r3 : bouton « Copier » après « Initiales » pour le chef et l�
   await initiales.focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Colonnes', exact: true })).toBeFocused();
+  // Révision D-504 : « Tout replier » suit « Colonnes ».
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Tout replier', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(boutonCopier(page)).toBeFocused();
   // Révision -r3 (D-031, D-245 (6)) : « Exporter les coûts » est dans « Totaux du projet », avant le tableau.
@@ -742,6 +750,7 @@ test('E2E-204-r3 : bouton « Copier » après « Initiales » pour le chef et l�
   await page.context().clearCookies();
   await loginAsAdmin(page);
   await page.goto(gantt(m.projet.id));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
   await expect(boutonCopier(page)).toHaveCount(1);
 
@@ -761,7 +770,7 @@ test('E2E-204-r3 : bouton « Copier » après « Initiales » pour le chef et l�
   await expect(boutonCopier(page)).toHaveCount(0);
 });
 
-test('E2E-205 : dialogue de copie du Gantt : titre, valeurs préremplies, case « Enregistrer comme modèle » pour l’administrateur seul', async ({
+test('E2E-205-r1 : dialogue de copie du Gantt : titre, valeurs préremplies, case « Enregistrer comme modèle » pour l’administrateur seul', async ({
   page,
   request,
 }) => {
@@ -780,6 +789,7 @@ test('E2E-205 : dialogue de copie du Gantt : titre, valeurs préremplies, case �
   await page.context().clearCookies();
   await loginAsAdmin(page);
   await page.goto(gantt(m.projet.id));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
   await boutonCopier(page).click();
   await expect(d).toBeVisible();
@@ -792,7 +802,7 @@ test('E2E-205 : dialogue de copie du Gantt : titre, valeurs préremplies, case �
   expect(r.copies.length).toBe(0);
 });
 
-test('E2E-206-r1 : copie faite à l’écran depuis le Gantt (chef) : POST de corps exact, navigation, Gantt de la copie, source inchangée', async ({
+test('E2E-206-r2 : copie faite à l’écran depuis le Gantt (chef) : POST de corps exact, navigation, Gantt de la copie, source inchangée', async ({
   page,
   request,
 }) => {
@@ -826,6 +836,7 @@ test('E2E-206-r1 : copie faite à l’écran depuis le Gantt (chef) : POST de co
   ).toBeVisible();
 
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect
     .poll(async () => (await ordre(page)).filter((l) => !l.startsWith('—')))
     .toEqual(ORDRE_INITIAL.filter((l) => !l.startsWith('—')));
@@ -833,7 +844,7 @@ test('E2E-206-r1 : copie faite à l’écran depuis le Gantt (chef) : POST de co
   expect(await etatBase(request, m.projet.id)).toEqual(base);
 });
 
-test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (administrateur) : corps, fiche du modèle sans « Copier » ni poignée, écran « Modèles »', async ({
+test('E2E-207-r2 : copie « Enregistrer comme modèle » depuis le Gantt (administrateur) : corps, fiche du modèle sans « Copier » ni poignée, écran « Modèles »', async ({
   page,
   request,
 }) => {
@@ -843,6 +854,7 @@ test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (admini
   await page.context().clearCookies();
   await loginAsAdmin(page);
   await page.goto(gantt(m.projet.id));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
   await boutonCopier(page).click();
   const d = page.getByRole('dialog', { name: 'Copier Projet E2E207', exact: true });
@@ -872,7 +884,7 @@ test('E2E-207-r1 : copie « Enregistrer comme modèle » depuis le Gantt (admini
   await expect(page.getByRole('row', { name: /Copie de Projet E2E207/ })).toBeVisible();
 });
 
-test('E2E-208-r5 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
+test('E2E-208-r6 : parcours complet à l’écran (chaîne d’E2E-192), puis création par le menu contextuel et copie depuis le Gantt', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -960,6 +972,7 @@ test('E2E-208-r5 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
 
   // Calcul depuis le Gantt.
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'Jour' }).click();
   await boutonsCalculer(page).first().click();
   const calcul2 = dialogueCalcul(page);
@@ -1028,6 +1041,7 @@ test('E2E-208-r5 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
   await dialogue.getByRole('button', { name: 'Déplacer', exact: true }).click();
   await expect(dialogue).toHaveCount(0);
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect
     .poll(() => ordre(page))
     .toEqual(['1 Phase 3F-208', '1.1 Tâche 3F-208', '2 Tâche bis 3F-208']);
@@ -1052,6 +1066,7 @@ test('E2E-208-r5 : parcours complet à l’écran (chaîne d’E2E-192), puis cr
     page.getByRole('heading', { name: 'Copie de Projet 3F-208', level: 1 }),
   ).toBeVisible();
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect
     .poll(() => ordre(page))
     .toEqual(['1 Phase 3F-208', '1.1 Tâche 3F-208', '2 Tâche bis 3F-208', '3 Jalon 3F-208']);

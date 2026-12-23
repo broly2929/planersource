@@ -19,10 +19,10 @@ export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: Ap
       const user = request.user!;
       if (!roleVoitMontants(user)) return reply.code(403).send({ erreur: 'Interdit' });
       // 404 si le projet est illisible ; 403 si l'utilisateur n'en voit pas les montants (lecture seule, sauf le
-      // contrôleur de gestion sur son périmètre, D-433 point 5)
+      // contrôleur de gestion, D-513)
       const acces = await verdictProjet(pool, user, identifiant(request.params.id), false);
       if (acces.verdict) return refuser(reply, acces.verdict);
-      if (!voitMontants(user, acces.peutEcrire, acces.dansPerimetre)) {
+      if (!voitMontants(user, acces.peutEcrire)) {
         return reply.code(403).send({ erreur: 'Interdit' });
       }
       const jour = jourDuServeur();
@@ -34,7 +34,6 @@ export function exportCoutsRoutes(app: FastifyInstance, { pool, aujourdhui }: Ap
         acces.projet,
         jour,
         libellesDans(textes, libellesDeEtat(parametres)),
-        acces.dansPerimetre,
         textes,
       );
       return reply

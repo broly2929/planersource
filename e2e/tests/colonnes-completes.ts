@@ -4,10 +4,20 @@
 // un choix déjà posé.
 import type { Page } from '@playwright/test';
 
-/** Colonnes au choix affichées avant D-227 : toutes, sauf Charge, Avancement, Réel, Vendu et Marge de l'Accueil. */
+/** Colonnes au choix affichées avant D-227 : toutes, sauf Charge, Avancement, Réel, Vendu et Marge de l'Accueil ; Ressources comprise (D-502). */
 export const COLONNES_AU_CHOIX = {
-  projet: ['planification', 'debut', 'fin', 'charge', 'vendu', 'marge', 'avancement', 'drapeaux'],
-  accueil: ['debut', 'fin', 'drapeaux'],
+  projet: [
+    'planification',
+    'debut',
+    'fin',
+    'ressources',
+    'charge',
+    'vendu',
+    'marge',
+    'avancement',
+    'drapeaux',
+  ],
+  accueil: ['debut', 'fin', 'ressources', 'drapeaux'],
   ressource: ['debut', 'fin', 'assigne', 'reel', 'reste', 'drapeaux'],
 } as const;
 
@@ -45,6 +55,21 @@ export async function sansColonneRessources(page: Page): Promise<void> {
           cle,
           JSON.stringify({ ...base, colonnes: { ...colonnes, ressources: false } }),
         );
+      } catch {
+        /* stockage indisponible : défauts */
+      }
+    }
+  });
+}
+
+/** D-502 : colonne « Ressources » cochée (Gantt d'un projet et Accueil), sans écraser un choix déjà posé. */
+export async function avecColonneRessources(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    for (const vue of ['projet', 'accueil']) {
+      const cle = `planersource.gantt.${vue}`;
+      try {
+        if (window.localStorage.getItem(cle) !== null) continue;
+        window.localStorage.setItem(cle, JSON.stringify({ colonnes: { ressources: true } }));
       } catch {
         /* stockage indisponible : défauts */
       }

@@ -10,11 +10,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { E2E_ADMIN } from './credentials.js';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { releverEcran, type Releve } from './mode-releve.js';
-import { allerA, J06 } from './lot3c-helpers.js';
+import { J06 } from './lot3c-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const FICHIER = fileURLToPath(new URL('./mode-reference-clair.json', import.meta.url));
 const VERT = {
@@ -45,13 +47,18 @@ async function releverTout(page: Page, projetId: number): Promise<Releve> {
   const tout: Releve = {};
   const ajouter = async (nom: string): Promise<void> => {
     await attendre(page);
+    // Menu déroulé (D-500) : la référence a « Changer mon mot de passe » dans la barre latérale.
+    if (nom !== 'Connexion') await ouvrirPreferences(page);
     for (const [cle, v] of Object.entries(await releverEcran(page))) tout[`${nom} :: ${cle}`] = v;
   };
   await loginAsAdmin(page);
-  await allerA(page, 'Accueil');
+  // D-502 : la référence date des anciens défauts (semaine, Ressources, Accueil déplié, Gantt sans initiales).
+  await page.goto('/?zoom=semaine');
+  await deplierTout(page);
   await ajouter('Accueil');
-  await page.goto(`/projets/${projetId}?onglet=gantt`);
+  await page.goto(`/projets/${projetId}?onglet=gantt&zoom=semaine&initiales=0`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await deplierTout(page); // D-504
   await ajouter('Gantt');
   await page.goto('/pilotage');
   await expect(page.getByRole('heading', { level: 1, name: 'Pilotage' })).toBeVisible();
@@ -81,11 +88,12 @@ test.afterEach(async ({ request }) => {
   await remettreAdminSeul6b();
 });
 
-test('SMB-5-r7 : mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis thème « Vert »)', async ({
+test('SMB-5-r10 : mode clair : couleurs calculées de six écrans identiques à la référence (sans couleurs, puis thème « Vert »)', async ({
   page,
   request,
 }) => {
   test.setTimeout(120_000);
+  await avecColonneRessources(page);
   const m = await monde3b(request, 'Ref', ['Alice', 'Bob']);
   const p = m.projet.id;
   const a = await activiteAvec(request, p, 'Tâche A');

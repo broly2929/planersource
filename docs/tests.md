@@ -668,7 +668,7 @@ Utilisateur (POST et PATCH /api/utilisateurs) :
 | initiales | Initiales, facultatives (création, modification) ; colonne « Initiales » (D-077) ; écran consommateur : texte à droite des barres du Gantt du projet et de l'Accueil, case « Initiales » (lot 3d-1, D-088 (2)) | E2E-71, E2E-72, E2E-125, E2E-129, E2E-130, E2E-131 |
 | mot_de_passe | Mot de passe (création) ; Nouveau mot de passe, facultatif (modification) | E2E-46, E2E-53, E2E-69, E2E-70 |
 | role | Rôle (création, modification) ; valeur `leader_metier` : « Leader métier » dans les deux listes et dans la colonne Rôle (D-268) ; valeur `controleur_gestion` : « Contrôleur de gestion » (D-434) | E2E-46, E2E-48, E2E-704, E2E-706, E2E-704-r1, E2E-1048 |
-| projets, peut_enregistrer_arretes (PUT /api/utilisateurs/:id/perimetre) | Section « Périmètre » du dialogue « Modifier l'utilisateur » : cases des projets racines, case « Peut enregistrer des bilans » (D-434) | E2E-1048, E2E-1052 |
+| peut_enregistrer_arretes (PUT /api/utilisateurs/:id/reglage-controleur) | Section « Contrôle de gestion » du dialogue « Modifier » d'un contrôleur : case « Peut enregistrer des bilans » (D-434, D-513) | E2E-1052-r1 |
 | est_ressource | Ressource planifiable (création, modification) | E2E-47, E2E-48, E2E-51 |
 | capacite | Capacité (j/jour) (création, modification) | E2E-46, E2E-49 |
 | calendrier_id | Calendrier (création, modification) | E2E-46, E2E-49 |
@@ -7743,6 +7743,7 @@ Couverture des champs (rapidite-2, D-480) : aucun champ modifiable nouveau.
 |---|---|---|---|---|
 | AMJ-6 | Jour court : « 4 janv. » à « 4 déc. », « Mon 11 Jan » en anglais | §8 point 13 f | dates-courtes | packages/web/test/dates.test.ts |
 | E2E-1110-r1 | (révision : lignes comptées sur le texte, tag `tests-dates-courtes-r1`) Feuille de temps, en-têtes des jours : « lun. » puis « 14 sept. », deux lignes, sans débordement (1440 et 1024 px) | §8 point 13 f | dates-courtes | e2e/tests/feuille-1024.spec.ts |
+| E2E-1170 | (voie rapide entetes-feuille, D-499) Feuille de temps, en-têtes des jours en mars, mois abrégé le plus large en DejaVu Sans : « 23 mars » sur une ligne, sans débordement (1440 et 1024 px) | §8 point 13 f | entetes-feuille | e2e/tests/feuille-1024.spec.ts |
 
 Révisions (D-271, D-474) : les tests existants qui attendent un jour court l'attendent en lettres (« lun. 01/12 » → « lun. 12 janv. ») ; même jour, identifiants gardés (AMJ-1, FTE-6, CHF-5 et les e2e de la feuille de temps).
 
@@ -7893,3 +7894,284 @@ Révision du lot champs-libres (D-271, tag `tests-champs-libres`) : GFM-1-r6 (`r
 Révisions (D-271, tag `tests-rex-securite-r1`) : SIM-19-r1 (`charge_assignee` exigée dans le corps, la requête partait en 400) ; AEQ-7-r1 (type du rôle, assertions inchangées).
 
 Révision (D-031, tag `tests-rex-relecture-r1`) : E2E-3-r2 (la ligne créée se cherche par le nom et le rôle, `/^Bob E2E Ressource/`, avant `/bob-e2e@example\.test/` : colonne « Email » retirée de la liste à la demande du porteur, D-493), fichier e2e/tests/login.spec.ts.
+
+## Lots menu-preferences (D-500), actions-calendriers (D-501), gantt-defaut (D-502) : identifiants déclarés avant l'écriture des tests
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| E2E-1171 | Écran de connexion : ni choix de langue, ni choix du mode ; langue et mode du poste gardés | §8 point 14 a | menu-preferences | e2e/tests/menu-preferences.spec.ts |
+| E2E-1172 | « Préférences » : fermé au chargement, déroulé au clic et au clavier, trois commandes, refermé ; « Se déconnecter » toujours visible ; administrateur et ressource | §8 point 14 b | menu-preferences | e2e/tests/menu-preferences.spec.ts |
+| E2E-1173 | Liste des calendriers : « Modifier <nom> » change le nom et les jours travaillés, effet lu dans la liste et sur la page du calendrier | §3 REX-5, D-501 | actions-calendriers | e2e/tests/actions-calendriers.spec.ts |
+| E2E-1174 | Liste des calendriers : « Supprimer <nom> » après confirmation ; calendrier par défaut et calendrier utilisé refusés avec leur raison, toujours en base | §3 REX-5, D-501 | actions-calendriers | e2e/tests/actions-calendriers.spec.ts |
+| GDF-1 | Zoom absent ou inconnu : mois ; jour, semaine, mois relus tels quels | §6 points 1 et 4, D-502 | gantt-defaut | packages/web/test/gantt-defaut.test.ts |
+| GDF-2 | Initiales : affichées sauf `initiales=0` | §6 Édition point 2, D-502 | gantt-defaut | packages/web/test/gantt-defaut.test.ts |
+| GDF-3 | Colonnes par défaut : sans Ressources (projet, Accueil) ; un choix enregistré prime | §6 « Colonnes et défilement » point 5, D-502 | gantt-defaut | packages/web/test/gantt-defaut.test.ts |
+| E2E-1175 | Accueil sans réglage : mois, « Initiales » cochée, pas de colonne Ressources, projets repliés, aucun contenu de projet demandé ; « Tout déplier » les affiche | §6 Accueil points 2 et 4, D-502 | gantt-defaut | e2e/tests/gantt-defaut.spec.ts |
+| E2E-1176 | Gantt d'un projet sans réglage : mois, « Initiales » cochée et initiales affichées, pas de colonne Ressources ; décocher met `initiales=0`, gardé au rechargement | §6 points 1 et 5, Édition point 2, D-502 | gantt-defaut | e2e/tests/gantt-defaut.spec.ts |
+
+Couverture des champs (D-500 à D-502) : aucun champ d'API ajouté ; `nom` et `jours_travailles` d'un calendrier se modifient aussi depuis la liste (« Modifier <nom> », E2E-1173).
+
+Révisions du lot menu-preferences (D-031, D-271, tag `tests-menu-preferences-r1`), du fait du menu fermé et de l'écran de connexion sans commandes : E2E-1100 à E2E-1105 (-r1), E2E-978-r3, E2E-979-r3, E2E-980-r2 à E2E-982-r2, E2E-983-r3, E2E-990 à E2E-993 et E2E-996 (-r1), E2E-679-r1, E2E-712-r2, E2E-856-r1, E2E-857-r1, E2E-1013-r1, E2E-988-r3, SMB-5-r8. Le menu « Préférences » est ouvert avant d'agir ; la langue et le mode de l'écran de connexion viennent du poste.
+
+Révisions du lot actions-calendriers (tag `tests-actions-calendriers-r1`) : E2E-469-r1, E2E-1059-r1 : la cellule « Jours fériés » est la troisième, et non plus la dernière (valeurs inchangées).
+
+Révisions du lot gantt-defaut, vitest (tag `tests-gantt-defaut-r1`) : GCO-6-r5, CRS-4-r1, GEO-12-r1, LIS-1-r1 : défauts de D-502.
+
+Révisions du lot gantt-defaut, e2e (tag `tests-gantt-defaut-r2`) : SMB-5-r9, E2E-34-r1, E2E-86-r6, E2E-88-r2, E2E-90-r2, E2E-91-r5, E2E-92-r14, E2E-93-r6, E2E-94-r2, E2E-95-r2, E2E-96-r2, E2E-97-r2, E2E-98-r2, E2E-99-r2, E2E-100-r12, E2E-101-r2, E2E-103-r2, E2E-108-r2, E2E-109-r11, E2E-110-r6, E2E-125-r1, E2E-126-r1, E2E-129-r2, E2E-131-r4, E2E-155-r3, E2E-195-r3, E2E-273-r2, E2E-276-r3, E2E-278-r2, E2E-281-r3, E2E-282-r2, E2E-283-r3, E2E-288-r4, E2E-290-r2, E2E-367-r3, E2E-377-r3, E2E-482-r3, E2E-522-r3, E2E-525-r2, E2E-528-r2, E2E-531-r2, E2E-534-r2, E2E-538-r2, E2E-540-r9, E2E-541-r10, E2E-544-r3, E2E-546-r5, E2E-547-r6, E2E-549-r4, E2E-550-r5, E2E-552-r6, E2E-553-r7, E2E-555-r7, E2E-556-r6, E2E-557-r3, E2E-564-r1, E2E-565-r1, E2E-569-r7, E2E-623-r7, E2E-624-r2, E2E-625-r2, E2E-626-r2, E2E-627-r2, E2E-630-r3, E2E-649-r2, E2E-650-r1, E2E-651-r1, E2E-652-r1, E2E-653-r1, E2E-654-r2, E2E-655-r2, E2E-656-r2, E2E-708-r1, E2E-725-r3, E2E-728-r1, E2E-729-r2, E2E-738-r2, E2E-739-r1, E2E-748-r2, E2E-774-r1, E2E-780-r3, E2E-784-r1, E2E-792-r2, E2E-794-r1, E2E-797-r5, E2E-816-r1, E2E-817-r1, E2E-818-r1, E2E-819-r1, E2E-820-r1, E2E-821-r1, E2E-833-r1, E2E-834-r1, E2E-840-r1, E2E-846-r1, E2E-850-r1, E2E-852-r1, E2E-853-r1, E2E-861-r1, E2E-892-r1, E2E-954-r1, E2E-955-r2, E2E-956-r2, E2E-957-r1, E2E-958-r2, E2E-959-r1, E2E-984-r1, E2E-1031-r2, E2E-1034-r1, E2E-1039-r1. Fait par trois aides (`e2e/tests/retouches-rex6-helpers.ts`, `colonnes-completes.ts`) :
+
+- `deplierTout` : le test part de l'Accueil déplié par « Tout déplier », et non plus au chargement ; `accueilReplie` remplace le « Tout replier » initial.
+- `avecColonneRessources` : colonne « Ressources » cochée avant le chargement, pour les tests qui la lisent ; `colonnesCompletes` la comprend.
+- SMB-5-r9 et E2E-278-r2 : zoom semaine demandé dans l'adresse ; référence de couleurs inchangée.
+
+Valeurs attendues changées dans ces révisions (D-389), avant → après :
+
+| Test | Avant | Après |
+|---|---|---|
+| E2E-34-r1 | sans zoom ou zoom inconnu : semaine, barre de 24 px | mois, barre de 12 px ; semaine (24 px) vérifiée par son bouton |
+| E2E-88-r2 | défaut et zoom inconnu : semaine | mois |
+| E2E-94-r2, E2E-103-r2 | un appel `/gantt` au chargement | aucun avant un dépliage |
+| E2E-99-r2 | premier chargement refusé pour que la plage ignore l'élément | rien n'est chargé avant le dépliage, refus simulé retiré |
+| E2E-125-r1, E2E-126-r1, E2E-131-r4, E2E-565-r1 | « Initiales » décochée sur le Gantt d'un projet, `initiales=1` une fois cochée | cochée, `initiales=0` une fois décochée |
+| E2E-377-r3 | bouton « Tout replier » à l'ouverture de l'Accueil | « Tout déplier » |
+| E2E-540-r9 à E2E-556-r6, E2E-623-r7 à E2E-627-r2 | en-têtes par défaut avec Ressources | sans Ressources |
+| E2E-564-r1 | projets dépliés au chargement et après rechargement | repliés, puis dépliés par le bouton |
+| E2E-654-r2 | Ressources cochée par défaut, rétablie par « Rétablir » | décochée par défaut, masquée par « Rétablir » |
+
+Hors périmètre des lots D-500 à D-502 (D-389, tag `tests-demo-date`), constaté par la suite du 2026-12-23 :
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| DEMO-7 | Jeu de démonstration créé un jour où la saisie de DEMO-S d'une semaine imputée est encore à venir : feuille d'alice soumise, sans rejet ni validation de chefb, aucune erreur | D-117, D-389 | gantt-defaut | packages/api/test/demo.test.ts |
+
+## Lot deplacer-projet (D-503) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §6 « Déplacer vers un autre projet (deplacer-projet, D-503) ». Tag `tests-deplacer-projet`. Domaine e2e : projets.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| DPJ-1 | Cas SPEC du même nom : sous-arbre, assignation, imputations, affectation créée | point 3, 4 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-2 | Cas SPEC du même nom : rang, affectation existante gardée | point 1, 4 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-3 | Cas SPEC du même nom : dépendances | point 5 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-4 | Cas SPEC du même nom : semaine validée | point 6 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-5 | Cas SPEC du même nom : semaine soumise, validée pour Q seulement | point 6 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-6 | Cas SPEC du même nom : semaine soumise, validée pour P seulement | point 6 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-7 | Cas SPEC du même nom : Pilotage et bilan enregistré | point 3, 7 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-8 | Cas SPEC du même nom : historique | point 8 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-9 | Cas SPEC du même nom : bornes d’une activité étalée | point 2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-10 | Cas SPEC du même nom : dépendance avec un ancêtre, cycle | point 2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-11 | Refus 401, 404, 403, 400 dans l’ordre (élément inconnu, sans écriture sur P, corps invalide, Q inconnu, sans écriture sur Q) ; base inchangée | point 2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-12 | Refus 422 : P ou Q modèle, P ou Q clos, ancêtre clos, parent clos, assigné, d’un autre projet, jalon ; base inchangée | point 2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-13 | `projet_id` égal au projet de l’élément : déplacement ordinaire | point 1 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-14 | Q clos, ou élément parti dans Q, entre le contrôle et l’écriture : 422 `projet_clos`, 409 ; rien n’est écrit de plus | point 2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-15 | Imputation automatique d’un descendant : jours manquants remplis après le déplacement | point 8 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-16 | Ressource désactivée après ses imputations : elle est affectée à Q, son réalisé suit | point 4 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-17 | Élément passé dans Q pendant une autre écriture (activité : modifier, finir, supprimer, saisies manuelles ; jalon, assignation, dépendance : modifier, supprimer) : 409, base inchangée (SEC-176) | point 2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-18 | Leader métier : 200 ; contrôleur de gestion : 403, base inchangée | point 2, §2 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPJ-19 | Autres validations : soumise, validée pour P et Q, un troisième projet reste à valider : Q gardée ; validée, Q déjà validé par un autre : gardé tel quel ; imputation restée dans P : P gardée | point 6 | deplacer-projet | packages/api/test/deplacer-projet.test.ts |
+| DPW-1 | Projets proposés : courant, puis projets où l’utilisateur écrit, hors clos et sous un ancêtre clos, par code ; courant clos ou modèle : lui seul | point 9 | deplacer-projet | packages/web/test/deplacer-projet.test.ts |
+| DPW-2 | Textes des refus `projet_modele`, `projet_clos`, `borne_coupee` et 409 | point 9 | deplacer-projet | packages/web/test/deplacer-projet.test.ts |
+| DPW-3 | 409 « Élément déplacé entre-temps » d’une autre écriture : texte propre ; tout autre 409 : texte existant | point 9 | deplacer-projet | packages/web/test/deplacer-projet.test.ts |
+| DPW-4 | Même 409 à une suppression : texte propre ; tout autre 409 : texte existant | point 9 | deplacer-projet | packages/web/test/deplacer-projet.test.ts |
+| E2E-1177 | Par l’écran : activité imputée déplacée vers un autre projet depuis l’onglet Planning, sous une activité choisie ; notification et lien, qui a le focus ; elle est dans le Planning d’arrivée avec sa ressource affectée, plus dans celui de départ ; la feuille de temps la montre sous le nouveau projet | point 9 | deplacer-projet | e2e/tests/deplacer-projet.spec.ts |
+| E2E-1178 | Liste « Projet » : seuls les projets où le chef écrit, ouverts ; aide affichée pour un autre projet seulement ; revenir au projet courant rend « Déplacer » inactif | point 9 | deplacer-projet | e2e/tests/deplacer-projet.spec.ts |
+| E2E-1179 | Refus (activité étalée séparée de sa borne) : texte dans le dialogue ouvert, base inchangée ; activités illisibles : message, « Déplacer » inactif | point 9 | deplacer-projet | e2e/tests/deplacer-projet.spec.ts |
+| E2E-1180 | Pile « Annuler » vidée après un déplacement vers un autre projet | point 9 | deplacer-projet | e2e/tests/deplacer-projet.spec.ts |
+
+Couverture des champs (deplacer-projet, D-503) : `projet_id` de `POST /api/elements/:id/deplacer` → liste « Projet » du dialogue « Déplacer <nom> » de l'onglet Planning (E2E-1177).
+
+## Lot repli-gantt (D-504) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §6 « Repli des activités dans le Gantt d'un projet (repli-gantt, D-504) ». Domaine e2e : gantt.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| RGA-1 | Activités parentes : celles qui ont au moins un enfant, activité ou jalon | point 1 | repli-gantt | packages/web/test/gantt-repli.test.ts |
+| RGA-2 | Lignes visibles : racines seules sans dépliage ; enfants directs d'une activité dépliée ; un enfant déplié sous un parent replié reste masqué, puis réapparaît déplié | points 1, 2 | repli-gantt | packages/web/test/gantt-repli.test.ts |
+| RGA-3 | Parents d'un élément, du plus proche au plus haut ; aucun pour une racine ou un élément inconnu | point 5 | repli-gantt | packages/web/test/gantt-repli.test.ts |
+| RGA-4 | « Tout replier » seulement quand toutes les activités parentes sont dépliées | point 3 | repli-gantt | packages/web/test/gantt-repli.test.ts |
+| E2E-1181 | Gantt d'un projet : racines seules à l'ouverture, lien vers un enfant masqué ; « Déplier », « Tout déplier », « Tout replier », même plage ; replié après rechargement ; aucun bouton sans activité parente | points 1 à 4, 6 | repli-gantt | e2e/tests/repli-gantt.spec.ts |
+| E2E-1182 | Sous-activité créée par le menu contextuel, puis ligne lâchée « dans » une activité : l'activité se déplie, l'enfant est affiché | point 5 | repli-gantt | e2e/tests/repli-gantt.spec.ts |
+| E2E-1183 | `?activite=<id>` d'une sous-activité : parents dépliés, dialogue ouvert, barre affichée ; ↑ et ↓ sautent les éléments masqués | points 4, 5 | repli-gantt | e2e/tests/repli-gantt.spec.ts |
+
+Révisions du lot repli-gantt, e2e existants (tag `tests-repli-gantt-r1`) : E2E-650-r2, E2E-515-r1, E2E-629-r3, E2E-631-r2, E2E-634-r4, E2E-812-r2, E2E-41b-r2, E2E-38-r6, E2E-127-r1, E2E-131-r5, E2E-143-r2, E2E-144-r3, E2E-145-r2, E2E-146-r3, E2E-147-r1, E2E-148-r2, E2E-149-r3, E2E-150-r3, E2E-151-r3, E2E-152-r1, E2E-153-r1, E2E-155-r4, E2E-156-r2, E2E-170-r6, E2E-180-r6, E2E-181-r2, E2E-182-r1, E2E-183-r1, E2E-184-r1, E2E-185-r1, E2E-186-r1, E2E-187-r2, E2E-188-r2, E2E-189-r2, E2E-190-r1, E2E-191-r10, E2E-192-r6, E2E-209-r4, E2E-194-r2, E2E-195-r4, E2E-196-r1, E2E-197-r3, E2E-198-r2, E2E-199-r2, E2E-200-r2, E2E-201-r2, E2E-202-r2, E2E-203-r5, E2E-204-r4, E2E-205-r1, E2E-206-r2, E2E-207-r2, E2E-208-r6, E2E-362-r7, SMB-5-r10, E2E-483-r3, E2E-854-r1, E2E-262-r1, E2E-263-r1, E2E-588-r1, E2E-605-r3, E2E-783-r1. Tous partent du Gantt déplié par « Tout déplier » (`deplierTout`), sauf E2E-38-r6 et E2E-209-r4, qui le lisent replié.
+
+Valeurs attendues changées (D-389, avant → après) :
+- E2E-38-r6 : boutons de l'onglet Gantt en lecture seule : 6 → 8 (« Tout déplier », bouton de repli de l'activité parente).
+- E2E-191-r10, E2E-204-r4, E2E-209-r4 : ordre de tabulation : « Colonnes », « Copier » → « Colonnes », « Tout replier » (ou « Tout déplier »), « Copier » ; E2E-191-r10 : « Phase P » → « Replier Phase P », « Phase P ».
+- E2E-362-r7, E2E-483-r3 : nom accessible de la cellule d'une activité parente : « <nom> » → « Replier <nom> <nom> ».
+- SMB-5-r10 : boutons de repli du Gantt d'un projet écartés du relevé ; référence inchangée.
+
+Révisions du lot en cours (tag `tests-repli-gantt-r2`, D-271) : E2E-1181-r1 (retour sur l'onglet sans rechargement, modèle), E2E-1183-r1 (une barre active masquée par un repli n'est plus active ; rouge prouvé avant le correctif).
+
+## Lot compte-base-limite (D-506) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §8 « Installation et déploiement », « Docker, compte de base limité par défaut ». Aucun e2e d'écran. Conteneurs `postgres:18` éphémères par `docker compose`, API réelle par `tsx` ; tout est arrêté et supprimé à la fin.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| CBL-1 | `loadConfig` avec `DATABASE_ACCES_FICHIER` : compte et mot de passe difficile du fichier dans la connexion effective du pilote ; variable absente : `DATABASE_URL` inchangé ; fichier absent ou incomplet : erreur claire, sans mot de passe | points 1, 5 | compte-base-limite | packages/api/test/acces-base.test.ts |
+| CBL-2 | `docker compose config` : `app` sans mot de passe de base (`POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD` vides, pas de `PGPASSWORD`), attend la fin de `role` ; service `db` identique à celui de la 1.24.0 ; le mot de passe n'est nulle part dans le service `app` | points 1, 3 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-3 | Installation existante (base au superutilisateur, dernière migration manquante, `.env` inchangé) : `role` réussit, l'application démarre avec `planersource_app` non superutilisateur, migration appliquée, connexion `admin` 200, données intactes, `COPY … TO PROGRAM` refusé (42501) | points 1, 2, 4 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-4 | `role` relancé : fichier identique, propriétaires et données inchangés, connexion toujours valable ; fichier lisible par le seul utilisateur 1000 | points 1, 2 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-5 | Volume `acces` perdu : nouveau mot de passe posé, l'application se connecte | point 2 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-6 | Restauration (objets rendus au superutilisateur) : `role` relancé, compte limité de nouveau propriétaire, l'application démarre | point 1 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-7 | `POSTGRES_USER` = `planersource_app` et `POSTGRES_DB` personnalisés : compte `planersource_appli`, l'application démarre | point 2 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-8 | `POSTGRES_APP_USER` et `POSTGRES_APP_PASSWORD` déjà en place, mot de passe difficile : même compte, même mot de passe, haché inchangé | point 2 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-9 | `POSTGRES_PASSWORD` du `.env` différent de celui de la base : `role` réussit, l'application démarre avec le compte limité | point 4 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-10 | Compte limité impossible (nom pris par un rôle avec `CREATEDB`) : code 0, avertissement, connexion d'avant, l'application démarre ; rôle existant inchangé | point 4 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-11 | Mot de passe du modèle gardé : `role` avertit ; aucun mot de passe dans la sortie de `role` | point 1 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-12 | Le compte limité pose une fonction piégée `public.pg_get_userbyid` et un `search_path` sur la base : relancé, `role` réussit et la fonction n'est jamais exécutée par le superutilisateur | SEC-182 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-13 | Compte limité déjà en service, préparation devenue impossible : avertissement, code 0, fichier d'accès inchangé (jamais le superutilisateur) ; l'application démarre | point 4, SEC-183 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-14 | `POSTGRES_APP_USER=planersource_app` et un autre mot de passe ajoutés après un démarrage par défaut : avertissement, accès en service gardé, l'application démarre | point 4, SEC-186 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-15 | Serveur réglé sur `log_statement = 'all'`, volume `acces` perdu : le mot de passe posé n'est pas dans le journal de `db` | SEC-184 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-16 | Autre compte existant (`POSTGRES_APP_USER`) fourni avec un mauvais mot de passe : avertissement, propriétaires et fichier d'accès inchangés, l'application démarre | point 4 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+| CBL-17 | Volume `acces` non inscriptible, accès déjà bon : `role` finit en code 0 sans avertissement | point 4 | compte-base-limite | scripts/test/compte-base-limite.test.ts |
+
+Révisions du lot compte-base-limite (D-506) :
+- `tests-compte-base-limite-r1` : CBL-3, administrateur et témoin créés avant la mise à jour (la première écriture supprimait le témoin).
+- `tests-compte-base-limite-r2`, essais qui attendaient le compte administrateur : ROL-9-r2, MPB-1-r1, MPB-2-r1, MPB-3-r1, MPB-5-r2, MPB-6-r1 (le compte vient du fichier écrit par le service `role`), DCK-1-r1.
+- `tests-compte-base-limite-r3` : CBL-12 à CBL-15 ajoutés après @securite.
+- `tests-compte-base-limite-r4`, après @reviewer : CBL-16, CBL-17 ajoutés ; CBL-1-r1 (un compte déjà dans `DATABASE_URL` garde la priorité) ; CBL-2-r1 (contrôle de santé, journal et redémarrage de `db`, étiquette SELinux).
+
+Valeurs attendues changées (D-389, avant → après) :
+- MPB-1-r1 : `DATABASE_URL` de `app` : `postgres://planersource@db:5432/planersource` (ou `postgres://appli_test@…`) et `PGPASSWORD` → `postgres://db:5432/planersource`, `DATABASE_ACCES_FICHIER`, pas de `PGPASSWORD` ; comparaison de la connexion effective avec 0fd73ce retirée (CBL-1, CBL-3 et CBL-8 la reprennent).
+- MPB-5-r2, MPB-6-r1 : aucune valeur attendue changée.
+- MPB-2-r1, MPB-3-r1 : mot de passe lu dans `PGPASSWORD` de `app` → dans l'environnement du service `role`.
+- ROL-9-r2 : sans variables, même connexion qu'à 0fd73ce → remplacé par CBL-3 ; variables transmises à `db` et à `role`, `app` sans compte.
+- DCK-1-r1 : services `app`, `db` → `app`, `db`, `role`.
+
+Couverture des champs : aucun champ d'API nouveau ni modifiable.
+
+## Lot sur-mesure-1 (D-508) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §12.8 « Pilotage sur mesure ». Préfixes neufs : SPM-n (API et fonctions pures partagées), SMW-n (fonctions pures de l'écran), E2E-1184 et suivants.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SPM-1 | `definitionValide` et `lireDefinition` : définitions acceptées, refus un par un (dimension inconnue, en double, absente, valeur, découpage, mois hors bornes, fin avant début, `periode` avec bornes, filtres, paramètre répété), aller-retour avec `parametresDefinition` | §12.8 points 1, 7 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-2 | Cas SPM-A à SPM-G par la route, valeurs recopiées | §12.8 points 2 à 4, 11 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-3 | Tri et réunion : codes de projet sans casse, activités dans l'ordre du planning (10 après 9), même code d'imputation réuni entre projets, activités de même nom séparées, mois sans trou | §12.8 points 3, 4 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-4 | Droits : 401, ressource 403 (avant 400), administrateur, chef d'un autre projet, leader métier et contrôleur 200 et même tableau ; aucun nom de personne dans la réponse ; base inchangée | §12.8 points 6, 7 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-5 | 400 sur paramètres invalides ; projet ou équipe inconnus : 200 et tableau vide ; modèle exclu | §12.8 points 2, 7 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-6 | Bornes : 61 colonnes → 422 `trop_de_colonnes`, 60 → 200 ; 1 001 lignes → 1 000 renvoyées, `nb_lignes` 1 001, totaux complets | §12.8 point 5 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-7 | Export : contenu exact de SPM-A et SPM-C, titres, « Total », nom du fichier ; mêmes refus ; textes anglais ; formule neutralisée ; 1 001 lignes toutes exportées | §12.8 point 8 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SPM-8 | Migration 054 : seule appliquée après 053, données conservées, contraintes et clés | §12.8 point 9 | sur-mesure-1 | packages/api/test/vues-sur-mesure.test.ts |
+| SPM-9 | Vues : créer, lister (tri), renommer, remplacer la définition, supprimer ; propres au compte | §12.8 point 9 | sur-mesure-1 | packages/api/test/vues-sur-mesure.test.ts |
+| SPM-10 | Vues, refus 401, 403, 400, 404 (vue d'un autre compte), 422 `nom_existant` et `plafond_atteint`, base inchangée ; suppression de l'utilisateur : vues effacées | §12.8 point 9 | sur-mesure-1 | packages/api/test/vues-sur-mesure.test.ts |
+| SPM-11 | Équipes distinctes et sous-activités de même nom séparées | §12.8 point 3 | sur-mesure-1 | packages/api/test/sur-mesure.test.ts |
+| SMW-1 | Adresse de l'onglet : défaut, adresse valide gardée, invalide ramenée au défaut et corrigée | §12.8 point 10 | sur-mesure-1 | packages/web/test/sur-mesure.test.ts |
+| SMW-2 | Dimensions : ajouter, retirer (jamais la dernière), avancer, reculer | §12.8 points 1, 10 | sur-mesure-1 | packages/web/test/sur-mesure.test.ts |
+| SMW-3 | Libellés non répétés d'une ligne à l'autre, à dimensions précédentes égales | §12.8 point 10 | sur-mesure-1 | packages/web/test/sur-mesure.test.ts |
+| SMW-4 | Exemples : quatre définitions valides, recopiées de la SPEC ; « (modifiée) » | §12.8 point 10 | sur-mesure-1 | packages/web/test/sur-mesure.test.ts |
+| E2E-1184 | Onglet « Sur mesure » : dernier des quatre, tableau par défaut, changer lignes, valeur et découpage, adresse, rechargement | §12.8 point 10 | sur-mesure-1 | e2e/tests/sur-mesure.spec.ts |
+| E2E-1185 | Vues : choisir un exemple, enregistrer, modifier, mettre à jour, renommer, supprimer, retrouvée après rechargement | §12.8 points 9, 10 | sur-mesure-1 | e2e/tests/sur-mesure.spec.ts |
+| E2E-1186 | Filtres projet et équipe, période personnalisée, vide ; export CSV égal au tableau | §12.8 points 8, 10 | sur-mesure-1 | e2e/tests/sur-mesure.spec.ts |
+| E2E-1187 | Leader métier : onglet présent ; à 1440 et 1024 px, aucun débordement de la page, « Total » visible | §12.8 points 6, 10 | sur-mesure-1 | e2e/tests/sur-mesure.spec.ts |
+| E2E-1188 | Mois hors bornes signalé sans perte des choix ; « De » effacé : période toujours « Personnalisée » ; focus gardé après « Avancer » et « Retirer » | §12.8 point 10 | sur-mesure-1 | e2e/tests/sur-mesure.spec.ts |
+| E2E-1189 | 1 002 lignes : message des 1 000 premières, titres, première colonne et « Total » visibles au défilement ; trop de colonnes : message et export inactif | §12.8 points 5, 10 | sur-mesure-1 | e2e/tests/sur-mesure.spec.ts |
+
+Couverture des champs :
+
+| Champ modifiable de l'API | Champ d'écran |
+|---|---|
+| `vue_sur_mesure.nom` | dialogues « Enregistrer la vue » et « Renommer la vue » |
+| `vue_sur_mesure.definition` | commandes de l'onglet, « Enregistrer la vue » et « Mettre à jour » |
+
+Révisions (D-508, D-271, tag `tests-sur-mesure-1-r1`) : AIP-1-r2, AIP-2-r1, AIP-3-r2 (quatrième aide « Sur mesure ») ; E2E-875-r3, E2E-924-r1, E2E-926-r2 (« Sur mesure » ajouté en dernier dans la liste attendue des onglets).
+
+Révisions (D-508, D-271) : tag `tests-sur-mesure-1-r2` : second cas de SPM-3 (sous-activités de même nom), devenu SPM-11 (tag `-r4`, identifiant unique ; `-r5`, données du cas), E2E-1188, E2E-1189 ajoutés ; tag `tests-sur-mesure-1-r3` : lecture du tableau sans les cellules de remplissage (`aria-hidden`), mêmes valeurs.
+
+## Lot sur-mesure-2 (D-509) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §12.8 point 13 et §3 « Situation datée d'une personne ». Domaines e2e : plan-de-charge, utilisateurs-equipes-calendriers.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SPM-12 | Cas SPM-H, SPM-I, SPM-J par la route ; mêmes totaux que sans ces dimensions ; aucun nom de personne | §12.8 point 13 | sur-mesure-2 | packages/api/test/sur-mesure-situation.test.ts |
+| SPM-13 | Droits (révisé, D-512) : tableau et export identiques pour administrateur, chef d'un autre projet, leader et contrôleur, pour chaque dimension ; aucun nom ; périodes 403 au contrôleur | §12.8 point 13 | sur-mesure-2 | packages/api/test/sur-mesure-situation.test.ts |
+| SPM-14 | Export : titres et « Non précisé », en français et en anglais | §12.8 points 8, 13 | sur-mesure-2 | packages/api/test/sur-mesure-situation.test.ts |
+| SPM-15 | Changement de situation en cours de mois, bornes comprises, imputé et restant ; écriture retenue propre au poste et au site ; tri sans casse ; trop de colonnes : 422, contrôleur compris | §12.8 point 13 | sur-mesure-2 | packages/api/test/sur-mesure-situation.test.ts |
+| SIT-10 | Migration 055 : seule après 054, périodes conservées, longueur du site | §3 point 1 | sur-mesure-2 | packages/api/test/situation-site.test.ts |
+| SIT-11 | `site` : création, lecture, modification, null efface, site seul suffit, 400 (vide, 101 caractères, caractère de contrôle), base inchangée, historique | §3 points 1, 3, 4 | sur-mesure-2 | packages/api/test/situation-site.test.ts |
+| SMW-5 | Dimensions, exemples et adresse, sans réserve de rôle (révisé, D-512) | §12.8 point 13 | sur-mesure-2 | packages/web/test/sur-mesure-situation.test.ts |
+| E2E-1190 | Administrateur : site d'origine saisi dans « Situation » d'une personne, puis lu dans « Sur mesure » avec « Interne ou externe » | §12.8 point 13, §3 point 6 | sur-mesure-2 | e2e/tests/sur-mesure-situation.spec.ts |
+| E2E-1191-r1 | Contrôleur de gestion et leader métier : lignes et exemple « interne ou externe » proposés, tableau affiché | §12.8 point 13 | sur-mesure-2 | e2e/tests/sur-mesure-situation.spec.ts |
+
+Couverture des champs (sur-mesure-2) : `situation.site` → « Site d’origine » (dialogues « Nouvelle situation » et « Modifier la situation »).
+
+Révisions (D-509, D-271) : tag `tests-sur-mesure-2-r1` : SIT-3-r1 et SITW-1-r1 (`site` dans la période lue et envoyée, texte de la situation vide), SMW-4-r1 (les quatre premiers exemples) ; tag `tests-sur-mesure-2-r2` : SPM-15 ajouté, SMW-5 lit les exemples dans l'ordre.
+
+## Lot sur-mesure-3 (D-510) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §12.8 point 14. Domaine e2e : plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SPM-16 | `maturiteDe` : numéros et versions retirés, nom de chiffres gardé, accents et mots gardés | §12.8 point 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-17 | Cas SPM-N et SPM-O par la route | §12.8 point 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-18 | Date validée à défaut de planifiée, jalon sans date ignoré, même date : premier du planning ; jalons propres préférés à ceux du parent ; total égal à celui sans découpage | §12.8 point 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-19 | Filtre `maturite` : accepté, répété, aller-retour d'adresse ; 400 (autre découpage, vide, 21 valeurs, doublon, trop long) ; gardé dans une vue | §12.8 points 7, 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-20 | `GET /jalons` : 401, 403, 400, liste triée, d'un projet avec ses sous-projets et parents, modèles exclus | §12.8 point 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-21 | Export : « Après le dernier jalon » et « Sans jalon », en français et en anglais | §12.8 points 8, 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-22 | Cas SPM-K, SPM-L et SPM-M par la route | §12.8 point 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SPM-23 | Numéro déjà pris par le nom d'un autre jalon : numéro libre suivant ; filtre aux bornes (20 valeurs, 200 caractères) et caractère de contrôle 400 ; vue refusée, base inchangée | §12.8 point 14 | sur-mesure-3 | packages/api/test/sur-mesure-jalons.test.ts |
+| SMW-6 | Adresse avec `maturite` répété et caractères spéciaux : gardée ; changement de découpage : filtre retiré ; exemples | §12.8 point 14 | sur-mesure-3 | packages/web/test/sur-mesure-jalons.test.ts |
+| E2E-1192 | Projet avec Alpha 1, Alpha 2, Beta et une revue : exemple « Temps imputé par jalon », puis « Par maturité », choix des jalons, rechargement, vue enregistrée | §12.8 point 14 | sur-mesure-3 | e2e/tests/sur-mesure-jalons.spec.ts |
+
+Révisions (D-510, D-271) : tag `tests-sur-mesure-3-r1` : SPM-16 et SMW-6 complétés, SPM-23 ajouté.
+
+## Lot sur-mesure-4 (D-511) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §12.8 point 15. Domaine e2e : plan-de-charge.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| SPM-24 | Cas SPM-P, SPM-Q, SPM-R par la route ; aucun nom ni identifiant de personne | §12.8 point 15 | sur-mesure-4 | packages/api/test/sur-mesure-personnes.test.ts |
+| SPM-25 | `graphique` : accepté avec mois ou exercice, gardé dans l'adresse et une vue ; 400 sinon ou inconnu, base inchangée ; réponse identique sans lui | §12.8 point 15 | sur-mesure-4 | packages/api/test/sur-mesure-personnes.test.ts |
+| SPM-26 | Export de SPM-Q en français et en anglais, nombres entiers | §12.8 points 8, 15 | sur-mesure-4 | packages/api/test/sur-mesure-personnes.test.ts |
+| SPM-27 | 20 000 jalons de même nom dans un projet : numérotés dans l'ordre, en moins de 3 s (SEC-192) | §12.8 point 14 | sur-mesure-4 | packages/api/test/sur-mesure-jalons.test.ts |
+| SMW-7 | Choix du graphique et du découpage liés ; exemples de personnes (révisé, D-512) | §12.8 point 15 | sur-mesure-4 | packages/web/test/graphique-empile.test.ts |
+| SMW-8 | Séries : ordre du tableau, 8 plus fortes puis « Autres (n) » ; aucune série si le tableau est incomplet, note des personnes, échelle ronde depuis zéro, tracés | §12.8 point 15 | sur-mesure-4 | packages/web/test/graphique-empile.test.ts |
+| E2E-1193 | Exemple « Personnes par projet et par mois » : aires, légende, valeurs au survol et au clavier, histogramme, retrait du graphique avec « Par projet » ; à 1440 et 1024 px, clair et sombre, couleurs appliquées et aucun débordement | §12.8 point 15 | sur-mesure-4 | e2e/tests/sur-mesure-graphique.spec.ts |
+
+Révisions (D-511, D-271) : tag `tests-sur-mesure-4-r1` : SPM-24, SMW-8, E2E-1193, et SMW-5-r1 (trois exemples réservés) ; tag `tests-sur-mesure-4-r2` : SMW-8, E2E-1193 complétés, SPM-27 ajouté.
+
+Révisions (D-512, décision du porteur) : tag `tests-sur-mesure-5` : SPM-13, SPM-15, SMW-5, SMW-7, E2E-1191-r1 : le contrôleur de gestion lit les mêmes totaux que les autres rôles.
+
+## Lot controleur-4 (D-513) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-513 et SPEC §2 « Rôle contrôleur de gestion, lecture de tout (controleur-4, D-513) ». Tag `tests-controleur-4`, révisions `tests-controleur-4-rN`. Domaines e2e déclarés : authentification, utilisateurs-equipes-calendriers, gantt-projet, plan-de-charge.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| CTG-26 | Toute route d'écriture déclarée dans `src/routes`, avec de vrais identifiants : 403 au contrôleur, base inchangée, ou rangée dans la liste des exceptions | point 6 (D-513) | controleur-4 | packages/api/test/controleur-gestion.test.ts |
+| CTG-27 | Contrôleur : absences d'autrui sans `motif`, les siennes avec ; administrateur et chef inchangés (SEC-194) | point 8 (D-513) | controleur-4 | packages/api/test/controleur-gestion.test.ts |
+| CTG-28 | Contrôleur : bilan dont les projets n'existent plus : listé et lu comme par l'administrateur (@reviewer) | point 1 (D-513) | controleur-4 | packages/api/test/controleur-gestion.test.ts |
+| CTGW-2 | Absence sans motif : jour grisé, titre « Absence » | point 8 (D-513) | controleur-4 | packages/web/test/controleur-gestion.test.ts |
+| E2E-1194 | Contrôleur : « Exporter les imputations » depuis le Pilotage, fichier avec P et Q, focus rendu ; bouton absent pour un chef | points 4 et 7 (D-513) | controleur-4 | e2e/tests/controleur-gestion.spec.ts |
+| E2E-1195 | Contrôleur : Accueil, colonnes « Vendu » et « Marge » affichées, « 10 » sur l'activité de P (ajouté pendant le lot, tag `tests-controleur-4-r2`) | point 7 (D-513) | controleur-4 | e2e/tests/controleur-gestion.spec.ts |
+
+Révisions sur décision du porteur (D-513, D-031), même tag ; avant → après :
+
+| Id | Avant | Après |
+|---|---|---|
+| CTG-2-r1, CTG-3-r1, CTG-17-r1, CTG-18-r1, CTG-19-r1, CTG-25-r1 | périmètre { projets, case } | réglage { case } ; `projets` refusé (400) |
+| CTG-6-r1, CTG-14-r1 | Q, ou périmètre vide : aucun montant | montants de tout projet ; ancien périmètre sans effet |
+| CTG-8-r1, CTG-9-r1 | historique et export des coûts de Q : 403 | 200 |
+| CTG-10-r1, CTG-13-r1, CTG-22-r2 | lignes de P seulement | lignes de P et de Q |
+| CTG-11-r2, CTG-15-r1, CTG-23-r1 | taux 403, `taux_du_jour` vide, taux figés null, export des imputations 403 | lus comme l'administrateur ; écriture toujours 403 |
+| CTG-16-r1 | historique sans `date_client` | dates client lues |
+| CTG-24-r1 | bilan de Q seul : 404 | 200, dans la liste |
+| CTG-18-r1, CTG-19-r1, CTG-20-r1 | une ligne de périmètre par l'API | la même, posée en base |
+| CTGW-1-r1 | `montantsProjet(role, peutEcrire, totaux)` | `montantsProjet(role, peutEcrire)`, toujours vrai pour le contrôleur |
+| DCG-1-r1, DCG-2-r1 | périmètre DEMO-R et DEMO-S, DEMO-Q sans montant | bilans permis, montants partout |
+| EFA-4-r1 (`efficacites.test.ts`) | contrôleur 403 | contrôleur 200 en lecture, 403 en écriture |
+| E2E-1048-r1, E2E-1052-r1 | section « Périmètre », cases des projets | section « Contrôle de gestion », une case |
+| E2E-1050-r1, E2E-1072-r1 | P : Gantt et Historique ; Q : Gantt sans montant | P et Q : quatre onglets en lecture, montants ; retrait de l'attente « `?onglet=planning` ouvre le Gantt » |
+| E2E-1051-r1 | « Les projets de votre périmètre. » | « Tous les projets. » |
+
+Couverture des champs (controleur-4, D-513) : `peut_enregistrer_arretes` (PUT /api/utilisateurs/:id/reglage-controleur) → case « Peut enregistrer des bilans » (E2E-1052-r1) ; `projets` retiré.
+
+Révision CTG-26-r1 (D-271, tag `tests-controleur-4-r1`) : verbes réels des feuilles (`rappeler`, `devalider` au lieu de `rouvrir`) ; corps valide pour la copie d'un projet (avant : corps vide, 400) ; feuille d'autrui : avant 403, après 404 ou 422, mécanisme existant.
+
+Révision après relecture (D-271, tag `tests-controleur-4-r3`) : CTG-26-r2 relève les routes enregistrées par l'application (hook `onRoute`) au lieu de lire les sources, qui laissaient passer l'envoi du logo (SEC-195) ; CTG-18-r1, CTG-19-r1 posent en base une ligne de périmètre, sans laquelle l'effacement n'était plus prouvé ; E2E-1050-r1 ajoute une activité manuelle (aucun bouton « Planning manuel ») et une date client visible ; E2E-1195 vérifie aussi la marge (6) ; DPJ-18 : périmètre sans effet retiré du jeu. Tests nouveaux sous ce tag : CTG-27, CTG-28, CTGW-2.

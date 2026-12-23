@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { ENTITES, lireHistorique, lireHistoriqueProjet } from '../planning/historique.js';
 import { voitMontants } from '../droits/montants.js';
+import { voitSuivi } from '../droits/roles.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin, requireUser } from './acces.js';
 import { invalide } from './erreurs-planning.js';
@@ -17,10 +18,10 @@ export function historiqueRoutes(app: FastifyInstance, { pool }: AppDeps): void 
     async (request, reply) => {
       const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), false);
       if (acces.verdict) return refuser(reply, acces.verdict);
-      const montants = voitMontants(request.user!, acces.peutEcrire, acces.dansPerimetre);
-      // Qui écrit sur le projet, ou le contrôleur de gestion sur son périmètre (D-433 point 5) ; sinon 403.
-      if (!acces.peutEcrire && !montants) return refuser(reply, 'interdit');
-      return lireHistoriqueProjet(pool, acces.projet.id, montants, acces.peutEcrire);
+      // Qui écrit sur le projet, ou le contrôleur de gestion (D-513) ; sinon 403.
+      const user = request.user!;
+      if (!voitSuivi(user, acces.peutEcrire)) return refuser(reply, 'interdit');
+      return lireHistoriqueProjet(pool, acces.projet.id, voitMontants(user, acces.peutEcrire));
     },
   );
 

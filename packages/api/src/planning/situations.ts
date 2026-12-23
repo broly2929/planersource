@@ -14,11 +14,13 @@ export interface Situation {
   poste: string | null;
   /** null : l'équipe de la fiche s'applique. */
   equipe_id: number | null;
+  /** Site d'origine (D-509). */
+  site: string | null;
 }
 
 export type ChampsSituation = Omit<Situation, 'id' | 'utilisateur_id'>;
 
-const COLONNES = 'id, utilisateur_id, debut, fin, statut, poste, equipe_id';
+const COLONNES = 'id, utilisateur_id, debut, fin, statut, poste, equipe_id, site';
 
 export async function lireSituations(db: Db, utilisateurId: number): Promise<Situation[]> {
   const { rows } = await db.query<Situation>(
@@ -59,7 +61,7 @@ async function verrouiller(db: Db, par: number, equipeId: number | null): Promis
 /** Contrôles communs (dans la transaction, ligne utilisateur verrouillée) ; l'équipe est gardée jusqu'à l'écriture. */
 async function controler(db: Db, utilisateurId: number, p: ChampsSituation, exclure?: number) {
   if (p.fin !== null && p.fin < p.debut) throw new RefusSituation('dates');
-  if (p.statut === null && p.poste === null && p.equipe_id === null) {
+  if (p.statut === null && p.poste === null && p.equipe_id === null && p.site === null) {
     throw new RefusSituation('vide');
   }
   if (p.equipe_id !== null) {
@@ -86,9 +88,9 @@ export async function creerSituation(
   if (!ressource.est_ressource) throw new RefusSituation('non_ressource');
   await controler(db, utilisateurId, d);
   const { rows } = await db.query<Situation>(
-    `INSERT INTO situation (utilisateur_id, debut, fin, statut, poste, equipe_id)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLONNES}`,
-    [utilisateurId, d.debut, d.fin, d.statut, d.poste, d.equipe_id],
+    `INSERT INTO situation (utilisateur_id, debut, fin, statut, poste, equipe_id, site)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${COLONNES}`,
+    [utilisateurId, d.debut, d.fin, d.statut, d.poste, d.equipe_id, d.site],
   );
   const s = rows[0]!;
   await enregistrer(db, { utilisateurId: par, entite: 'situation', avant: null, apres: s });
@@ -113,9 +115,9 @@ export async function modifierSituation(
   const voulu = { ...avant, ...champs };
   await controler(db, avant.utilisateur_id, voulu, id);
   const { rows } = await db.query<Situation>(
-    `UPDATE situation SET debut = $2, fin = $3, statut = $4, poste = $5, equipe_id = $6 WHERE id = $1
+    `UPDATE situation SET debut = $2, fin = $3, statut = $4, poste = $5, equipe_id = $6, site = $7 WHERE id = $1
      RETURNING ${COLONNES}`,
-    [id, voulu.debut, voulu.fin, voulu.statut, voulu.poste, voulu.equipe_id],
+    [id, voulu.debut, voulu.fin, voulu.statut, voulu.poste, voulu.equipe_id, voulu.site],
   );
   const apres = rows[0]!;
   await enregistrer(db, { utilisateurId: par, entite: 'situation', avant, apres });

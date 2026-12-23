@@ -14,6 +14,7 @@ import {
   ouvrirCalendriers,
   remettreAdminSeul,
 } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 
@@ -49,7 +50,7 @@ async function baseAB(request: APIRequestContext, suffixe: string) {
   return { ...m, a };
 }
 
-test('E2E-125 : case « Initiales » décochée par défaut ; cochée, texte « AB, CD » rattaché à la barre, adresse initiales=1, nom accessible inchangé', async ({
+test('E2E-125-r1 : case « Initiales » cochée par défaut (D-502), texte « AB, CD » rattaché à la barre, nom accessible inchangé ; décochée, adresse initiales=0, aucun texte', async ({
   page,
   request,
 }) => {
@@ -58,46 +59,49 @@ test('E2E-125 : case « Initiales » décochée par défaut ; cochée, texte « 
   await page.goto(gantt(m.projet.id));
 
   await expect(barre(page, m.a.id)).toHaveCount(1);
-  await expect(caseInitiales(page)).not.toBeChecked();
-  await expect(textes(page)).toHaveCount(0);
-
-  await caseInitiales(page).check();
-  await expect(page).toHaveURL(/initiales=1/);
+  await expect(caseInitiales(page)).toBeChecked();
+  await expect(page).not.toHaveURL(/initiales/);
   await expect(textes(page)).toHaveCount(1);
   await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
   await expect(
     page.getByRole('img', { name: 'A, du 2027/01/04 au 2027/01/06', exact: true }),
   ).toHaveCount(1);
+
+  await caseInitiales(page).uncheck();
+  await expect(page).toHaveURL(/initiales=0/);
+  await expect(textes(page)).toHaveCount(0);
 });
 
-test('E2E-126 : état conservé au rechargement et au changement de zoom ; zoom conservé au décochage', async ({
+test('E2E-126-r1 : état conservé au rechargement et au changement de zoom ; zoom conservé au recochage', async ({
   page,
   request,
 }) => {
   const m = await baseAB(request, 'E2E126');
   await loginAsAdmin(page);
   await page.goto(gantt(m.projet.id));
-  await caseInitiales(page).check();
   await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
+  await caseInitiales(page).uncheck();
+  await expect(textes(page)).toHaveCount(0);
 
   await page.reload();
-  await expect(caseInitiales(page)).toBeChecked();
-  await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
+  await expect(barre(page, m.a.id)).toHaveCount(1);
+  await expect(caseInitiales(page)).not.toBeChecked();
+  await expect(textes(page)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Jour', exact: true }).click();
   await expect(page).toHaveURL(/zoom=jour/);
-  await expect(page).toHaveURL(/initiales=1/);
+  await expect(page).toHaveURL(/initiales=0/);
   await expect(page.locator('svg[data-zoom="jour"]')).toHaveCount(1);
-  await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
+  await expect(textes(page)).toHaveCount(0);
 
-  await caseInitiales(page).uncheck();
+  await caseInitiales(page).check();
   await expect(page).toHaveURL(/zoom=jour/);
   await expect(page).not.toHaveURL(/initiales/);
   await expect(page.locator('svg[data-zoom="jour"]')).toHaveCount(1);
-  await expect(textes(page)).toHaveCount(0);
+  await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
 });
 
-test('E2E-127 : ressource sans initiales, feuille sans assignation, jalon, parent : aucun texte', async ({
+test('E2E-127-r1 : ressource sans initiales, feuille sans assignation, jalon, parent : aucun texte', async ({
   page,
   request,
 }) => {
@@ -117,6 +121,7 @@ test('E2E-127 : ressource sans initiales, feuille sans assignation, jalon, paren
 
   await loginAsAdmin(page);
   await page.goto(gantt(m.projet.id));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await caseInitiales(page).check();
   await expect(texteDe(page, enfant.id)).toHaveText('AB');
   await expect(textes(page)).toHaveCount(1);
@@ -144,14 +149,15 @@ test('E2E-128 : activité non calculée (sans dates planifiées) : aucun texte ;
   await expect(textes(page)).toHaveCount(1);
 });
 
-test('E2E-129-r1 : Accueil : case « Initiales » cochée par défaut, texte visible sur le projet déplié, adresse initiales=0 une fois décochée, conservé au rechargement', async ({
+test('E2E-129-r2 : Accueil : case « Initiales » cochée par défaut, texte visible sur le projet déplié, adresse initiales=0 une fois décochée, conservé au rechargement', async ({
   page,
   request,
 }) => {
-  // D-218 (4) : sur l'Accueil, projets dépliés et initiales affichées par défaut.
+  // D-502 : sur l'Accueil, projets repliés et initiales affichées par défaut.
   const m = await baseAB(request, 'E2E129');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   await expect(caseInitiales(page)).toBeChecked();
   await expect(texteDe(page, m.a.id)).toHaveText('AB, CD');
 
@@ -161,6 +167,7 @@ test('E2E-129-r1 : Accueil : case « Initiales » cochée par défaut, texte vis
 
   await page.reload();
   await expect(caseInitiales(page)).not.toBeChecked();
+  await deplierTout(page);
   await expect(
     page.getByRole('button', { name: 'Replier Projet E2E129', exact: true }),
   ).toBeVisible();
@@ -219,7 +226,7 @@ test('E2E-130 : parcours IHM : initiales saisies à l’écran Utilisateurs, vis
   await expect(texteDe(page, a.id)).toHaveText('RP');
 });
 
-test('E2E-131-r3 : extension du parcours complet : initiales « RC » saisies à l’écran, case cochée, texte rattaché à « Tâche »', async ({
+test('E2E-131-r5 : extension du parcours complet : initiales « RC » saisies à l’écran, case cochée, texte rattaché à « Tâche »', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -280,11 +287,10 @@ test('E2E-131-r3 : extension du parcours complet : initiales « RC » saisies à
   await page.getByRole('link', { name: 'Projet 3D-131' }).click();
   await expect(page.getByRole('heading', { name: 'Projet 3D-131', level: 1 })).toBeVisible();
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   const tache: Locator = page.getByRole('img', { name: /^Tâche 3D-131, du / });
   await expect(tache).toHaveCount(1);
   const id = Number(await tache.getAttribute('data-element-id'));
-  await expect(caseInitiales(page)).not.toBeChecked();
-  await expect(textes(page)).toHaveCount(0);
-  await caseInitiales(page).check();
+  await expect(caseInitiales(page)).toBeChecked(); // D-502
   await expect(texteDe(page, id)).toHaveText('RC');
 });

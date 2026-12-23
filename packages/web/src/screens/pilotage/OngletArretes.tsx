@@ -52,7 +52,7 @@ export function BarreArretes({
   liste: ResumeArrete[] | null | 'erreur';
   courant: ResumeArrete | null;
   administrateur: boolean;
-  /** Contrôleur de gestion (D-434 point 4) : description du dialogue « Les projets de votre périmètre. ». */
+  /** Contrôleur de gestion (D-434 point 4) : description du dialogue « Tous les projets. », D-513. */
   controleur?: boolean;
   /** « Enregistrer un bilan » : faux pour un contrôleur dont la case n'est pas cochée (D-434 point 4). */
   peutEnregistrer?: boolean;
@@ -111,11 +111,9 @@ export function BarreArretes({
         onOuvertChange={setEnregistrement}
         titre={t('Enregistrer un bilan')}
         description={
-          administrateur
+          administrateur || controleur
             ? t('Tous les projets.')
-            : controleur
-              ? t('Les projets de votre périmètre.')
-              : t('Les projets dont vous êtes chef.')
+            : t('Les projets dont vous êtes chef.')
         }
       >
         <FormulaireArrete

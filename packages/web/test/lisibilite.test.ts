@@ -17,14 +17,9 @@ import { texteTauxEquipe } from '../src/tauxEquipe';
 
 const NBSP = '\u00a0';
 
-describe('LIS-1 : Accueil sans colonne Code, ordre fixe (SPEC §6 REX-6 point 7, modifié par D-285)', () => {
+describe('LIS-1-r1 : Accueil sans colonne Code, ordre fixe (SPEC §6 REX-6 point 7, modifié par D-285)', () => {
   it('colonnes par défaut et ordre complet', () => {
-    expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual([
-      'nom',
-      'debut',
-      'fin',
-      'ressources',
-    ]);
+    expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual(['nom', 'debut', 'fin']);
     const tout = Object.fromEntries(
       COLONNES_GANTT.accueil.filter((c) => !c.toujours).map((c) => [c.id, true]),
     );

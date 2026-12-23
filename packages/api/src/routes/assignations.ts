@@ -2,6 +2,7 @@ import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/erreurs.js';
 import { transaction } from '../db/transaction.js';
+import { verrouillerDansProjet } from '../planning/deplacer-projet.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { idCorps } from '../planning/identifiant.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
@@ -17,7 +18,6 @@ import {
 import { assignerEquipe } from '../planning/assignations-equipe.js';
 import { MAX_AFFECTATIONS } from '../planning/affectations.js';
 import { lireElement, MODES_CHARGE_TAUX } from '../planning/elements.js';
-import { verrouiller } from '../planning/historique.js';
 import { verrouillerAuteur } from '../planning/projets.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
@@ -263,7 +263,7 @@ export function assignationsRoutes(
     // La transaction renvoie un verdict, jamais `reply` (thenable) : la route répond ensuite.
     const resultat = await transaction(pool, async (db) => {
       // relecture sous verrou : la fusion part de l'état courant
-      await verrouiller(db, 'assignation', assignation.id);
+      await verrouillerDansProjet(db, 'assignation', assignation);
       const courante = await lireAssignation(db, assignation.id);
       if (!courante) return null;
       const { reste_a_faire: reste, charge_assignee: charge } = body.data;
@@ -338,9 +338,11 @@ export function assignationsRoutes(
     const assignation = id === null ? null : await lireAssignation(pool, id);
     const acces = await verdictProjet(pool, request.user!, assignation?.projet_id ?? null, true);
     if (acces.verdict || !assignation) return refuser(reply, acces.verdict ?? 'introuvable');
-    if (
-      !(await transaction(pool, (db) => supprimerAssignation(db, request.user!.id, assignation.id)))
-    ) {
+    const retiree = await transaction(pool, async (db) => {
+      await verrouillerDansProjet(db, 'assignation', assignation);
+      return supprimerAssignation(db, request.user!.id, assignation.id);
+    });
+    if (!retiree) {
       return reply.code(409).send({ erreur: 'L’assignation a une charge réelle' });
     }
     return reply.code(204).send();

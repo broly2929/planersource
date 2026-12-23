@@ -13,6 +13,7 @@ import { connecterAvec } from './lot1-helpers.js';
 import { chefLecteur } from './lot6b-helpers.js';
 import { activiteAvec, calculer, jalonAvec, monde3b, sousProjet } from './lot3b-helpers.js';
 import { remettreAdminSeul } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 
@@ -83,16 +84,17 @@ async function renommer(
   await expect(d).toHaveCount(0);
 }
 
-test('E2E-273-r1 : Accueil, bouton-nom d’une activité puis d’un jalon : dialogue prérempli, renommage par l’écran, effet sur l’Accueil et en base', async ({
+test('E2E-273-r2 : Accueil, bouton-nom d’une activité puis d’un jalon : dialogue prérempli, renommage par l’écran, effet sur l’Accueil et en base', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E273');
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier ${m.nomProjet}`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   const zone = tableauAccueil(page);
   await expect(zone.getByRole('button', { name: 'Tâche M', exact: true })).toBeVisible();
 
@@ -179,7 +181,7 @@ test('E2E-275-r1 : crayon « Modifier le projet <nom> » : projet de l’écran 
   expect(await nomProjet(request, m.sp.id)).toBe('Sous-projet modifié');
 });
 
-test('E2E-276-r2 : lecture seule (chef affecté au projet d’un autre chef) : noms en texte, ni bouton-nom ni crayon, sur l’Accueil et dans l’onglet Gantt', async ({
+test('E2E-276-r3 : lecture seule (chef affecté au projet d’un autre chef) : noms en texte, ni bouton-nom ni crayon, sur l’Accueil et dans l’onglet Gantt', async ({
   page,
   request,
 }) => {
@@ -187,9 +189,10 @@ test('E2E-276-r2 : lecture seule (chef affecté au projet d’un autre chef) : n
   // Révision 6b (D-031, D-148 (9)) : témoin lecture seule = chef de projet affecté au projet d'un autre chef.
   await connecterAvec(page, await chefLecteur(request, m.projet.id, 'E276'));
   await page.goto('/');
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier ${m.nomProjet}`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   const zone = tableauAccueil(page);
   for (const nom of ['Tâche M', 'Jalon M']) {
     await expect(zone.getByText(nom, { exact: true }), nom).toBeVisible();

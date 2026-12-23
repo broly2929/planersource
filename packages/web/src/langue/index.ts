@@ -70,6 +70,10 @@ export function messageServeur(erreur: string): string {
 export const nombreAffiche = (n: number): string =>
   langue === 'fr' ? String(n).replace('.', ',') : String(n);
 
+/** Entier avec séparateur de milliers : « 1 000 » en français, « 1,000 » en anglais. */
+export const milliers = (n: number): string =>
+  langue === 'fr' ? n.toLocaleString('fr-FR').replace(/\s/g, ' ') : n.toLocaleString('en-GB');
+
 /** Accord d'un nom compté : zéro est au singulier en français, au pluriel en anglais. */
 export const pluriel = (n: number): boolean => (langue === 'fr' ? n > 1 : n !== 1);
 

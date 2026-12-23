@@ -28,15 +28,10 @@ export function menuControleur(role: string | null | undefined): boolean {
 
 /**
  * Montants d'un projet à l'écran (D-434 point 3) : administrateur et chef de projet là où ils écrivent ; contrôleur
- * de gestion là où l'API renvoie `projet.totaux` (son périmètre, D-433 point 5) ; jamais pour un autre rôle.
+ * de gestion partout (D-513) ; jamais pour un autre rôle.
  */
-export function montantsProjet(
-  role: string | null | undefined,
-  peutEcrire: boolean,
-  totaux: boolean,
-): boolean {
-  if (menuControleur(role)) return totaux;
-  return peutEcrire && voitMontants(role);
+export function montantsProjet(role: string | null | undefined, peutEcrire: boolean): boolean {
+  return menuControleur(role) || (peutEcrire && voitMontants(role));
 }
 
 /** `menuControleur` pour l'utilisateur connecté. */
@@ -57,6 +52,12 @@ export function voitMontants(role: string | null | undefined): boolean {
 export function useVoitMontants(): boolean {
   const { etat } = useAuth();
   return etat.statut === 'connecte' && voitMontants(etat.user.role);
+}
+
+/** `montantsProjet` pour l'utilisateur connecté. */
+export function useMontantsProjet(peutEcrire: boolean): boolean {
+  const { etat } = useAuth();
+  return etat.statut === 'connecte' && montantsProjet(etat.user.role, peutEcrire);
 }
 
 /** Identifiant de l'utilisateur connecté, sauf l'administrateur (D-274 : l'administrateur agit sur sa propre feuille et son propre taux). */

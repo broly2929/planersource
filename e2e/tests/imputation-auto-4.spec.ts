@@ -13,6 +13,7 @@ import { libelleJour } from './lot4b-helpers.js';
 import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const CASE_TAUX = 'Charge depuis le taux';
 const CASE_AUTO = 'Imputation automatique';
@@ -173,10 +174,11 @@ test('E2E-1038 : parcours du porteur : « Temps restant » choisi à l’écran 
   await expect(cellule).toHaveText(attendu === 0 ? '' : String(attendu));
 });
 
-test('E2E-1039 : « Modifier l’assignation » du Gantt : passage en « Temps restant » enregistré ; seconde activité refusée avec son message', async ({
+test('E2E-1039-r1 : « Modifier l’assignation » du Gantt : passage en « Temps restant » enregistré ; seconde activité refusée avec son message', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request);
   const r = await request.post(`/api/activites/${m.core.id}/assignations`, {
     data: {

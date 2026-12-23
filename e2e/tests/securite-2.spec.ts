@@ -9,7 +9,7 @@
 //     « Dévalider » ; la phrase « Votre feuille est validée par un autre valideur. » ; « Voir » présent ;
 //   - onglet Affectations : pas de « Modifier les taux de <nom> » sur sa propre ligne.
 import { expect, test, type Page } from '@playwright/test';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { connecterAvec, MOT_DE_PASSE, preparer, type Role } from './lot1-helpers.js';
 import { H14, S, agirApi, imputerApi, jS, sessionDe } from './lot4b-helpers.js';
 import { boutonDe, ligneValidation, ouvrirValidation, statutOk } from './lot4c-helpers.js';
@@ -48,7 +48,7 @@ function compterEnvois(page: Page, fin: RegExp): string[] {
   return envois;
 }
 
-test('E2E-712-r1 : « Changer mon mot de passe » et page « Changez votre mot de passe » : aucune aide, 11 caractères acceptés, 12 acceptés (SC2-9, SC2-12, SC2-15)', async ({
+test('E2E-712-r2 : « Changer mon mot de passe » et page « Changez votre mot de passe » : aucune aide, 11 caractères acceptés, 12 acceptés (SC2-9, SC2-12, SC2-15)', async ({
   page,
   request,
 }) => {
@@ -57,6 +57,7 @@ test('E2E-712-r1 : « Changer mon mot de passe » et page « Changez votre mot d
   await connecterAvec(page, 'chef-712@securite-2.test');
   const envois = compterEnvois(page, /\/api\/auth\/mot-de-passe$/);
 
+  await ouvrirPreferences(page);
   await page
     .locator('aside')
     .getByRole('button', { name: 'Changer mon mot de passe', exact: true })
@@ -70,6 +71,7 @@ test('E2E-712-r1 : « Changer mon mot de passe » et page « Changez votre mot d
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Mot de passe changé.')).toBeVisible();
   expect(envois).toHaveLength(1);
+  await ouvrirPreferences(page);
   await page
     .locator('aside')
     .getByRole('button', { name: 'Changer mon mot de passe', exact: true })

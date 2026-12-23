@@ -9,6 +9,7 @@ import { activiteAvec, calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { allerA, creerRessourceParEcran, ouvrirCalendriers } from './lot3c-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { fermerEnAbandonnant } from './garde-dialogue-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const LARGEURS = [1440, 1024];
@@ -323,7 +324,7 @@ test('E2E-361-r3 : refus : sous-activité sous une activité vendue (écran) et 
   await expect(modif).toBeVisible();
 });
 
-test('E2E-362-r6 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({
+test('E2E-362-r7 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({
   page,
   request,
 }) => {
@@ -341,6 +342,7 @@ test('E2E-362-r6 : Gantt du projet (administrateur) : colonnes « Vendu » et «
   await calculer(request, [m.projet.id]);
   await loginAsAdmin(page);
   await ouvrirGantt(page, m.projet.id);
+  await deplierTout(page); // D-504 : replié à l’ouverture
 
   const entetes = (await page.getByRole('columnheader').allTextContents()).map((t) => t.trim());
   expect(entetes.slice(entetes.indexOf('Charge'), entetes.indexOf('Charge') + 3)).toEqual([
@@ -357,8 +359,9 @@ test('E2E-362-r6 : Gantt du projet (administrateur) : colonnes « Vendu » et «
   await expect(await cellule(page, 'Positive 362', 'Marge')).not.toHaveCSS('color', FLAG);
   await expect(await cellule(page, 'Sans vendue 362', 'Vendu')).toHaveText('—');
   await expect(await cellule(page, 'Sans vendue 362', 'Marge')).toHaveText('—');
-  await expect(await cellule(page, 'Parent 362', 'Vendu')).toHaveText('10');
-  await expect(await cellule(page, 'Parent 362', 'Marge')).toHaveText('6');
+  // Révision D-504 : la cellule d'une activité parente porte aussi son bouton de repli.
+  await expect(await cellule(page, 'Replier Parent 362 Parent 362', 'Vendu')).toHaveText('10');
+  await expect(await cellule(page, 'Replier Parent 362 Parent 362', 'Marge')).toHaveText('6');
   await expect(await cellule(page, 'Jalon 362', 'Vendu')).toHaveText('');
   await expect(await cellule(page, 'Jalon 362', 'Marge')).toHaveText('');
 
@@ -569,7 +572,7 @@ for (const largeur of LARGEURS) {
 }
 
 // Révision D-370 (-r2) : la date client figure sur l'Accueil (SPEC §6 « Accueil : Gantt global » point 12, D-369) ; ni « Vendu » ni « Marge » par défaut, ni « Totaux du projet » restent.
-test('E2E-367-r2 : témoin, Accueil : ni « Vendu » ni « Marge », ni « Totaux du projet »', async ({
+test('E2E-367-r3 : témoin, Accueil : ni « Vendu » ni « Marge », ni « Totaux du projet »', async ({
   page,
   request,
 }) => {
@@ -582,9 +585,10 @@ test('E2E-367-r2 : témoin, Accueil : ni « Vendu » ni « Marge », ni « Totau
   await calculer(request, [m.projet.id]);
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier ${'Projet E2E367'}`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Jalon 367', exact: true })).toBeVisible();
   const entetes = (await page.getByRole('columnheader').allTextContents()).map((t) => t.trim());
   expect(entetes).not.toContain('Vendu');

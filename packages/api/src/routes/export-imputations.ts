@@ -5,7 +5,7 @@ import { textesRequete } from '../langue/serveur.js';
 import { requireUser } from './acces.js';
 import { lireFiltreEquipe } from './plan-de-charge.js';
 import { enteteFichier } from '../export/nom-fichier.js';
-import { modifieProjets } from '../droits/roles.js';
+import { litTout, modifieProjets } from '../droits/roles.js';
 
 const JOUR = /^(\d{4})-(\d{2})-(\d{2})$/;
 const JOURS_MAX = 366;
@@ -28,7 +28,8 @@ export function exportImputationsRoutes(app: FastifyInstance, { pool }: AppDeps)
     { preHandler: requireUser },
     async (request, reply) => {
       const user = request.user!;
-      if (!modifieProjets(user.role)) return reply.code(403).send({ erreur: 'Interdit' });
+      if (!modifieProjets(user.role) && !litTout(user.role))
+        return reply.code(403).send({ erreur: 'Interdit' });
       const { du, au, equipe } = request.query;
       const debut = lireJour(du);
       const fin = lireJour(au);

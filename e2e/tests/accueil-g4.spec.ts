@@ -21,7 +21,7 @@ import {
   projetPret,
   remettreAdminSeul,
 } from './lot3c-helpers.js';
-import { replierTout } from './retouches-rex6-helpers.js';
+import { accueilReplie } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul();
@@ -86,7 +86,7 @@ test('E2E-102-r1 administrateur : bouton visible, dialogue sans cases, nombre de
   await page.screenshot({ path: cheminCapture('accueil-calcul.png') });
 });
 
-test('E2E-103-r1 calcul réussi : dialogue fermé, notification, barres de synthèse, dépliage conservé et rechargé', async ({
+test('E2E-103-r2 calcul réussi : dialogue fermé, notification, barres de synthèse, dépliage conservé et rechargé', async ({
   page,
   request,
 }) => {
@@ -102,7 +102,7 @@ test('E2E-103-r1 calcul réussi : dialogue fermé, notification, barres de synth
     if (Number(m[1]) === b.projet.id) lecturesB++;
   });
   await loginAsAdmin(page);
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   await deplier(page, 'Projet G4-103A').click();
   await expect(page.getByRole('button', { name: 'Replier Projet G4-103A' })).toBeVisible();
   await expect(zoneTableau(page).getByText('Activité G4-103A')).toBeVisible();
@@ -129,8 +129,8 @@ test('E2E-103-r1 calcul réussi : dialogue fermé, notification, barres de synth
   await expect(barres.first()).toHaveAttribute('data-fin', '2027-01-07');
   await expect(deplier(page, 'Projet G4-103B')).toHaveAttribute('aria-expanded', 'false');
   expect(lecturesA).toBe(2);
-  // D-218 (4) : B, replié, n'a été lu qu'au chargement initial, pas au rechargement.
-  expect(lecturesB).toBe(1);
+  // D-502 : B, resté replié, n'a jamais été lu.
+  expect(lecturesB).toBe(0);
   const gantt = await lireGantt(request, b.projet.id);
   expect(gantt.elements[0]).toMatchObject({ debut_planifie: '2027-01-06' });
 });
@@ -267,14 +267,14 @@ test('E2E-107 refus 409 simulé : message, dialogue ouvert, rien calculé', asyn
   await expect(bandeauNonCalcule(page)).toBeVisible();
 });
 
-test('E2E-108-r1 refus 422 cycle simulé : noms résolus parmi les éléments chargés, « élément <id> » sinon', async ({
+test('E2E-108-r2 refus 422 cycle simulé : noms résolus parmi les éléments chargés, « élément <id> » sinon', async ({
   page,
   request,
 }) => {
   const { api, chef } = await base3c(request);
   const a = await projetPret(api, chef.id, 'G4-108A');
   const b = await projetPret(api, chef.id, 'G4-108B');
-  // D-218 (4) : B ne doit pas être chargé (l'Accueil se déplie au chargement) : sa lecture est refusée.
+  // B ne doit pas être chargé : l'Accueil est replié (D-502), et sa lecture est refusée.
   await page.route(`**/api/projets/${b.projet.id}/gantt`, (route) =>
     route.fulfill({ status: 500, contentType: 'application/json', body: '{"erreur":"boum"}' }),
   );
@@ -289,7 +289,7 @@ test('E2E-108-r1 refus 422 cycle simulé : noms résolus parmi les éléments ch
     }),
   );
   await loginAsAdmin(page);
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   await deplier(page, 'Projet G4-108A').click();
   await expect(zoneTableau(page).getByText('Activité G4-108A')).toBeVisible();
   const dialogue = await ouvrirDialogue(page);
@@ -305,7 +305,7 @@ test('E2E-108-r1 refus 422 cycle simulé : noms résolus parmi les éléments ch
   }
 });
 
-test('E2E-109-r10 ordre de tabulation : zoom, « Calculer », « Tout déplier », tableau, calendrier', async ({
+test('E2E-109-r11 ordre de tabulation : zoom, « Calculer », « Tout déplier », tableau, calendrier', async ({
   page,
   request,
 }) => {
@@ -313,7 +313,7 @@ test('E2E-109-r10 ordre de tabulation : zoom, « Calculer », « Tout déplier �
   const { api, chef } = await base3c(request);
   await api.projet('P109', 'Projet109', chef.id);
   await loginAsAdmin(page);
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   await expect(zoneTableau(page)).toHaveAttribute('tabindex', '0');
 
   await page.getByRole('button', { name: 'Jour', exact: true }).focus();
@@ -362,7 +362,7 @@ test('E2E-109-r10 ordre de tabulation : zoom, « Calculer », « Tout déplier �
   ]);
 });
 
-test('E2E-110-r5 parcours complet à l’écran jusqu’au calcul lancé depuis l’Accueil (D-318)', async ({
+test('E2E-110-r6 parcours complet à l’écran jusqu’au calcul lancé depuis l’Accueil (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -401,7 +401,7 @@ test('E2E-110-r5 parcours complet à l’écran jusqu’au calcul lancé depuis 
   await expect(page.getByRole('row', { name: /Activité G4-110.*Ressource G4-110/ })).toBeVisible();
 
   await allerA(page, 'Accueil');
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   await expect(bandeauNonCalcule(page)).toBeVisible();
   const dialogue = await ouvrirDialogue(page);
   // Révision D-318 (règle (b), SPEC « Calcul global » point 6) : dialogue sans cases.

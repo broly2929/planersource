@@ -7,8 +7,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-planersource}
       POSTGRES_USER: ${POSTGRES_USER:-planersource}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
-      # Rôle de l'application, non superutilisateur (SEC-5, D-371) : facultatif, créé à l'initialisation d'une
-      # base neuve ; installation existante : docs/installation.md, section 11.
+      # Compte de l'application, non superutilisateur (SEC-5, D-371) : nom et mot de passe facultatifs, voir le
+      # service role (D-506) et docs/installation.md, section 11.
       POSTGRES_APP_USER: ${POSTGRES_APP_USER:-}
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-}
     volumes:
@@ -27,6 +27,34 @@ services:
         max-size: '10m'
         max-file: '3'
 
+  # Compte de base limité (D-506) : service ponctuel, lancé avant chaque démarrage de app, puis terminé. Prépare le
+  # compte non superutilisateur et écrit son accès dans le volume acces. Partage le réseau de db : connexion locale,
+  # valable même si POSTGRES_PASSWORD n'est plus celui de la base.
+  role:
+    image: postgres:18
+    network_mode: service:db
+    restart: 'no'
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-planersource}
+      POSTGRES_USER: ${POSTGRES_USER:-planersource}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-}
+    volumes:
+      - acces:/acces
+      # z : lisibles aussi sous SELinux ; sans effet ailleurs.
+      - ./scripts/acces-base.sh:/opt/planersource/acces-base.sh:ro,z
+      - ./scripts/role-application.sh:/opt/planersource/role-application.sh:ro,z
+    entrypoint: ['bash', '/opt/planersource/acces-base.sh']
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
   app:
     build:
       context: .
@@ -35,14 +63,18 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # Rôle de l'application s'il est fourni, sinon POSTGRES_USER comme avant (SEC-5, D-371). Mot de passe hors de
-      # l'URL, dans PGPASSWORD, lu par le pilote pg : tout caractère imprimable est admis (D-372).
-      DATABASE_URL: postgres://${POSTGRES_APP_USER:-${POSTGRES_USER:-planersource}}@db:5432/${POSTGRES_DB:-planersource}
-      PGPASSWORD: ${POSTGRES_APP_PASSWORD:-${POSTGRES_PASSWORD}}
+      # Compte et mot de passe de la base : écrits par le service role dans le volume acces, jamais dans
+      # l'environnement (SEC-96, D-506). Les deux valeurs vides masquent celles que env_file apporterait.
+      DATABASE_URL: postgres://db:5432/${POSTGRES_DB:-planersource}
+      DATABASE_ACCES_FICHIER: /acces/base
+      POSTGRES_PASSWORD: ''
+      POSTGRES_APP_PASSWORD: ''
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET manquant dans .env}
       PORT: '8080'
       # Installation type : derrière un frontal (nginx, Caddy), un saut (SEC-10, D-410 (4)). Sans frontal : TRUST_PROXY=0.
       TRUST_PROXY: ${TRUST_PROXY:-1}
+    volumes:
+      - acces:/acces:ro
     # Port publié sur la machine seule par défaut (SEC-115, D-413 (1)) : frontal sur une autre machine,
     # ADRESSE_PUBLICATION=0.0.0.0 (ou une adresse précise) dans .env ; PORT est le seul numéro de port.
     ports:
@@ -50,6 +82,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      role:
+        condition: service_completed_successfully
     # Rotation des journaux (SEC-92, D-407) : 3 fichiers de 10 Mo au plus par service.
     logging:
       driver: json-file
@@ -59,3 +93,4 @@ services:
 
 volumes:
   donnees:
+  acces:

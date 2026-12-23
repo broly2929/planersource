@@ -9,8 +9,11 @@ import {
   ChartNoAxesGantt,
   Settings,
   Info,
+  ChevronDown,
+  ChevronRight,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { aDroitsDeChef, api } from '../api';
 import { useAuth } from '../auth';
 import { afficherEn, t, type Langue } from '../langue';
@@ -84,6 +87,10 @@ export function Layout({
   const [erreurLangue, setErreurLangue] = useState(false);
   const [dialogueMdp, setDialogueMdp] = useState(false);
   const [mdpChange, setMdpChange] = useState(false);
+  // Menu « Préférences » (SPEC §8 point 14, D-500) : fermé à chaque chargement.
+  const [preferences, setPreferences] = useState(false);
+  const idPreferences = useId();
+  const Chevron = preferences ? ChevronDown : ChevronRight;
   const user = etat.statut === 'connecte' ? etat.user : null;
   const nouvelleVersion = useNouvelleVersion();
   const bandeau = useParametres().parametres.bandeau;
@@ -167,21 +174,36 @@ export function Layout({
           {erreur && <Notification type="erreur">{t('Déconnexion impossible.')}</Notification>}
           <Button
             variante={perso ? 'barre' : 'discrete'}
-            className="justify-start px-2 text-petit font-normal! whitespace-nowrap"
-            onClick={() => setDialogueMdp(true)}
+            className="justify-start px-2 text-petit font-normal!"
+            aria-expanded={preferences}
+            aria-controls={preferences ? idPreferences : undefined}
+            onClick={() => setPreferences((o) => !o)}
           >
-            <KeyRound aria-hidden className="size-4 shrink-0" />
-            {t('Changer mon mot de passe')}
+            <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
+            {t('Préférences')}
+            <Chevron aria-hidden className="ml-auto size-4 shrink-0" />
           </Button>
+          {preferences && (
+            <div id={idPreferences} className="flex flex-col gap-2">
+              <Button
+                variante={perso ? 'barre' : 'discrete'}
+                className="justify-start px-2 text-petit font-normal! whitespace-nowrap"
+                onClick={() => setDialogueMdp(true)}
+              >
+                <KeyRound aria-hidden className="size-4 shrink-0" />
+                {t('Changer mon mot de passe')}
+              </Button>
+              <CommandeMode />
+              {erreurLangue && (
+                <Notification type="erreur">{t('Changement de langue impossible.')}</Notification>
+              )}
+              <CommandeLangue onChoisir={choisirLangue} />
+            </div>
+          )}
           <Button variante="secondaire" onClick={deconnecter}>
             <LogOut aria-hidden className="size-4" />
             {t('Se déconnecter')}
           </Button>
-          <CommandeMode />
-          {erreurLangue && (
-            <Notification type="erreur">{t('Changement de langue impossible.')}</Notification>
-          )}
-          <CommandeLangue onChoisir={choisirLangue} />
           <p
             className={`text-petit ${perso ? 'text-texte-barre-laterale' : 'text-texte-aide'}`}
           >{`v${VERSION} · ${COMMIT}`}</p>

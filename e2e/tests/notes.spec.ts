@@ -11,6 +11,7 @@ import { loginAsAdmin } from './helpers.js';
 import { MOT_DE_PASSE, connecterAvec, preparer, type Role } from './lot1-helpers.js';
 import { allerA } from './lot3c-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const LEADER = 'leader_metier' as unknown as Role;
 const REGIONS = { projet: 'Tableau du Gantt', accueil: 'Tableau du Gantt global' } as const;
@@ -51,6 +52,7 @@ const entetes = async (page: Page, v: Vue) =>
 async function ouvrirVue(page: Page, m: Monde, v: Vue) {
   await page.goto(adresse(m, v));
   await page.locator('svg[data-zoom]').waitFor();
+  if (v === 'accueil') await deplierTout(page);
   await expect(zone(page, v).getByText('Tâche N', { exact: true }).first()).toBeVisible();
 }
 
@@ -126,7 +128,7 @@ test('E2E-707 : chef : dialogue de création, champ « Notes », compteur, saisi
   await expect(vide).toHaveText('');
 });
 
-test('E2E-708 : chef : modification de la note depuis le Planning, le Gantt et l’Accueil ; effacement ; colonne « Notes » du Gantt et de l’Accueil', async ({
+test('E2E-708-r1 : chef : modification de la note depuis le Planning, le Gantt et l’Accueil ; effacement ; colonne « Notes » du Gantt et de l’Accueil', async ({
   page,
   request,
 }) => {

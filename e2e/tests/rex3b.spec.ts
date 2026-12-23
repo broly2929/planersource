@@ -16,6 +16,7 @@ import { chefLecteur } from './lot6b-helpers.js';
 import { activiteAvec, calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul } from './lot3c-helpers.js';
 import { appliquerGeste, retarderPatchs } from './patch-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const PX_JOUR = 24;
@@ -478,7 +479,7 @@ const ORDRE_ARBO = [
   '4 Jalon J',
 ];
 
-test('E2E-262 : ligne glissée dans une activité puis « Annuler » : POST …/deplacer { parent_id: null, rang: 3 }, arbre revenu', async ({
+test('E2E-262-r1 : ligne glissée dans une activité puis « Annuler » : POST …/deplacer { parent_id: null, rang: 3 }, arbre revenu', async ({
   page,
   request,
 }) => {
@@ -486,6 +487,7 @@ test('E2E-262 : ligne glissée dans une activité puis « Annuler » : POST …/
   const initial = await arbreBase(request, m.projet.id);
   const e = suivreEcritures(page);
   await ouvrir(page, m);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect.poll(() => ordre(page)).toEqual(ORDRE_ARBO);
 
   const h = await centre(ligneDe(page, 'Tâche R').locator('[data-poignee-ligne]'));
@@ -511,7 +513,7 @@ test('E2E-262 : ligne glissée dans une activité puis « Annuler » : POST …/
   await expect.poll(() => ordre(page)).toEqual(ORDRE_ARBO);
 });
 
-test('E2E-263 : ligne déplacée au clavier par « Déplacer » (onglet Planning), puis « Annuler » dans l’onglet Gantt : arbre revenu', async ({
+test('E2E-263-r1 : ligne déplacée au clavier par « Déplacer » (onglet Planning), puis « Annuler » dans l’onglet Gantt : arbre revenu', async ({
   page,
   request,
 }) => {
@@ -532,6 +534,7 @@ test('E2E-263 : ligne déplacée au clavier par « Déplacer » (onglet Planning
   await expect.poll(() => arbreBase(request, m.projet.id)).not.toEqual(initial);
 
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect(boutonAnnuler(page)).toBeEnabled();
   await boutonAnnuler(page).click();
   await expect(annonce(page)).toBeVisible();

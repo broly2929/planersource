@@ -7,8 +7,8 @@ export const NOMS_LANGUES: readonly { valeur: Langue; court: string; nom: string
 ];
 
 /**
- * Commande de la langue (SPEC §8 « Paramètres » point 12 d, D-470) : deux boutons sous la commande du mode d'affichage,
- * en bas de la barre latérale et sur l'écran de connexion. Même forme que `CommandeMode`.
+ * Commande de la langue (SPEC §8 « Paramètres » point 12 d, D-470) : deux boutons sous la commande du mode d'affichage dans
+ * le menu « Préférences » de la barre latérale (D-500). Même forme que `CommandeMode`.
  */
 export function CommandeLangue({ onChoisir }: { onChoisir: (langue: Langue) => void }) {
   const courante = langueCourante();

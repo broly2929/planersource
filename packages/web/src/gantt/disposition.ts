@@ -47,7 +47,7 @@ const choix = (id: string, titre: string, defaut = false, vendu = false): Defini
   vendu,
 });
 
-/** Colonnes de chaque vue, dans l'ordre fixe de l'écran et du menu (D-212 (4), D-216 (1), (7)) ; défauts de D-227 (B) : seules Début et Fin sont au choix cochées. */
+/** Colonnes de chaque vue, dans l'ordre fixe de l'écran et du menu (D-212 (4), D-216 (1), (7)) ; défauts : seules Début et Fin sont au choix cochées (D-227 (B), D-502). */
 export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
   projet: [
     toujours('wbs', 'WBS'),
@@ -55,7 +55,7 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     choix('planification', t('Planification'), false),
     choix('debut', t('Début'), true),
     choix('fin', t('Fin'), true),
-    choix('ressources', t('Ressources'), true),
+    choix('ressources', t('Ressources'), false),
     choix('charge', t('Charge'), false),
     choix('vendu', t('Vendu'), false, true),
     choix('marge', t('Marge'), false, true),
@@ -70,7 +70,7 @@ export const COLONNES_GANTT: Record<VueGantt, DefinitionColonne[]> = {
     toujours('nom', t('Nom'), true),
     choix('debut', t('Début'), true),
     choix('fin', t('Fin'), true),
-    choix('ressources', t('Ressources'), true),
+    choix('ressources', t('Ressources'), false),
     choix('charge', t('Charge'), false),
     choix('avancement', t('Avancement'), false),
     choix('reel', t('Réel'), false),

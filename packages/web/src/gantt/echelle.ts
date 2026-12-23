@@ -23,11 +23,11 @@ export const CENTRE_BARRE = DECALAGE_BARRE + HAUTEUR_BARRE / 2;
 export const TAILLE_REPERE = 6;
 export const PAS_REPERE = 2 * TAILLE_REPERE;
 
-export const ZOOM_DEFAUT: Zoom = 'semaine';
+export const ZOOM_DEFAUT: Zoom = 'mois';
 
 const MS_PAR_JOUR = 86_400_000;
 
-/** Zoom lu dans l'adresse ; absent ou inconnu : semaine. */
+/** Zoom lu dans l'adresse ; absent ou inconnu : mois (D-502). */
 export function lireZoom(valeur: string | null): Zoom {
   return valeur === 'jour' || valeur === 'semaine' || valeur === 'mois' ? valeur : ZOOM_DEFAUT;
 }
@@ -35,13 +35,8 @@ export function lireZoom(valeur: string | null): Zoom {
 /** Écart (px) entre la fin d'une barre et le texte de ses initiales (D-089). */
 export const ECART_INITIALES = 6;
 
-/** Affichage des initiales lu dans l'adresse : vrai seulement pour `initiales=1` (D-088 (2)). */
+/** Affichage des initiales lu dans l'adresse : affichées sauf `initiales=0` (D-218 (4), D-502). */
 export function lireInitiales(valeur: string | null): boolean {
-  return valeur === '1';
-}
-
-/** Accueil (D-218 (4)) : initiales affichées sauf `initiales=0`. */
-export function lireInitialesAccueil(valeur: string | null): boolean {
   return valeur !== '0';
 }
 

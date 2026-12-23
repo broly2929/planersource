@@ -4,7 +4,7 @@
 // surligné, rapportés au fond du cadre sur lequel ils sont posés. Seuils et valeurs recopiés de D-409 (2).
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { E2E_ADMIN } from './credentials.js';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { connecterAvec } from './lot1-helpers.js';
 import { allerA, J06 } from './lot3c-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
@@ -176,7 +176,7 @@ test('E2E-1012 : « Vert » choisi à l’écran : ligne déplacée #E9F6EE avec
   expect(rapport(s.fond, s.cadre), `${s.fond} sur ${s.cadre}`).toBeGreaterThanOrEqual(SEUIL_SURVOL);
 });
 
-test('E2E-1013 : sans teinte puis en mode sombre : ligne déplacée, liseré et ligne survolée inchangés', async ({
+test('E2E-1013-r1 : sans teinte puis en mode sombre : ligne déplacée, liseré et ligne survolée inchangés', async ({
   page,
   request,
 }) => {
@@ -189,6 +189,7 @@ test('E2E-1013 : sans teinte puis en mode sombre : ligne déplacée, liseré et 
   expect(d.ombre).not.toContain('2px');
   expect((await ligneSurvolee(page, m.projet.id)).fond).toBe('rgb(249, 250, 251)'); // #F9FAFB
 
+  await ouvrirPreferences(page);
   await page
     .getByRole('group', { name: 'Mode d’affichage' })
     .getByRole('button', { name: 'Sombre', exact: true })

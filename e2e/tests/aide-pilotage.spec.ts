@@ -96,7 +96,7 @@ test('E2E-925-r1 : administrateur : « ? » en bout de rangée dans chacun des t
   }
 });
 
-test('E2E-926-r1 : leader métier : « ? » des seuls onglets vus, pas d’aide « Bilan à date »', async ({
+test('E2E-926-r2 : leader métier : « ? » des seuls onglets vus, pas d’aide « Bilan à date »', async ({
   page,
   request,
 }) => {
@@ -104,7 +104,11 @@ test('E2E-926-r1 : leader métier : « ? » des seuls onglets vus, pas d’aide 
   await api.utilisateur('Leader 926', 'leader-926@aide.test', LEADER);
   await connecterAvec(page, 'leader-926@aide.test');
   await page.goto(ADRESSE);
-  await expect(page.getByRole('tab')).toHaveText(['Plan de charge', 'Analyse des écarts']);
+  await expect(page.getByRole('tab')).toHaveText([
+    'Plan de charge',
+    'Analyse des écarts',
+    'Sur mesure',
+  ]);
   await apres(
     page.getByRole('link', { name: 'Exporter CSV', exact: true }),
     aide(page, 'Plan de charge'),

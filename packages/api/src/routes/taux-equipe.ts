@@ -13,6 +13,7 @@ import {
 } from '../planning/taux-equipe.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin } from './acces.js';
+import { litTout } from '../droits/roles.js';
 import { requireMontants } from '../droits/montants.js';
 import { creation, definis, invalide, modification, REFUS } from './taux.js';
 
@@ -32,7 +33,7 @@ export function tauxEquipeRoutes(app: FastifyInstance, { pool }: AppDeps): void 
       if (id === null || !(await equipeExiste(pool, id))) {
         return reply.code(404).send(equipeIntrouvable);
       }
-      if (user.role !== 'administrateur' && !(await chefLitTauxEquipe(pool, user, id))) {
+      if (!litTout(user.role) && !(await chefLitTauxEquipe(pool, user, id))) {
         return reply.code(403).send(interdit);
       }
       return lireTauxEquipe(pool, id);

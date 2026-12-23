@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { transaction } from '../db/transaction.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
+import { verrouillerDansProjet } from '../planning/deplacer-projet.js';
 import { lireActivite } from '../planning/elements.js';
 import { dansLeMois, joursNonOuvres, lireSaisies, remplacerSaisies } from '../planning/saisies.js';
 import type { AppDeps } from '../app.js';
@@ -55,9 +56,10 @@ export function saisiesRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       if (!dansLeMois(s.jour, m.data) || cles.has(cle)) return reply.code(400).send(invalide);
       cles.add(cle);
     }
-    const resultat = await transaction(pool, (db) =>
-      remplacerSaisies(db, activite.id, m.data, b.data.saisies),
-    );
+    const resultat = await transaction(pool, async (db) => {
+      await verrouillerDansProjet(db, 'element', activite);
+      return remplacerSaisies(db, activite.id, m.data, b.data.saisies);
+    });
     if (resultat === null) {
       return reply.code(422).send({ erreur: 'Règle de planning non respectée' });
     }

@@ -1,5 +1,6 @@
 // Journal de l'API (SEC-6, D-371) : Pino, intégré à Fastify (aucune dépendance ajoutée).
 import type { FastifyError, FastifyLoggerOptions, FastifyReply, FastifyRequest } from 'fastify';
+import { RefusDeplacement } from './planning/deplacer-projet.js';
 import { CALCUL_EN_COURS, ErreurCalculEnCours } from './planning/verrou-graphe.js';
 
 /** Destination du journal : tout flux qui reçoit les lignes JSON. */
@@ -71,6 +72,8 @@ export function gererErreur(error: FastifyError, request: FastifyRequest, reply:
     request.log.warn({ req: request }, 'verrou du graphe occupé');
     return reply.code(503).header('Retry-After', '5').send({ erreur: CALCUL_EN_COURS });
   }
+  // Élément déplacé dans un autre projet pendant l'écriture (SEC-176, D-503) : routes sans traduction d'erreur.
+  if (error instanceof RefusDeplacement) return reply.code(error.statut).send(error.corps());
   const code = error.statusCode ?? (error as { status?: number }).status;
   if (code !== undefined && code >= 400 && code < 500) throw error;
   request.log.error({ err: error, req: request }, 'erreur interne');

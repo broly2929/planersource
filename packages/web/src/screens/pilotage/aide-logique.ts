@@ -1,7 +1,7 @@
 import { t } from '../../langue';
 // Aide des onglets du Pilotage (SPEC §12.7 point 17, D-352) : textes et état d'ouverture, fonctions pures.
 
-export type OngletAide = 'charge' | 'arretes' | 'ecarts';
+export type OngletAide = 'charge' | 'arretes' | 'ecarts' | 'sur-mesure';
 
 export const TEXTES_AIDE: Record<OngletAide, { titre: string; texte: string }> = {
   charge: {
@@ -20,6 +20,12 @@ export const TEXTES_AIDE: Record<OngletAide, { titre: string; texte: string }> =
     titre: t('Analyse des écarts'),
     texte: t(
       'Un projet étudié dans le temps : sa charge et ses dates actuelles comparées à une version de référence enregistrée. Enregistrer une référence demande le droit de modifier le projet. Pour des chiffres de tous vos projets à une date, voir Bilan à date.',
+    ),
+  },
+  'sur-mesure': {
+    titre: t('Sur mesure'),
+    texte: t(
+      'Composez votre tableau : les lignes et leur ordre, la charge imputée ou restante, et le découpage en colonnes. Partez d’un exemple, puis enregistrez votre vue pour la retrouver. Tout est en jours, sans montants ni noms de personnes.',
     ),
   },
 };

@@ -266,14 +266,14 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
     chef_id: chefbU.id,
   });
   await chefb.creer(`/api/projets/${s.id}/affectations`, { ressource_id: aliceU.id });
-  // Contrôleur de gestion (D-436) : périmètre DEMO-R (donc DEMO-S), bilans permis ; DEMO-Q reste sans montant pour lui.
+  // Contrôleur de gestion (D-436) : lit tout, bilans permis (D-513).
   const controle = await compte('controle', 'Contrôle de gestion', 'CG', {
     role: 'controleur_gestion',
   });
   await admin.envoyer(
     'PUT',
-    `/api/utilisateurs/${controle.id}/perimetre`,
-    { projets: [r.id], peut_enregistrer_arretes: true },
+    `/api/utilisateurs/${controle.id}/reglage-controleur`,
+    { peut_enregistrer_arretes: true },
     200,
   );
   // Charge vendue de S (D-408) : Préparation vendue 3 pour 2 assignés (marge +1), Déploiement vendue 4 pour 3 (marge +1).
@@ -336,13 +336,15 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
   const alice = await Session.ouvrir(app, 'alice');
   const bob = await Session.ouvrir(app, 'bob');
   type Ligne = { assignation_id: number; projet_code: string; activite_nom: string };
+  /** Jour déjà passé (ou en cours) : ce qui n'est pas encore saisi ne se rejette ni ne se valide. */
+  const passe = (semaine: string, d: number) => jourPlus(semaine, d) <= aujourdhui;
   /** Imputations [activité, décalage depuis le lundi de la semaine, charge] ; rend la feuille créée, ou null. */
   const imputer = async (
     qui: Session,
     semaine: string,
     saisies: [string, number, number][],
   ): Promise<number | null> => {
-    const retenues = saisies.filter(([, d]) => jourPlus(semaine, d) <= aujourdhui);
+    const retenues = saisies.filter(([, d]) => passe(semaine, d));
     if (retenues.length === 0) return null;
     const { lignes } = (await qui.lire(`/api/feuilles?semaine=${semaine}`)) as {
       lignes: Ligne[];
@@ -379,7 +381,7 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
       ['Préparation', 3, 1],
     ]),
   );
-  if (alice14 !== null) {
+  if (alice14 !== null && passe(l14, 3)) {
     await chefb.envoyer(
       'POST',
       `/api/feuilles/${alice14}/rejeter`,
@@ -397,7 +399,8 @@ export async function remplirDemo(app: FastifyInstance, { lundi }: OptionsDemo):
       ['Préparation', 2, 1],
     ]),
   );
-  if (alice7 !== null) await chefb.envoyer('POST', `/api/feuilles/${alice7}/valider`, {}, 200);
+  if (alice7 !== null && passe(l7, 2))
+    await chefb.envoyer('POST', `/api/feuilles/${alice7}/valider`, {}, 200);
   await soumettre(bob, l7, await imputer(bob, l7, [['Conception', 1, 1]]));
   // Semaine lundi : Alice brouillon (lundi seulement, si passé ou égal au jour du serveur).
   await imputer(alice, lundi, [['Cadrage', 0, 0.5]]);

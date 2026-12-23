@@ -3,7 +3,7 @@
 // mémoire : la remise à zéro de l'instance passe par l'API.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { E2E_ADMIN } from './credentials.js';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { MOT_DE_PASSE } from './lot1-helpers.js';
 import { utilisateurApi } from './lot6a-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
@@ -31,7 +31,7 @@ async function seConnecter(page: Page, identifiant: string, langue: 'fr' | 'en')
   await page.getByRole('button', { name: en ? 'Sign in' : 'Se connecter' }).click();
 }
 
-test('E2E-1100 : langue par défaut réglée à l’écran ; connexion et ressource sans choix en anglais', async ({
+test('E2E-1100-r1 : langue par défaut réglée à l’écran ; connexion et ressource sans choix en anglais', async ({
   page,
   browser,
   request,
@@ -50,6 +50,7 @@ test('E2E-1100 : langue par défaut réglée à l’écran ; connexion et ressou
   const poste = await autre.newPage();
   await seConnecter(poste, 'alice@langue.test', 'en');
   await expect(poste.getByRole('link', { name: 'My tasks' })).toBeVisible();
+  await ouvrirPreferences(poste);
   await expect(poste.getByRole('button', { name: 'English' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -57,7 +58,7 @@ test('E2E-1100 : langue par défaut réglée à l’écran ; connexion et ressou
   await autre.close();
 });
 
-test('E2E-1101 : une ressource choisit EN : gardé après rechargement et sur un autre poste, autre compte en français', async ({
+test('E2E-1101-r1 : une ressource choisit EN : gardé après rechargement et sur un autre poste, autre compte en français', async ({
   page,
   browser,
   request,
@@ -66,6 +67,7 @@ test('E2E-1101 : une ressource choisit EN : gardé après rechargement et sur un
   await utilisateurApi(request, 'Bob', 'bob@langue.test');
   await seConnecter(page, 'alice@langue.test', 'fr');
   await expect(page.getByRole('link', { name: 'Mes tâches' })).toBeVisible();
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'English' }).click();
   await expect(html(page)).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('link', { name: 'My tasks' })).toBeVisible();
@@ -83,12 +85,13 @@ test('E2E-1101 : une ressource choisit EN : gardé après rechargement et sur un
   await expect(poste.getByRole('link', { name: 'Mes tâches' })).toBeVisible();
   await autre.close();
 
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'Français' }).click();
   await expect(html(page)).toHaveAttribute('lang', 'fr');
   await expect(page.getByRole('link', { name: 'Mes tâches' })).toBeVisible();
 });
 
-test('E2E-1102 : dictionnaire anglais demandé seulement par un écran en anglais', async ({
+test('E2E-1102-r1 : dictionnaire anglais demandé seulement par un écran en anglais', async ({
   page,
 }) => {
   const demandes: string[] = [];
@@ -98,16 +101,18 @@ test('E2E-1102 : dictionnaire anglais demandé seulement par un écran en anglai
   await loginAsAdmin(page);
   await expect(page.getByRole('link', { name: 'Paramètres' })).toBeVisible();
   expect(demandes).toEqual([]);
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'English' }).click();
   await expect(html(page)).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
   expect(demandes).toHaveLength(1);
 });
 
-test('E2E-1103 : en anglais, les textes gardés dans une constante de module sont traduits aussi', async ({
+test('E2E-1103-r1 : en anglais, les textes gardés dans une constante de module sont traduits aussi', async ({
   page,
 }) => {
   await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'English' }).click();
   await expect(html(page)).toHaveAttribute('lang', 'en');
   // Rôle du compte (constante `ROLE_LABELS`) dans la liste des utilisateurs.
@@ -120,13 +125,14 @@ test('E2E-1103 : en anglais, les textes gardés dans une constante de module son
   await expect(page.getByText('USD — US dollar').first()).toBeAttached();
 });
 
-test('E2E-1104 : dictionnaire anglais injoignable : l’écran reste en français, sans rechargement en boucle', async ({
+test('E2E-1104-r1 : dictionnaire anglais injoignable : l’écran reste en français, sans rechargement en boucle', async ({
   page,
 }) => {
   await loginAsAdmin(page);
   let chargements = 0;
   page.on('load', () => (chargements += 1));
   await page.route(/\/assets\/en-[^/]*\.js$/, (r) => r.abort());
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'English' }).click();
   await expect.poll(() => chargements).toBe(1);
   await expect(page.getByRole('link', { name: 'Paramètres' })).toBeVisible();
@@ -137,13 +143,14 @@ test('E2E-1104 : dictionnaire anglais injoignable : l’écran reste en françai
   await expect(html(page)).toHaveAttribute('lang', 'fr');
 });
 
-test('E2E-1105 : langue choisie sur l’écran de connexion : pour cet écran seulement, aucun compte modifié', async ({
+test('E2E-1105-r1 : écran de connexion dans la dernière langue du poste, sans commande : aucun compte modifié', async ({
   page,
   request,
 }) => {
   await utilisateurApi(request, 'Alice', 'alice@langue.test');
   await page.goto('/connexion');
-  await page.getByRole('button', { name: 'English' }).click();
+  await page.evaluate(() => localStorage.setItem('planersource-langue', 'en'));
+  await page.reload();
   await expect(html(page)).toHaveAttribute('lang', 'en');
   await seConnecter(page, 'alice@langue.test', 'en');
   // Compte sans choix sur une instance en français : l'écran revient en français.

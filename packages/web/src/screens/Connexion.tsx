@@ -3,12 +3,9 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
-import { CommandeLangue } from '../components/CommandeLangue';
-import { CommandeMode } from '../components/CommandeMode';
 import { Field } from '../components/Field';
 import { Notification } from '../components/Notification';
 import { LogoApplication } from '../components/LogoApplication';
-import { afficherEn } from '../langue';
 import { useParametres } from '../parametres';
 import { navigate } from '../router';
 
@@ -70,8 +67,6 @@ export function Connexion() {
         <Button type="submit" enCours={enCours}>
           {t('Se connecter')}
         </Button>
-        <CommandeMode />
-        <CommandeLangue onChoisir={afficherEn} />
       </form>
     </main>
   );

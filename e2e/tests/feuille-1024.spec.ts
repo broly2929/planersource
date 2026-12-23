@@ -117,6 +117,35 @@ test('E2E-1110-r1 : en-têtes des jours : « lun. » puis « 14 sept. », deux l
   }
 });
 
+// Voie rapide entetes-feuille (D-499) : « mars » est le mois abrégé le plus large en DejaVu Sans, police de la CI.
+test('E2E-1170 : en-têtes des jours en mars : « 23 mars » sur une ligne, sans débordement (1440 et 1024 px)', async ({
+  page,
+  request,
+}) => {
+  const m = await mondeAutrui(request);
+  await page.clock.setFixedTime(new Date('2026-03-29T12:00:00'));
+  await loginAsAdmin(page);
+  for (const largeur of LARGEURS) {
+    await page.setViewportSize({ width: largeur, height: 800 });
+    await page.goto(adresseAutrui('2026-03-23', m.alice.id));
+    await expect(
+      page.getByRole('columnheader', { name: 'lun. 23 mars', exact: true }),
+    ).toBeVisible();
+    const entetes = await tableau(page).evaluate((t) =>
+      [...t.querySelectorAll<HTMLElement>('thead th[data-jour]')].map((e) => ({
+        lignes: e.innerText.split('\n').map((l) => l.trim()),
+        trop: e.scrollWidth > e.clientWidth,
+      })),
+    );
+    expect(entetes, `${largeur} px`).toEqual(
+      ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'].map((jour, i) => ({
+        lignes: [jour, `${23 + i} mars`],
+        trop: false,
+      })),
+    );
+  }
+});
+
 // Révision E2E-805-r1 (D-311 (0), tag `tests-dep-robustesse-r1`) : contour visible (`outline-style` différent de `none`).
 test('E2E-805-r2 : case invalide avec focus : bordure flag, trait intérieur flag, contour visible de 2 px décalé de 2 px (1440 et 1024 px)', async ({
   page,

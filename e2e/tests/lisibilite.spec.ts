@@ -16,6 +16,7 @@ import { preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer } from './lot3b-helpers.js';
 import { ouvrirEquipes } from './lot3c-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const NBSP = '\u00a0';
 
@@ -77,13 +78,14 @@ async function monde(request: APIRequestContext, suffixe: string, homonymes = fa
   return { api, chef, alice, projets, codes: [`LA${suffixe}`, `LB${suffixe}`] };
 }
 
-test('E2E-738-r1 : Accueil : plus de colonne Code, ordre Nom, Début, Fin ; nom seul, code en infobulle ; homonymes ; choix enregistré avec Code', async ({
+test('E2E-738-r2 : Accueil : plus de colonne Code, ordre Nom, Début, Fin ; nom seul, code en infobulle ; homonymes ; choix enregistré avec Code', async ({
   page,
   request,
 }) => {
   const m = await monde(request, '738');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = zoneTableau(page);
   await expect(t.getByRole('link', { name: 'Alpha 738', exact: true })).toBeVisible();
   const ths = await entetes(page);
@@ -117,7 +119,7 @@ test('E2E-738-r1 : Accueil : plus de colonne Code, ordre Nom, Début, Fin ; nom 
   expect(m.codes).toHaveLength(2);
 });
 
-test('E2E-739 : Accueil : deux projets de même nom : « nom (code) » pour ces lignes seulement', async ({
+test('E2E-739-r1 : Accueil : deux projets de même nom : « nom (code) » pour ces lignes seulement', async ({
   page,
   request,
 }) => {
@@ -127,6 +129,7 @@ test('E2E-739 : Accueil : deux projets de même nom : « nom (code) » pour ces 
   await api.projet('LC739', 'Gamma 739', chef.id);
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = zoneTableau(page);
   await expect(t.getByRole('link', { name: 'Alpha 739 (LA739)', exact: true })).toHaveAttribute(
     'title',
@@ -276,7 +279,7 @@ test('E2E-743 : onglet Équipes : colonne « Taux du jour » après « Membres �
   ).toHaveText('—');
 });
 
-test('E2E-892 : numéro WBS : absent de l’Accueil (ni colonne, ni dans le nom d’une ligne), présent dans le Gantt du projet (SPEC §6 « Lisibilité » 1 ; D-334)', async ({
+test('E2E-892-r1 : numéro WBS : absent de l’Accueil (ni colonne, ni dans le nom d’une ligne), présent dans le Gantt du projet (SPEC §6 « Lisibilité » 1 ; D-334)', async ({
   page,
   request,
 }) => {
@@ -291,10 +294,11 @@ test('E2E-892 : numéro WBS : absent de l’Accueil (ni colonne, ni dans le nom 
 
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = zoneTableau(page);
   await expect(t.getByRole('link', { name: 'Alpha 892', exact: true })).toBeVisible();
   expect(await entetes(page)).not.toContain('WBS');
-  // Accueil déplié au chargement (D-218 (4)) : la ligne de l'activité est déjà affichée.
+  // Accueil déplié par « Tout déplier » (D-502) : la ligne de l'activité est affichée.
   await expect(page.getByRole('button', { name: 'Replier Alpha 892', exact: true })).toBeVisible();
   const ligne = t.locator('tbody tr').filter({ hasText: nom });
   await expect(ligne).toHaveCount(1);

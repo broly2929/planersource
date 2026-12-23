@@ -54,7 +54,7 @@ export function TableauFeuille({
   lectureSeule: boolean;
   aujourdhui: string;
   /** Jours d'absence en journée entière de la ressource (D-276) : jour -> motif ; absent en consultation. */
-  absences?: Map<string, Motif> | undefined;
+  absences?: Map<string, Motif | null> | undefined;
   modifier: (id: number, jour: string, texte: string) => void;
 }) {
   const libelles = useLibelles();
@@ -101,7 +101,7 @@ export function TableauFeuille({
                   className={`border-b border-bordure pr-0.5 py-2 text-right font-semibold ${aVenir ? 'text-texte' : ''} ${fond}`}
                 >
                   <span className="block">{jourAbrege(j.jour)}</span>{' '}
-                  <span className="block whitespace-nowrap tracking-tight">
+                  <span className="block whitespace-nowrap font-normal tracking-tighter">
                     {formaterJourCourt(j.jour)}
                   </span>
                   {aVenir && (

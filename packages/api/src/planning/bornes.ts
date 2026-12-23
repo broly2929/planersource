@@ -178,15 +178,20 @@ export { verrouillerGraphe } from './verrou-graphe.js';
 /**
  * Déplacement (§3) : aucune borne ne devient un ancêtre ou un descendant de son activité étalée
  * (422 `borne_invalide`) ; puis aucun cycle (§5.2). Sous le verrou du graphe, comme la pose de borne (D-311) :
- * l'appelant le prend avant l'écriture du déplacement, il est repris ici pour tout appelant.
+ * l'appelant le prend avant l'écriture du déplacement, il est repris ici pour tout appelant. `cycleToujours` : cycle
+ * cherché même sans borne ni lien vers un autre projet (déplacement entre projets, D-503).
  */
-export async function controlerDeplacement(db: Db, projetId: number): Promise<void> {
+export async function controlerDeplacement(
+  db: Db,
+  projetId: number,
+  cycleToujours = false,
+): Promise<void> {
   await verrouillerGraphe(db);
   const g = await lireGraphe(db, [projetId]);
   if (g.bornes.some(({ borne, activite }) => lies(g, borne, activite))) {
     throw new RefusBorne('borne_invalide');
   }
-  await chercherCycle(db, projetId, g.bornes.length > 0, g);
+  await chercherCycle(db, projetId, cycleToujours || g.bornes.length > 0, g);
 }
 
 /**

@@ -12,7 +12,7 @@ const LECTEURS_DE_PROJETS: readonly string[] = [
   'controleur_gestion', // D-433 : lecture seule
 ];
 
-/** Rôles qui créent des projets, lancent le calcul et exportent les imputations (D-433) ; pas le contrôleur. */
+/** Rôles qui créent des projets et lancent le calcul (D-433) ; pas le contrôleur, qui lit tout (`litTout`). */
 const MODIFICATEURS_DE_PROJETS: readonly string[] = [
   'administrateur',
   'chef_de_projet',
@@ -28,16 +28,23 @@ export function litProjets(role: string): boolean {
   return LECTEURS_DE_PROJETS.includes(role);
 }
 
-/** Vrai si le rôle crée des projets, lance le calcul et exporte les imputations ; faux pour le contrôleur (D-433 point 4). */
+/** Vrai si le rôle crée des projets, lance le calcul et exporte ses imputations ; faux pour le contrôleur (D-433). */
 export function modifieProjets(role: string): boolean {
   return MODIFICATEURS_DE_PROJETS.includes(role);
 }
 
 /**
- * Vrai si le rôle lit des taux individuels (taux du jour, taux figés d'un arrêté) là où il voit les montants :
- * administrateur et chef de projet ; jamais le contrôleur de gestion, qui ne voit que des montants agrégés
- * (D-433 point 5, SEC-144).
+ * Vrai si le rôle lit toutes les données des projets sans condition d'écriture (D-513) : montants, taux, montée en
+ * compétence, dates client, imputations. L'administrateur écrit partout ; le contrôleur de gestion n'écrit nulle part.
  */
-export function voitTaux(role: string): boolean {
-  return role === 'administrateur' || role === 'chef_de_projet';
+export function litTout(role: string): boolean {
+  return role === 'administrateur' || role === 'controleur_gestion';
+}
+
+/**
+ * Vrai si l'utilisateur lit les données réservées à qui écrit sur le projet (D-149, D-513) : dates client, engagement,
+ * sommes des charges assignées, historique.
+ */
+export function voitSuivi(acteur: { role: string }, peutEcrire: boolean): boolean {
+  return peutEcrire || litTout(acteur.role);
 }

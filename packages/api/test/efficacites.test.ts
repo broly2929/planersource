@@ -130,13 +130,18 @@ describe('efficacités d’une ressource (SPEC §5.6, D-446, EFA-n)', () => {
     );
   });
 
-  it('EFA-4 : droits et 404 ; refus sans effet', async () => {
+  it('EFA-4-r1 : droits et 404 ; refus sans effet', async () => {
     const m = await monde(ctx);
     const c = { debut: '2027-01-01', valeur: 0.5 };
     await refus(ctx, () => appel(ctx).post(url(m.bob.id), c), 401, undefined, 'sans session');
     for (const role of ['ressource', 'leader_metier', 'controleur_gestion']) {
       const qui = await creerActeur(ctx, `${role}@example.test`, role as Role);
       await refus(ctx, () => appel(ctx, qui).post(url(m.bob.id), c), 403, INTERDIT, role);
+      // D-513 : le contrôleur de gestion lit, sans écrire.
+      if (role === 'controleur_gestion') {
+        expect((await appel(ctx, qui).get(url(m.bob.id))).statusCode).toBe(200);
+        continue;
+      }
       await refus(ctx, () => appel(ctx, qui).get(url(m.bob.id)), 403, INTERDIT, `${role} GET`);
     }
     const r = await appel(ctx, m.chef).post(url(m.bob.id), c);

@@ -15,6 +15,7 @@ import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, monde3b, sousProjet } from './lot3b-helpers.js';
 import { notification, ouvrirDialogueCalcul, remettreAdminSeul } from './lot3c-helpers.js';
 import { appliquerGeste, retarderPatchs } from './patch-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const PX_JOUR = 24;
@@ -177,14 +178,15 @@ async function accueilDeplie(page: Page, request: APIRequestContext, suffixe: st
   await calculer(request, [m.projet.id]);
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier Projet ${suffixe}`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tâche C', exact: true })).toBeVisible();
   return { ...m, a, b };
 }
 
-test('E2E-281-r2 : Accueil, erreur de chargement d’un élément effacée dès qu’un rechargement réussit', async ({
+test('E2E-281-r3 : Accueil, erreur de chargement d’un élément effacée dès qu’un rechargement réussit', async ({
   page,
   request,
 }) => {
@@ -202,7 +204,7 @@ test('E2E-281-r2 : Accueil, erreur de chargement d’un élément effacée dès 
   await expect(page.getByText('Impossible de charger l’élément à modifier.')).toHaveCount(0);
 });
 
-test('E2E-282-r1 : Accueil, élément absent de la liste : « Élément introuvable. », aucun dialogue', async ({
+test('E2E-282-r2 : Accueil, élément absent de la liste : « Élément introuvable. », aucun dialogue', async ({
   page,
   request,
 }) => {
@@ -220,7 +222,7 @@ test('E2E-282-r1 : Accueil, élément absent de la liste : « Élément introuva
   await expect(page.getByText('Élément introuvable.')).toHaveCount(0);
 });
 
-test('E2E-283-r2 : Accueil, bouton-nom désactivé pendant l’attente, un seul appel sur un double clic', async ({
+test('E2E-283-r3 : Accueil, bouton-nom désactivé pendant l’attente, un seul appel sur un double clic', async ({
   page,
   request,
 }) => {

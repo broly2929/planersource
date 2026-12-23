@@ -32,6 +32,7 @@ import {
   remettreAdminSeul,
 } from './lot3c-helpers.js';
 import { cliquerDansConfirmation } from './stabilite-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const HAUTEUR_LIGNE = 26; // révision D-306 : ligne du Gantt 32 → 26 px (SPEC §6 3b point 2)
@@ -566,7 +567,7 @@ test('E2E-179-r9 : liens et connecteurs hors tabulation, ordre de tabulation de 
   expect(await horsLiens()).toBe(true);
 });
 
-test('E2E-180-r5 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
+test('E2E-180-r6 : parcours complet à l’écran, puis lien par le connecteur et « Calculer » : la première activité commence après la seconde (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -654,6 +655,7 @@ test('E2E-180-r5 : parcours complet à l’écran, puis lien par le connecteur e
 
   // Calcul depuis le Gantt.
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'Jour' }).click();
   await boutonsCalculer(page).first().click();
   const calcul2 = dialogueCalcul(page);

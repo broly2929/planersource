@@ -1,11 +1,12 @@
 // Captures de gantt-colonnes, tranche 2 (D-212 (6)), sans assertion : E2E-557. Menu « Colonnes » ouvert sur les
 // trois vues (1440 px) ; toutes les colonnes affichées (1440 et 1024 px) ; poignée de la colonne Nom survolée,
 // glissée et focalisée. Révision E2E-557-r1 (D-031) : planning d'Alice attendu sur sa propre tâche.
-import { expect, test, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 import { cheminCapture } from './captures.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -19,7 +20,7 @@ type Vue = (typeof VUES)[number];
 async function attendre(page: Page, vue: Vue) {
   await page.locator('svg[data-zoom]').waitFor();
   if (vue === 'accueil') {
-    await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible(); // D-218 (4), (9)
+    await deplierTout(page); // D-502
     await page.getByText('Tâche B', { exact: true }).first().waitFor();
   }
   if (vue === 'ressource') await page.getByText('1 Tâche 01', { exact: true }).waitFor();
@@ -34,7 +35,7 @@ async function cocherTout(page: Page) {
   await page.keyboard.press('Escape');
 }
 
-test('E2E-557-r2 : captures du menu « Colonnes », de toutes les colonnes et des poignées', async ({
+test('E2E-557-r3 : captures du menu « Colonnes », de toutes les colonnes et des poignées', async ({
   page,
   request,
 }) => {

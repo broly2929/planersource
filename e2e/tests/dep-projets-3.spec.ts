@@ -14,6 +14,7 @@ import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer, lier } from './lot3b-helpers.js';
 import { allerA, creerProjetParEcran, J06, remettreAdminSeul } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul();
@@ -401,13 +402,14 @@ test('E2E-773-r2 : projet courant clos : la liste « Projet » ne propose que lu
   ).toEqual(['PDP-B — Projet aval']);
 });
 
-test('E2E-774 : Accueil : flèche entre les deux éléments, aucun repère, aucun dialogue', async ({
+test('E2E-774-r1 : Accueil : flèche entre les deux éléments, aucun repère, aucun dialogue', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'e774');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const fleche = page.locator('svg [data-lien-id]');
   await expect(fleche).toHaveCount(1);
   await expect(page.locator('[data-repere-lien]')).toHaveCount(0);

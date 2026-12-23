@@ -39,7 +39,7 @@ import {
   useDispositionGantt,
 } from '../gantt/DispositionGantt';
 import { CLASSE_CELLULE_DRAPEAUX, CLASSE_ENTETE_DRAPEAUX, CLASSE_NOM_MAX } from '../gantt/largeurs';
-import { dateLocale, lireInitialesAccueil, lireZoom } from '../gantt/echelle';
+import { dateLocale, lireInitiales, lireZoom } from '../gantt/echelle';
 import {
   GanttSvg,
   datesLigne,
@@ -51,7 +51,7 @@ import {
 import { CelluleRessources } from '../gantt/CelluleRessources';
 import { DialogueModifAssignation } from './projet/DialogueModifAssignation';
 import { formaterAvancement, formaterDate, formaterNombre, VIDE } from '../gantt/libelles';
-import { useVoitMontants } from '../droits';
+import { montantsProjet } from '../droits';
 import { formaterJours } from '../gantt/vendu';
 import { calculerPlage, etendrePlage } from '../gantt/plage';
 import { useLargeur } from '../gantt/useLargeur';
@@ -163,14 +163,16 @@ function GanttGlobal() {
   const chemin = usePath();
   const recherche = useSearch();
   const zoom = lireZoom(recherche.get('zoom'));
-  const initiales = lireInitialesAccueil(recherche.get('initiales'));
+  const initiales = lireInitiales(recherche.get('initiales'));
   const [largeurSvg, zoneSvg] = useLargeur();
-  const disposition = useDispositionGantt('accueil', { vendu: useVoitMontants() });
+  const { etat: auth } = useAuth();
+  const role = auth.statut === 'connecte' ? auth.user.role : undefined;
+  const disposition = useDispositionGantt('accueil', { vendu: montantsProjet(role, true) });
   const mots = useLibelles();
   // Calcul global (D-318 points 5 et 7) : bouton et mention selon le rôle.
-  const { etat: auth } = useAuth();
-  const calculPermis = peutCalculer(auth.statut === 'connecte' ? auth.user.role : undefined);
+  const calculPermis = peutCalculer(role);
   const dernierCalcul = useDernierCalcul(calculPermis);
+  // Projets dépliés : aucun au chargement (D-502).
   const [ouverts, setOuverts] = useState<Set<number>>(new Set());
   const [contenus, setContenus] = useState<Map<number, Contenu>>(new Map());
   const demandes = useRef<Set<number>>(new Set());
@@ -208,15 +210,6 @@ function GanttGlobal() {
     });
     if (!ouvert) chargerContenu(id);
   };
-
-  // D-218 (4) : au premier affichage des projets, tout est déplié (comme « Tout déplier »), une seule fois.
-  const depliageInitial = useRef(false);
-  useEffect(() => {
-    if (depliageInitial.current || etat.statut !== 'ok') return;
-    depliageInitial.current = true;
-    setOuverts(new Set(visibles.map((p) => p.id)));
-    visibles.forEach((p) => chargerContenu(p.id));
-  }, [etat.statut, visibles, chargerContenu]);
 
   const toutOuvert = visibles.length > 0 && visibles.every((p) => ouverts.has(p.id));
   const basculerTout = () => {
@@ -343,11 +336,13 @@ function GanttGlobal() {
   /** Charge, avancement, réel : activité, valeur ; jalon, « — » (3b point 2). */
   const chargeActivite = (f: (e: ElementGantt) => string) =>
     valeurElement((e) => (e.type === 'activite' ? f(e) : VIDE));
-  /** Vendu et Marge (D-149 (8b)) : activité d'un projet que l'utilisateur écrit ; jalon et lecture : vide. */
+  /** Vendu et Marge (D-149 (8b)) : activité d'un projet que l'utilisateur écrit, ou contrôleur ; sinon vide. */
   const vendu = (f: (e: ElementGantt) => number | null | undefined) =>
     valeurElement((e) => {
       const idProjet = projetDeElement.get(e.id);
-      return e.type === 'activite' && idProjet !== undefined && peutEcrire.has(idProjet)
+      return e.type === 'activite' &&
+        idProjet !== undefined &&
+        montantsProjet(role, peutEcrire.has(idProjet))
         ? formaterJours(f(e) ?? null)
         : '';
     });
@@ -661,7 +656,7 @@ function GanttGlobal() {
       )}
       <div className="flex flex-wrap items-center gap-4">
         <BoutonsZoom zoom={zoom} chemin={chemin} />
-        <CaseInitiales actif={initiales} chemin={chemin} cocheeParDefaut />
+        <CaseInitiales actif={initiales} chemin={chemin} />
         <MenuColonnes etat={disposition} />
         {calculPermis && (
           <Button variante="secondaire" onClick={() => setCalcul(true)}>

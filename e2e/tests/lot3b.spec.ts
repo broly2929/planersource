@@ -65,7 +65,7 @@ test('E2E-33-r1 : onglet Gantt de DEP-1 calculé : adresse, barres, ligne du tab
   );
 });
 
-test('E2E-34 : zoom Jour, Semaine, Mois piloté par l’adresse et conservé au rechargement', async ({
+test('E2E-34-r1 : zoom Jour, Semaine, Mois piloté par l’adresse et conservé au rechargement', async ({
   page,
   request,
 }) => {
@@ -76,12 +76,16 @@ test('E2E-34 : zoom Jour, Semaine, Mois piloté par l’adresse et conservé au 
   for (const nom of ['Jour', 'Semaine', 'Mois']) {
     await expect(page.getByRole('button', { name: nom, exact: true })).toBeVisible();
   }
-  await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'semaine');
-  await expect(barre(page, m.a.id)).toHaveAttribute('width', '24');
+  await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'mois'); // D-502
+  await expect(barre(page, m.a.id)).toHaveAttribute('width', '12');
 
   await page.getByRole('button', { name: 'Jour', exact: true }).click();
   await expect(page).toHaveURL(/zoom=jour/);
   await expect(barre(page, m.a.id)).toHaveAttribute('width', '72');
+
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click();
+  await expect(page).toHaveURL(/zoom=semaine/);
+  await expect(barre(page, m.a.id)).toHaveAttribute('width', '24');
 
   await page.getByRole('button', { name: 'Mois', exact: true }).click();
   await expect(page).toHaveURL(/zoom=mois/);
@@ -92,8 +96,8 @@ test('E2E-34 : zoom Jour, Semaine, Mois piloté par l’adresse et conservé au 
   await expect(barre(page, m.a.id)).toHaveAttribute('width', '12');
 
   await page.goto(gantt(m.projet.id, 'xyz'));
-  await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'semaine');
-  await expect(barre(page, m.a.id)).toHaveAttribute('width', '24');
+  await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'mois'); // D-502
+  await expect(barre(page, m.a.id)).toHaveAttribute('width', '12');
 });
 
 /** Montage de GANTT-6 (ALAP-3, JAL-2, MAN-11 cas a) plus MAN-15 (STARR-3 avec saisie), calculé. */
@@ -205,7 +209,7 @@ test('E2E-37 : avant tout calcul, bandeau et tableau sans barre ; projet sans é
   await expect(page.locator('svg [data-element-id]')).toHaveCount(0);
 });
 
-test('E2E-38-r5 : parent, sous-projet en synthèse avec lien ; un chef affecté à P seul voit P et P1 (D-265), sans bouton d’écriture hors « Calculer » (D-318)', async ({
+test('E2E-38-r6 : parent, sous-projet en synthèse avec lien ; un chef affecté à P seul voit P et P1 (D-265), sans bouton d’écriture hors « Calculer » (D-318)', async ({
   page,
   request,
 }) => {
@@ -245,7 +249,8 @@ test('E2E-38-r5 : parent, sous-projet en synthèse avec lien ; un chef affecté 
   // Révision -r1 (D-031, D-127 (4)) : le bouton « Annuler », désactivé, s'ajoute aux trois boutons de zoom.
   // Révision -r3 (D-031, décision du porteur, D-212 (4)) : le bouton « Colonnes », sans écriture, s'y ajoute.
   // Révision D-318 (règles (b) et (d), SPEC « Calcul global » point 5) : « Calculer » visible sans écriture.
-  await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(6);
+  // Révision D-504 : « Tout déplier » et le bouton de repli de l'activité parente, sans écriture, s'y ajoutent.
+  await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(8);
   await expect(page.getByRole('button', { name: 'Calculer', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Colonnes', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Annuler', exact: true })).toBeDisabled();

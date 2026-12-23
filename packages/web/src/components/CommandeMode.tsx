@@ -12,8 +12,8 @@ const ICONES: Record<ChoixMode, ComponentType<{ className?: string; 'aria-hidden
 
 /**
  * Commande du choix d'affichage (SPEC §8 « Paramètres » point 7, D-393) : trois boutons à icône, Soleil (« Clair
- * (couleurs PlanerSource) »), Lune (« Sombre »), Palette (« Couleurs de l'organisation »). En bas de la barre latérale,
- * pour tous les rôles, et sur l'écran de connexion. Le nom complet sert d'infobulle et de libellé accessible ; l'état
+ * (couleurs PlanerSource) »), Lune (« Sombre »), Palette (« Couleurs de l'organisation »). Dans le menu
+ * « Préférences » de la barre latérale, pour tous les rôles (D-500). Le nom complet sert d'infobulle et de libellé accessible ; l'état
  * sélectionné est annoncé par `aria-pressed` et se lit à son fond plein.
  */
 export function CommandeMode({ className = '' }: { className?: string }) {

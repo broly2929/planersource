@@ -1,5 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { nomDans, TEXTES_FR, type CleServeur, type Textes } from '../langue/textes.js';
+import { litTout } from '../droits/roles.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { lireWbsProjets } from '../planning/arbre-wbs.js';
 import { projetsEcrits } from '../planning/feuilles.js';
@@ -42,7 +43,7 @@ interface Ligne {
 }
 
 /**
- * Export des imputations de la période (lot 6f, D-160 (4)) : administrateur, toutes ; chef de projet,
+ * Export des imputations de la période (lot 6f, D-160 (4)) : administrateur et contrôleur de gestion (D-513), toutes ; chef de projet,
  * celles des projets où il écrit. Toutes feuilles, quel que soit le statut.
  */
 export async function exporterImputations(
@@ -57,7 +58,7 @@ export async function exporterImputations(
   if (filtre.genre === 'equipe' && filtre.id > MAX_ID) return produireCsv(entetes, []);
   const params: unknown[] = [du, au];
   const conditions: string[] = [];
-  const ecrits = await projetsEcrits(db, acteur);
+  const ecrits = litTout(acteur.role) ? 'tous' : await projetsEcrits(db, acteur);
   if (ecrits !== 'tous') {
     params.push(ecrits);
     conditions.push(`p.id = ANY($${params.length}::int[])`);

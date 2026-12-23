@@ -13,6 +13,7 @@ import { activiteAvec, calculer, monde3b, sousProjet } from './lot3b-helpers.js'
 import { dialogueCalcul, notification, remettreAdminSeul } from './lot3c-helpers.js';
 import { lireSaisies, poserSaisies } from './lot2e-helpers.js';
 import { insererSaisies } from './rex3a-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 
@@ -200,7 +201,7 @@ test('E2E-815-r1 : « Modifier l’activité », déplacement réussi puis PATCH
 
 // --- Jours rouges sur l'Accueil (D-312) ---
 
-test('E2E-816 : Accueil, jour rouge de M le samedi 09/01 (MAN-5) aux trois zooms : un seul rect, bonne géométrie, aria-hidden, sans événement, après la barre ; rien pour N (MAN-9) ; aria-label inchangé', async ({
+test('E2E-816-r1 : Accueil, jour rouge de M le samedi 09/01 (MAN-5) aux trois zooms : un seul rect, bonne géométrie, aria-hidden, sans événement, après la barre ; rien pour N (MAN-9) ; aria-label inchangé', async ({
   page,
   request,
 }) => {
@@ -212,6 +213,7 @@ test('E2E-816 : Accueil, jour rouge de M le samedi 09/01 (MAN-5) aux trois zooms
     ['mois', 4],
   ] as const) {
     await page.goto(accueil(zoom));
+    await deplierTout(page);
     await expect(barre(page, m.manM.id)).toHaveAttribute('aria-label', LIBELLE_M);
     await expect(barre(page, m.manN.id)).toHaveAttribute('aria-label', LIBELLE_N);
     const rect = rouges(page);
@@ -242,7 +244,7 @@ test('E2E-816 : Accueil, jour rouge de M le samedi 09/01 (MAN-5) aux trois zooms
   }
 });
 
-test('E2E-817 : Accueil, aucun élément en surcharge : aucun GET /travail, aucun jour rouge', async ({
+test('E2E-817-r1 : Accueil, aucun élément en surcharge : aucun GET /travail, aucun jour rouge', async ({
   page,
   request,
 }) => {
@@ -253,13 +255,14 @@ test('E2E-817 : Accueil, aucun élément en surcharge : aucun GET /travail, aucu
   await ouvrirAccueilAdmin(page);
   const gets = suivreTravail(page);
   await page.goto(accueil());
+  await deplierTout(page);
   await expect(barre(page, t.id)).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(gets).toEqual([]);
   await expect(rouges(page)).toHaveCount(0);
 });
 
-test('E2E-818 : Accueil, deux projets dont un seul en surcharge : un seul GET /travail, pour ce projet ; jour rouge du seul projet en surcharge', async ({
+test('E2E-818-r1 : Accueil, deux projets dont un seul en surcharge : un seul GET /travail, pour ce projet ; jour rouge du seul projet en surcharge', async ({
   page,
   request,
 }) => {
@@ -272,6 +275,7 @@ test('E2E-818 : Accueil, deux projets dont un seul en surcharge : un seul GET /t
   await ouvrirAccueilAdmin(page);
   const gets = suivreTravail(page);
   await page.goto(accueil());
+  await deplierTout(page);
   await expect(barre(page, aQ.id)).toBeVisible();
   await expect(rouges(page)).toHaveCount(1);
   await page.waitForLoadState('networkidle');
@@ -279,7 +283,7 @@ test('E2E-818 : Accueil, deux projets dont un seul en surcharge : un seul GET /t
   await expect(rouges(page)).toHaveAttribute('data-surcharge-element', String(m.manM.id));
 });
 
-test('E2E-819 : Accueil, GET /travail en échec (500 pour P1, 404 pour P2) : Gantt affiché, aucun jour rouge pour ces projets, aucune alerte ; le jour rouge de P3 s’affiche', async ({
+test('E2E-819-r1 : Accueil, GET /travail en échec (500 pour P1, 404 pour P2) : Gantt affiché, aucun jour rouge pour ces projets, aucune alerte ; le jour rouge de P3 s’affiche', async ({
   page,
   request,
 }) => {
@@ -298,6 +302,7 @@ test('E2E-819 : Accueil, GET /travail en échec (500 pour P1, 404 pour P2) : Gan
   });
   await loginAsAdmin(page);
   await page.goto(accueil());
+  await deplierTout(page);
   for (const m of [p1, p2, p3]) {
     await expect(barre(page, m.manM.id)).toHaveAttribute('aria-label', LIBELLE_M);
     await expect(barre(page, m.manN.id)).toHaveAttribute('aria-label', LIBELLE_N);
@@ -310,7 +315,7 @@ test('E2E-819 : Accueil, GET /travail en échec (500 pour P1, 404 pour P2) : Gan
   await expect(alertes(page)).toHaveCount(0);
 });
 
-test('E2E-820 : Accueil, sous-projet en surcharge : son jour rouge apparaît, un seul GET /travail (le sous-projet), aucun pour la racine', async ({
+test('E2E-820-r1 : Accueil, sous-projet en surcharge : son jour rouge apparaît, un seul GET /travail (le sous-projet), aucun pour la racine', async ({
   page,
   request,
 }) => {
@@ -324,6 +329,7 @@ test('E2E-820 : Accueil, sous-projet en surcharge : son jour rouge apparaît, un
   await ouvrirAccueilAdmin(page);
   const gets = suivreTravail(page);
   await page.goto(accueil());
+  await deplierTout(page);
   await expect(barre(page, manM.id)).toHaveAttribute('aria-label', LIBELLE_M);
   await expect(barre(page, manN.id)).toHaveAttribute('aria-label', LIBELLE_N);
   await expect(rouges(page)).toHaveCount(1);
@@ -333,7 +339,7 @@ test('E2E-820 : Accueil, sous-projet en surcharge : son jour rouge apparaît, un
   expect(gets).toEqual([s.id]);
 });
 
-test('E2E-821 : Accueil, rouge par un geste : avant « Calculer », ni jour rouge ni GET /travail ; après le calcul par le dialogue de l’Accueil, le jour rouge du 09/01 apparaît, un seul GET', async ({
+test('E2E-821-r1 : Accueil, rouge par un geste : avant « Calculer », ni jour rouge ni GET /travail ; après le calcul par le dialogue de l’Accueil, le jour rouge du 09/01 apparaît, un seul GET', async ({
   page,
   request,
 }) => {
@@ -341,6 +347,7 @@ test('E2E-821 : Accueil, rouge par un geste : avant « Calculer », ni jour roug
   await ouvrirAccueilAdmin(page);
   const gets = suivreTravail(page);
   await page.goto(accueil());
+  await deplierTout(page);
   await expect(page.getByRole('status').filter({ hasText: 'Planning non calculé' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(rouges(page)).toHaveCount(0);

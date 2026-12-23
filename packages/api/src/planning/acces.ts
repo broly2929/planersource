@@ -14,10 +14,7 @@ export async function verdictProjet(
   user: Acteur,
   projetId: number | null,
   ecriture: boolean,
-): Promise<
-  | { verdict: Verdict }
-  | { verdict: null; projet: Projet; peutEcrire: boolean; dansPerimetre: boolean }
-> {
+): Promise<{ verdict: Verdict } | { verdict: null; projet: Projet; peutEcrire: boolean }> {
   const acces = projetId === null ? null : await accesProjet(db, user, projetId);
   if (!acces) return { verdict: 'introuvable' };
   if (ecriture && !acces.peutEcrire) return { verdict: 'interdit' };
@@ -25,7 +22,6 @@ export async function verdictProjet(
     verdict: null,
     projet: acces.projet,
     peutEcrire: acces.peutEcrire,
-    dansPerimetre: acces.dansPerimetre,
   };
 }
 

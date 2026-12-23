@@ -14,6 +14,11 @@ set -euo pipefail
 : "${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD est requis (mot de passe du rôle de l’application)}"
 : "${PGDATABASE:?PGDATABASE est requis (base de l’application)}"
 
+# Session du superutilisateur dans une base qui appartient au compte limité (D-506) : seules les fonctions de
+# pg_catalog sont résolues (SEC-182), aucun mot de passe dans le journal du serveur (SEC-184), aucune attente de
+# verrou sans fin (SEC-187). Ces options passent avant celles posées par ALTER DATABASE.
+export PGOPTIONS="-c search_path=pg_catalog -c default_transaction_read_only=off -c lock_timeout=10s -c log_statement=none -c log_min_error_statement=panic -c log_min_duration_statement=-1"
+
 psql --no-psqlrc --quiet <<'SQL'
 \set ON_ERROR_STOP on
 \getenv role_app POSTGRES_APP_USER

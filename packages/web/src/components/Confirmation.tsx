@@ -1,12 +1,14 @@
 import { messageServeur, t } from '../langue';
 import { useState } from 'react';
 import { ApiError } from '../api';
+import { deplaceEntreTemps, TEXTE_DEPLACE } from '../elementDeplace';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Notification } from './Notification';
 
 /** Texte du refus d'une suppression ; `borne_etalee` : message de l'API, qui nomme l'activité étalée (D-299). */
 export function messageRefusSuppression(err: unknown): string {
+  if (deplaceEntreTemps(err)) return TEXTE_DEPLACE;
   if (err instanceof ApiError) {
     if (err.status === 422 && err.code === 'borne_etalee' && err.erreur)
       return messageServeur(err.erreur);

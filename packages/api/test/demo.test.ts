@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { creerAdminDeDeveloppement } from '../src/auth/dev-admin.js';
 import { exigerBaseDemo, urlBaseDemo } from '../src/demo/base.js';
 import { motDePasseDemo, remplirDemo } from '../src/demo/remplir.js';
@@ -48,6 +48,28 @@ async function lire(ctx: ReturnType<typeof useTestApp>, sql: string): Promise<Li
 
 describe('Jeu de démonstration (D-117)', () => {
   const ctx = useTestApp();
+  afterEach(() => void vi.useRealTimers());
+
+  // Jour du serveur au milieu d'une semaine imputée du jeu : la saisie de DEMO-S (jeudi, puis mercredi) est encore
+  // à venir, chefb n'a rien à rejeter ni à valider ; le jeu se crée quand même.
+  it.each([
+    ['2026-12-23', '2026-12-21'],
+    ['2026-12-29', '2026-12-28'],
+  ])(
+    'DEMO-7 : jeu créé le %s, feuille d’alice soumise sans décision de chefb',
+    async (jour, semaine) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${jour}T10:00:00Z`) });
+      await demarrer(ctx);
+      expect(
+        await lire(
+          ctx,
+          `SELECT f.statut, (SELECT count(*)::int FROM validation_feuille v WHERE v.feuille_id = f.id) AS validations
+           FROM feuille_temps f JOIN utilisateur u ON u.id = f.ressource_id
+          WHERE u.login = 'alice' AND f.lundi = '${semaine}'`,
+        ),
+      ).toEqual([{ statut: 'soumise', validations: 0 }]);
+    },
+  );
 
   // Révision DEMO-1-r3 (D-436, D-389) : compte `controle` (contrôleur de gestion) ajouté au jeu.
   it('DEMO-1-r3 : comptes, projets, hiérarchie, affectations, modèle, projet clos, drapeaux, connexion de chefb', async () => {

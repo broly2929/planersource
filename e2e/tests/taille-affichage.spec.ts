@@ -10,6 +10,7 @@ import { activite, poserSaisies } from './lot2e-helpers.js';
 import { activiteAvec, calculer, jalonAvec, lier, monde3b, sousProjet } from './lot3b-helpers.js';
 import { cheminCapture } from './captures.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const LIGNE = 26;
@@ -73,7 +74,7 @@ async function ouvrir(
   );
   await page.locator('svg[data-zoom]').waitFor();
   if (v === 'accueil') {
-    await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible();
+    await deplierTout(page); // D-502
   }
   const tableau = page.getByRole('region', { name: REGION[v], exact: true });
   await expect(tableau.locator('tbody tr').first()).toBeVisible();
@@ -100,7 +101,7 @@ test('E2E-779 : tailles de texte calculées dans la page : corps 12 px, titre 16
 
 for (const v of ['projet', 'accueil', 'ressource'] as const) {
   // Révision D-343 (tag `tests-taille-affichage-r11`) : lignes d'activité seulement, sans les lignes grises du chemin.
-  test(`E2E-780-r2 (${v}) : lignes du tableau de 26 px, en-tête de 52 px, barre alignée sur la ligne`, async ({
+  test(`E2E-780-r3 (${v}) : lignes du tableau de 26 px, en-tête de 52 px, barre alignée sur la ligne`, async ({
     page,
     request,
   }) => {
@@ -180,7 +181,7 @@ test('E2E-782 : repère entre projets : triangle de 6 × 6 px au-dessus de la ba
 });
 
 for (const largeur of [1440, 1024]) {
-  test(`E2E-783 (${largeur} px) : critères (a) à (d) de SPEC §6 3b point 15`, async ({
+  test(`E2E-783-r1 (${largeur} px) : critères (a) à (d) de SPEC §6 3b point 15`, async ({
     page,
     request,
   }) => {
@@ -224,6 +225,7 @@ for (const largeur of [1440, 1024]) {
     await page.setViewportSize({ width: largeur, height: 800 });
     await page.goto(`/projets/${p}?onglet=gantt&zoom=semaine`);
     await page.locator('svg[data-zoom]').waitFor();
+    await deplierTout(page); // D-504 : replié à l’ouverture
     const tableau = page.getByRole('table', { name: 'Éléments du projet' });
     const z = await boite(tableau.locator('xpath=ancestor::div[@tabindex][1]'));
     const dedans = (b: { x: number; width: number }, quoi: string) => {
@@ -269,7 +271,7 @@ for (const largeur of [1440, 1024]) {
   });
 }
 
-test('E2E-784 : captures des trois vues Gantt à 1440 et 1024 px (sans assertion fonctionnelle)', async ({
+test('E2E-784-r1 : captures des trois vues Gantt à 1440 et 1024 px (sans assertion fonctionnelle)', async ({
   page,
   request,
 }) => {

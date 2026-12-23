@@ -29,7 +29,6 @@ export function ganttRoutes(
         ecriture.verdict === null,
         jourDuServeur(),
         lectureProjets,
-        lecture.dansPerimetre,
       );
     },
   );

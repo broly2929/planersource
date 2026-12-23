@@ -20,6 +20,7 @@ import {
   notification,
   remettreAdminSeul,
 } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const LEADER = 'leader_metier' as unknown as Role;
@@ -76,7 +77,7 @@ async function mondeCg1(request: APIRequestContext, s: string) {
   return { api, c1, c2, alice, p1, p2, a1, a2 };
 }
 
-test('E2E-846 : CG-1, le chef de P2 calcule depuis le Gantt de P2 ; dates de P1 changées, lues dans le Gantt de P1 et sur l’Accueil', async ({
+test('E2E-846-r1 : CG-1, le chef de P2 calcule depuis le Gantt de P2 ; dates de P1 changées, lues dans le Gantt de P1 et sur l’Accueil', async ({
   page,
   request,
 }) => {
@@ -99,6 +100,7 @@ test('E2E-846 : CG-1, le chef de P2 calcule depuis le Gantt de P2 ; dates de P1 
     `a1 ${s}, du 2027/01/04 au 2027/01/05`,
   );
   await page.goto('/?zoom=jour');
+  await deplierTout(page);
   await expect(barre(page, m.a1.id)).toHaveAttribute(
     'aria-label',
     `a1 ${s}, du 2027/01/04 au 2027/01/05`,
@@ -218,7 +220,7 @@ test('E2E-849 : case « Recalcul automatique » absente, préférence supprimée
   expect(calculs).toEqual([]);
 });
 
-test('E2E-850 : le leader métier et l’administrateur calculent depuis l’Accueil ; la ressource n’a aucun bouton « Calculer »', async ({
+test('E2E-850-r1 : le leader métier et l’administrateur calculent depuis l’Accueil ; la ressource n’a aucun bouton « Calculer »', async ({
   page,
   request,
 }) => {
@@ -228,6 +230,7 @@ test('E2E-850 : le leader métier et l’administrateur calculent depuis l’Acc
 
   await connecterAvec(page, `leader-${s}@cg.test`);
   await page.goto('/?zoom=jour');
+  await deplierTout(page);
   await calculerParEcran(page);
   await expect(mention(page)).toHaveText(mentionDe(`Leader ${s}`));
   await expect(barre(page, m.a1.id)).toHaveAttribute(
@@ -238,6 +241,7 @@ test('E2E-850 : le leader métier et l’administrateur calculent depuis l’Acc
 
   await loginAsAdmin(page);
   await page.goto('/?zoom=jour');
+  await deplierTout(page);
   await calculerParEcran(page);
   await expect(mention(page)).toHaveText(mentionDe(NOM_ADMIN));
   await page.getByRole('button', { name: 'Se déconnecter' }).click();

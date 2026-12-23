@@ -3,7 +3,7 @@
 // Valeurs : celles du prompt du lot et de la SPEC, jamais recalculées. Playwright est en mode clair.
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { E2E_ADMIN } from './credentials.js';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { connecterAvec } from './lot1-helpers.js';
 import { allerA, J06 } from './lot3c-helpers.js';
 import { monde3b } from './lot3b-helpers.js';
@@ -87,13 +87,17 @@ async function css(cible: Locator, propriete: string): Promise<string> {
   }, propriete);
 }
 
-test('E2E-990 : trois boutons à icône, infobulle et libellé accessible, état annoncé, clavier ; connexion et vue restreinte', async ({
+test('E2E-990-r1 : trois boutons à icône, infobulle et libellé accessible, état annoncé, clavier ; connexion et vue restreinte', async ({
   page,
   request,
 }) => {
   const m = await monde3b(request, 'P5', ['Alice']);
-  // Écran de connexion : mêmes trois boutons.
+  // Écran de connexion : plus de commande (D-500) ; elle est dans le menu « Préférences ».
   await page.goto('/connexion');
+  await expect(page.getByLabel('Identifiant')).toBeVisible();
+  await expect(commande(page)).toHaveCount(0);
+  await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   await expect(commande(page).getByRole('button')).toHaveCount(3);
   for (const nom of [NOM_CLAIR, NOM_SOMBRE, NOM_ORG]) {
     const b = bouton(page, nom);
@@ -104,8 +108,7 @@ test('E2E-990 : trois boutons à icône, infobulle et libellé accessible, état
   }
   await expect(bouton(page, NOM_ORG)).toHaveAttribute('aria-pressed', 'true');
 
-  // Écran connecté : l'ordre est Soleil, Lune, Palette ; l'état sélectionné se lit, un seul à la fois.
-  await loginAsAdmin(page);
+  // L'ordre est Soleil, Lune, Palette ; l'état sélectionné se lit, un seul à la fois.
   await expect(commande(page).getByRole('button')).toHaveText(['', '', '']);
   const noms = await commande(page)
     .getByRole('button')
@@ -139,18 +142,20 @@ test('E2E-990 : trois boutons à icône, infobulle et libellé accessible, état
   await page.goto('/connexion');
   await connecterAvec(page, m.gens.Alice!.email);
   await expect(lateral(page)).toBeVisible();
+  await ouvrirPreferences(page);
   await expect(commande(page).getByRole('button')).toHaveCount(3);
   await expect(bouton(page, NOM_SOMBRE)).toHaveAttribute('aria-pressed', 'true');
   await bouton(page, NOM_CLAIR).click();
   await expect(bouton(page, NOM_CLAIR)).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('E2E-991 : « Clair » ignore les couleurs de l’administrateur, « Couleurs de l’organisation » les applique ; persistance', async ({
+test('E2E-991-r1 : « Clair » ignore les couleurs de l’administrateur, « Couleurs de l’organisation » les applique ; persistance', async ({
   page,
   request,
 }) => {
   await poser(request, { couleurs: VERT });
   await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   // Défaut (valeur absente) : couleurs de l'organisation.
   await expect(bouton(page, NOM_ORG)).toHaveAttribute('aria-pressed', 'true');
   expect(await css(lateral(page), 'background-color')).toBe('rgb(20, 83, 45)');
@@ -161,6 +166,7 @@ test('E2E-991 : « Clair » ignore les couleurs de l’administrateur, « Couleu
   expect(await css(nouveau, 'background-color')).toBe('rgb(21, 128, 61)');
 
   // « Clair » : palette d'origine, ni zone ni teinte.
+  await ouvrirPreferences(page);
   await bouton(page, NOM_CLAIR).click();
   expect(await attribut(page, 'data-choix')).toBe('origine');
   expect(await attribut(page, 'data-mode')).toBe('clair');
@@ -168,6 +174,7 @@ test('E2E-991 : « Clair » ignore les couleurs de l’administrateur, « Couleu
   expect(await css(page.locator('body'), 'background-color')).toBe(FOND_CLAIR);
   expect(await css(nouveau, 'background-color')).toBe('rgb(29, 78, 216)');
   await page.reload();
+  await ouvrirPreferences(page);
   await expect(bouton(page, NOM_CLAIR)).toHaveAttribute('aria-pressed', 'true');
   expect(await css(lateral(page), 'background-color')).toBe(BLANC);
   expect(await page.evaluate((c) => localStorage.getItem(c), CLE)).toBe('origine');
@@ -178,6 +185,7 @@ test('E2E-991 : « Clair » ignore les couleurs de l’administrateur, « Couleu
   expect(await css(lateral(page), 'background-color')).toBe('rgb(20, 83, 45)');
   expect(await css(page.locator('body'), 'background-color')).toBe(fondOrg);
   await page.reload();
+  await ouvrirPreferences(page);
   await expect(bouton(page, NOM_ORG)).toHaveAttribute('aria-pressed', 'true');
   expect(await css(lateral(page), 'background-color')).toBe('rgb(20, 83, 45)');
   expect(await page.evaluate((c) => localStorage.getItem(c), CLE)).toBe('organisation');
@@ -187,7 +195,7 @@ test('E2E-991 : « Clair » ignore les couleurs de l’administrateur, « Couleu
   expect(await css(lateral(page), 'background-color')).toBe('rgb(23, 26, 33)');
 });
 
-test('E2E-992 : valeurs du stockage (« clair », absente, « origine »), sans couleurs identique à « Clair », aucun flash', async ({
+test('E2E-992-r1 : valeurs du stockage (« clair », absente, « origine »), sans couleurs identique à « Clair », aucun flash', async ({
   page,
   request,
 }) => {
@@ -200,11 +208,13 @@ test('E2E-992 : valeurs du stockage (« clair », absente, « origine »), sans 
       [CLE, v],
     );
     await page.reload();
+    await ouvrirPreferences(page);
     await expect(bouton(page, NOM_ORG)).toHaveAttribute('aria-pressed', 'true');
     expect(await css(lateral(page), 'background-color'), String(v)).toBe('rgb(20, 83, 45)');
   }
   await page.evaluate(([c, x]) => localStorage.setItem(c!, x!), [CLE, 'origine']);
   await page.reload();
+  await ouvrirPreferences(page);
   await expect(bouton(page, NOM_CLAIR)).toHaveAttribute('aria-pressed', 'true');
   expect(await css(lateral(page), 'background-color')).toBe(BLANC);
 
@@ -247,17 +257,19 @@ test('E2E-992 : valeurs du stockage (« clair », absente, « origine »), sans 
     await css(entete(page), 'background-color'),
   ];
   const origine = await rendu();
+  await ouvrirPreferences(page);
   await bouton(page, NOM_ORG).click();
   expect(await rendu()).toEqual(origine);
   await expect(commande(page).getByRole('button')).toHaveCount(3);
 });
 
-test('E2E-993 : l’aperçu de la rubrique « Couleurs » montre les couleurs de l’organisation avec le choix « Clair »', async ({
+test('E2E-993-r1 : l’aperçu de la rubrique « Couleurs » montre les couleurs de l’organisation avec le choix « Clair »', async ({
   page,
   request,
 }) => {
   await poser(request, { couleurs: VERT });
   await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   await bouton(page, NOM_CLAIR).click();
   expect(await css(lateral(page), 'background-color')).toBe(BLANC);
   await allerA(page, 'Paramètres');
@@ -426,7 +438,7 @@ const rapport = (a: string, b: string): number => {
   return (x! + 0.05) / (y! + 0.05);
 };
 
-test('E2E-996 : bandeau d’information centré, lisible, sans hauteur en plus, titre entier ; contraste en clair et en sombre', async ({
+test('E2E-996-r1 : bandeau d’information centré, lisible, sans hauteur en plus, titre entier ; contraste en clair et en sombre', async ({
   page,
   request,
 }) => {
@@ -497,6 +509,7 @@ test('E2E-996 : bandeau d’information centré, lisible, sans hauteur en plus, 
   await page.setViewportSize({ width: 1440, height: 900 });
   await poser(request, { bandeau_texte: TEXTE });
   await page.reload();
+  await ouvrirPreferences(page);
   for (const nom of [NOM_CLAIR, NOM_SOMBRE]) {
     await bouton(page, nom).click();
     const b = entete(page).locator(`[title="${TEXTE}"]`);

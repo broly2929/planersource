@@ -1432,3 +1432,165 @@ Lecture seule, diff `9ea37d0b..8006db9b -- packages`, aucun test ni base ; inter
 - **Statut** : corrigé (3fb2f4a4, SIM-19) pour l'assignation d'une équipe ; ouvert pour l'assignation simple (backlog).
 
 Remarques, sans constat : (1) avec `affecter`, coché par défaut à l'écran, un chef fait entrer d'un geste toute une équipe dans sa portée, donc dans sa lecture des taux ; il le pouvait déjà par l'affectation en masse (D-450). (2) AEQ-5 ne teste ni le leader métier ni le contrôleur de gestion sur la nouvelle route : ajoutés (AEQ-7).
+
+## Passe du lot deplacer-projet (D-503, 2026-12-23)
+
+Lecture seule, diff `9c434fb0..befba88b`, aucun test ni base ; courses et interblocages déduits du code, non rejoués par @securite. Aucun bloquant, 1 moyen, 5 bas. Vérifié sans constat : écriture exigée sur les deux projets et relue sous verrou ; historique sans montant, date client ni notes ; validation concurrente sérialisée par la feuille ; clés composites gardées ; requêtes paramétrées.
+
+| Id | Titre | Gravité | Statut |
+|---|---|---|---|
+| SEC-176 | Droit lu sur le projet de départ, écriture faite après le passage dans l'autre : activités, jalons, assignations, dépendances, saisies manuelles | moyenne | corrigé (16b525a7, DPJ-17) : ligne relue sous verrou, 409 |
+| SEC-177 | Interblocage rare entre un déplacement (racines en `FOR UPDATE`) et une validation de feuille, une assignation d'équipe ou une affectation : une des deux demandes en 500, rien d'écrit | basse | ouvert (backlog) ; piste : `FOR NO KEY UPDATE` dans `verrouillerRacines` |
+| SEC-178 | Assignations du sous-arbre verrouillées sans ordre, contre le rattrapage automatique | basse | corrigé (16b525a7) : verrou par identifiant |
+| SEC-179 | Rattrapage automatique après un déplacement : jours ajoutés dans une semaine déjà validée | basse | ouvert (backlog) ; déjà possible en changeant les dates d'une affectation |
+| SEC-180 | Affectation concurrente au projet d'arrivée : 409 au message trompeur | basse | corrigé (16b525a7) : l'affectation existante est gardée |
+| SEC-181 | Un chef aussi ressource peut porter ses heures validées dans un autre de ses projets, où elles restent validées | basse | à ratifier (D-503 (x)) ; l'historique garde l'auteur |
+
+## Passe du lot compte-base-limite (D-506, 2026-12-23)
+
+Commit audité : 01fe03e5, diff `f2ff9560..HEAD`. Lecture seule, aucun test, conteneur ni base : les scénarios PostgreSQL sont déduits du code et des règles documentées de PostgreSQL, non rejoués. `package-lock.json` inchangé, aucune dépendance ajoutée.
+
+**Synthèse** : 1 bloquant (SEC-182), 1 autre moyen à corriger dans le lot (SEC-183), 6 bas. Le défaut est nettement meilleur qu'avant, mais le service `role` ouvre à chaque lancement une session superutilisateur dans une base dont le compte limité est propriétaire : une application compromise peut s'en servir pour redevenir superutilisatrice.
+
+### État des constats antérieurs
+
+- **SEC-5** : corrigé par défaut (13356a06), sous réserve de SEC-182 et SEC-183. En repli à la première préparation, l'application reste superutilisatrice, avec avertissement : choix du porteur.
+- **SEC-96** : corrigé (13356a06). `POSTGRES_PASSWORD` et `POSTGRES_APP_PASSWORD` vides dans `app`, plus de `PGPASSWORD`. Reste : en repli sans `POSTGRES_APP_USER`, `/acces/base` contient le mot de passe du superutilisateur. `env_file` transmet encore le reste de `.env`.
+
+### Tableau des constats
+
+| Id | Titre | Gravité | Effort | Bloquant | Statut |
+|---|---|---|---|---|---|
+| SEC-182 | Session superutilisateur de `role` détournable par le propriétaire de la base (`search_path`) | moyenne | XS | oui | corrigé (0099c86a, CBL-12) |
+| SEC-183 | Repli provocable : retour au superutilisateur après une première préparation réussie | moyenne | S | non, à corriger dans le lot | corrigé (0099c86a, CBL-13) |
+| SEC-184 | Mot de passe du compte limité écrit dans le journal de `db` si `ALTER ROLE` ou `CREATE ROLE` échoue | basse | XS | non | corrigé (0099c86a, CBL-15) |
+| SEC-185 | `ecrire_acces` : `set -e` sans effet, fichier tronqué installé comme bon | basse | XS | non | corrigé (0099c86a), sans test propre |
+| SEC-186 | Mot de passe fourni différent de celui du rôle : succès annoncé, application en échec | basse | S | non | corrigé (0099c86a, CBL-14) |
+| SEC-187 | Attente sans limite sur un verrou pendant la préparation | basse | XS | non | corrigé (0099c86a), sans test propre |
+| SEC-188 | Restauration et commandes `psql` d'administration : code du compte limité exécuté en superutilisateur | basse | S | non | backlog |
+| SEC-189 | `role` : conteneur root et dossier `scripts` monté en entier | basse | XS | non | en partie (0099c86a) : deux fichiers montés ; conteneur root gardé |
+
+### SEC-182 Session superutilisateur détournable
+
+- **Preuve** : `scripts/role-application.sh:17-97` et `scripts/acces-base.sh:32` se connectent en superutilisateur à la base de l'application, sans fixer `search_path`, et appellent des fonctions non qualifiées (`format`, `pg_get_userbyid`, `set_config`). `role-application.sh:56` rend le compte limité propriétaire de cette base.
+- **Risque** : avec une injection SQL ou l'exécution de code dans `app`, l'attaquant crée `public.pg_get_userbyid(oid)`, puis `ALTER DATABASE … SET search_path = public, pg_catalog`, permis au propriétaire. Au prochain `docker compose up -d` qui lance `role`, sa fonction s'exécute en superutilisateur : `ALTER ROLE … SUPERUSER`, `COPY … TO PROGRAM`. Même sans changer `search_path`, une fonction `public.format(text, name, text)`, de signature plus précise, est préférée à celle de `pg_catalog`.
+- **Aggravation** : avec D-371, le script ne passait qu'une fois, à la main ; il passe désormais à chaque lancement, y compris chez ceux qui avaient déjà un compte limité. Pour eux, c'est une régression, d'où le caractère bloquant.
+- **Correction proposée** : dans les deux scripts, avant `psql`, `export PGOPTIONS='-c search_path=pg_catalog'` : une option de connexion l'emporte sur `ALTER DATABASE … SET`. Les objets de `public` sont déjà nommés avec leur schéma dans les `ALTER`. Lancer aussi `ALTER ROLE … PASSWORD` depuis la base `postgres`, qui n'appartient pas à l'application. Test : fonction piégée et `search_path` posés par le compte limité, `role` relancé, fonction jamais appelée, compte toujours non superutilisateur.
+
+### SEC-183 Repli provocable
+
+- **Preuve** : `scripts/acces-base.sh:50-51` calcule le repli depuis `.env` seul, sans regarder si `/acces/base` contient déjà un compte limité ; `:79` écrit alors `POSTGRES_USER` et son mot de passe.
+- **Risque** : le compte limité peut faire échouer la préparation, par exemple par `ALTER DATABASE … SET default_transaction_read_only = on` (`ALTER ROLE` refusé). Après trois essais, l'application est recréée en superutilisateur à la mise à jour suivante. Un incident passager (disque plein) a le même effet. Non provocable sans SQL ou code dans `app` ; il faut aussi un lancement par l'exploitant. Sans effet si `POSTGRES_APP_USER` est fourni : le repli est alors ce compte.
+- **Correction proposée** : garder le repli à la première préparation seulement. Si `/acces/base` contient déjà un autre compte que `POSTGRES_USER`, le laisser tel quel, avertir et sortir en 0 : c'est la connexion d'avant, la contrainte du porteur est tenue. Le fichier est une preuve fiable, `app` le monte en lecture seule. Limite : si la préparation échoue juste après une restauration, l'application ne démarre pas avant correction de la cause. `PGOPTIONS` (SEC-182) peut aussi forcer `default_transaction_read_only=off`, `statement_timeout=0` et `role=none` (ce dernier à vérifier par un test), mais ne suffit pas : un verrou tenu sur le rôle bloque aussi `ALTER ROLE`.
+- **Complément** : avertissement au démarrage de `app` si son compte est superutilisateur ; aujourd'hui seul `docker compose logs role` le dit.
+
+### SEC-184 Mot de passe dans le journal de `db`
+
+- **Preuve** : `scripts/acces-base.sh:36`, `scripts/role-application.sh:43` : mot de passe en clair dans l'instruction SQL. Par défaut (`log_min_error_statement = error`), PostgreSQL journalise le texte de toute instruction en erreur.
+- **Risque** : une préparation qui échoue à cette étape écrit le mot de passe dans `docker compose logs db`, journal souvent copié pour demander de l'aide. CBL-11 ne contrôle que la sortie de `role`, en cas de succès.
+- **Correction proposée** : en tête des deux blocs SQL, `SET log_min_error_statement = panic; SET log_statement = 'none'; SET log_min_duration_statement = -1;`.
+
+### SEC-185 Fichier d'accès tronqué
+
+- **Preuve** : `scripts/acces-base.sh:19-28`, appelé par `ecrire_acces … || exit 1` (`:72`, `:79`). Bash ignore `set -e` dans ce contexte, même posé dans le sous-shell ; vérifié par un essai isolé (`( set -e; false; echo suite ) || exit 1` affiche « suite »).
+- **Risque** : disque plein ou `chown` refusé : le fichier vide ou illisible remplace le bon, `role` annonce un succès, `app` redémarre en boucle. Disponibilité seulement.
+- **Correction proposée** : enchaîner les cinq commandes par `&&`.
+
+### SEC-186 Mot de passe fourni non vérifié
+
+- **Preuve** : `scripts/role-application.sh:42-47` laisse inchangé le mot de passe d'un rôle existant ; `scripts/acces-base.sh:72` écrit quand même celui de `.env`. `.env.production.example` propose justement `POSTGRES_APP_USER=planersource_app`, nom du compte créé par défaut.
+- **Risque** : après un premier démarrage par défaut, renseigner ces deux lignes coupe l'application (28P01), alors que `role` annonce « droits limités ». L'installation existante au `.env` inchangé n'est pas touchée.
+- **Correction proposée** : avant d'écrire, essayer la connexion par l'adresse réseau du conteneur (`127.0.0.1` est en `trust` dans l'image, l'essai n'y prouverait rien). En échec : garder l'accès précédent et avertir. À défaut : autre nom dans le modèle et avertissement dans `docs/installation.md` §11.
+
+### SEC-187 Attente sans limite
+
+- **Preuve** : `scripts/acces-base.sh:68-77` prévoit trois essais à cause des verrous, mais aucun `lock_timeout` n'est posé : `ALTER TABLE … OWNER` attend sans fin au lieu d'échouer.
+- **Risque** : `docker compose up -d` bloqué tant qu'une transaction reste ouverte ; l'attente des `ALTER TABLE` bloque aussi les lectures de l'ancienne application.
+- **Correction proposée** : `-c lock_timeout=10s` dans `PGOPTIONS`, après SEC-183 : sinon il rend le repli plus facile à provoquer.
+
+### SEC-188 Restauration et commandes d'administration
+
+- **Preuve** : `docs/installation.md:159` restaure en superutilisateur ; `:435`, `:446` et `:635` lancent `psql` en superutilisateur dans la base de l'application.
+- **Risque** : même famille que SEC-182. Une fonction posée par une application compromise et appelée par une contrainte `CHECK` s'exécute en superutilisateur au chargement d'une sauvegarde. Suppose une compromission antérieure. Existait déjà avec le rôle facultatif de D-371.
+- **Correction proposée** : restaurer en étant connecté avec le compte limité, base vide créée à son nom ; `PGOPTIONS='-c search_path=pg_catalog'` et tables nommées `public.…` dans les commandes documentées. Backlog.
+
+### SEC-189 Conteneur `role`
+
+- **Preuve** : `docker-compose.yml:33-46` : `entrypoint` par `bash`, donc root ; tout `./scripts` monté, alors que deux fichiers servent.
+- **Risque** : faible : montage en lecture seule, conteneur ponctuel, sans port. Qui peut écrire dans `./scripts` sur le serveur y exécute du code root dans le conteneur, comme c'est déjà le cas pour `docker/initdb`.
+- **Correction proposée** : monter les deux seuls fichiers ; `security_opt: ['no-new-privileges:true']` ; `cap_drop: [ALL]` avec les seules capacités nécessaires (`CHOWN`, à vérifier par un test).
+
+### Vérifié sans constat
+
+- **Fuites** : aucun mot de passe en argument ni dans la sortie des scripts ; `docker inspect` d'`app` n'en montre plus ; ceux de `role` et de `db` montrent toujours le mot de passe du superutilisateur, ce qui suppose déjà l'accès à Docker. Erreurs de `config.ts:48-62` sans contenu du fichier.
+- **Fichier** : créé sous `umask 077`, propriétaire 1000, mode 400, remplacé par renommage, volume en lecture seule dans `app`. Mot de passe généré : 256 bits de `/dev/urandom`.
+- **Injection par `.env`** : `\getenv`, `:"role_app"`, `:'mdp_app'` et `%I` citent les valeurs ; `encodeURIComponent` protège l'URL. `.env` est de toute façon écrit par l'exploitant.
+- **Réseau partagé** : `role` atteint `db` par `127.0.0.1` en `trust`, donc sans mot de passe ; c'est voulu (CBL-9). `app` n'est pas dans cet espace réseau et reste soumise au mot de passe. Le compte limité ne peut pas créer `dblink` ni `postgres_fdw`, qui exigent un superutilisateur.
+- **Redémarrage** : au redémarrage de la machine, `app` relit le fichier existant sans relancer `role`.
+
+### Ce que le compte propriétaire peut encore faire
+
+- Lire, modifier et supprimer toutes les données, historique compris, supprimer des tables, poser des fonctions et des réglages de la base. Le séparer d'un compte de migration serait un autre lot.
+- Se connecter aux autres bases du serveur (`CONNECT` est accordé à `PUBLIC` par défaut), sans droit sur leurs tables : `docs/installation.md` §11 dit un peu trop vite qu'une faille « ne donnerait ni les autres bases ».
+- Joindre `db:5432` et y essayer le mot de passe du superutilisateur : le compte limité ne protège pas une installation restée à la valeur du modèle. L'avertissement n'apparaît plus que dans `docker compose logs role`.
+
+## Passe du lot sur-mesure-1 (D-508, 2026-12-23)
+
+Portée : `git diff 1be09a18..5ba3d099`, lecture du code. Aucun constat bloquant ni à corriger dans le lot.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-190 | Pilotage sur mesure : « Toute la durée » lit toutes les imputations ; des lectures lancées en boucle par un compte connecté occupent les connexions à la base | basse | S | non | au backlog, avec SEC-120 |
+
+- **Vérifié sans constat** : droits et ordre des refus (401, 403, 400, puis 422 ou 404) ; SQL paramétré ; définition d'une vue en listes fermées, reconstruite avant écriture ; vues filtrées par compte ; formules neutralisées dans le CSV ; aucun nom de personne ni montant ; compte de base limité (D-506) propriétaire de la nouvelle table ; dépendances inchangées.
+- **Accepté** : une équipe d'une seule personne montre la charge de cette personne sans la nommer ; `/api/charge` la donne déjà aux mêmes rôles.
+
+## Passe du lot sur-mesure-2 (D-509, 2026-12-23)
+
+Portée : interne ou externe, poste et site dans le Pilotage sur mesure, lecture du code. Aucun constat bloquant.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-191 | Une seule table d'écritures pour postes et sites : l'écriture d'un poste pouvait s'afficher pour un site | basse | XS | non | corrigé, SPM-15 |
+
+- **Accepté** : totaux d'une seule personne possibles (accord du porteur) ; jointure par jour, à compter dans SEC-190 ; un contrôleur peut enregistrer une vue qui nomme ces lignes, sa lecture reste refusée.
+- **Vérifié sans constat** : 403 du contrôleur au tableau et à l'export avant toute lecture ; SQL paramétré ; aucun nom ; `site` borné et sans caractère de contrôle ; historique du site lu par l'administrateur seul.
+
+## Passe des lots sur-mesure-3 et sur-mesure-4 (D-510, D-511, 2026-12-23)
+
+Portée : `git diff 7e99bcb0..91db49ed`, découpage par jalon et par maturité, nombre de personnes, graphiques ; lecture du code et mesure des fonctions pures. Aucun constat bloquant.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-192 | Découpage par jalon : numérotation des noms répétés en temps quadratique (`decouperJalons`) ; 300 jalons de même nom de 100 ko bloquent l'API 24,7 s, 8 000 jalons « Alpha » 6,2 s (mesuré) | moyenne | XS | non | corrigé, SPM-27 |
+
+- **SEC-190, complément (backlog)** : jalons et arbre de tous les projets lus même avec le filtre `projet` ; intervalles recopiés pour chaque sous-projet sans jalon.
+- **Au backlog** : aucune longueur maximale pour le nom d'un élément (`routes/elements.ts`), antérieur au lot.
+- **Accepté, à ratifier** : D-510 (2) (v) et D-511 (2) (v).
+- **Vérifié sans constat** : droits et ordre des refus de `/jalons` ; `maturite` et `graphique` bornés, même validation pour l'adresse et les vues ; expressions régulières sur 200 caractères au plus ; SQL paramétré ; aucun nom ni identifiant de personne dans la réponse ou l'export ; 403 du contrôleur inchangé ; noms de jalons neutralisés dans le CSV ; dépendances et migrations inchangées.
+
+## Passe du lot sur-mesure-5 (D-512, 2026-12-23)
+
+Portée : `git diff fc2055d1..b5221a06`, le contrôleur de gestion lit les totaux par interne ou externe, poste et site ; lecture du code, aucun test. Aucun constat bloquant.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-193 | Taux individuel calculable par le contrôleur sur son périmètre : `GET /api/charge/couts` donne le coût par personne, activité et mois (`charge/lecture-mesures.ts`), `GET /api/charge` les jours et le nom ; coût / jours = taux. Antérieur au lot (D-433) ; SEC-144 n'a masqué que les champs de taux | moyenne | XS (accepter, préciser SPEC §2) ou M (plus de coût par personne pour ce rôle) | non | accepté par le porteur (D-513) |
+
+- **Accepté (D-512)** : en rapprochant ces totaux de la charge nominative du Plan de charge, le contrôleur peut attribuer un statut, un poste ou un site à une personne, comme les chefs et leaders depuis D-509.
+- **Remplace** : le 403 du contrôleur noté aux passes sur-mesure-2 à -4 n'existe plus pour ces lignes.
+- **Vérifié sans constat** : rôle ressource et rôle inconnu refusés au tableau, à l'export, à `/jalons` et aux vues ; périodes de situation réservées à l'administrateur ; aucun nom, identifiant de personne ni montant dans « Sur mesure » ; SQL, migrations et dépendances inchangés.
+
+## Passe du lot controleur-4 (D-513, 2026-12-23)
+
+Portée : `git diff f1e73035..50f6f272`, le contrôleur de gestion lit tout et ne modifie rien ; lecture du code, aucun test.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-194 | Motif d'absence d'autrui lisible par le contrôleur (`GET /api/absences`), depuis D-433 ; contraire à SPEC §2 controleur-4 point 8 | moyenne | XS à S | oui | corrigé, CTG-27 |
+| SEC-195 | CTG-26 ne cherchait que `app.` : l'envoi du logo (`envoi.put`, protégé par `requireAdmin`) lui échappait | basse | XS | non | corrigé, CTG-26-r2 relève les routes enregistrées |
+| SEC-196 | Un contrôleur devenu chef de projet garde la lecture entière des bilans qu'il a enregistrés, coûts et taux de tous les projets (`arretes/lecture.ts`). Règle de l'auteur antérieure, portée élargie par D-513 | basse | S | non | à ratifier, D-513 (4) (iv) |
+
+- **SEC-193** : accepté (D-513), les taux individuels sont ouverts au contrôleur.
+- **À savoir** : enregistrer un bilan lance le rattrapage des imputations automatiques de tous les projets, comme la minuterie, sans valeur choisie par l'auteur ; seulement si la case est cochée.
+- **Vérifié sans constat** : `peut_ecrire` faux partout pour ce rôle ; `litTout` et `voitSuivi` limités à des lectures ; second contrôle sur les écritures gardées par `requireMontants` ; aucun GET n'écrit ; aucune donnée de plus pour le chef lecteur, le leader métier et la ressource ; motif absent de l'historique des projets, des exports et des bilans ; périodes de situation et historique général à l'administrateur seul ; réglage à l'administrateur seul ; SQL paramétré ; migrations et dépendances inchangées.

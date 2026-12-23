@@ -15,7 +15,6 @@ import {
 import { transaction } from '../db/transaction.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
 import { int4Corps, idCorps, rangCorps } from '../planning/identifiant.js';
-import { verrouiller } from '../planning/historique.js';
 import { finirAssignations } from '../planning/assignations.js';
 import {
   creerActivite,
@@ -39,10 +38,16 @@ import {
   RefusCloture,
   verrouillerRacines,
 } from '../planning/cloture.js';
+import {
+  deplacerVersProjet,
+  RefusDeplacement,
+  verrouillerDansProjet,
+} from '../planning/deplacer-projet.js';
+import { verrouillerAuteur, voitNotes } from '../planning/projets.js';
 import { elementsAvecRessource } from '../planning/sans-ressource.js';
 import { lireAssignees, lireVendu, vueActivite, vueJalon } from '../planning/vendu.js';
-import { voitNotes } from '../planning/projets.js';
 import { voitMontants } from '../droits/montants.js';
+import { voitSuivi } from '../droits/roles.js';
 import { avecOtp, lireOtpActivites } from '../planning/otp.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
@@ -145,6 +150,7 @@ const modificationJalon = z
   })
   .partial();
 const deplacement = z.strictObject({
+  projet_id: idCorps.optional(),
   parent_id: idCorps.nullable().optional(),
   rang: rangCorps.optional(),
 });
@@ -190,7 +196,10 @@ const ACTIVITE_CLOSE = { erreur: 'Activité déjà close', code: 'activite_close
 const dureeParDefaut = (mode: string, duree: number | null): number | null =>
   duree === null && (mode === 'FDUR' || mode === 'DDUR') ? 1 : duree;
 
-export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+export function elementsRoutes(
+  app: FastifyInstance,
+  { pool, aujourdhui, entreControleEtEcriture }: AppDeps,
+): void {
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   const opts = { preHandler: requireUser };
   type ParamId = { Params: { id: string } };
@@ -199,8 +208,9 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     const projetId = identifiant(request.params.id);
     const acces = await verdictProjet(pool, request.user!, projetId, false);
     if (acces.verdict) return refuser(reply, acces.verdict);
-    const finances = voitMontants(request.user!, acces.peutEcrire, acces.dansPerimetre);
-    const lignes = await lirePlanning(pool, acces.projet.id, acces.peutEcrire, finances);
+    const finances = voitMontants(request.user!, acces.peutEcrire);
+    const suivi = voitSuivi(request.user!, acces.peutEcrire);
+    const lignes = await lirePlanning(pool, acces.projet.id, suivi, finances);
     const avec = await elementsAvecRessource(pool, [acces.projet.id]);
     // D-316 : `sans_ressource` toujours faux pour un jalon
     return lignes.map((l) => ({ ...l, sans_ressource: l.type === 'activite' && !avec.has(l.id) }));
@@ -211,16 +221,17 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), false);
     if (acces.verdict) return refuser(reply, acces.verdict);
     const vendu = await lireVendu(pool, acces.projet.id);
-    const assignees = acces.peutEcrire ? await lireAssignees(pool, acces.projet.id) : undefined;
+    const suivi = voitSuivi(request.user!, acces.peutEcrire);
+    const assignees = suivi ? await lireAssignees(pool, acces.projet.id) : undefined;
     const herite = await lireOtpActivites(pool, request.user!, acces.projet.id);
     return (await lireActivites(pool, acces.projet.id)).map((a) =>
       avecOtp(
         vueActivite(
           a,
           vendu,
-          acces.peutEcrire,
+          suivi,
           assignees,
-          voitMontants(request.user!, acces.peutEcrire, acces.dansPerimetre),
+          voitMontants(request.user!, acces.peutEcrire),
           voitNotes(request.user!),
         ),
         a.id,
@@ -290,7 +301,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
       const resultat = await transaction(pool, async (db) => {
         await verrouillerRacines(db, [activite.projet_id]);
         // relecture sous verrou : la fusion part de l'état courant, pas de celui lu hors transaction
-        await verrouiller(db, 'element', activite.id);
+        await verrouillerDansProjet(db, 'element', activite);
         const avant = await lireActivite(db, activite.id);
         if (!avant) return null;
         const fusion = { ...avant, ...definis };
@@ -371,7 +382,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     try {
       const resultat = await transaction(pool, async (db) => {
         await verrouillerRacines(db, [activite.projet_id]);
-        await verrouiller(db, 'element', activite.id);
+        await verrouillerDansProjet(db, 'element', activite);
         const avant = await lireActivite(db, activite.id);
         if (!avant) return null;
         if (avant.est_parent) return 'activite_parente' as const;
@@ -424,6 +435,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     const enfants = { erreur: 'L’activité a des enfants' };
     try {
       const verdict = await transaction(pool, async (db) => {
+        await verrouillerDansProjet(db, 'element', activite);
         // 409 (enfants) d'abord, puis 422 `borne_etalee` (§3, D-296)
         const { rowCount } = await db.query('SELECT 1 FROM element WHERE parent_id = $1 LIMIT 1', [
           activite.id,
@@ -451,7 +463,8 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
   app.get<ParamId>('/api/projets/:id/jalons', opts, async (request, reply) => {
     const acces = await verdictProjet(pool, request.user!, identifiant(request.params.id), false);
     if (acces.verdict) return refuser(reply, acces.verdict);
-    return (await lireJalons(pool, acces.projet.id)).map((j) => vueJalon(j, acces.peutEcrire));
+    const suivi = voitSuivi(request.user!, acces.peutEcrire);
+    return (await lireJalons(pool, acces.projet.id)).map((j) => vueJalon(j, suivi));
   });
 
   app.post<ParamId>('/api/projets/:id/jalons', opts, async (request, reply) => {
@@ -486,7 +499,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     try {
       const resultat = await transaction(pool, async (db) => {
         // relecture sous verrou : la fusion part de l'état courant
-        await verrouiller(db, 'element', jalon.id);
+        await verrouillerDansProjet(db, 'element', jalon);
         const courant = await lireJalon(db, jalon.id);
         if (!courant) return null;
         const fusion = { ...courant, ...definis };
@@ -510,6 +523,7 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     if (acces.verdict || !jalon) return refuser(reply, acces.verdict ?? 'introuvable');
     try {
       await transaction(pool, async (db) => {
+        await verrouillerDansProjet(db, 'element', jalon);
         await refuserSiBorne(db, jalon.projet_id, jalon.id);
         await supprimerElement(db, request.user!.id, jalon.id, 'jalon');
       });
@@ -533,39 +547,65 @@ export function elementsRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
     if (acces.verdict || !element) return refuser(reply, acces.verdict ?? 'introuvable');
     const body = deplacement.safeParse(request.body ?? {});
     if (!body.success) return reply.code(400).send(invalide);
-    const parentId = body.data.parent_id === undefined ? element.parent_id : body.data.parent_id;
+    const depart = element.projet_id;
+    const arrivee = body.data.projet_id ?? depart;
+    // vers un autre projet (D-503) : racine par défaut ; droit d'écriture sur les deux
+    const parentId =
+      body.data.parent_id === undefined
+        ? arrivee === depart
+          ? element.parent_id
+          : null
+        : body.data.parent_id;
+    if (arrivee !== depart) {
+      const vers = await verdictProjet(pool, request.user!, arrivee, true);
+      if (vers.verdict) return refuser(reply, vers.verdict);
+    }
+    await entreControleEtEcriture?.('element-deplacement');
+    let deplaces = [element.id];
     try {
       await transaction(pool, async (db) => {
-        await verrouillerRacines(db, [element.projet_id]);
+        await verrouillerAuteur(db, request.user!.id);
+        await verrouillerRacines(db, [depart, arrivee]);
         // contrôle et écriture sous le verrou du graphe, comme la pose de borne (D-298, D-311)
         await verrouillerGraphe(db);
+        const relu = await lireElement(db, element.id);
+        if (!relu) throw new RefusDeplacement(404, 'Introuvable');
+        if (relu.projet_id !== depart) {
+          throw new RefusDeplacement(409, 'Élément déplacé entre-temps');
+        }
+        if (arrivee !== depart) {
+          deplaces = await deplacerVersProjet(
+            db,
+            request.user!,
+            relu,
+            arrivee,
+            parentId,
+            body.data.rang,
+          );
+          return;
+        }
         await deplacerElement(
           db,
           request.user!.id,
           element.id,
           element.type,
-          element.projet_id,
-          element.parent_id,
+          depart,
+          relu.parent_id,
           parentId,
           body.data.rang,
         );
-        await controlerDestination(db, element.projet_id, parentId);
+        await controlerDestination(db, depart, parentId);
         // une borne ne devient ni ancêtre ni descendant de son activité étalée ; aucun cycle (§3, D-296)
-        await controlerDeplacement(db, element.projet_id);
+        await controlerDeplacement(db, depart);
       });
     } catch (err) {
       return traduireErreur(err, reply);
     }
-    // D-421 (point 35) : parent changé : rattrapage des assignations de l'élément déplacé
-    if (parentId !== element.parent_id) {
-      await rattraperApres(pool, jourDuServeur(), { activites: [element.id] }, request.log);
+    // D-421 (point 35) : parent ou projet changé : rattrapage des assignations déplacées
+    if (arrivee !== depart || parentId !== element.parent_id) {
+      await rattraperApres(pool, jourDuServeur(), { activites: deplaces }, request.log);
     }
-    const lignes = await lirePlanning(
-      pool,
-      element.projet_id,
-      true,
-      voitMontants(request.user!, true),
-    );
+    const lignes = await lirePlanning(pool, arrivee, true, voitMontants(request.user!, true));
     return lignes.find((l) => l.id === element.id);
   });
 }

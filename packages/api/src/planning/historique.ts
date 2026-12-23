@@ -128,14 +128,7 @@ function sansChamps(valeur: unknown, champs: readonly string[]): unknown {
 
 /** Retire les lignes de modification d'un champ financier et la clé financière des créations et suppressions. */
 export function masquerFinances(entrees: Entree[]): Entree[] {
-  return masquerChamps(entrees, CHAMPS_FINANCIERS);
-}
-
-/** Champs de la date client (D-149), réservés à qui écrit sur le projet (D-433 point 5, SEC-145). */
-const CHAMPS_CLIENT: readonly string[] = ['date_client'];
-
-/** Retire les lignes de modification des `champs` et ces clés des créations et suppressions. */
-function masquerChamps(entrees: Entree[], champs: readonly string[]): Entree[] {
+  const champs = CHAMPS_FINANCIERS;
   return entrees
     .filter((e) => !(e.operation === 'modification' && champs.includes(e.champ ?? '')))
     .map((e) =>
@@ -149,22 +142,17 @@ function masquerChamps(entrees: Entree[], champs: readonly string[]): Entree[] {
     );
 }
 
-/**
- * Du plus récent au plus ancien ; `finances` faux : sans les champs financiers (D-274) ; `client` faux : sans la date
- * client (D-433, SEC-145).
- */
+/** Du plus récent au plus ancien ; `finances` faux : sans les champs financiers (D-274). */
 export async function lireHistoriqueProjet(
   db: Db,
   projetId: number,
   finances = true,
-  client = true,
 ): Promise<Entree[]> {
   const { rows } = await db.query<Entree>(
     `SELECT ${COLONNES} FROM historique WHERE projet_id = $1 ORDER BY quand DESC, id DESC`,
     [projetId],
   );
-  const vues = finances ? rows : masquerFinances(rows);
-  return client ? vues : masquerChamps(vues, CHAMPS_CLIENT);
+  return finances ? rows : masquerFinances(rows);
 }
 
 /** Historique transversal, filtré par entité si demandé. Du plus récent au plus ancien. */

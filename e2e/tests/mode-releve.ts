@@ -35,6 +35,10 @@ export async function releverEcran(page: Page): Promise<Releve> {
         if (el.closest('h1 [title="Changer de projet"]')) continue;
         // Bouton « Ouvrir le sélecteur » des champs de date (D-473) : absent de la référence, écarté (SMB-5-r7).
         if (el.closest('[title="Ouvrir le sélecteur"]')) continue;
+        // Menu « Préférences » (D-500) : bouton absent de la référence, écarté ; son contenu y figure (SMB-5-r8).
+        if (el.closest('aside [aria-expanded]')) continue;
+        // Boutons de repli du Gantt d'un projet (D-504) : absents de la référence, écartés (SMB-5-r10).
+        if (el.closest('[aria-label="Tableau du Gantt"] [aria-expanded]')) continue;
         const r = el.getBoundingClientRect();
         if (el.tagName !== 'BODY' && (r.width === 0 || r.height === 0)) continue;
         const balise = el.tagName.toLowerCase();

@@ -94,7 +94,7 @@ describe('situation datée d’une personne (SPEC §3, D-495, SIT-n)', () => {
     });
   });
 
-  it('SIT-3 : création, lecture triée, modification (null efface), suppression, historique', async () => {
+  it('SIT-3-r1 : création, lecture triée, modification (null efface), suppression, historique', async () => {
     const m = await creerMondeTaux(ctx);
     const e2 = await poser(ctx, m, m.dave.id, { debut: '2027-06-01', statut: 'interne' });
     const e1 = await poser(ctx, m, m.dave.id, {
@@ -112,6 +112,7 @@ describe('situation datée d’une personne (SPEC §3, D-495, SIT-n)', () => {
       statut: 'externe',
       poste: 'Testeur',
       equipe_id: m.dev,
+      site: null,
     });
     expect((await appel(ctx, m.admin).get(url(m.dave.id))).json()).toEqual([e1, e2]);
     const p = await appel(ctx, m.admin).patch(urlUne(e1.id), { poste: null, statut: 'interne' });

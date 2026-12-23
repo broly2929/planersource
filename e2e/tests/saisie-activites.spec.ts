@@ -17,6 +17,7 @@ import { confirmation, quitter, rester } from './garde-dialogue-helpers.js';
 import { loginAsAdmin } from './helpers.js';
 import { allerA, creerProjetParEcran } from './lot3c-helpers.js';
 import { cheminCapture } from './captures.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(remettreAdminSeul6b);
 test.afterEach(remettreAdminSeul6b);
@@ -228,7 +229,7 @@ test('E2E-587 : « Modifier » : la liste exclut l’élément et ses descendant
   ]);
 });
 
-test('E2E-588 : parent changé en modification : /deplacer puis PATCH, WBS dans le Planning et dans le Gantt, position en dernier', async ({
+test('E2E-588-r1 : parent changé en modification : /deplacer puis PATCH, WBS dans le Planning et dans le Gantt, position en dernier', async ({
   page,
   request,
 }) => {
@@ -253,6 +254,7 @@ test('E2E-588 : parent changé en modification : /deplacer puis PATCH, WBS dans 
   expect(ligne(lignes, 'A1a').wbs).toBe('2.3.1');
   await expect(page.getByRole('row', { name: /2\.3 A1 déplacée/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   const tableau = page.getByRole('region', { name: 'Tableau du Gantt', exact: true });
   await expect(tableau.locator('tbody tr').filter({ hasText: 'A1 déplacée' })).toContainText('2.3');
   await expect(tableau.locator('tbody tr').filter({ hasText: 'A1a' })).toContainText('2.3.1');
@@ -735,7 +737,7 @@ test('E2E-604-r2 : activité parente : mode et dates validées absents et non en
 
 // ---------------------------------------------------------------- parcours complet, captures
 
-test('E2E-605-r2 : parcours complet à l’écran (administrateur seul) : sous-activité par le champ « Activité parente », puis dépendance par le dialogue', async ({
+test('E2E-605-r3 : parcours complet à l’écran (administrateur seul) : sous-activité par le champ « Activité parente », puis dépendance par le dialogue', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -778,6 +780,7 @@ test('E2E-605-r2 : parcours complet à l’écran (administrateur seul) : sous-a
   await calculer(page.request, [projetId]); // les liens ne se dessinent qu'après un calcul
   await page.reload();
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect(page.locator('svg [data-lien-cible]')).toHaveCount(1);
 });
 

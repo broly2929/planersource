@@ -7,6 +7,7 @@ import { colonnesCompletes } from './colonnes-completes.js';
 import { connecterAvec, preparer, type Role } from './lot1-helpers.js';
 import { calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const FLAG = 'rgb(172, 16, 54)'; // #AC1036 (D-388, avant #BE123C)
 const LEADER = 'leader_metier' as unknown as Role;
@@ -25,6 +26,7 @@ async function ouvrirAccueil(page: Page, largeur = 1440, zoom = 'semaine') {
   await page.setViewportSize({ width: largeur, height: 800 });
   await page.goto(`/?zoom=${zoom}`);
   await page.locator('svg[data-zoom]').waitFor();
+  await deplierTout(page);
 }
 
 async function jalons(request: Parameters<typeof monde3b>[0], suffixe: string) {
@@ -43,7 +45,7 @@ async function jalons(request: Parameters<typeof monde3b>[0], suffixe: string) {
   return { m, tenu, depasse };
 }
 
-test('E2E-954 : Accueil, jalon à date client postérieure (engagement tenu) : losange neutre à droite du jalon, écart « −3 j », sans badge « Client »', async ({
+test('E2E-954-r1 : Accueil, jalon à date client postérieure (engagement tenu) : losange neutre à droite du jalon, écart « −3 j », sans badge « Client »', async ({
   page,
   request,
 }) => {
@@ -65,7 +67,7 @@ test('E2E-954 : Accueil, jalon à date client postérieure (engagement tenu) : l
   await expect(badgeClient(page, 'Tenu E2E954')).toHaveCount(0);
 });
 
-test('E2E-955-r1 : Accueil, jalon à date client antérieure (engagement dépassé) : losange flag à gauche du jalon, écart « +2 j », badge « Client »', async ({
+test('E2E-955-r2 : Accueil, jalon à date client antérieure (engagement dépassé) : losange flag à gauche du jalon, écart « +2 j », badge « Client »', async ({
   page,
   request,
 }) => {
@@ -85,7 +87,7 @@ test('E2E-955-r1 : Accueil, jalon à date client antérieure (engagement dépass
   await expect(badge).toHaveAttribute('title', 'Engagement client dépassé');
 });
 
-test('E2E-956-r1 : Accueil, la plage inclut la date client lointaine (2027/03/08) : losange dans le SVG, SVG plus large qu’avec la même donnée sans date client', async ({
+test('E2E-956-r2 : Accueil, la plage inclut la date client lointaine (2027/03/08) : losange dans le SVG, SVG plus large qu’avec la même donnée sans date client', async ({
   page,
   request,
 }) => {
@@ -118,7 +120,7 @@ test('E2E-956-r1 : Accueil, la plage inclut la date client lointaine (2027/03/08
   await expect(ecart(page, j.id)).toHaveText('−59 j');
 });
 
-test('E2E-957 : Accueil, nom accessible des jalons avec date client et écart ; la ligne du projet n’a ni marqueur ni badge', async ({
+test('E2E-957-r1 : Accueil, nom accessible des jalons avec date client et écart ; la ligne du projet n’a ni marqueur ni badge', async ({
   page,
   request,
 }) => {
@@ -142,7 +144,7 @@ test('E2E-957 : Accueil, nom accessible des jalons avec date client et écart ; 
   );
 });
 
-test('E2E-958-r1 : Accueil, leader métier avec peut_ecrire : date client visible ; chef de projet sans peut_ecrire (lecture élargie) : rien, réponse sans les clés, base inchangée', async ({
+test('E2E-958-r2 : Accueil, leader métier avec peut_ecrire : date client visible ; chef de projet sans peut_ecrire (lecture élargie) : rien, réponse sans les clés, base inchangée', async ({
   page,
   request,
 }) => {
@@ -193,7 +195,7 @@ test('E2E-958-r1 : Accueil, leader métier avec peut_ecrire : date client visibl
   expect(await lireGantt()).toBe(avant);
 });
 
-test('E2E-959 : parcours à l’écran (administrateur) : jalon créé et date client saisie dans le dialogue, puis l’Accueil montre le losange, l’écart et le badge', async ({
+test('E2E-959-r1 : parcours à l’écran (administrateur) : jalon créé et date client saisie dans le dialogue, puis l’Accueil montre le losange, l’écart et le badge', async ({
   page,
   request,
 }) => {
@@ -217,6 +219,7 @@ test('E2E-959 : parcours à l’écran (administrateur) : jalon créé et date c
   await calculer(request, [m.projet.id]);
   await page.getByRole('link', { name: 'Accueil', exact: true }).click();
   await page.locator('svg[data-zoom]').waitFor();
+  await deplierTout(page);
   const res = await page.request.get(`/api/projets/${m.projet.id}/gantt`);
   const id = ((await res.json()) as { elements: { id: number; type: string }[] }).elements.find(
     (e) => e.type === 'jalon',

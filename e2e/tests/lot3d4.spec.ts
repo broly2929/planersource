@@ -25,6 +25,7 @@ import {
   ouvrirCalendriers,
   remettreAdminSeul,
 } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const CLE = 'planersource.recalculAuto';
@@ -460,7 +461,7 @@ test('E2E-169-r1 : GET des activités en échec à l’ouverture du dialogue : a
   await expect(alertes(page)).toHaveCount(0);
 });
 
-test('E2E-170-r5 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
+test('E2E-170-r6 : parcours complet à l’écran, puis geste et « Calculer » : la barre glissée prend sa nouvelle date (D-318)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -528,6 +529,7 @@ test('E2E-170-r5 : parcours complet à l’écran, puis geste et « Calculer » 
   await page.getByRole('link', { name: 'Projet 3D-170' }).click();
   await expect(page.getByRole('heading', { name: 'Projet 3D-170', level: 1 })).toBeVisible();
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'Jour' }).click();
   const tache = page.getByRole('img', { name: /^Tâche 3D-170, du / });
   await expect(tache).toHaveCount(1);

@@ -32,6 +32,7 @@ import {
   ouvrirCalendriers,
   remettreAdminSeul,
 } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const TITRE_ACTIVITE = 'Modifier l’activité';
@@ -199,6 +200,7 @@ type Monde = Awaited<ReturnType<typeof mondeArbo>>;
 async function ouvrir(page: Page, m: Monde, options: { email?: string; zoom?: string } = {}) {
   await connecterAvec(page, options.email ?? m.emailChef);
   await page.goto(gantt(m.projet.id, options.zoom));
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect(barre(page, m.q.id)).toHaveAttribute('aria-label', BARRE_Q);
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
 }
@@ -213,7 +215,7 @@ async function etatBase(request: APIRequestContext, projetId: number) {
   return g.elements.map((e) => [e.id, e.parent_id, e.rang]).sort((a, b) => a[0]! - b[0]!);
 }
 
-test('E2E-181-r1 : poignées sur les activités et les jalons (tous zooms), aucune pour un sous-projet, un chef en lecture seule ni un modèle', async ({
+test('E2E-181-r2 : poignées sur les activités et les jalons (tous zooms), aucune pour un sous-projet, un chef en lecture seule ni un modèle', async ({
   page,
   request,
 }) => {
@@ -230,6 +232,7 @@ test('E2E-181-r1 : poignées sur les activités et les jalons (tous zooms), aucu
   await expect(ligneDe(page, 'Sous-projet arbo').locator('[data-poignee-ligne]')).toHaveCount(0);
   for (const zoom of ['semaine', 'mois']) {
     await page.goto(gantt(m.projet.id, zoom));
+    await deplierTout(page); // D-504 : replié à l’ouverture
     await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
     await expect(poignees(page), zoom).toHaveCount(7);
   }
@@ -253,7 +256,7 @@ test('E2E-181-r1 : poignées sur les activités et les jalons (tous zooms), aucu
   await expect(poignees(page)).toHaveCount(0);
 });
 
-test('E2E-182 : « avant » : POST de corps exact, ordre et retrait dans le tableau, bandeau sans contour, barre active gardée', async ({
+test('E2E-182-r1 : « avant » : POST de corps exact, ordre et retrait dans le tableau, bandeau sans contour, barre active gardée', async ({
   page,
   request,
 }) => {
@@ -316,7 +319,7 @@ test('E2E-182 : « avant » : POST de corps exact, ordre et retrait dans le tabl
   expect(r.deplacements.length).toBe(2);
 });
 
-test('E2E-183 : « après » : après une activité parente (après son sous-arbre) et après un jalon', async ({
+test('E2E-183-r1 : « après » : après une activité parente (après son sous-arbre) et après un jalon', async ({
   page,
   request,
 }) => {
@@ -360,7 +363,7 @@ test('E2E-183 : « après » : après une activité parente (après son sous-arb
   await expect(contours(page)).toHaveCount(0);
 });
 
-test('E2E-184 : « dans » : dernier enfant, corps sans rang ; une feuille devient parente', async ({
+test('E2E-184-r1 : « dans » : dernier enfant, corps sans rang ; une feuille devient parente', async ({
   page,
   request,
 }) => {
@@ -404,7 +407,7 @@ test('E2E-184 : « dans » : dernier enfant, corps sans rang ; une feuille devie
   await expect(bandeau(page)).toBeVisible();
 });
 
-test('E2E-185 : indicateurs pendant le glisser (source, cible, zone), aucun sous le seuil ni sur une cible interdite', async ({
+test('E2E-185-r1 : indicateurs pendant le glisser (source, cible, zone), aucun sous le seuil ni sur une cible interdite', async ({
   page,
   request,
 }) => {
@@ -468,7 +471,7 @@ test('E2E-185 : indicateurs pendant le glisser (source, cible, zone), aucun sous
   expect(r.deplacements.length).toBe(0);
 });
 
-test('E2E-186 : lâcher sur une cible interdite, hors du tableau ou Échap : aucun POST, ordre et base inchangés', async ({
+test('E2E-186-r1 : lâcher sur une cible interdite, hors du tableau ou Échap : aucun POST, ordre et base inchangés', async ({
   page,
   request,
 }) => {
@@ -517,7 +520,7 @@ test('E2E-186 : lâcher sur une cible interdite, hors du tableau ou Échap : auc
   expect(await etatBase(request, m.projet.id)).toEqual(base);
 });
 
-test('E2E-187-r1 : refus réels (parent assigné, parent clos, dépendance) et 403 intercepté : texte, ordre et base inchangés, ni bandeau ni calcul', async ({
+test('E2E-187-r2 : refus réels (parent assigné, parent clos, dépendance) et 403 intercepté : texte, ordre et base inchangés, ni bandeau ni calcul', async ({
   page,
   request,
 }) => {
@@ -560,7 +563,7 @@ test('E2E-187-r1 : refus réels (parent assigné, parent clos, dépendance) et 4
   expect(await etatBase(request, m.projet.id)).toEqual(base);
 });
 
-test('E2E-188-r1 : pas de case « Recalcul automatique » : un POST de déplacement, aucun calcul, bandeau (D-318)', async ({
+test('E2E-188-r2 : pas de case « Recalcul automatique » : un POST de déplacement, aucun calcul, bandeau (D-318)', async ({
   page,
   request,
 }) => {
@@ -597,7 +600,7 @@ const dialogueDeplacer = (page: Page, nom: string) =>
 const optionsDe = (d: Locator) =>
   d.getByLabel('Activité parente').locator('option').allTextContents();
 
-test('E2E-189-r1 : dialogue « Déplacer » de l’onglet Planning : liste, bouton inactif, POST de corps exact, effet dans le Gantt', async ({
+test('E2E-189-r2 : dialogue « Déplacer » de l’onglet Planning : liste, bouton inactif, POST de corps exact, effet dans le Gantt', async ({
   page,
   request,
 }) => {
@@ -634,6 +637,7 @@ test('E2E-189-r1 : dialogue « Déplacer » de l’onglet Planning : liste, bout
   await expect(page.getByRole('row', { name: /Tâche R/ })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect
     .poll(() => ordre(page))
     .toEqual([
@@ -665,6 +669,7 @@ test('E2E-189-r1 : dialogue « Déplacer » de l’onglet Planning : liste, bout
   await expect.poll(() => r.deplacements.length).toBe(2);
   expect(r.deplacements[1]).toEqual({ id: m.p1.id, corps: { parent_id: null } });
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect
     .poll(() => ordre(page))
     .toEqual([
@@ -687,7 +692,7 @@ test('E2E-189-r1 : dialogue « Déplacer » de l’onglet Planning : liste, bout
   await expect(page.getByRole('button', { name: /^Déplacer / })).toHaveCount(0);
 });
 
-test('E2E-190 : refus dans le dialogue « Déplacer » : texte affiché, dialogue ouvert, ordre et base inchangés', async ({
+test('E2E-190-r1 : refus dans le dialogue « Déplacer » : texte affiché, dialogue ouvert, ordre et base inchangés', async ({
   page,
   request,
 }) => {
@@ -729,10 +734,11 @@ test('E2E-190 : refus dans le dialogue « Déplacer » : texte affiché, dialogu
   await expect(d).toHaveCount(0);
   expect(await etatBase(request, m.projet.id)).toEqual(base);
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect.poll(() => ordre(page)).toEqual(ORDRE_INITIAL);
 });
 
-test('E2E-191-r9 : poignées hors tabulation, ordre de tabulation de la fiche inchangé', async ({
+test('E2E-191-r10 : poignées hors tabulation, ordre de tabulation de la fiche inchangé', async ({
   page,
   request,
 }) => {
@@ -762,6 +768,9 @@ test('E2E-191-r9 : poignées hors tabulation, ordre de tabulation de la fiche in
   // Révision -r5 (D-216 (3)) : le bouton « Colonnes » s'insère après « Initiales ».
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Colonnes', exact: true })).toBeFocused();
+  // Révision D-504 : « Tout replier » suit « Colonnes ».
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Tout replier', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Copier', exact: true })).toBeFocused();
   expect(await surPoignee()).toBe(false);
@@ -792,7 +801,9 @@ test('E2E-191-r9 : poignées hors tabulation, ordre de tabulation de la fiche in
   expect(await surPoignee()).toBe(false);
   // Révision -r3 (D-031, D-127 (6), (7)) : boutons-noms des éléments en ordre WBS, puis lien et crayon.
   // Révision -r7 (D-031, D-238 (6)) : le bouton d'assignation de la colonne Ressources suit le nom de sa ligne.
+  // Révision D-504 : le bouton de repli d'une activité parente précède son nom.
   for (const nom of [
+    'Replier Phase P',
     'Phase P',
     'Sous P1',
     'Sous P2',
@@ -831,7 +842,7 @@ test('E2E-191-r9 : poignées hors tabulation, ordre de tabulation de la fiche in
   expect(await surPoignee()).toBe(false);
 });
 
-test('E2E-192-r5 : parcours complet à l’écran (chaîne d’E2E-180), puis changement de parent par le glisser et par le dialogue', async ({
+test('E2E-192-r6 : parcours complet à l’écran (chaîne d’E2E-180), puis changement de parent par le glisser et par le dialogue', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -919,6 +930,7 @@ test('E2E-192-r5 : parcours complet à l’écran (chaîne d’E2E-180), puis ch
 
   // Calcul depuis le Gantt.
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'Jour' }).click();
   await boutonsCalculer(page).first().click();
   const calcul2 = dialogueCalcul(page);
@@ -987,6 +999,7 @@ test('E2E-192-r5 : parcours complet à l’écran (chaîne d’E2E-180), puis ch
   await dialogue.getByRole('button', { name: 'Déplacer', exact: true }).click();
   await expect(dialogue).toHaveCount(0);
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect
     .poll(() => ordre(page))
     .toEqual(['1 Phase 3F-192', '1.1 Tâche 3F-192', '2 Tâche bis 3F-192']);

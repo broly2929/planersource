@@ -47,7 +47,7 @@ Soupape nécessaire : aucune à ce jour. La propriété `modifie` reste disponib
 
 | N° | Dialogue | Emplacements | Contenu | Raison |
 |---|---|---|---|---|
-| 23 | Déplacer <ligne> | PlanningProjet.tsx:636, `FormulaireDeplacement` | Select « Activité parente » | choix unique, rien à perdre ; action |
+| 23 | Déplacer <ligne> | PlanningProjet.tsx:636, `FormulaireDeplacement` | Select « Projet » (D-503), Select « Activité parente » | choix unique, rien à perdre ; action |
 | 24 | Calculer le planning | `DialogueCalcul` (Accueil.tsx:405, GanttProjet.tsx:762) | Date (date), Cases des projets | lance un calcul ; réglages jetables |
 | 25 | Exporter les imputations | `DialogueExport`, Validation.tsx:271 | Du, Au (dates), Select équipe (options lues après l'ouverture) | télécharge un fichier ; réglages jetables |
 | 26 | Feuille de <ressource>, semaine … (Voir) | Validation.tsx:355 | tableau en lecture seule | aucun champ modifiable |

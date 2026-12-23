@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lireTauxRessources, resoudreTaux, ressourcesEnPortee } from '../planning/taux.js';
 import type { AppDeps } from '../app.js';
+import { litTout } from '../droits/roles.js';
 import { requireMontants } from '../droits/montants.js';
 
 const requete = z.strictObject({ date: z.iso.date() });
@@ -16,7 +17,7 @@ export function tauxDuJourRoutes(app: FastifyInstance, { pool }: AppDeps): void 
       'SELECT id FROM utilisateur WHERE est_ressource AND supprime_le IS NULL ORDER BY id',
     );
     let ids = rows.map((r) => r.id);
-    if (user.role !== 'administrateur') {
+    if (!litTout(user.role)) {
       const portee = await ressourcesEnPortee(pool, user, ids);
       ids = ids.filter((id) => portee.has(id));
     }

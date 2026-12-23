@@ -13,7 +13,8 @@ import {
 import { libelleMenuColonne } from '../../plan-de-charge/periode';
 import { useLibelles } from '../../libelles';
 
-const ITEM =
+/** Entrée d'un menu à cases qui reste ouvert ; aussi celle du menu des jalons (`MenuJalons.tsx`). */
+export const ITEM =
   'flex h-8 cursor-default items-center gap-2 rounded-ui whitespace-nowrap select-none focus-visible:outline-offset-[-2px] data-[highlighted]:bg-accent-bg data-[highlighted]:text-texte data-[disabled]:text-texte-desactive';
 
 /**

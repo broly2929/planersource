@@ -6,17 +6,17 @@ import { transaction } from '../db/transaction.js';
 import { identifiant, idCorps } from '../planning/identifiant.js';
 import { requireLecteurProjets } from './acces.js';
 
-const INVALIDE = { erreur: 'Données invalides' };
+export const INVALIDE = { erreur: 'Données invalides' };
 const INTROUVABLE = { erreur: 'Modèle de vue introuvable' };
-const NOM_EXISTANT = { erreur: 'Nom déjà utilisé', code: 'nom_existant' };
-const PLAFOND = { erreur: 'Plafond de modèles atteint', code: 'plafond_atteint' };
+export const NOM_EXISTANT = { erreur: 'Nom déjà utilisé', code: 'nom_existant' };
+export const PLAFOND = { erreur: 'Plafond de modèles atteint', code: 'plafond_atteint' };
 
 /** Plafond de modèles par compte (SPEC §12.7 point 20). */
-const PLAFOND_MODELES = 50;
+export const PLAFOND_MODELES = 50;
 const IDENTIFIANTS = new Set(CATALOGUE.map((c) => c.id));
 
 /** Nom : 1 à 80 caractères après retrait des espaces de bord (gardé sans eux), sans NUL (point 19). */
-const nom = z
+export const nomDeVue = z
   .string()
   .transform((s) => s.trim())
   .refine((s) => {
@@ -35,8 +35,8 @@ const contenu = {
   // Période gardée (point 48, D-416) : `exercice`, ou absente ou null (aucune période, comportement actuel).
   periode: z.literal('exercice').nullish(),
 };
-const corpsCreation = z.strictObject({ nom, ...contenu });
-const corpsRenommer = z.strictObject({ nom });
+const corpsCreation = z.strictObject({ nom: nomDeVue, ...contenu });
+const corpsRenommer = z.strictObject({ nom: nomDeVue });
 const corpsContenu = z.strictObject(contenu);
 
 interface LigneModele {
@@ -72,7 +72,7 @@ function objet(l: LigneModele) {
 const texteEquipe = (e: number | 'aucune' | null | undefined): string | null =>
   e === undefined || e === null ? null : String(e);
 
-const estDoublon = (err: unknown): boolean =>
+export const estDoublon = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
 
 /**

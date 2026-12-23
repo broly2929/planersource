@@ -15,6 +15,7 @@ import { connecterAvec, preparer } from './lot1-helpers.js';
 import { calculer } from './lot3b-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { lignesTaches } from './mes-taches-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const J15 = '2027-01-15T10:00:00';
 const CASE = 'Charge depuis le taux';
@@ -100,10 +101,11 @@ test('E2E-724 : case « Charge depuis le taux » en REGUL seulement ; cochée, c
   expect((await assignations(request, m.p.id))[0]!.charge_depuis_taux).toBe(false);
 });
 
-test('E2E-725-r2 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l’écran, nouveau calcul : 4,5 j au Gantt et dans Mes tâches (CT-16)', async ({
+test('E2E-725-r3 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l’écran, nouveau calcul : 4,5 j au Gantt et dans Mes tâches (CT-16)', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request);
   const r = await request.post(`/api/activites/${m.regul.id}/assignations`, {
     data: { ressource_id: m.alice.id, charge_assignee: 1, taux: 50, charge_depuis_taux: true },

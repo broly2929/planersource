@@ -4,7 +4,7 @@
 // attendus recopiés de D-387 (3) (« Bleu nuit » #DBEAFE, « Vert » #D5F5E0), couleurs lues en rgb dans le navigateur.
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { E2E_ADMIN } from './credentials.js';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { MOT_DE_PASSE, preparer } from './lot1-helpers.js';
 import { allerA, creerProjetParEcran, creerRessourceParEcran, J06 } from './lot3c-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
@@ -228,7 +228,7 @@ test('E2E-987 : refus de contraste : message en clair par rôle, « Enregistrer 
   expect(await couleursApi(request)).toBeNull();
 });
 
-test('E2E-988-r2 : « Rétablir les couleurs par défaut » remet la teinte à null ; mode sombre non affecté par la teinte', async ({
+test('E2E-988-r3 : « Rétablir les couleurs par défaut » remet la teinte à null ; mode sombre non affecté par la teinte', async ({
   page,
   request,
 }) => {
@@ -238,11 +238,13 @@ test('E2E-988-r2 : « Rétablir les couleurs par défaut » remet la teinte à n
   await couleurs(page).getByRole('button', { name: 'Bleu nuit', exact: true }).click();
   await enregistrerCouleurs(page);
   // Mode sombre : palette fixe, la teinte est ignorée.
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'Sombre', exact: true }).click();
   await page.goto('/');
   await page.locator('thead').first().waitFor();
   expect(await css(page.locator('body'), 'background-color')).toBe(SOMBRE.fond);
   expect(await css(page.locator('thead').first(), 'background-color')).toBe(SOMBRE.entete);
+  await ouvrirPreferences(page);
   await page.getByRole('button', { name: 'Couleurs de l’organisation', exact: true }).click();
   await verifierCentre(page, m.projet.id, BLEU);
 

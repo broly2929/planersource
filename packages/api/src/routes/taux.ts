@@ -14,6 +14,7 @@ import {
 } from '../planning/taux.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
+import { litTout } from '../droits/roles.js';
 import { requireMontants, roleVoitMontants } from '../droits/montants.js';
 
 // Montant en euros (§12.1 point 2) : > 0, au plus 999999,99, deux décimales au plus exactement.
@@ -68,7 +69,7 @@ export function tauxRoutes(app: FastifyInstance, { pool }: AppDeps): void {
       if (id === null || !(await lireRessource(pool, id))) {
         return reply.code(404).send(utilisateurIntrouvable);
       }
-      if (user.role !== 'administrateur' && !(await chefLitTaux(pool, user, id))) {
+      if (!litTout(user.role) && !(await chefLitTaux(pool, user, id))) {
         return reply.code(403).send(interdit);
       }
       return lireTaux(pool, id);

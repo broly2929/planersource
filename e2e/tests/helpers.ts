@@ -50,3 +50,13 @@ export async function loginAsAdmin(page: Page): Promise<void> {
     await page.context().storageState({ path: ETAT_ADMIN });
   }
 }
+
+/** Déroule le menu « Préférences » de la barre latérale (D-500) s'il est fermé ; il se referme à chaque page. */
+export async function ouvrirPreferences(page: Page): Promise<void> {
+  const bouton = page
+    .getByRole('complementary')
+    .getByRole('button', { name: /^(Préférences|Preferences)$/ });
+  await bouton.waitFor();
+  if ((await bouton.getAttribute('aria-expanded')) !== 'true') await bouton.click();
+  await expect(bouton).toHaveAttribute('aria-expanded', 'true');
+}

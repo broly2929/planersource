@@ -4,7 +4,6 @@ import { enregistrer, verrouiller } from './historique.js';
 import { verrouillerRacines } from './cloture.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
 import { litProjets } from '../droits/roles.js';
-import { idsPerimetre } from './perimetre.js';
 
 export interface Acteur {
   id: number;
@@ -131,8 +130,6 @@ export function voitNotes(user: Acteur): boolean {
 export interface AccesProjet {
   projet: Projet;
   peutEcrire: boolean;
-  /** Projet du périmètre d'un contrôleur de gestion (D-433) ; faux pour tout autre rôle. */
-  dansPerimetre: boolean;
 }
 
 /** Le projet s'il est visible (sinon null) et le droit d'écriture de l'utilisateur dessus. */
@@ -154,9 +151,7 @@ export async function accesProjet(db: Db, user: Acteur, id: number): Promise<Acc
     otp: complet.otp,
     rang: complet.rang,
   };
-  const dansPerimetre =
-    user.role === 'controleur_gestion' && (await idsPerimetre(db, user.id)).has(projet.id);
-  return { projet, peutEcrire, dansPerimetre };
+  return { projet, peutEcrire };
 }
 
 export interface NouveauProjet {

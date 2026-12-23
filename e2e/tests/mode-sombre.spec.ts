@@ -1,10 +1,10 @@
 // Lot param-3 (D-382 ; SPEC §8 « Paramètres (param, D-374) » point 7 ; CLAUDE.md « Parcours IHM ») : E2E-978 à E2E-983.
-// Le mode se choisit par la commande « Mode d'affichage » (barre latérale et connexion) ; le choix est gardé dans le
+// Le mode se choisit par la commande « Mode d'affichage » (menu « Préférences » de la barre latérale, D-500) ; le choix est gardé dans le
 // navigateur (localStorage). Valeurs de la palette recopiées de D-377 (3), lues en rgb dans le navigateur.
 // Playwright est en mode clair (`colorScheme: 'light'`) : le mode sombre s'obtient par la commande ou par emulateMedia.
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { E2E_ADMIN } from './credentials.js';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { allerA, creerProjetParEcran, creerRessourceParEcran, J06 } from './lot3c-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
@@ -79,10 +79,11 @@ async function css(cible: Locator, propriete: string): Promise<string> {
 }
 const fondPage = (page: Page) => css(page.locator('body'), 'background-color');
 
-test('E2E-978-r2 : choix du mode par la commande de la barre latérale ; persistance après rechargement', async ({
+test('E2E-978-r3 : choix du mode par la commande de la barre latérale ; persistance après rechargement', async ({
   page,
 }) => {
   await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   // Défaut : « Couleurs de l'organisation » (palette claire) ; la commande a trois boutons à icône (D-393).
   await expect(commande(page).getByRole('button')).toHaveCount(3);
   await expect(choix(page, 'Clair')).toHaveAttribute('aria-pressed', 'true');
@@ -100,33 +101,38 @@ test('E2E-978-r2 : choix du mode par la commande de la barre latérale ; persist
 
   // Persistance : rechargement, puis autre écran.
   await page.reload();
+  await ouvrirPreferences(page);
   await expect(choix(page, 'Sombre')).toHaveAttribute('aria-pressed', 'true');
   expect(await mode(page)).toBe('sombre');
   await allerA(page, 'Projets');
   expect(await fondPage(page)).toBe(FOND_SOMBRE);
 
+  await ouvrirPreferences(page);
   await choix(page, 'Clair').click();
   expect(await mode(page)).toBe('clair');
   expect(await fondPage(page)).toBe(FOND_CLAIR);
   expect(await css(lateral(page), 'background-color')).toBe(SURFACE_CLAIRE);
   expect(await css(page.getByRole('heading', { level: 1 }), 'color')).toBe(TEXTE_CLAIR);
   await page.reload();
+  await ouvrirPreferences(page);
   await expect(choix(page, 'Clair')).toHaveAttribute('aria-pressed', 'true');
 
   // Ancienne valeur « systeme » ou valeur invalide dans le stockage : « Clair ».
   for (const v of ['systeme', 'violet']) {
     await page.evaluate(([c, x]) => localStorage.setItem(c!, x!), [CLE, v]);
     await page.reload();
+    await ouvrirPreferences(page);
     await expect(choix(page, 'Clair')).toHaveAttribute('aria-pressed', 'true');
     expect(await mode(page)).toBe('clair');
   }
 });
 
-test('E2E-979-r2 : navigateur émulé en sombre sans choix enregistré : clair, réglage du poste non suivi ; aucun flash au chargement', async ({
+test('E2E-979-r3 : navigateur émulé en sombre sans choix enregistré : clair, réglage du poste non suivi ; aucun flash au chargement', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   await expect(choix(page, 'Clair')).toHaveAttribute('aria-pressed', 'true');
   expect(await mode(page)).toBe('clair');
   expect(await fondPage(page)).toBe(FOND_CLAIR);
@@ -155,6 +161,7 @@ test('E2E-979-r2 : navigateur émulé en sombre sans choix enregistré : clair, 
   });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.reload();
+  await ouvrirPreferences(page);
   await expect(choix(page, 'Sombre')).toHaveAttribute('aria-pressed', 'true');
   expect(
     await page.evaluate(
@@ -163,11 +170,12 @@ test('E2E-979-r2 : navigateur émulé en sombre sans choix enregistré : clair, 
   ).toBe('sombre');
 });
 
-test('E2E-980-r1 : logo : variante sombre en mode sombre (barre latérale, connexion), la claire sans variante sombre', async ({
+test('E2E-980-r2 : logo : variante sombre en mode sombre (barre latérale, connexion), la claire sans variante sombre', async ({
   page,
   request,
 }) => {
   await loginAsAdmin(page);
+  await ouvrirPreferences(page);
   // Logo PlanerSource par défaut.
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-clair/);
   await choix(page, 'Sombre').click();
@@ -181,6 +189,7 @@ test('E2E-980-r1 : logo : variante sombre en mode sombre (barre latérale, conne
     data: PNG_1X1,
   });
   await page.reload();
+  await ouvrirPreferences(page);
   await choix(page, 'Sombre').click();
   await expect(logoLateral(page)).toHaveAttribute('src', /\/api\/parametres\/logo\/clair\?v=/);
 
@@ -191,6 +200,7 @@ test('E2E-980-r1 : logo : variante sombre en mode sombre (barre latérale, conne
   });
   await page.reload();
   await expect(logoLateral(page)).toHaveAttribute('src', /\/api\/parametres\/logo\/sombre\?v=/);
+  await ouvrirPreferences(page);
   await choix(page, 'Clair').click();
   await expect(logoLateral(page)).toHaveAttribute('src', /\/api\/parametres\/logo\/clair\?v=/);
 
@@ -199,26 +209,30 @@ test('E2E-980-r1 : logo : variante sombre en mode sombre (barre latérale, conne
   await page.goto('/connexion');
   const logoConnexion = page.getByRole('img', { name: 'PlanerSource' });
   await expect(logoConnexion).toHaveAttribute('src', /\/api\/parametres\/logo\/clair\?v=/);
-  await choix(page, 'Sombre').click();
+  await page.evaluate((c) => localStorage.setItem(c, 'sombre'), CLE);
+  await page.reload();
   await expect(logoConnexion).toHaveAttribute('src', /\/api\/parametres\/logo\/sombre\?v=/);
   // Sans logo personnalisé : logo PlanerSource, variante sombre.
   await request.delete('/api/parametres/logo');
   await page.reload();
   await expect(logoConnexion).toHaveAttribute('src', /logo-sombre/);
-  await choix(page, 'Clair').click();
+  await page.evaluate((c) => localStorage.setItem(c, 'organisation'), CLE);
+  await page.reload();
   await expect(logoConnexion).toHaveAttribute('src', /logo-clair/);
 });
 
-test('E2E-981-r1 : vue restreinte de la ressource et écran de connexion : commande présente, mode appliqué', async ({
+test('E2E-981-r2 : vue restreinte de la ressource et écran de connexion : mode appliqué, commande dans la barre latérale seulement', async ({
   page,
   request,
 }) => {
   const m = await monde3b(request, 'Mode', ['Alice']);
-  // Écran de connexion : commande, fond du mode.
+  // Écran de connexion : fond du mode du poste, sans commande (D-500).
   await page.goto('/connexion');
-  await expect(commande(page)).toBeVisible();
+  await expect(page.getByLabel('Identifiant')).toBeVisible();
+  await expect(commande(page)).toHaveCount(0);
   expect(await fondPage(page)).toBe(FOND_CLAIR);
-  await choix(page, 'Sombre').click();
+  await page.evaluate((c) => localStorage.setItem(c, 'sombre'), CLE);
+  await page.reload();
   expect(await mode(page)).toBe('sombre');
   expect(await fondPage(page)).toBe(FOND_SOMBRE);
   expect(await css(page.getByLabel('Identifiant'), 'background-color')).not.toBe(SURFACE_CLAIRE);
@@ -226,6 +240,7 @@ test('E2E-981-r1 : vue restreinte de la ressource et écran de connexion : comma
   // Le choix suit à la connexion : la ressource arrive en sombre, avec la commande dans sa barre latérale.
   await connecterAvec(page, m.gens.Alice!.email);
   await expect(lateral(page)).toBeVisible();
+  await ouvrirPreferences(page);
   await expect(commande(page)).toBeVisible();
   await expect(choix(page, 'Sombre')).toHaveAttribute('aria-pressed', 'true');
   expect(await fondPage(page)).toBe(FOND_SOMBRE);
@@ -237,7 +252,7 @@ test('E2E-981-r1 : vue restreinte de la ressource et écran de connexion : comma
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-clair/);
 });
 
-test('E2E-982-r1 : couleurs choisies (« Vert ») ignorées en sombre, reprises en clair', async ({
+test('E2E-982-r2 : couleurs choisies (« Vert ») ignorées en sombre, reprises en clair', async ({
   page,
   request,
 }) => {
@@ -247,6 +262,7 @@ test('E2E-982-r1 : couleurs choisies (« Vert ») ignorées en sombre, reprises 
   expect(await css(lateral(page), 'background-color')).toBe('rgb(20, 83, 45)');
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-sombre/);
 
+  await ouvrirPreferences(page);
   await choix(page, 'Sombre').click();
   expect(await css(lateral(page), 'background-color')).toBe(SURFACE_SOMBRE);
   expect(await css(page.locator('main > header'), 'background-color')).toBe(SURFACE_SOMBRE);
@@ -259,19 +275,21 @@ test('E2E-982-r1 : couleurs choisies (« Vert ») ignorées en sombre, reprises 
   expect(await css(nouveau, 'background-color')).toBe('rgb(96, 165, 250)');
   expect(await css(nouveau, 'color')).toBe('rgb(11, 18, 32)'); // texte-inverse sombre, #0B1220
 
+  await ouvrirPreferences(page);
   await choix(page, 'Clair').click();
   expect(await css(lateral(page), 'background-color')).toBe('rgb(20, 83, 45)');
   expect(await css(nouveau, 'background-color')).toBe('rgb(21, 128, 61)');
   await expect(logoLateral(page)).toHaveAttribute('src', /logo-sombre/);
 });
 
-test('E2E-983-r2 : parcours complet étendu (base : administrateur seul) : mode choisi sur la connexion, création à l’écran, Gantt, Pilotage, Imputations en sombre puis en clair', async ({
+test('E2E-983-r3 : parcours complet étendu (base : administrateur seul) : mode du poste gardé à la connexion, création à l’écran, Gantt, Pilotage, Imputations en sombre puis en clair', async ({
   page,
   request,
 }) => {
   test.setTimeout(120_000);
   await page.goto('/connexion');
-  await choix(page, 'Sombre').click();
+  await page.evaluate((c) => localStorage.setItem(c, 'sombre'), CLE);
+  await page.reload();
   await page.getByLabel('Identifiant').fill(E2E_ADMIN.email);
   await page.getByLabel('Mot de passe').fill(E2E_ADMIN.motDePasse);
   await page.getByRole('button', { name: 'Se connecter' }).click();
@@ -323,6 +341,7 @@ test('E2E-983-r2 : parcours complet étendu (base : administrateur seul) : mode 
     expect(blancs, `${adresse} : surfaces blanches en mode sombre`).toBe(0);
   }
   // Retour au clair par la commande de la barre latérale.
+  await ouvrirPreferences(page);
   await choix(page, 'Clair').click();
   expect(await fondPage(page)).toBe(FOND_CLAIR);
   await page.goto(`/projets/${id}?onglet=gantt`);

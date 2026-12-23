@@ -36,7 +36,7 @@ async function preRemplir(page: Page, pays: string, de: string, a: string) {
 
 const tableau = (page: Page) => page.getByRole('table', { name: 'Jours fériés du calendrier' });
 
-test('E2E-1059 : France 2027 pré-remplie sur un nouveau calendrier ; onglet Calendriers à 10 jours fériés (FPV-2)', async ({
+test('E2E-1059-r1 : France 2027 pré-remplie sur un nouveau calendrier ; onglet Calendriers à 10 jours fériés (FPV-2)', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -56,7 +56,7 @@ test('E2E-1059 : France 2027 pré-remplie sur un nouveau calendrier ; onglet Cal
     .getByRole('table', { name: 'Liste des calendriers' })
     .locator('tbody tr')
     .filter({ has: page.getByRole('link', { name: 'Paris', exact: true }) });
-  await expect(ligne.locator('td').last()).toHaveText('10');
+  await expect(ligne.locator('td').nth(2)).toHaveText('10');
 });
 
 test('E2E-1060 : Inde (Bangalore) 2027 à 2028, liste partielle signalée ; 11 années au plus (FPV-8)', async ({

@@ -71,7 +71,7 @@ async function monde(request: APIRequestContext): Promise<Monde> {
   return { api, chef, autreChef, alice, p1, p2 };
 }
 
-test('E2E-377-r2 : liste « Planning de » avant le zoom : « Tous les projets » par défaut, ressources actives triées sans casse ; absente de la ressource', async ({
+test('E2E-377-r3 : liste « Planning de » avant le zoom : « Tous les projets » par défaut, ressources actives triées sans casse ; absente de la ressource', async ({
   page,
   request,
 }) => {
@@ -105,7 +105,7 @@ test('E2E-377-r2 : liste « Planning de » avant le zoom : « Tous les projets �
     const yZoom = (await bouton(page, 'Jour').boundingBox())!;
     expect(yListe.x < yZoom.x || yListe.y < yZoom.y, role).toBe(true);
     await expect(page.getByRole('region', { name: 'Tableau du Gantt global' })).toBeVisible();
-    await expect(bouton(page, 'Tout replier')).toBeVisible();
+    await expect(bouton(page, 'Tout déplier')).toBeVisible(); // D-502 : replié par défaut
     if (role === 'administrateur') {
       await page.context().clearCookies();
       await connecterAvec(page, 'chef-377@lot6e.test');

@@ -1,4 +1,4 @@
-// Lot securite-4 (D-407), SEC-92 : rotation des journaux Docker. DCK-1.
+// Lot securite-4 (D-407), SEC-92 : rotation des journaux Docker. DCK-1-r1 (service role, D-506).
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,9 +13,9 @@ function bloc(compose: string, nom: string): string {
 }
 
 describe('Rotation des journaux Docker (SEC-92, D-407 (0))', () => {
-  it('DCK-1 : db et app ont logging json-file, max-size 10m, max-file "3" ; installation.md décrit la règle', () => {
+  it('DCK-1-r1 : db, role et app ont logging json-file, max-size 10m, max-file "3" ; installation.md décrit la règle', () => {
     const compose = readFileSync(join(RACINE, 'docker-compose.yml'), 'utf8');
-    for (const service of ['db', 'app']) {
+    for (const service of ['db', 'role', 'app']) {
       const b = bloc(compose, service);
       expect(b, service).toMatch(/^ {4}logging:\n {6}driver: json-file\n {6}options:\n/m);
       expect(b, service).toMatch(/^ {8}max-size: '?10m'?$/m);
@@ -24,7 +24,7 @@ describe('Rotation des journaux Docker (SEC-92, D-407 (0))', () => {
     const services = [...compose.matchAll(/^ {2}([a-z]+):\n {4}(?:image|build):/gm)].map(
       (m) => m[1],
     );
-    expect(services.sort()).toEqual(['app', 'db']);
+    expect(services.sort()).toEqual(['app', 'db', 'role']);
     const install = readFileSync(join(RACINE, 'docs/installation.md'), 'utf8');
     expect(install).toMatch(/max-size/);
     expect(install).toMatch(/docker compose up -d/);

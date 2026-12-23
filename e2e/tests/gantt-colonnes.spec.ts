@@ -9,6 +9,7 @@ import { colonnesCompletes } from './colonnes-completes.js';
 import { activite, poserSaisies } from './lot2e-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const NOM_LONG = 'Activité au nom très long pour vérifier la troncature du nom'; // 60 caractères
@@ -95,7 +96,7 @@ const adresse = (m: Monde, v: Vue) =>
 async function attendre(page: Page, v: Vue) {
   await page.locator('svg[data-zoom]').waitFor();
   if (v === 'accueil') {
-    await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible(); // D-218 (4), (9)
+    await deplierTout(page); // D-502
     await expect(zoneTableau(page, v).getByText('Tâche B', { exact: true })).toBeVisible();
   }
   await expect(zoneTableau(page, v)).toBeVisible();
@@ -144,7 +145,7 @@ async function largeurEst(page: Page, v: Vue, attendu: number, quoi: string) {
 
 const numeros: Record<Vue, Record<'a' | 'b' | 'c' | 'd' | 'e', string>> = {
   projet: { a: 'E2E-521-r1', b: 'E2E-524', c: 'E2E-527', d: 'E2E-530', e: 'E2E-533' },
-  accueil: { a: 'E2E-522-r2', b: 'E2E-525-r1', c: 'E2E-528-r1', d: 'E2E-531-r1', e: 'E2E-534-r1' },
+  accueil: { a: 'E2E-522-r3', b: 'E2E-525-r2', c: 'E2E-528-r2', d: 'E2E-531-r2', e: 'E2E-534-r2' },
   ressource: { a: 'E2E-523-r1', b: 'E2E-526', c: 'E2E-529', d: 'E2E-532', e: 'E2E-535' },
 };
 

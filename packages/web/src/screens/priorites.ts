@@ -1,5 +1,5 @@
 import { jourDeInstant } from '../dates';
-import { langueCourante, nomUtilisateur, t } from '../langue';
+import { milliers, nomUtilisateur, t } from '../langue';
 /** Ligne de `GET /api/priorites` : dernière modification de la priorité d'une activité (D-313). */
 export interface DerniereModification {
   quand: string;
@@ -15,11 +15,6 @@ export function phraseDerniereModification(d: DerniereModification | null): stri
   const date = Number.isNaN(jour.getTime()) ? d.quand : jourDeInstant(jour);
   return t('{0} par {1} : {2} → {3}', date, nomUtilisateur(d.auteur), d.ancienne, d.nouvelle);
 }
-
-const milliers = (n: number) =>
-  langueCourante() === 'fr'
-    ? n.toLocaleString('fr-FR').replace(/\s/g, ' ')
-    : n.toLocaleString('en-GB');
 
 /** Note sous la liste plafonnée (D-412 (3)) : null si la liste est complète. */
 export function noteTronque(r: { tronque?: { total: number; affichees: number } }): string | null {

@@ -19,6 +19,7 @@ import { activiteAvec } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { loginAsAdmin } from './helpers.js';
 import { allerA, creerRessourceParEcran, NOM_ADMIN } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const NBSP = ' ';
 const J15 = '2027-01-15T10:00:00';
@@ -105,7 +106,7 @@ async function cellule(zone: Locator, nom: string, colonne: string): Promise<Loc
   return ligne.getByRole('cell').nth(i);
 }
 
-test('E2E-629-r2 : Gantt d’un projet, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6', async ({
+test('E2E-629-r3 : Gantt d’un projet, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6', async ({
   page,
   request,
 }) => {
@@ -113,6 +114,7 @@ test('E2E-629-r2 : Gantt d’un projet, colonnes « OTP », « Coût planifié �
   await page.clock.setFixedTime(J15);
   await connecterAvec(page, m.emailChef);
   await ouvrirGantt(page, m.projet.id);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   const z = tableauGantt(page);
   await expect(z.getByRole('columnheader', { name: "Code d'imputation", exact: true })).toHaveCount(
     0,
@@ -129,7 +131,7 @@ test('E2E-629-r2 : Gantt d’un projet, colonnes « OTP », « Coût planifié �
   await expect(await cellule(z, 'P', 'Coût à terminaison')).toContainText(euro(3000));
 });
 
-test('E2E-630-r2 : Accueil, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6 sur les activités, lignes de projet vides', async ({
+test('E2E-630-r3 : Accueil, colonnes « OTP », « Coût planifié » et « Coût à terminaison » cochées par le menu : valeurs de COUT-6 sur les activités, lignes de projet vides', async ({
   page,
   request,
 }) => {
@@ -138,6 +140,7 @@ test('E2E-630-r2 : Accueil, colonnes « OTP », « Coût planifié » et « Coû
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
+  await deplierTout(page);
   await expect(tableauAccueil(page).getByText('F1', { exact: true })).toBeVisible();
   await cocher(page, ["Code d'imputation", 'Coût planifié', 'Coût à terminaison']);
   const z = tableauAccueil(page);
@@ -152,13 +155,14 @@ test('E2E-630-r2 : Accueil, colonnes « OTP », « Coût planifié » et « Coû
   await expect(await cellule(z, `Projet E2E630`, 'Coût à terminaison')).toHaveText('');
 });
 
-test('E2E-631-r1 : marque « incomplet » (title « Taux manquant ») sur F2, P ; pas sur F1', async ({
+test('E2E-631-r2 : marque « incomplet » (title « Taux manquant ») sur F2, P ; pas sur F1', async ({
   page,
   request,
 }) => {
   const m = await monde(request, 'E2E631');
   await connecterAvec(page, m.emailChef);
   await ouvrirGantt(page, m.projet.id);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await cocher(page, ['Coût planifié', 'Coût à terminaison']);
   const z = tableauGantt(page);
   for (const colonne of ['Coût planifié', 'Coût à terminaison']) {
@@ -215,7 +219,7 @@ test('E2E-633-r1 : « Exporter les coûts » télécharge le fichier de l’exem
   expect(await (await request.get(`/api/projets/${m.projet.id}/gantt`)).text()).toBe(avant);
 });
 
-test('E2E-634-r3 : chef de projet en lecture seule : « OTP » au menu, ni « Coût planifié » ni « Coût à terminaison », ni export, ni coûts dans les totaux', async ({
+test('E2E-634-r4 : chef de projet en lecture seule : « OTP » au menu, ni « Coût planifié » ni « Coût à terminaison », ni export, ni coûts dans les totaux', async ({
   page,
   request,
 }) => {
@@ -231,6 +235,7 @@ test('E2E-634-r3 : chef de projet en lecture seule : « OTP » au menu, ni « Co
   });
   await connecterAvec(page, email);
   await ouvrirGantt(page, m.projet.id);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
   const menu = page.getByRole('menu');
   await expect(

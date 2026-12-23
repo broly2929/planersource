@@ -15,6 +15,9 @@ export interface Absence {
   motif: Motif;
 }
 
+/** Absence lue ; sans motif pour une absence d'autrui lue par le contrôleur de gestion (D-513). */
+export type AbsenceLue = Omit<Absence, 'motif'> & { motif?: Motif };
+
 export const LIBELLE_PORTION: Record<Portion, string> = {
   journee: t('Journée'),
   matin: t('Matin'),
@@ -35,39 +38,42 @@ export const OPTIONS_MOTIF = (Object.keys(LIBELLE_MOTIF) as Motif[]).map((v) => 
   label: LIBELLE_MOTIF[v],
 }));
 
-/** Libellé affiché dans l'infobulle d'un jour d'absence : « Absence (Congé) ». */
-export const titreAbsence = (motif: Motif): string => t('Absence ({0})', LIBELLE_MOTIF[motif]);
+/** Libellé affiché dans l'infobulle d'un jour d'absence : « Absence (Congé) » ; « Absence » sans motif. */
+export const titreAbsence = (motif: Motif | null): string =>
+  motif === null ? t('Absence') : t('Absence ({0})', LIBELLE_MOTIF[motif]);
 
 /**
  * Jours d'absence en journée entière (portion journée, ou matin et après-midi le même jour) compris entre `du`
- * et `au` : jour -> motif. Les demi-journées isolées ne sont pas marquées (SPEC §4 absences point 10).
+ * et `au` : jour -> motif (null si caché). Les demi-journées isolées ne sont pas marquées (SPEC §4 absences point 10).
  */
 export function joursAbsenceJournee(
-  absences: Absence[],
+  absences: AbsenceLue[],
   du: string,
   au: string,
-): Map<string, Motif> {
-  const entiers = new Map<string, Motif>();
-  const demis = new Map<string, { matin?: Motif; apresMidi?: Motif }>();
+): Map<string, Motif | null> {
+  const entiers = new Map<string, Motif | null>();
+  const demis = new Map<string, { matin?: Motif | null; apresMidi?: Motif | null }>();
   for (const a of absences) {
     const debut = a.debut < du ? du : a.debut;
     const fin = a.fin > au ? au : a.fin;
     if (debut > fin) continue;
+    const motif = a.motif ?? null;
     const n = joursEntre(debut, fin);
     for (let i = 0; i <= n; i++) {
       const jour = ajouterJours(debut, i);
       if (a.portion === 'journee') {
-        if (!entiers.has(jour)) entiers.set(jour, a.motif);
+        if (!entiers.has(jour)) entiers.set(jour, motif);
       } else {
         const d = demis.get(jour) ?? {};
-        if (a.portion === 'matin') d.matin = a.motif;
-        else d.apresMidi = a.motif;
+        if (a.portion === 'matin') d.matin = motif;
+        else d.apresMidi = motif;
         demis.set(jour, d);
       }
     }
   }
   for (const [jour, d] of demis) {
-    if (d.matin && d.apresMidi && !entiers.has(jour)) entiers.set(jour, d.matin);
+    if (d.matin !== undefined && d.apresMidi !== undefined && !entiers.has(jour))
+      entiers.set(jour, d.matin);
   }
   return entiers;
 }

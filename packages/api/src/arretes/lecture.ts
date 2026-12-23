@@ -13,7 +13,7 @@ import { MAX_ID } from '../planning/identifiant.js';
 import { listerMois, type FiltreEquipe } from '../planning/plan-de-charge.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
-import { voitTaux } from '../droits/roles.js';
+import { litTout } from '../droits/roles.js';
 
 type Ligne = LectureArrete['lignes'][number];
 type Ressource = LectureArrete['ressources'][number];
@@ -59,7 +59,7 @@ const COLONNES_RESUME = 'id, nom, date_arrete::text AS date_arrete, cree_le, aut
 /** Liste (point 12) : A décroissante, puis `cree_le`, puis identifiant décroissants. */
 export async function listerArretes(db: Db, acteur: Acteur): Promise<ResumeArrete[]> {
   const ordre = 'ORDER BY date_arrete DESC, cree_le DESC, id DESC';
-  if (acteur.role === 'administrateur') {
+  if (litTout(acteur.role)) {
     const { rows } = await db.query<LigneResume>(`SELECT ${COLONNES_RESUME} FROM arrete ${ordre}`);
     return rows.map(resumeDe);
   }
@@ -100,7 +100,7 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
   );
   if (rows.length === 0) return null;
   const resume = resumeDe(rows[0]!);
-  const toutes = rows[0]!.auteur_id === acteur.id || acteur.role === 'administrateur';
+  const toutes = rows[0]!.auteur_id === acteur.id || litTout(acteur.role);
   const ecrits = toutes ? null : await projetsAMontants(db, acteur);
 
   const { rows: l } = await db.query<{
@@ -174,12 +174,7 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
   return {
     resume,
     ressources: rr
-      // D-433 point 5, SEC-144 : taux figés cachés au contrôleur de gestion.
-      .map((r) =>
-        voitTaux(acteur.role)
-          ? { ...r, taux: r.taux === null ? null : nombre(r.taux) }
-          : { ...r, taux: null, taux_source: null },
-      )
+      .map((r) => ({ ...r, taux: r.taux === null ? null : nombre(r.taux) }))
       .sort((a, b) => comparer(a.nom, b.nom) || a.ressource_id - b.ressource_id),
     projets: pp.sort((a, b) => comparer(a.code, b.code) || a.projet_id - b.projet_id),
     activites: aa.map((a) => ({

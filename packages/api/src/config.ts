@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
 export interface Config {
@@ -39,13 +40,34 @@ export function lireTrustProxy(valeur: string | undefined): boolean | number | s
   return v !== '' && elements.every(adresseOuReseau) ? elements.join(',') : false;
 }
 
+/**
+ * Accès à la base sous Docker (D-506) : `DATABASE_ACCES_FICHIER`, écrit par le service `role`, donne le compte
+ * (1re ligne) et son mot de passe (2e ligne), ajoutés à `DATABASE_URL`. Sans la variable, ou si
+ * `DATABASE_URL` porte déjà un compte (serveur externe) : `DATABASE_URL` tel quel.
+ */
+function urlAvecAcces(databaseUrl: string, fichier: string | undefined): string {
+  if (!fichier || new URL(databaseUrl).username) return databaseUrl;
+  let contenu: string;
+  try {
+    contenu = readFileSync(fichier, 'utf8');
+  } catch {
+    throw new Error(`DATABASE_ACCES_FICHIER illisible : ${fichier}`);
+  }
+  const [compte, motDePasse] = contenu.split('\n');
+  if (!compte || !motDePasse) throw new Error(`DATABASE_ACCES_FICHIER incomplet : ${fichier}`);
+  const url = new URL(databaseUrl);
+  url.username = encodeURIComponent(compte);
+  url.password = encodeURIComponent(motDePasse);
+  return url.toString();
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL;
   const sessionSecret = env.SESSION_SECRET;
   if (!databaseUrl) throw new Error('DATABASE_URL est requis');
   if (!sessionSecret) throw new Error('SESSION_SECRET est requis');
   return {
-    databaseUrl,
+    databaseUrl: urlAvecAcces(databaseUrl, env.DATABASE_ACCES_FICHIER),
     port: Number(env.PORT ?? 8080),
     sessionSecret,
     nodeEnv: env.NODE_ENV ?? 'development',

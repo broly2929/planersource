@@ -12,6 +12,7 @@ import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { sousProjet } from './lot3b-helpers.js';
 import { dialogueCalcul, J06, notification, remettreAdminSeul } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul();
@@ -217,7 +218,7 @@ test('E2E-747 : refus du PUT (422) : message en alerte, ordre précédent rétab
   expect(await rangs(request)).toMatchObject({ [m.alpha]: 1, [m.beta]: 2 });
 });
 
-test('E2E-748-r1 : sous-projets : le glisser passe devant le frère visible (clos masqué à l’Accueil), Gantt du projet en ordre de rang', async ({
+test('E2E-748-r2 : sous-projets : le glisser passe devant le frère visible (clos masqué à l’Accueil), Gantt du projet en ordre de rang', async ({
   page,
   request,
 }) => {
@@ -230,6 +231,7 @@ test('E2E-748-r1 : sous-projets : le glisser passe devant le frère visible (clo
   expect(clos.status(), await clos.text()).toBe(200);
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   const noms = ['Sous 1 748', 'Sous 2 748', 'Sous 3 748'];
   await expect(t.getByRole('link', { name: 'Sous 2 748', exact: true })).toBeVisible();

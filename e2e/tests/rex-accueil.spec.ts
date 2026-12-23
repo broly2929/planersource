@@ -12,6 +12,7 @@ import { preparer } from './lot1-helpers.js';
 import { activiteAvec, sousProjet } from './lot3b-helpers.js';
 import { remettreAdminSeul6a as remettreAdminSeul } from './lot6a-helpers.js';
 import { J06 } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul();
@@ -141,7 +142,7 @@ test('E2E-832 : écran Projets : poignée, Monter, Descendre et Modifier présen
   await expect(p.getByRole('link', { name: `${m.alpha} bis`, exact: true })).toBeVisible();
 });
 
-test('E2E-833 : parcours : ligne grise puis non grise après une assignation créée par le dialogue (Accueil, Gantt du projet)', async ({
+test('E2E-833-r1 : parcours : ligne grise puis non grise après une assignation créée par le dialogue (Accueil, Gantt du projet)', async ({
   page,
   request,
 }) => {
@@ -154,6 +155,7 @@ test('E2E-833 : parcours : ligne grise puis non grise après une assignation cr�
 
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   await attendreGrise(ligneProjet(t, 'Projet 833'));
   await attendreGrise(ligneTexte(t, 'Étude 833'));
@@ -181,6 +183,7 @@ test('E2E-833 : parcours : ligne grise puis non grise après une assignation cr�
   await expect(d).toHaveCount(0);
 
   await page.goto('/');
+  await deplierTout(page);
   await attendreGrise(ligneProjet(t, 'Projet 833')); // D-320 : un projet est toujours grisé
   await attendreNormale(ligneTexte(t, 'Étude 833'));
   await expect(
@@ -198,7 +201,7 @@ test('E2E-833 : parcours : ligne grise puis non grise après une assignation cr�
   );
 });
 
-test('E2E-834 : un jalon n’est jamais gris (Accueil et Gantt du projet), même dans un projet sans ressource', async ({
+test('E2E-834-r1 : un jalon n’est jamais gris (Accueil et Gantt du projet), même dans un projet sans ressource', async ({
   page,
   request,
 }) => {
@@ -208,6 +211,7 @@ test('E2E-834 : un jalon n’est jamais gris (Accueil et Gantt du projet), même
   const jalon = await api.jalon(projet.id, 'Jalon 834');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   await attendreGrise(ligneProjet(t, 'Projet 834'));
   await attendreNormale(ligneTexte(t, 'Jalon 834'));
@@ -295,7 +299,7 @@ test('E2E-839 : onglet Planning d’un projet : activité sans assignation gris�
   await attendreNormale(ligneTexte(t, `Jalon ${m.s}`));
 });
 
-test('E2E-840 : Accueil : projet dont seul un sous-projet est assigné non gris ; sous-projet sans assignation gris', async ({
+test('E2E-840-r1 : Accueil : projet dont seul un sous-projet est assigné non gris ; sous-projet sans assignation gris', async ({
   page,
   request,
 }) => {
@@ -311,6 +315,7 @@ test('E2E-840 : Accueil : projet dont seul un sous-projet est assigné non gris 
   await api.activite(libre.id, 'Tâche libre 840');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   await expect(t.getByRole('link', { name: 'Racine 840', exact: true })).toBeVisible();
   await attendreGrise(ligneProjet(t, 'Racine 840')); // D-320 : un projet est toujours grisé
@@ -337,13 +342,14 @@ async function demo(request: APIRequestContext, s: string) {
   return { projet, nom: `Projet démo ${s}`, phase: `Phase 1 ${s}`, feuilles, jalon: `Jalon ${s}` };
 }
 
-test('E2E-852 : Accueil, jeu de démonstration : projet et activité parente grisés ; feuilles assignées et jalon non', async ({
+test('E2E-852-r1 : Accueil, jeu de démonstration : projet et activité parente grisés ; feuilles assignées et jalon non', async ({
   page,
   request,
 }) => {
   const m = await demo(request, '852');
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   await expect(t.getByRole('link', { name: m.nom, exact: true })).toBeVisible();
   await attendreGrise(ligneProjet(t, m.nom));
@@ -352,7 +358,7 @@ test('E2E-852 : Accueil, jeu de démonstration : projet et activité parente gri
   await attendreNormale(ligneTexte(t, m.jalon));
 });
 
-test('E2E-853 : activité créée à l’écran sans assignation grisée, puis non grisée après une assignation faite à l’écran', async ({
+test('E2E-853-r1 : activité créée à l’écran sans assignation grisée, puis non grisée après une assignation faite à l’écran', async ({
   page,
   request,
 }) => {
@@ -380,18 +386,20 @@ test('E2E-853 : activité créée à l’écran sans assignation grisée, puis n
   await attendreNormale(ligneTexte(planning, 'Étude 853'));
 
   await page.goto('/');
+  await deplierTout(page);
   const t = tableauAccueil(page);
   await attendreNormale(ligneTexte(t, 'Étude 853'));
   await attendreGrise(ligneProjet(t, 'Projet 853'));
 });
 
-test('E2E-854 : Gantt du projet et écran Projets : projet et parent grisés, feuilles assignées et jalon non', async ({
+test('E2E-854-r1 : Gantt du projet et écran Projets : projet et parent grisés, feuilles assignées et jalon non', async ({
   page,
   request,
 }) => {
   const m = await demo(request, '854');
   await loginAsAdmin(page);
   await page.goto(`/projets/${m.projet.id}?onglet=gantt`);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   const g = page.getByRole('table', { name: 'Éléments du projet' });
   await attendreGrise(ligneTexte(g, m.phase));
   for (const f of m.feuilles) await attendreNormale(ligneTexte(g, f));

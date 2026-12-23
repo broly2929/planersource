@@ -6,6 +6,7 @@ import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, lier, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 import { monde } from './lot2e-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(remettreAdminSeul6b);
 test.afterEach(remettreAdminSeul6b);
@@ -274,7 +275,7 @@ test('E2E-648 : Gantt d’un projet, page défilée : le dialogue d’une activi
   expect(recouverts, 'au moins un champ sous l’en-tête collant').toBeGreaterThan(0);
 });
 
-test('E2E-649-r1 : Accueil, page défilée : le dialogue d’une activité passe devant l’en-tête collant', async ({
+test('E2E-649-r2 : Accueil, page défilée : le dialogue d’une activité passe devant l’en-tête collant', async ({
   page,
   request,
 }) => {
@@ -283,6 +284,7 @@ test('E2E-649-r1 : Accueil, page défilée : le dialogue d’une activité passe
   const m = await monde30(request, 'E2E649');
   await connecterAvec(page, m.emailChef);
   await page.goto('/');
+  await deplierTout(page);
   await page.getByRole('button', { name: 'Act 30', exact: true }).click();
   const dialogue = page.getByRole('dialog', { name: 'Modifier l’activité' });
   // Locateur CSS : le dialogue modal rend le reste de la page `aria-hidden`, hors des requêtes par rôle.

@@ -9,7 +9,7 @@ import { chefLecteur } from './lot6b-helpers.js';
 import { activiteAvec, calculer, sousProjet } from './lot3b-helpers.js';
 // D-452 : remise à zéro commune, avec nouvel essai sur interblocage (D-262 (7)) ; l'aide locale n'en avait pas (E2E-88).
 import { remettreAdminSeul } from './lot3c-helpers.js';
-import { replierTout } from './retouches-rex6-helpers.js';
+import { accueilReplie } from './retouches-rex6-helpers.js';
 
 const NOM_ADMIN_E2E = 'Admin E2E';
 const J06 = '2027-01-06T10:00:00';
@@ -82,7 +82,7 @@ interface ProjetApi {
   fin_planifiee: string | null;
 }
 
-test('E2E-86-r5 racines triées par rang (ordre de création) ; sous-projets, projet clos, sa descendance et modèle absents ; lien vers la fiche', async ({
+test('E2E-86-r6 racines triées par rang (ordre de création) ; sous-projets, projet clos, sa descendance et modèle absents ; lien vers la fiche', async ({
   page,
   request,
 }) => {
@@ -102,7 +102,7 @@ test('E2E-86-r5 racines triées par rang (ordre de création) ; sous-projets, pr
   await loginAsAdmin(page);
   await expect(page.locator('aside').getByText(NOM_ADMIN_E2E, { exact: true })).toBeVisible(); // D-252
   await expect(zoneTableau(page)).toBeVisible();
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   // Révision D-289 : ordre par rang (bravo, alpha, charlie dans l'ordre de création), plus par code.
   expect(await nomsAffiches(page)).toEqual([
     'Projet bravo86',
@@ -168,7 +168,7 @@ test('E2E-87-r2 colonnes, dates, barres de synthèse et trait du jour', async ({
   );
 });
 
-test('E2E-88-r1 zoom dans l’adresse, conservé au rechargement, valeur inconnue = semaine', async ({
+test('E2E-88-r2 zoom dans l’adresse, conservé au rechargement, valeur inconnue = mois', async ({
   page,
   request,
 }) => {
@@ -176,14 +176,14 @@ test('E2E-88-r1 zoom dans l’adresse, conservé au rechargement, valeur inconnu
   await api.projet('P88', 'Projet88', await adminId(request));
   await loginAsAdmin(page);
   const svg = page.locator('svg[data-zoom]');
-  await expect(svg).toHaveAttribute('data-zoom', 'semaine');
+  await expect(svg).toHaveAttribute('data-zoom', 'mois');
   await page.getByRole('button', { name: 'Jour', exact: true }).click();
   await expect(page).toHaveURL('/?zoom=jour');
   await expect(svg).toHaveAttribute('data-zoom', 'jour');
   await page.reload();
   await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'jour');
   await page.goto('/?zoom=xyz');
-  await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'semaine');
+  await expect(page.locator('svg[data-zoom]')).toHaveAttribute('data-zoom', 'mois');
 });
 
 test('E2E-89-r1 base « administrateur seul » : état vide', async ({ page }) => {
@@ -194,7 +194,7 @@ test('E2E-89-r1 base « administrateur seul » : état vide', async ({ page }) =
   await expect(page.locator('svg[data-zoom]')).toHaveCount(0);
 });
 
-test('E2E-90-r1 projets non calculés : bandeau, lignes visibles, aucune barre', async ({
+test('E2E-90-r2 projets non calculés : bandeau, lignes visibles, aucune barre', async ({
   page,
   request,
 }) => {
@@ -205,7 +205,7 @@ test('E2E-90-r1 projets non calculés : bandeau, lignes visibles, aucune barre',
   await loginAsAdmin(page);
   const bandeau = page.getByRole('status').filter({ hasText: 'Planning non calculé' });
   await expect(bandeau).toBeVisible();
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   expect(await nomsAffiches(page)).toEqual(['Projet90 un', 'Projet90 deux']);
   const ligne = zoneTableau(page).getByRole('row').filter({ hasText: 'Projet90 un' });
   await expect(ligne.getByRole('cell').nth(1)).toHaveText('—');
@@ -213,7 +213,7 @@ test('E2E-90-r1 projets non calculés : bandeau, lignes visibles, aucune barre',
   await expect(zoneCalendrier(page).getByRole('img')).toHaveCount(0);
 });
 
-test('E2E-91-r4 chef affecté à un sous-projet seulement (lecture seule) : le parent est affiché comme racine (D-265), bouton « Calculer » visible (D-318)', async ({
+test('E2E-91-r5 chef affecté à un sous-projet seulement (lecture seule) : le parent est affiché comme racine (D-265), bouton « Calculer » visible (D-318)', async ({
   page,
   request,
 }) => {
@@ -226,7 +226,7 @@ test('E2E-91-r4 chef affecté à un sous-projet seulement (lecture seule) : le p
 
   // Révision 6b (D-031, D-148 (9)) : témoin lecture seule = chef de projet affecté au projet d'un autre chef.
   await connecterAvec(page, await chefLecteur(request, sous.id, 'E91'));
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   // Révision D-265 (4) : le chef lit tous les projets ; le parent est la racine affichée.
   expect(await nomsAffiches(page)).toEqual(['Parent91']);
   // Révision G3 (D-031) : « Déplier » arrive en G3 ; « Calculer » reste absent (ressource, et G4).
@@ -239,12 +239,12 @@ test('E2E-91-r4 chef affecté à un sous-projet seulement (lecture seule) : le p
   );
 });
 
-test('E2E-92-r13 zones focalisables nommées et ordre de tabulation', async ({ page, request }) => {
+test('E2E-92-r14 zones focalisables nommées et ordre de tabulation', async ({ page, request }) => {
   await colonnesCompletes(page);
   const api = await preparer(request);
   await api.projet('P92', 'Projet92', await adminId(request));
   await loginAsAdmin(page);
-  await replierTout(page); // D-218 (4), (9)
+  await accueilReplie(page); // D-502
   await expect(zoneTableau(page)).toHaveAttribute('tabindex', '0');
   await expect(zoneCalendrier(page)).toHaveAttribute('tabindex', '0');
 

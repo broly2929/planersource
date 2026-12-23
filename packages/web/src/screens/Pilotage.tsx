@@ -2,7 +2,7 @@ import { t } from '../langue';
 import * as Tabs from '@radix-ui/react-tabs';
 import { TOUT_ABSENT, type CommandeTout } from './pilotage/tout-deplier';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type Dispatch } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
@@ -53,14 +53,28 @@ import { MenuColonnesPilotage } from './pilotage/MenuColonnesPilotage';
 import { AideOnglet } from './pilotage/AideOnglet';
 import { BarreVues } from './pilotage/BarreVues';
 import type { ContenuVue } from '../plan-de-charge/modeles-vue';
-import { ETAT_AIDE_FERME, reduireAide } from './pilotage/aide-logique';
+import {
+  ETAT_AIDE_FERME,
+  reduireAide,
+  type EtatAide,
+  type EvenementAide,
+} from './pilotage/aide-logique';
 import { OngletEcarts } from './pilotage/OngletEcarts';
+import { OngletSurMesure } from './pilotage/OngletSurMesure';
+import {
+  adresseSurMesure,
+  DEFINITION_DEFAUT,
+  parametresSurMesure,
+} from '../plan-de-charge/sur-mesure';
 import { BarreArretes } from './pilotage/OngletArretes';
 import type { ResumeArrete } from '../../../api/src/charge/arrete-entrees';
 import { colonnesProposees, type Regroupement } from '../../../api/src/charge/tableau';
 import { useLibelles } from '../libelles';
 import { litProjets, menuControleur } from '../droits';
-import { useMonPerimetre } from '../monPerimetre';
+import { useMonReglageControleur } from '../monReglageControleur';
+import { DialogueExport } from '../export/DialogueExport';
+import { periodeSemaine } from '../export/logique';
+import { lundiDe } from '../imputations/logique';
 
 const indiceMois = (m: string): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
 const valeurEquipe = (e: FiltreEquipe): string => (e === 'toutes' ? '' : String(e));
@@ -73,38 +87,146 @@ export function RedirectionPlanDeCharge() {
 
 /**
  * Écran « Pilotage » (D-245, SPEC §12.5, §12.7) : onglets « Plan de charge » (tableau unique Charge | Coût, D-339) et
- * « Écarts » (D-325, ses propres filtres, hors adresse) ; filtres, bascule et regroupement dans l'adresse.
+ * « Écarts » (D-325, ses propres filtres, hors adresse) ; filtres, bascule et regroupement dans l'adresse. Onglet
+ * « Sur mesure » (D-508, SPEC §12.8) : sa définition est dans l'adresse.
  */
 export function Pilotage() {
   const { etat } = useAuth();
   const role = etat.statut === 'connecte' ? etat.user.role : null;
   const recherche = useSearch();
-  // Contrôleur de gestion (D-434 point 4) : « Coût » proposé ; l'API limite les lignes à son périmètre.
+  // Contrôleur de gestion (D-434 point 4, D-513) : « Coût » proposé, tous les projets.
   const controleur = menuControleur(role);
   const peutCout = role === 'administrateur' || role === 'chef_de_projet' || controleur;
-  const perimetre = useMonPerimetre(controleur);
-  const peutEnregistrer = !controleur || (perimetre?.peut_enregistrer_arretes ?? false);
+  const reglage = useMonReglageControleur(controleur);
+  const peutEnregistrer = !controleur || (reglage?.peut_enregistrer_arretes ?? false);
   // Début de l'exercice (§12.7 point 45, D-416) : lu avec les paramètres déjà chargés, aucune lecture de plus.
   const debutExercice = useParametres().parametres.exercice_debut;
   const moisCourant = moisDe(aujourdhuiLocal());
-  const p = parametresPilotage(recherche, moisCourant, peutCout, debutExercice);
+  const surMesure = recherche.get('onglet') === 'sur-mesure' && litProjets(role);
+  // « Sur mesure » a ses propres paramètres (§12.8 point 10) ; quitter un onglet garde ceux de l'autre famille.
+  const p = parametresPilotage(
+    surMesure ? new URLSearchParams() : recherche,
+    moisCourant,
+    peutCout,
+    debutExercice,
+  );
+  const m = parametresSurMesure(recherche);
+  const derniers = useRef<{ tableau: ParametresPilotage; surMesure: string }>({
+    tableau: p,
+    surMesure: adresseSurMesure(DEFINITION_DEFAUT),
+  });
+  const corrige = surMesure ? m.corrige : p.corrige;
+  useEffect(() => {
+    if (corrige) return;
+    if (surMesure) derniers.current.surMesure = adresseSurMesure(m.definition);
+    else derniers.current.tableau = p;
+  });
+  const [aide, envoyerAide] = useReducer(reduireAide, ETAT_AIDE_FERME);
+  const onglet = surMesure ? 'sur-mesure' : p.onglet;
+  useEffect(() => {
+    envoyerAide({ type: 'changement-onglet' });
+  }, [onglet]);
   return (
     <Layout titre={t('Pilotage')}>
-      <Redirect to={adressePilotage(p)} when={p.corrige} />
-      {!litProjets(role) || p.corrige ? null : (
-        <Contenu
-          key={etat.statut === 'connecte' ? etat.user.id : 0}
-          utilisateurId={etat.statut === 'connecte' ? etat.user.id : 0}
-          p={p}
-          peutCout={peutCout}
-          administrateur={role === 'administrateur'}
-          controleur={controleur}
-          peutEnregistrer={peutEnregistrer}
-          debutExercice={debutExercice}
-          moisCourant={moisCourant}
-        />
+      <Redirect
+        to={surMesure ? adresseSurMesure(m.definition) : adressePilotage(p)}
+        when={corrige}
+      />
+      {!litProjets(role) || corrige ? null : (
+        <Tabs.Root
+          value={onglet}
+          onValueChange={(v) =>
+            navigate(
+              v === 'sur-mesure'
+                ? derniers.current.surMesure
+                : adressePilotage({
+                    ...derniers.current.tableau,
+                    onglet:
+                      v === 'ecarts'
+                        ? 'ecarts'
+                        : v === 'arretes' && peutCout
+                          ? 'arretes'
+                          : 'charge',
+                  }),
+            )
+          }
+          className="flex min-w-0 flex-col gap-4"
+        >
+          <Tabs.List
+            aria-label={t('Sections du pilotage')}
+            className="flex gap-2 border-b border-bordure"
+          >
+            <Tabs.Trigger value="charge" className={ONGLET}>
+              {t('Plan de charge')}
+            </Tabs.Trigger>
+            {peutCout && (
+              <Tabs.Trigger value="arretes" className={ONGLET}>
+                {t('Bilan à date')}
+              </Tabs.Trigger>
+            )}
+            <Tabs.Trigger value="ecarts" className={ONGLET}>
+              {t('Analyse des écarts')}
+            </Tabs.Trigger>
+            <Tabs.Trigger value="sur-mesure" className={ONGLET}>
+              {t('Sur mesure')}
+            </Tabs.Trigger>
+          </Tabs.List>
+          {surMesure ? (
+            <Tabs.Content value="sur-mesure">
+              <OngletSurMesure
+                definition={m.definition}
+                exerciceDebut={debutExercice}
+                onChange={(d) => navigate(adresseSurMesure(d))}
+                aide={<AideOnglet onglet="sur-mesure" etat={aide} envoyer={envoyerAide} />}
+              />
+            </Tabs.Content>
+          ) : (
+            <Contenu
+              key={etat.statut === 'connecte' ? etat.user.id : 0}
+              utilisateurId={etat.statut === 'connecte' ? etat.user.id : 0}
+              p={p}
+              peutCout={peutCout}
+              administrateur={role === 'administrateur'}
+              controleur={controleur}
+              peutEnregistrer={peutEnregistrer}
+              debutExercice={debutExercice}
+              moisCourant={moisCourant}
+              aide={aide}
+              envoyerAide={envoyerAide}
+            />
+          )}
+        </Tabs.Root>
       )}
     </Layout>
+  );
+}
+
+/** « Exporter les imputations » du contrôleur de gestion (D-513), qui n'a pas l'écran Validation. */
+function ExportImputations() {
+  const [ouvert, setOuvert] = useState(false);
+  // Radix ne rend pas le focus sans `Dialog.Trigger` : bouton d'ouverture mémorisé (comme Validation).
+  const origine = useRef<HTMLElement | null>(null);
+  return (
+    <>
+      <Button
+        variante="secondaire"
+        onClick={(e) => {
+          origine.current = e.currentTarget;
+          setOuvert(true);
+        }}
+      >
+        {t('Exporter les imputations')}
+      </Button>
+      {ouvert && (
+        <DialogueExport
+          {...periodeSemaine(lundiDe(aujourdhuiLocal()))}
+          onFermer={() => {
+            setOuvert(false);
+            setTimeout(() => origine.current?.focus(), 0);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -117,6 +239,8 @@ function Contenu({
   peutEnregistrer,
   debutExercice,
   moisCourant,
+  aide,
+  envoyerAide,
 }: {
   utilisateurId: number | string;
   p: ParametresPilotage;
@@ -126,6 +250,9 @@ function Contenu({
   peutEnregistrer: boolean;
   debutExercice: number;
   moisCourant: string;
+  /** Aide « ? » (§12.7 point 17) : un seul encadré ouvert, fermé au changement d'onglet. */
+  aide: EtatAide;
+  envoyerAide: Dispatch<EvenementAide>;
 }) {
   const { onglet, debut, fin, equipe, affichage, regroupement } = p;
   // Période « Exercice » (§12.7 points 44 à 46) : `debut` est le premier mois de l'exercice affiché.
@@ -165,11 +292,6 @@ function Contenu({
       navigate(adressePilotage({ ...p, arrete: idCourant }), { replace: true });
     }
   }, [surArretes, arretes, idCourant, p]);
-  // Aide « ? » (§12.7 point 17) : un seul encadré ouvert, fermé au changement d'onglet.
-  const [aide, envoyerAide] = useReducer(reduireAide, ETAT_AIDE_FERME);
-  useEffect(() => {
-    envoyerAide({ type: 'changement-onglet' });
-  }, [onglet]);
   const [tout, setTout] = useState<CommandeTout>(TOUT_ABSENT);
   const [equipes, setEquipes] = useState<Equipe[]>([]);
   // Lecture de la liste « Équipe » terminée (réussie ou non) : la liste « Vue » n'est utilisable qu'ensuite (point 22).
@@ -300,31 +422,7 @@ function Contenu({
   const periodeInvalide = brouillon !== null && !periodeValide(brouillon.de, brouillon.a);
 
   return (
-    <Tabs.Root
-      value={onglet}
-      onValueChange={(v) =>
-        aller({
-          onglet: v === 'ecarts' ? 'ecarts' : v === 'arretes' && peutCout ? 'arretes' : 'charge',
-        })
-      }
-      className="flex min-w-0 flex-col gap-4"
-    >
-      <Tabs.List
-        aria-label={t('Sections du pilotage')}
-        className="flex gap-2 border-b border-bordure"
-      >
-        <Tabs.Trigger value="charge" className={ONGLET}>
-          {t('Plan de charge')}
-        </Tabs.Trigger>
-        {peutCout && (
-          <Tabs.Trigger value="arretes" className={ONGLET}>
-            {t('Bilan à date')}
-          </Tabs.Trigger>
-        )}
-        <Tabs.Trigger value="ecarts" className={ONGLET}>
-          {t('Analyse des écarts')}
-        </Tabs.Trigger>
-      </Tabs.List>
+    <>
       {surArretes && (
         <BarreArretes
           liste={arretes}
@@ -508,6 +606,7 @@ function Contenu({
           >
             {t('Exporter CSV')}
           </LienTelechargement>
+          {onglet === 'charge' && controleur && <ExportImputations />}
           {onglet === 'charge' && <AideOnglet onglet="charge" etat={aide} envoyer={envoyerAide} />}
         </div>
       )}
@@ -546,6 +645,6 @@ function Contenu({
           aide={<AideOnglet onglet="ecarts" etat={aide} envoyer={envoyerAide} />}
         />
       </Tabs.Content>
-    </Tabs.Root>
+    </>
   );
 }

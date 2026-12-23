@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul6b);
 
-test('E2E-924 : onglets du Pilotage dans l’ordre « Plan de charge », « Bilan à date », « Analyse des écarts » (leader métier : sans « Bilan à date »), bouton « Enregistrer un bilan »', async ({
+test('E2E-924-r1 : onglets du Pilotage dans l’ordre « Plan de charge », « Bilan à date », « Analyse des écarts », « Sur mesure » (leader métier : sans « Bilan à date »), bouton « Enregistrer un bilan »', async ({
   page,
   request,
 }) => {
@@ -28,6 +28,7 @@ test('E2E-924 : onglets du Pilotage dans l’ordre « Plan de charge », « Bila
     'Plan de charge',
     'Bilan à date',
     'Analyse des écarts',
+    'Sur mesure',
   ]);
   await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
   await expect(page).toHaveURL(/onglet=arretes/);
@@ -40,5 +41,9 @@ test('E2E-924 : onglets du Pilotage dans l’ordre « Plan de charge », « Bila
   await page.context().clearCookies();
   await connecterAvec(page, 'leader-924@onglets.test');
   await page.goto('/pilotage?onglet=charge&debut=2027-01');
-  await expect(page.getByRole('tab')).toHaveText(['Plan de charge', 'Analyse des écarts']);
+  await expect(page.getByRole('tab')).toHaveText([
+    'Plan de charge',
+    'Analyse des écarts',
+    'Sur mesure',
+  ]);
 });

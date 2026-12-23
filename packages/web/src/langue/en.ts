@@ -24,6 +24,7 @@ export const en = {
   Congé: 'Leave',
   Formation: 'Training',
   Autre: 'Other',
+  Absence: 'Absence',
   'Absence ({0})': 'Absence ({0})',
   'Cette absence chevauche une autre absence.': 'This absence overlaps another absence.',
   'Un de ces jours porte déjà des imputations.': 'One of these days already has time entries.',
@@ -122,6 +123,8 @@ export const en = {
   'Mode d’affichage': 'Display mode',
   'Vous n’avez pas le droit d’effectuer cette suppression.': 'You are not allowed to delete this.',
   'Cet élément n’existe plus.': 'This item no longer exists.',
+  'Suppression refusée : ce calendrier est celui par défaut ou il est encore utilisé.':
+    'Deletion refused: this calendar is the default one or is still in use.',
   'Suppression refusée : cet élément est encore utilisé.':
     'Deletion refused: this item is still in use.',
   'Suppression refusée : elle enfreint une règle du planning.':
@@ -146,6 +149,7 @@ export const en = {
   Paramètres: 'Settings',
   'Déconnexion impossible.': 'Could not sign out.',
   'Changer mon mot de passe': 'Change my password',
+  Préférences: 'Preferences',
   'Se déconnecter': 'Sign out',
   'Saisissez votre mot de passe actuel, puis le nouveau.':
     'Enter your current password, then the new one.',
@@ -630,16 +634,15 @@ export const en = {
   Libellés: 'Labels',
   'Défaut : {0}': 'Default: {0}',
   'Rétablir le défaut de {0}': 'Restore the default of {0}',
-  'Périmètre enregistré.': 'Scope saved.',
+  'Réglage enregistré.': 'Setting saved.',
   'Enregistrement impossible.': 'Could not save.',
-  Périmètre: 'Scope',
-  'Chargement du périmètre…': 'Loading scope…',
-  'Impossible de charger le périmètre.': 'Could not load the scope.',
-  'Montants visibles sur les projets cochés et leurs sous-projets.':
-    'Amounts are visible on the ticked projects and their sub-projects.',
-  'Aucun projet.': 'No project.',
+  'Contrôle de gestion': 'Management control',
+  'Chargement du réglage…': 'Loading the setting…',
+  'Impossible de charger le réglage.': 'Could not load the setting.',
+  'Lit tous les projets, les coûts et les taux. Ne modifie rien.':
+    'Reads every project, cost and rate. Changes nothing.',
   'Peut enregistrer des bilans': 'Can save snapshots',
-  'Enregistrer le périmètre': 'Save scope',
+  'Enregistrer le réglage': 'Save the setting',
   'Sections du pilotage': 'Monitoring sections',
   'Plan de charge': 'Workload plan',
   'Bilan à date': 'Snapshots',
@@ -834,7 +837,6 @@ export const en = {
   'Exporter le bilan (CSV)': 'Export snapshot (CSV)',
   'Aucun bilan.': 'No snapshot.',
   'Tous les projets.': 'All projects.',
-  'Les projets de votre périmètre.': 'The projects in your scope.',
   'Les projets dont vous êtes chef.': 'The projects you manage.',
   'Supprimer le bilan ?': 'Delete the snapshot?',
   'Le bilan {0} sera supprimé définitivement.': 'The snapshot {0} will be permanently deleted.',
@@ -1036,7 +1038,22 @@ export const en = {
   'Aucune dépendance définie.': 'No dependency defined.',
   'Dépendances du projet': 'Project dependencies',
   Délai: 'Lag',
-  'Choisissez l’activité parente de {0}.': 'Choose the parent activity of {0}.',
+  'Choisissez le projet et l’activité parente de {0}.':
+    'Choose the project and the parent activity of {0}.',
+  '{0} est maintenant dans {1}.': '{0} is now in {1}.',
+  'Ouvrir ce projet': 'Open this project',
+  'Impossible de charger les activités de ce projet.':
+    'Unable to load the activities of this project.',
+  'Les sous-activités, les personnes assignées et les jours déjà imputés suivent. Le réalisé et les coûts passent au projet choisi.':
+    'Sub-activities, assigned people and days already entered move too. Actual work and costs go to the chosen project.',
+  'Un modèle ne peut ni donner ni recevoir d’activité d’un autre projet.':
+    'A template can neither give an activity to another project nor receive one.',
+  'L’un des deux projets, ou un projet parent, est clos.':
+    'One of the two projects, or a parent project, is closed.',
+  'Une activité étalée et ses bornes « Après » et « Avant » doivent rester dans le même projet.':
+    'A spread activity and its “After” and “Before” anchors must stay in the same project.',
+  'Cet élément a été déplacé entre-temps : rechargez la page.':
+    'This item has been moved in the meantime: reload the page.',
   'Choisissez le prédécesseur, le successeur, le type et le délai.':
     'Choose the predecessor, the successor, the type and the lag.',
   "Les bornes (après {0}, avant {1}) seront retirées à l'enregistrement.":
@@ -1184,28 +1201,23 @@ export const en = {
   'Affecter aussi au projet les membres qui n’y sont pas':
     'Also add to the project the members who are not in it',
   'Charge par personne (j)': 'Work per person (d)',
-  'Facultatif. Interne ou externe, poste et équipe par périodes. L’équipe d’une période sert au taux d’équipe à ces dates ; ailleurs, celle de la fiche s’applique.':
-    'Optional. Internal or external, position and team by period. The team of a period sets the team rate on those dates; elsewhere, the team on the profile applies.',
-  'Non précisé': 'Not specified',
-  Interne: 'Internal',
-  Externe: 'External',
+  'Facultatif. Interne ou externe, poste, site d’origine et équipe par périodes. L’équipe d’une période sert au taux d’équipe à ces dates ; ailleurs, celle de la fiche s’applique.':
+    'Optional. Internal or external, position, site of origin and team by period. The team of a period sets the team rate on those dates; elsewhere, the team on the profile applies.',
   'Cette période chevauche une autre situation.': 'This period overlaps another situation.',
-  'Renseignez au moins un champ : interne ou externe, poste ou équipe.':
-    'Fill in at least one field: internal or external, position or team.',
+  'Renseignez au moins un champ : interne ou externe, poste, site d’origine ou équipe.':
+    'Fill in at least one field: internal or external, position, site of origin or team.',
   "Cette situation n'existe plus.": 'This situation no longer exists.',
   Situation: 'Situation',
   'Impossible de charger les situations.': 'Could not load the situations.',
   'Aucune situation.': 'No situation.',
-  'Interne ou externe': 'Internal or external',
-  Poste: 'Position',
   'Modifier la situation du {0}': 'Edit the situation from {0}',
   'Supprimer la situation du {0}': 'Delete the situation from {0}',
   'Ajouter une situation': 'Add a situation',
   'Équipe de la fiche': 'Team on the profile',
   'Nouvelle situation': 'New situation',
   'Modifier la situation': 'Edit the situation',
-  'Période, puis au moins un champ : interne ou externe, poste ou équipe.':
-    'Period, then at least one field: internal or external, position or team.',
+  'Période, puis au moins un champ : interne ou externe, poste, site d’origine ou équipe.':
+    'Period, then at least one field: internal or external, position, site of origin or team.',
   'la situation du {0}': 'the situation from {0}',
   "Cette équipe figure dans la situation d'une personne : modifiez-la d'abord.":
     "This team is used in a person's situation: change it first.",
@@ -1250,4 +1262,67 @@ export const en = {
   'Reste réparti sur toute l’année : {0} jour': 'Rest spread over the whole year: {0} day',
   'Cet utilisateur a une situation : il reste ressource.':
     'This user has a situation: they remain a resource.',
+
+  // Pilotage, onglet « Sur mesure » (D-508)
+  'Sur mesure': 'Custom',
+  'Composez votre tableau : les lignes et leur ordre, la charge imputée ou restante, et le découpage en colonnes. Partez d’un exemple, puis enregistrez votre vue pour la retrouver. Tout est en jours, sans montants ni noms de personnes.':
+    'Build your own table: the rows and their order, logged or remaining work, and how columns are split. Start from an example, then save your view to find it again. Everything is in days, with no amounts and no names.',
+  'Vue de l’onglet « Sur mesure », pour votre compte.': 'View of the Custom tab, for your account.',
+  'Lignes, valeur, découpage, période et filtres actuels.':
+    'Current rows, value, split, period and filters.',
+  Exemples: 'Examples',
+  'Mes vues': 'My views',
+  Lignes: 'Rows',
+  'Ajouter une ligne': 'Add a row',
+  'Avancer {0}': 'Move {0} earlier',
+  'Reculer {0}': 'Move {0} later',
+  'Retirer {0}': 'Remove {0}',
+  Découpage: 'Split',
+  'Par mois': 'By month',
+  'Sans découpage': 'No split',
+  'Par exercice': 'By fiscal year',
+  'Par activité': 'By activity',
+  'Par jalon': 'By milestone',
+  'Par maturité': 'By maturity',
+  'Jalons : tous': 'Milestones: all',
+  'Jalons : 1 choisi': 'Milestones: 1 selected',
+  'Jalons : {0} choisis': 'Milestones: {0} selected',
+  'Tous les jalons': 'All milestones',
+  Graphique: 'Chart',
+  'Aucun graphique': 'No chart',
+  'Aires empilées': 'Stacked areas',
+  'Histogramme empilé': 'Stacked bars',
+  '{0}, aires empilées': '{0}, stacked areas',
+  '{0}, histogramme empilé': '{0}, stacked bars',
+  'Graphique : flèches gauche et droite pour lire chaque période.':
+    'Chart: left and right arrow keys read each period.',
+  'Autres ({0})': 'Others ({0})',
+  'Trop de lignes pour un graphique : retirez une dimension ou filtrez.':
+    'Too many rows for a chart: remove a dimension or filter.',
+  'Une personne présente dans plusieurs séries est empilée dans chacune ; le « Total » du tableau la compte une fois.':
+    'A person present in several series is stacked in each one; the Total of the table counts them once.',
+  'Personnes par projet et par mois': 'People by project and month',
+  'Personnes par équipe et par mois': 'People by team and month',
+  'Personnes par poste et par mois': 'People by position and month',
+  'Impossible de lire les jalons.': 'Could not read the milestones.',
+  'Temps imputé par jalon': 'Work logged by milestone',
+  'Temps imputé par maturité et par projet': 'Work logged by maturity and project',
+  'Exercice en cours': 'Current fiscal year',
+  Tous: 'All',
+  'Toute la durée': 'Whole duration',
+  'Projet {0}': 'Project {0}',
+  'Tableau sur mesure': 'Custom table',
+  'Aucune charge pour ces choix.': 'No work for these choices.',
+  'Impossible de charger le tableau.': 'Could not load the table.',
+  'Trop de colonnes ({0} au plus) : réduisez la période ou choisissez un projet.':
+    'Too many columns ({0} at most): shorten the period or choose a project.',
+  "Les {0} premières lignes sur {1} sont affichées ; l'export les contient toutes.":
+    'The first {0} rows of {1} are shown; the export contains them all.',
+  'Temps imputé par activité': 'Work logged by activity',
+  'Temps imputé par équipe et par projet': 'Work logged by team and project',
+  'Reste à faire par exercice': 'Remaining work by fiscal year',
+  'Temps imputé par équipe, interne ou externe, et par projet':
+    'Work logged by team, internal or external, and project',
+  "Reste à faire par site d'origine et par mois": 'Remaining work by site of origin and month',
+  "Temps imputé par code d'imputation et par mois": 'Work logged by charge code and month',
 } as const satisfies Record<string, string>;

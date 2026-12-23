@@ -69,7 +69,14 @@ export function SectionSituation({ ctl, equipes }: { ctl: SituationsCtl; equipes
           <caption className="sr-only">{t('Situation')}</caption>
           <thead>
             <tr className="border-b border-bordure text-texte-second">
-              {[t('Du'), t('Au'), t('Interne ou externe'), t('Poste'), t('Équipe')].map((titre) => (
+              {[
+                t('Du'),
+                t('Au'),
+                t('Interne ou externe'),
+                t('Poste'),
+                t('Site d’origine'),
+                t('Équipe'),
+              ].map((titre) => (
                 <th key={titre} scope="col" className={ENTETE}>
                   {titre}
                 </th>
@@ -88,6 +95,7 @@ export function SectionSituation({ ctl, equipes }: { ctl: SituationsCtl; equipes
                   {s.statut === null ? '—' : STATUTS.find((x) => x.value === s.statut)?.label}
                 </td>
                 <td className="py-1 pr-2 break-words">{s.poste ?? '—'}</td>
+                <td className="py-1 pr-2 break-words">{s.site ?? '—'}</td>
                 <td className="py-1 pr-2 break-words">
                   {equipes.find((e) => e.id === s.equipe_id)?.nom ?? '—'}
                 </td>
@@ -125,6 +133,7 @@ function FormulaireSituation({ ctl, equipes }: { ctl: SituationsCtl; equipes: Eq
   const [fin, setFin] = useState(s?.fin ?? '');
   const [statut, setStatut] = useState<string>(s?.statut ?? '');
   const [poste, setPoste] = useState(s?.poste ?? '');
+  const [site, setSite] = useState(s?.site ?? '');
   const [equipe, setEquipe] = useState(s?.equipe_id ? String(s.equipe_id) : '');
   return (
     <FormulaireDialogue
@@ -133,7 +142,7 @@ function FormulaireSituation({ ctl, equipes }: { ctl: SituationsCtl; equipes: Eq
       envoyer={() =>
         api(s ? `/api/situations/${s.id}` : ctl.base, {
           method: s ? 'PATCH' : 'POST',
-          body: corpsSituation({ debut, fin, statut, poste, equipe }),
+          body: corpsSituation({ debut, fin, statut, poste, site, equipe }),
         })
       }
       texteErreur={texteRefusSituation}
@@ -159,6 +168,12 @@ function FormulaireSituation({ ctl, equipes }: { ctl: SituationsCtl; equipes: Eq
         value={poste}
         onChange={(e) => setPoste(e.target.value)}
       />
+      <Field
+        label={t('Site d’origine')}
+        maxLength={100}
+        value={site}
+        onChange={(e) => setSite(e.target.value)}
+      />
       <Select
         label={t('Équipe')}
         options={[
@@ -181,7 +196,9 @@ export function DialoguesSituation({ ctl, equipes }: { ctl: SituationsCtl; equip
           ouvert
           onOuvertChange={(o) => !o && ctl.setEdition(null)}
           titre={ctl.edition === 'ajout' ? t('Nouvelle situation') : t('Modifier la situation')}
-          description={t('Période, puis au moins un champ : interne ou externe, poste ou équipe.')}
+          description={t(
+            'Période, puis au moins un champ : interne ou externe, poste, site d’origine ou équipe.',
+          )}
         >
           <FormulaireSituation ctl={ctl} equipes={equipes} />
         </Dialog>

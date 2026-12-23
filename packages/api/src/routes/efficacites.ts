@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { transaction } from '../db/transaction.js';
 import { identifiant } from '../planning/identifiant.js';
+import { litTout } from '../droits/roles.js';
 import { chefLitTaux, lireRessource } from '../planning/taux.js';
 import {
   creerEfficacite,
@@ -46,13 +47,13 @@ async function requireEfficacites(request: FastifyRequest, reply: FastifyReply):
   }
 }
 
-/** Lecture (D-451, SEC-156) : la personne lit toujours les siennes ; sinon la liste blanche de l'écriture. */
+/** Lecture (D-451, SEC-156) : la personne lit toujours les siennes ; `litTout` (D-513) ; sinon la liste de l'écriture. */
 async function requireLectureEfficacites(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ): Promise<void> {
   if (!request.user) return reply.code(401).send({ erreur: 'Non authentifié' });
-  if (identifiant(request.params.id) === request.user.id) return;
+  if (identifiant(request.params.id) === request.user.id || litTout(request.user.role)) return;
   return requireEfficacites(request, reply);
 }
 
@@ -61,7 +62,7 @@ export function efficacitesRoutes(app: FastifyInstance, { pool }: AppDeps): void
   type Utilisateur = NonNullable<FastifyRequest['user']>;
   // Portée des taux (ressourcesEnPortee) ; le chef n'écrit jamais sa propre efficacité (D-446 (iv)).
   const peutLire = async (user: Utilisateur, ressourceId: number) =>
-    user.role === 'administrateur' || (await chefLitTaux(pool, user, ressourceId));
+    litTout(user.role) || (await chefLitTaux(pool, user, ressourceId));
   const peutEcrire = async (user: Utilisateur, ressourceId: number) =>
     user.role === 'administrateur' ||
     (user.id !== ressourceId && (await chefLitTaux(pool, user, ressourceId)));

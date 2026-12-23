@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api';
 import { Button } from '../../components/Button';
 import { useEnvoiEnCours, useFermeture } from '../../components/Dialog';
 import { Notification } from '../../components/Notification';
+import { deplaceEntreTemps, TEXTE_DEPLACE } from '../../elementDeplace';
 import { creerChargeur } from './chargements';
 
 export type Etat<T> =
@@ -52,6 +53,13 @@ export const ACTIVITE_PARENTE = t('Une activité parente ne porte pas de charge 
 export const PARENT_VENDU = t(
   'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.',
 );
+export const PROJET_MODELE = t(
+  'Un modèle ne peut ni donner ni recevoir d’activité d’un autre projet.',
+);
+export const PROJET_CLOS = t('L’un des deux projets, ou un projet parent, est clos.');
+export const BORNE_COUPEE = t(
+  'Une activité étalée et ses bornes « Après » et « Avant » doivent rester dans le même projet.',
+);
 export const DATES_INCOHERENTES = t(
   'Modification refusée : la fin validée précède le début validé.',
 );
@@ -75,6 +83,12 @@ export function texteRefusCode(err: ApiError, cible: 'projet' | 'element'): stri
       return cible === 'element' ? PARENT_VENDU : null;
     case 'dependance_hierarchie':
       return cible === 'element' ? DEPENDANCE_HIERARCHIE : null;
+    case 'projet_modele':
+      return cible === 'element' ? PROJET_MODELE : null;
+    case 'projet_clos':
+      return cible === 'element' ? PROJET_CLOS : null;
+    case 'borne_coupee':
+      return cible === 'element' ? BORNE_COUPEE : null;
     default:
       return null;
   }
@@ -88,6 +102,7 @@ const calculEnCours = (err: unknown): boolean =>
 /** Texte de l'alerte d'un geste refusé (D-088 (6), D-094 (6)). */
 export function texteRefusGeste(err: unknown): string {
   if (calculEnCours(err)) return t(CALCUL_EN_COURS);
+  if (deplaceEntreTemps(err)) return TEXTE_DEPLACE;
   if (err instanceof ApiError) {
     if (err.status === 400) return t('Modification refusée : dates invalides.');
     if (err.status === 422) {
@@ -104,6 +119,9 @@ export function texteRefusGeste(err: unknown): string {
 export function texteRefusDeplacement(err: unknown): string {
   if (err instanceof ApiError && err.status === 400) {
     return t('Modification refusée : données invalides.');
+  }
+  if (err instanceof ApiError && err.status === 409) {
+    return TEXTE_DEPLACE;
   }
   return texteRefusGeste(err);
 }
@@ -126,6 +144,7 @@ export function messageErreur(
   cible?: 'projet' | 'element',
 ): string {
   if (calculEnCours(err)) return t(CALCUL_EN_COURS);
+  if (deplaceEntreTemps(err)) return TEXTE_DEPLACE;
   if (err instanceof ApiError) {
     if (err.status === 400) return t('Données invalides : vérifiez les champs.');
     if (err.status === 403) return t('Vous n’avez pas le droit d’effectuer cette action.');

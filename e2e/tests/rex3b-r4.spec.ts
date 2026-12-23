@@ -5,6 +5,7 @@ import { connecterAvec } from './lot1-helpers.js';
 import { colonnesCompletes, sansColonneRessources } from './colonnes-completes.js';
 import { cheminCapture } from './captures.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const LARGEUR_MAX_DRAPEAUX = 176; // SPEC §6 3b point 15 (D-086) : colonne Drapeaux au plus 176 px
@@ -59,9 +60,10 @@ async function ouvrirAccueil(page: Page, m: { emailChef: string }, nomProjet: st
   }
   await page.setViewportSize({ width: l, height: 700 });
   await page.goto('/');
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier ${nomProjet}`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retard FDUR', exact: true })).toBeVisible();
   return page
     .getByRole('region', { name: 'Tableau du Gantt global', exact: true })
@@ -92,7 +94,7 @@ async function verifierOmbre(tableau: Locator, quoi: string) {
   );
 }
 
-test('E2E-288-r3 : 1024 px, ombre portée sur l’en-tête et la cellule Drapeaux (Gantt du projet, Accueil), largeur selon SPEC §6 3b point 15', async ({
+test('E2E-288-r4 : 1024 px, ombre portée sur l’en-tête et la cellule Drapeaux (Gantt du projet, Accueil), largeur selon SPEC §6 3b point 15', async ({
   page,
   request,
 }) => {
@@ -143,7 +145,7 @@ test('E2E-289-r3 : 1440 px, aucun en-tête de WBS à Avancement recouvert par Dr
   }
 });
 
-test('E2E-290-r1 : captures de REX-3b-r4 (sans assertion fonctionnelle)', async ({
+test('E2E-290-r2 : captures de REX-3b-r4 (sans assertion fonctionnelle)', async ({
   page,
   request,
 }) => {

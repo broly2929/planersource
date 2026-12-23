@@ -1,4 +1,4 @@
-// Lot securite-3 (D-371), SEC-5 : rôle PostgreSQL de l'application, non superutilisateur. ROL-1 à ROL-9-r1 (D-372).
+// Lot securite-3 (D-371), SEC-5 : rôle PostgreSQL de l'application, non superutilisateur. ROL-1 à ROL-9-r2 (D-372, D-506).
 // Conteneurs postgres:18 éphémères (superutilisateur admin_test, comme le service db), supprimés à la fin :
 // le rôle local des bases de test ne peut pas créer de rôle (choix à ratifier, D-371).
 import { spawnSync } from 'node:child_process';
@@ -25,14 +25,6 @@ const SUPER_MDP = 'admin_test_mdp';
 const BASE = 'planersource_role_test';
 const ROLE = 'appli_test';
 const ROLE_MDP = 'appli_test_mdp';
-/**
- * `DATABASE_URL` du service `app` à 0fd73ce (avant SEC-5), recopiée une fois de `git show 0fd73ce:docker-compose.yml`
- * (ROL-9-r1, D-372 : le dépôt public de la CI n'a pas ce commit) :
- * `postgres://${POSTGRES_USER:-planersource}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-planersource}`,
- * ici résolue pour ENV_MINIMAL.
- */
-const URL_0FD73CE = 'postgres://planersource:mdpbase@db:5432/planersource';
-
 const conteneurs: string[] = [];
 const dossiers: string[] = [];
 
@@ -174,27 +166,6 @@ function projetCompose(variables: Record<string, string>): string {
   cpSync(SCRIPT, join(dir, 'scripts/role-application.sh'));
   cpSync(join(RACINE, 'docker'), join(dir, 'docker'), { recursive: true });
   return dir;
-}
-
-/**
- * Connexion effective selon le pilote `pg` installé (ConnectionParameters), dans un processus à part dont
- * l'environnement ne contient que les variables données : utilisateur, hôte, port, base, mot de passe.
- */
-function connexionEffective(variables: Record<string, string | undefined>) {
-  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH };
-  for (const [k, v] of Object.entries(variables)) if (v !== undefined) env[k] = v;
-  const r = sh(
-    process.execPath,
-    [
-      '-e',
-      `const CP = require('pg/lib/connection-parameters.js');
-       const c = new CP({ connectionString: process.env.DATABASE_URL });
-       console.log(JSON.stringify({ user: c.user, host: c.host, port: c.port, database: c.database, password: c.password }));`,
-    ],
-    { env, cwd: RACINE },
-  );
-  if (r.code !== 0) throw new Error(`connexionEffective : ${r.err}`);
-  return JSON.parse(r.out) as Record<string, unknown>;
 }
 
 function configCompose(dir: string) {
@@ -401,30 +372,20 @@ describe('Script role-application.sh sur une installation existante (SEC-5, D-37
 });
 
 describe('Conteneur db neuf et docker-compose.yml (SEC-5, D-371)', () => {
-  it('ROL-9-r1 : sans variables du rôle, même connexion effective qu’à 0fd73ce ; avec elles, le rôle ; variables transmises à db', () => {
-    const app = (env: Record<string, string>) => {
-      const e = configCompose(projetCompose(env)).services.app!.environment;
-      return connexionEffective({ DATABASE_URL: e.DATABASE_URL, PGPASSWORD: e.PGPASSWORD });
-    };
-    expect(app(ENV_MINIMAL)).toEqual(connexionEffective({ DATABASE_URL: URL_0FD73CE }));
-    expect(app(ENV_MINIMAL)).toEqual({
-      user: 'planersource',
-      host: 'db',
-      port: 5432,
-      database: 'planersource',
-      password: 'mdpbase',
-    });
+  it('ROL-9-r2 : variables du rôle transmises à db et à role ; app sans compte ni mot de passe de base', () => {
     const avecRole = { ...ENV_MINIMAL, POSTGRES_APP_USER: ROLE, POSTGRES_APP_PASSWORD: ROLE_MDP };
-    expect(app(avecRole)).toEqual({
-      user: ROLE,
-      host: 'db',
-      port: 5432,
-      database: 'planersource',
-      password: ROLE_MDP,
-    });
-    expect(configCompose(projetCompose(avecRole)).services.db!.environment).toMatchObject({
-      POSTGRES_APP_USER: ROLE,
-      POSTGRES_APP_PASSWORD: ROLE_MDP,
+    const { services } = configCompose(projetCompose(avecRole));
+    for (const nom of ['db', 'role'])
+      expect(services[nom]!.environment, nom).toMatchObject({
+        POSTGRES_USER: 'planersource',
+        POSTGRES_PASSWORD: 'mdpbase',
+        POSTGRES_APP_USER: ROLE,
+        POSTGRES_APP_PASSWORD: ROLE_MDP,
+      });
+    expect(services.app!.environment).toMatchObject({
+      DATABASE_URL: 'postgres://db:5432/planersource',
+      POSTGRES_PASSWORD: '',
+      POSTGRES_APP_PASSWORD: '',
     });
   });
 

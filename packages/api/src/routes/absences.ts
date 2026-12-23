@@ -75,7 +75,7 @@ export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
   /** D-418 point 37 : après l'écriture, le rattrapage recalcule les jours de la ressource. */
   const rattraperRessource = (ressourceId: number, log: FastifyBaseLogger) =>
     rattraperApres(pool, jourDuServeur(), { ressources: [ressourceId] }, log);
-  // Lecture (point 7) : la ressource lit les siennes ; administrateur, chefs et leaders lisent tout.
+  // Lecture (point 7) : la ressource lit les siennes ; administrateur, chefs, leaders et contrôleur lisent tout.
   // Ordre : 401, 400, 404, 403.
   app.get('/api/absences', { preHandler: requireUser }, async (request, reply) => {
     const user = request.user!;
@@ -95,7 +95,10 @@ export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
       }
       ressourceId = user.id;
     }
-    return lireAbsences(pool, { ressourceId, du: q.data.du, au: q.data.au });
+    const lues = await lireAbsences(pool, { ressourceId, du: q.data.du, au: q.data.au });
+    // D-513 (point 8), SEC-194 : le contrôleur de gestion ne lit pas le motif des absences d'autrui.
+    if (user.role !== 'controleur_gestion') return lues;
+    return lues.map(({ motif, ...a }) => (a.ressource_id === user.id ? { ...a, motif } : a));
   });
 
   // Grille mensuelle (point 29) : ressources actives, leurs jours non ouvrés du mois et le droit d'écriture.

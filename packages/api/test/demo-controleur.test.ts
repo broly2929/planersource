@@ -41,24 +41,23 @@ describe('jeu de démonstration, contrôleur de gestion (D-436)', () => {
     return rows[0]!.id;
   }
 
-  it('DCG-1 : compte « controle », rôle contrôleur de gestion, périmètre DEMO-R et DEMO-S, bilans permis', async () => {
+  it('DCG-1-r1 : compte « controle », rôle contrôleur de gestion, bilans permis', async () => {
     await demarrer();
     const { rows } = await ctx.pool.query<{ role: string; nom: string }>(
       "SELECT role, nom FROM utilisateur WHERE login = 'controle'",
     );
     expect(rows).toEqual([{ role: 'controleur_gestion', nom: 'Contrôle de gestion' }]);
-    expect(await lire('controle', '/api/mon-perimetre')).toEqual({
-      projets: [await idProjet('DEMO-R'), await idProjet('DEMO-S')].sort((a, b) => a - b),
+    expect(await lire('controle', '/api/mon-reglage-controleur')).toEqual({
       peut_enregistrer_arretes: true,
     });
   });
 
-  it('DCG-2 : « controle » : totaux du Gantt de DEMO-R ; aucun pour DEMO-Q', async () => {
+  it('DCG-2-r1 : « controle » : totaux du Gantt de DEMO-R et de DEMO-Q (D-513)', async () => {
     await demarrer();
     type Gantt = { projet: { totaux?: Record<string, unknown> } };
     const r = await lire<Gantt>('controle', `/api/projets/${await idProjet('DEMO-R')}/gantt`);
     const q = await lire<Gantt>('controle', `/api/projets/${await idProjet('DEMO-Q')}/gantt`);
     expect(r.projet.totaux).toBeDefined();
-    expect(q.projet.totaux).toBeUndefined();
+    expect(q.projet.totaux).toBeDefined();
   });
 });

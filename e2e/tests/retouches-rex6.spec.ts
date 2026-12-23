@@ -18,6 +18,7 @@ import {
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { cliquerDansConfirmation } from './stabilite-helpers.js';
 import { cheminCapture } from './captures.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 
@@ -256,7 +257,7 @@ async function mondeAccueil(request: Parameters<typeof monde3b>[0], suffixe: str
   return { ...m, a };
 }
 
-test('E2E-564 : Accueil sans paramètre : projets dépliés, activités et initiales visibles, case « Initiales » cochée ; « Tout replier » disponible ; `initiales=0` gardé au rechargement', async ({
+test('E2E-564-r1 : Accueil sans paramètre : projets repliés, case « Initiales » cochée (D-502) ; « Tout déplier » montre activités et initiales ; `initiales=0` gardé au rechargement', async ({
   page,
   request,
 }) => {
@@ -265,8 +266,10 @@ test('E2E-564 : Accueil sans paramètre : projets dépliés, activités et initi
   await page.goto('/');
   await page.locator('svg[data-zoom]').waitFor();
   await expect(
-    page.getByRole('button', { name: 'Replier Projet E2E564', exact: true }),
+    page.getByRole('button', { name: 'Déplier Projet E2E564', exact: true }),
   ).toBeVisible();
+  await expect(zoneAccueil(page).getByText('Tâche A', { exact: true })).toHaveCount(0);
+  await deplierTout(page);
   await expect(zoneAccueil(page).getByText('Tâche A', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tout replier', exact: true })).toBeVisible();
   await expect(caseInitiales(page)).toBeChecked();
@@ -280,6 +283,7 @@ test('E2E-564 : Accueil sans paramètre : projets dépliés, activités et initi
   await page.locator('svg[data-zoom]').waitFor();
   await expect(page).toHaveURL(/initiales=0/);
   await expect(caseInitiales(page)).not.toBeChecked();
+  await deplierTout(page);
   await expect(zoneAccueil(page).getByText('Tâche A', { exact: true })).toBeVisible();
   await expect(page.locator('svg text[data-initiales-element]')).toHaveCount(0);
 
@@ -288,7 +292,7 @@ test('E2E-564 : Accueil sans paramètre : projets dépliés, activités et initi
   await expect(page.getByRole('button', { name: 'Tout déplier', exact: true })).toBeVisible();
 });
 
-test('E2E-565 : Gantt d’un projet inchangé : case « Initiales » décochée par défaut, pas d’initiales', async ({
+test('E2E-565-r1 : Gantt d’un projet : case « Initiales » cochée par défaut (D-502), initiales masquées une fois décochée', async ({
   page,
   request,
 }) => {
@@ -296,11 +300,11 @@ test('E2E-565 : Gantt d’un projet inchangé : case « Initiales » décochée 
   await connecterAvec(page, m.emailChef);
   await page.goto(`/projets/${m.projet.id}?onglet=gantt&zoom=jour`);
   await page.locator('svg[data-zoom]').waitFor();
-  await expect(caseInitiales(page)).not.toBeChecked();
-  await expect(page.locator('svg text[data-initiales-element]')).toHaveCount(0);
-  await caseInitiales(page).check();
-  await expect(page).toHaveURL(/initiales=1/);
+  await expect(caseInitiales(page)).toBeChecked();
   await expect(page.locator(`svg text[data-initiales-element="${m.a.id}"]`)).toHaveText('AL');
+  await caseInitiales(page).uncheck();
+  await expect(page).toHaveURL(/initiales=0/);
+  await expect(page.locator('svg text[data-initiales-element]')).toHaveCount(0);
 });
 
 test('E2E-566 : Mes tâches d’une ressource : tableau des tâches, aucune section « Mon calendrier », aucune lecture de calendrier', async ({
@@ -389,7 +393,7 @@ const ENTETES_ACCUEIL = [
   'Drapeaux',
 ];
 
-test('E2E-569-r6 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
+test('E2E-569-r7 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début, Fin, Charge, Avancement, Réel, Vendu, Marge, Drapeaux, dans l’ordre du menu « Colonnes »', async ({
   page,
   request,
 }) => {
@@ -399,7 +403,7 @@ test('E2E-569-r6 : Accueil, toutes les colonnes cochées : en-têtes Nom, Début
   await page.goto('/?zoom=jour');
   await page.locator('svg[data-zoom]').waitFor();
   await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
-  for (const t of ['Charge', 'Avancement', 'Réel', 'Vendu', 'Marge', 'Drapeaux']) {
+  for (const t of ['Ressources', 'Charge', 'Avancement', 'Réel', 'Vendu', 'Marge', 'Drapeaux']) {
     await page.getByRole('menuitemcheckbox', { name: t, exact: true }).click();
   }
   const elements = (

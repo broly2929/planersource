@@ -60,7 +60,7 @@ test('E2E-468-r3 : ligne 1 : menu de l’administrateur non ressource, liste com
   for (const absent of ['Équipes', 'Calendriers', 'Mes tâches']) expect(noms).not.toContain(absent);
 });
 
-test('E2E-469 : ligne 23 : onglet Calendriers, « Calendrier par défaut » avec 0 jour férié, lien vers le détail', async ({
+test('E2E-469-r1 : ligne 23 : onglet Calendriers, « Calendrier par défaut » avec 0 jour férié, lien vers le détail', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -68,7 +68,7 @@ test('E2E-469 : ligne 23 : onglet Calendriers, « Calendrier par défaut » avec
   const tableau = page.getByRole('table', { name: 'Liste des calendriers' });
   const ligne = tableau.locator('tbody tr').filter({ hasText: 'Calendrier par défaut' });
   await expect(ligne).toHaveCount(1);
-  await expect(ligne.locator('td').last()).toHaveText('0');
+  await expect(ligne.locator('td').nth(2)).toHaveText('0');
   const lien = ligne.getByRole('link', { name: 'Calendrier par défaut' });
   await expect(lien).toHaveAttribute('href', /^\/calendriers\/\d+$/);
   await lien.click();

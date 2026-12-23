@@ -90,4 +90,22 @@ export const en = {
   '(jalon)': '(milestone)',
   '(nouvelle)': '(new)',
   '(retirée)': '(removed)',
+
+  // Pilotage sur mesure (D-508)
+  'Sous-activité': 'Sub-activity',
+  'Charge imputée à date': 'Work logged to date',
+  'Charge restante': 'Remaining work',
+  'Charge imputée à date (j)': 'Work logged to date (d)',
+  'Interne ou externe': 'Internal or external',
+  Interne: 'Internal',
+  Externe: 'External',
+  Poste: 'Position',
+  'Site d’origine': 'Site of origin',
+  'Après le dernier jalon': 'After the last milestone',
+  'Sans jalon': 'No milestone',
+  'Nombre de personnes': 'Number of people',
+  'Non précisé': 'Not specified',
+  'Charge restante (j)': 'Remaining work (d)',
+  'Exercice {0}': 'Fiscal year {0}',
+  'Exercice {0}-{1}': 'Fiscal year {0}-{1}',
 } as const;

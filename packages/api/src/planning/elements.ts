@@ -95,22 +95,19 @@ export async function lireJalon(db: Db, id: number): Promise<Jalon | null> {
   return rows[0] ?? null;
 }
 
-/** Projet et type d'un élément (activité ou jalon), ou null. */
-export async function lireElement(
-  db: Db,
-  id: number,
-): Promise<{
+export interface ElementLu {
   id: number;
   projet_id: number;
   type: 'activite' | 'jalon';
   parent_id: number | null;
-} | null> {
-  const { rows } = await db.query<{
-    id: number;
-    projet_id: number;
-    type: 'activite' | 'jalon';
-    parent_id: number | null;
-  }>('SELECT id, projet_id, type, parent_id FROM element WHERE id = $1', [id]);
+}
+
+/** Projet et type d'un élément (activité ou jalon), ou null. */
+export async function lireElement(db: Db, id: number): Promise<ElementLu | null> {
+  const { rows } = await db.query<ElementLu>(
+    'SELECT id, projet_id, type, parent_id FROM element WHERE id = $1',
+    [id],
+  );
   return rows[0] ?? null;
 }
 
@@ -136,7 +133,7 @@ export const WBS_CTE = `classes AS (
 export async function lirePlanning(
   db: Db,
   projetId: number,
-  peutEcrire: boolean,
+  suivi: boolean,
   finances = false,
 ): Promise<LignePlanning[]> {
   const { rows } = await db.query<LignePlanning>(
@@ -144,8 +141,8 @@ export async function lirePlanning(
      SELECT id, type, parent_id, rang, wbs, nom FROM arbre ORDER BY chemin`,
     [projetId],
   );
-  if (!peutEcrire) return rows;
-  // D-149 (4) : champs client pour qui écrit sur le projet ; D-265 (3) : charge vendue et marge
+  if (!suivi) return rows;
+  // D-149 (4) : champs client sous `voitSuivi` (D-513) ; D-265 (3) : charge vendue et marge
   // pour qui voit les finances.
   const vendu = finances ? await lireVendu(db, projetId) : null;
   const jalons = new Map((await lireJalons(db, projetId)).map((j) => [j.id, j]));
@@ -159,7 +156,7 @@ export async function lirePlanning(
 }
 
 /** Libère le rang `rang` dans la fraterie en décalant les frères suivants (rangs uniques différés). */
-async function faireDeLaPlace(
+export async function faireDeLaPlace(
   db: Db,
   projetId: number,
   parentId: number | null,
@@ -174,7 +171,7 @@ async function faireDeLaPlace(
   );
 }
 
-async function nombreDeFreres(
+export async function nombreDeFreres(
   db: Db,
   projetId: number,
   parentId: number | null,
@@ -188,8 +185,23 @@ async function nombreDeFreres(
   return Number(rows[0]!.n);
 }
 
+/** Recompacte une fratrie : rangs consécutifs à partir de 1. */
+export async function recompacter(
+  db: Db,
+  projetId: number,
+  parentId: number | null,
+): Promise<void> {
+  await db.query(
+    `UPDATE element e SET rang = c.pos
+       FROM (SELECT id, row_number() OVER (ORDER BY rang) AS pos FROM element
+              WHERE projet_id = $1 AND parent_id IS NOT DISTINCT FROM $2) c
+      WHERE e.id = c.id AND e.rang <> c.pos`,
+    [projetId, parentId],
+  );
+}
+
 /** Verrou des rangs d'un projet : sérialise les créations et déplacements du même projet. */
-async function verrouillerRangs(db: Db, projetId: number): Promise<void> {
+export async function verrouillerRangs(db: Db, projetId: number): Promise<void> {
   await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`element_rangs_${projetId}`]);
 }
 
@@ -481,14 +493,7 @@ export async function deplacerElement(
     parentId,
     position,
   ]);
-  // recompacte l'ancienne fraterie (rangs consécutifs à partir de 1)
-  await db.query(
-    `UPDATE element e SET rang = c.pos
-       FROM (SELECT id, row_number() OVER (ORDER BY rang) AS pos FROM element
-              WHERE projet_id = $1 AND parent_id IS NOT DISTINCT FROM $2) c
-      WHERE e.id = c.id AND e.rang <> c.pos`,
-    [projetId, ancienParent],
-  );
+  await recompacter(db, projetId, ancienParent);
   const apres = (await lire(db, elementId))!;
   await enregistrer(db, { utilisateurId: par, entite: type, avant, apres, projetId });
 }

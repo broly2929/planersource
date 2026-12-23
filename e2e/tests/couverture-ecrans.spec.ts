@@ -9,6 +9,7 @@ import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, MOT_DE_PASSE, preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer, lier } from './lot3b-helpers.js';
 import { allerA, J06, NOM_ADMIN, remettreAdminSeul } from './lot3c-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul();
@@ -128,13 +129,14 @@ async function deuxProjets(request: APIRequestContext, reguliere: boolean) {
   return { lien };
 }
 
-test('E2E-792-r1 : Accueil : le trait de la flèche entre deux projets porte les drapeaux de la dépendance (flag si non respectée, ordinaire sinon)', async ({
+test('E2E-792-r2 : Accueil : le trait de la flèche entre deux projets porte les drapeaux de la dépendance (flag si non respectée, ordinaire sinon)', async ({
   page,
   request,
 }) => {
   const ordinaire = await deuxProjets(request, false);
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   let fleche = page.locator(`svg [data-lien-id="${ordinaire.lien.id}"]`);
   await expect(fleche).toHaveCount(1);
   await expect(fleche).toHaveAttribute('data-drapeaux', '');
@@ -145,6 +147,7 @@ test('E2E-792-r1 : Accueil : le trait de la flèche entre deux projets porte les
   const regul = await deuxProjets(request, true);
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   fleche = page.locator(`svg [data-lien-id="${regul.lien.id}"]`);
   await expect(fleche).toHaveCount(1);
   await expect(fleche).toHaveAttribute('data-drapeaux', 'dependance_non_respectee');
@@ -152,7 +155,7 @@ test('E2E-792-r1 : Accueil : le trait de la flèche entre deux projets porte les
   await expect(page.locator('[data-repere-lien]')).toHaveCount(0);
 });
 
-test('E2E-794 : parcours : dialogue « Modifier l’activité » ouvert depuis l’Accueil, nom modifié et enregistré ; effet dans l’Accueil et dans le Gantt du projet', async ({
+test('E2E-794-r1 : parcours : dialogue « Modifier l’activité » ouvert depuis l’Accueil, nom modifié et enregistré ; effet dans l’Accueil et dans le Gantt du projet', async ({
   page,
   request,
 }) => {
@@ -166,6 +169,7 @@ test('E2E-794 : parcours : dialogue « Modifier l’activité » ouvert depuis l
   await calculer(request, [p.id]);
   await loginAsAdmin(page);
   await page.goto('/');
+  await deplierTout(page);
   await page.getByRole('button', { name: 'Étude 794', exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Modifier l’activité' });
   await expect(d).toBeVisible();

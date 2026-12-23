@@ -10,6 +10,7 @@ import { connecterAvec, preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { imputerApi, sessionDe } from './lot4b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const NOM_LONG = 'Activité au nom très long pour vérifier la troncature du nom'; // 60 caractères
@@ -38,10 +39,10 @@ const REGIONS: Record<Vue, string> = {
   accueil: 'Tableau du Gantt global',
   ressource: 'Tableau du planning de la ressource',
 };
-/** En-têtes par défaut (D-227 (B), révise D-212 (4) et D-216 (9) (a)), utilisateur qui écrit le projet. */
+/** En-têtes par défaut (D-502 : sans Ressources ; D-227 (B), révise D-212 (4) et D-216 (9) (a)), utilisateur qui écrit le projet. */
 const ENTETES: Record<Vue, string[]> = {
-  projet: ['WBS', 'Nom', 'Début', 'Fin', 'Ressources'],
-  accueil: ['Nom', 'Début', 'Fin', 'Ressources'],
+  projet: ['WBS', 'Nom', 'Début', 'Fin'],
+  accueil: ['Nom', 'Début', 'Fin'],
   // Révision D-430 (tag `tests-accueil-liens-r1`) : plus de colonne Projet dans le planning d'une ressource.
   ressource: ['Activité', 'Début', 'Fin'],
 };
@@ -155,7 +156,7 @@ const adresse = (m: Monde, v: Vue) =>
 async function attendre(page: Page, v: Vue, texte = v === 'ressource' ? '1 Tâche 01' : 'Tâche B') {
   await page.locator('svg[data-zoom]').waitFor();
   if (v === 'accueil') {
-    await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible(); // D-218 (4), (9)
+    await deplierTout(page); // D-502
   }
   await expect(zoneTableau(page, v).getByText(texte, { exact: true }).first()).toBeVisible();
 }
@@ -232,8 +233,8 @@ function suivreErreurs(p: Page): string[] {
 }
 
 const numeros: Record<Vue, Record<'a' | 'b' | 'c' | 'd' | 'e', string>> = {
-  projet: { a: 'E2E-540-r8', b: 'E2E-543-r1', c: 'E2E-546-r4', d: 'E2E-549-r3', e: 'E2E-552-r5' },
-  accueil: { a: 'E2E-541-r9', b: 'E2E-544-r2', c: 'E2E-547-r5', d: 'E2E-550-r4', e: 'E2E-553-r6' },
+  projet: { a: 'E2E-540-r9', b: 'E2E-543-r1', c: 'E2E-546-r5', d: 'E2E-549-r4', e: 'E2E-552-r6' },
+  accueil: { a: 'E2E-541-r10', b: 'E2E-544-r3', c: 'E2E-547-r6', d: 'E2E-550-r5', e: 'E2E-553-r7' },
   ressource: {
     a: 'E2E-542-r6',
     b: 'E2E-545-r1',
@@ -289,9 +290,7 @@ for (const v of VUES) {
     if (v === 'accueil') {
       // Colonne masquée par défaut : cochée, elle prend sa place après Fin (D-218 (7)).
       await element(page, 'Charge').click();
-      await expect
-        .poll(() => entetes(page, v))
-        .toEqual(['Nom', 'Début', 'Fin', 'Ressources', 'Charge']);
+      await expect.poll(() => entetes(page, v)).toEqual(['Nom', 'Début', 'Fin', 'Charge']);
       await cellulesAlignees(page, v);
       await element(page, 'Charge').click();
       await expect.poll(() => entetes(page, v)).toEqual(ENTETES[v]);
@@ -592,7 +591,7 @@ for (const v of VUES) {
   });
 }
 
-test('E2E-555-r6 : Gantt d’un projet, chef qui lit sans écrire : menu sans Vendu ni Marge', async ({
+test('E2E-555-r7 : Gantt d’un projet, chef qui lit sans écrire : menu sans Vendu ni Marge', async ({
   page,
   request,
 }) => {
@@ -622,7 +621,7 @@ test('E2E-555-r6 : Gantt d’un projet, chef qui lit sans écrire : menu sans Ve
   await fermerMenu(page);
 });
 
-test('E2E-556-r5 : Accueil, colonnes Charge, Avancement, Réel, Vendu, Marge : valeurs des éléments, lignes de projet vides, Vendu et Marge vides sur un projet en lecture, marge négative en couleur flag', async ({
+test('E2E-556-r6 : Accueil, colonnes Charge, Avancement, Réel, Vendu, Marge : valeurs des éléments, lignes de projet vides, Vendu et Marge vides sur un projet en lecture, marge négative en couleur flag', async ({
   page,
   request,
   playwright,
@@ -658,11 +657,19 @@ test('E2E-556-r5 : Accueil, colonnes Charge, Avancement, Réel, Vendu, Marge : v
   await connecterAvec(page, emailChef);
   await page.goto('/?zoom=jour');
   await page.locator('svg[data-zoom]').waitFor();
-  await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible(); // D-218 (4), (9)
+  await deplierTout(page); // D-502
   const zone = zoneTableau(page, 'accueil');
   await expect(zone.getByText('Tâche V', { exact: true })).toBeVisible();
   await expect(zone.getByText('Tâche L', { exact: true })).toBeVisible();
-  await basculer(page, ['Charge', 'Avancement', 'Réel', 'Vendu', 'Marge', 'Drapeaux']);
+  await basculer(page, [
+    'Ressources',
+    'Charge',
+    'Avancement',
+    'Réel',
+    'Vendu',
+    'Marge',
+    'Drapeaux',
+  ]);
   const titres = await entetes(page, 'accueil');
   expect(titres).toEqual([
     'Nom',

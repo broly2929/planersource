@@ -100,13 +100,13 @@ export function champsJalon(j: { date_planifiee: string | null; date_client: str
 }
 
 /**
- * Activité telle que renvoyée par l'API : sans les champs de 6c si l'utilisateur n'écrit pas ;
+ * Activité telle que renvoyée par l'API : sans les champs de 6c si `suivi` est faux (`voitSuivi`) ;
  * sans charge vendue ni marge s'il ne voit pas les finances (D-265 (3)).
  */
 export function vueActivite(
   a: Activite,
   vendu: Map<number, Vendu>,
-  peutEcrire: boolean,
+  suivi: boolean,
   assignees: Map<number, SommesAssignations> = new Map(),
   finances = false,
   notes = true,
@@ -114,7 +114,7 @@ export function vueActivite(
   const reste: Record<string, unknown> = { ...a };
   delete reste.charge_vendue;
   if (!notes) delete reste.notes;
-  if (!peutEcrire) return reste;
+  if (!suivi) return reste;
   return {
     ...reste,
     ...(finances ? champsActivite(vendu, a.id) : {}),
@@ -122,9 +122,9 @@ export function vueActivite(
   };
 }
 
-/** Jalon tel que renvoyé par l'API : sans les champs de 6c si l'utilisateur n'écrit pas. */
-export function vueJalon(j: Jalon, peutEcrire: boolean) {
+/** Jalon tel que renvoyé par l'API : sans les champs de 6c si `suivi` est faux (`voitSuivi`). */
+export function vueJalon(j: Jalon, suivi: boolean) {
   const reste: Record<string, unknown> = { ...j };
   delete reste.date_client;
-  return peutEcrire ? { ...reste, ...champsJalon(j) } : reste;
+  return suivi ? { ...reste, ...champsJalon(j) } : reste;
 }

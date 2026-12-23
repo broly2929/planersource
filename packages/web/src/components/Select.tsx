@@ -5,11 +5,14 @@ import { useId, type SelectHTMLAttributes } from 'react';
 export function Select({
   label,
   options,
+  groupes = [],
   className = '',
   ...rest
 }: {
   label: string;
   options: { value: string; label: string; disabled?: boolean; title?: string }[];
+  /** Options groupées sous un titre, après `options`. */
+  groupes?: { label: string; options: { value: string; label: string }[] }[];
 } & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
   return (
@@ -27,6 +30,15 @@ export function Select({
             <option key={o.value} value={o.value} disabled={o.disabled} title={o.title}>
               {o.label}
             </option>
+          ))}
+          {groupes.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <ChevronDown

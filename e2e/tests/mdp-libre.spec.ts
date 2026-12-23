@@ -5,7 +5,7 @@
 // message « 12 caractères » dans « Nouvel utilisateur », « Modifier <nom> », « Changer mon mot de passe » et
 // la page « Changez votre mot de passe ».
 import { expect, test, type Page } from '@playwright/test';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { connecterAvec, MOT_DE_PASSE, preparer } from './lot1-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 
@@ -46,13 +46,14 @@ test('E2E-855 : « Nouvel utilisateur » avec le mot de passe « a », sans aide
   await expect(page).not.toHaveURL(/\/connexion/);
 });
 
-test('E2E-856 : « Changer mon mot de passe » vers « b », reconnexion avec « b » (SC2-18, ML-R2)', async ({
+test('E2E-856-r1 : « Changer mon mot de passe » vers « b », reconnexion avec « b » (SC2-18, ML-R2)', async ({
   page,
   request,
 }) => {
   const api = await preparer(request);
   await api.utilisateur('Chef 856', 'chef-856@mdp-libre.test', 'chef_de_projet');
   await connecterAvec(page, 'chef-856@mdp-libre.test');
+  await ouvrirPreferences(page);
   await page
     .locator('aside')
     .getByRole('button', { name: 'Changer mon mot de passe', exact: true })
@@ -70,7 +71,7 @@ test('E2E-856 : « Changer mon mot de passe » vers « b », reconnexion avec «
   await expect(page).not.toHaveURL(/\/connexion/);
 });
 
-test('E2E-857 : aucune mention « 12 caractères » dans les quatre écrans ; un caractère accepté dans la page forcée (SC2-18, ML-R3)', async ({
+test('E2E-857-r1 : aucune mention « 12 caractères » dans les quatre écrans ; un caractère accepté dans la page forcée (SC2-18, ML-R3)', async ({
   page,
   request,
 }) => {
@@ -96,6 +97,7 @@ test('E2E-857 : aucune mention « 12 caractères » dans les quatre écrans ; un
   await modifier.getByRole('button', { name: 'Annuler' }).click();
 
   // Changer mon mot de passe.
+  await ouvrirPreferences(page);
   await page
     .locator('aside')
     .getByRole('button', { name: 'Changer mon mot de passe', exact: true })

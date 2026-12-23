@@ -16,6 +16,7 @@ import { exigerBaseTest } from '../../scripts/lib/garde-base-test.mjs';
 import { connecterAvec, preparer, type Role } from './lot1-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const LEADER = 'leader_metier' as unknown as Role;
 const DATE = /^\d{4}\/\d{2}\/\d{2}$/;
@@ -176,10 +177,11 @@ test('E2E-860 : un champ de chaque onglet puis un seul « Enregistrer » : un PA
   await expect(r.getByLabel('Charge vendue (j)', { exact: true })).toHaveValue('4');
 });
 
-test('E2E-861 : assigner une ressource depuis l’onglet « Charge » (à l’écran), la modifier ; vue dans l’en-tête, le Gantt et l’onglet Planning', async ({
+test('E2E-861-r1 : assigner une ressource depuis l’onglet « Charge » (à l’écran), la modifier ; vue dans l’en-tête, le Gantt et l’onglet Planning', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde3b(request, 'E2E861', ['Alice', 'Bob']);
   await activiteAvec(request, m.projet.id, 'Tâche A');
   await ouvrirPlanning(page, m.projet.id, m.emailChef);

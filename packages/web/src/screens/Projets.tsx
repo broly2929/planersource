@@ -44,7 +44,6 @@ import { HistoriqueProjet } from './projet/HistoriqueProjet';
 import { PlanningProjet } from './projet/PlanningProjet';
 import { sansRessourceDeLigne } from '../gantt/sansRessource';
 import { useMenuControleur } from '../droits';
-import { useMonPerimetre } from '../monPerimetre';
 
 export interface Projet {
   id: number;
@@ -501,19 +500,11 @@ export function ProjetDetail({ id }: { id: string }) {
   const chemin = usePath();
   const recherche = useSearch();
   const demande = recherche.get('onglet');
-  // Contrôleur de gestion (D-434 point 3) : « Gantt » (par défaut) et « Historique » sur son seul périmètre.
+  // Contrôleur de gestion (D-513) : les quatre onglets en lecture, « Gantt » par défaut.
   const controleur = useMenuControleur();
-  const perimetre = useMonPerimetre(controleur);
-  const historique = controleur
-    ? perimetre !== null && perimetre.projets.includes(Number(id))
-    : (projet?.peut_ecrire ?? false);
+  const historique = controleur || (projet?.peut_ecrire ?? false);
   const parDefaut = controleur ? 'gantt' : 'planning';
-  const onglets = [
-    ...(controleur ? [] : ['planning']),
-    'gantt',
-    ...(controleur ? [] : ['affectations']),
-    ...(historique ? ['historique'] : []),
-  ];
+  const onglets = ['planning', 'gantt', 'affectations', ...(historique ? ['historique'] : [])];
   const onglet = demande && onglets.includes(demande) ? demande : parDefaut;
   const changerOnglet = (valeur: string) => {
     const parametres = new URLSearchParams(window.location.search);
@@ -570,32 +561,27 @@ export function ProjetDetail({ id }: { id: string }) {
               aria-label={t('Sections du projet')}
               className="flex gap-2 border-b border-bordure"
             >
-              {!controleur && (
-                <Tabs.Trigger value="planning" className={ONGLET}>
-                  {t('Planning')}
-                </Tabs.Trigger>
-              )}
+              <Tabs.Trigger value="planning" className={ONGLET}>
+                {t('Planning')}
+              </Tabs.Trigger>
               <Tabs.Trigger value="gantt" className={ONGLET}>
                 {t('Gantt')}
               </Tabs.Trigger>
-              {!controleur && (
-                <Tabs.Trigger value="affectations" className={ONGLET}>
-                  {t('Affectations')}
-                </Tabs.Trigger>
-              )}
+              <Tabs.Trigger value="affectations" className={ONGLET}>
+                {t('Affectations')}
+              </Tabs.Trigger>
               {historique && (
                 <Tabs.Trigger value="historique" className={ONGLET}>
                   {t('Historique')}
                 </Tabs.Trigger>
               )}
             </Tabs.List>
-            {!controleur && (
-              <Tabs.Content value="planning">
-                <PlanningProjet projetId={projet.id} peutEcrire={projet.peut_ecrire} pile={pile} />
-              </Tabs.Content>
-            )}
+            <Tabs.Content value="planning">
+              <PlanningProjet projetId={projet.id} peutEcrire={projet.peut_ecrire} pile={pile} />
+            </Tabs.Content>
             <Tabs.Content value="gantt">
               <GanttProjet
+                key={projet.id}
                 projetId={projet.id}
                 nom={projet.nom}
                 contours={contours}
@@ -603,11 +589,9 @@ export function ProjetDetail({ id }: { id: string }) {
                 estModele={projet.est_modele}
               />
             </Tabs.Content>
-            {!controleur && (
-              <Tabs.Content value="affectations">
-                <AffectationsProjet projetId={projet.id} peutEcrire={projet.peut_ecrire} />
-              </Tabs.Content>
-            )}
+            <Tabs.Content value="affectations">
+              <AffectationsProjet projetId={projet.id} peutEcrire={projet.peut_ecrire} />
+            </Tabs.Content>
             {historique && (
               <Tabs.Content value="historique">
                 <HistoriqueProjet projetId={projet.id} />

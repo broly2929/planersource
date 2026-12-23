@@ -10,10 +10,12 @@ export interface Situation {
   statut: 'interne' | 'externe' | null;
   poste: string | null;
   equipe_id: number | null;
+  /** Site d'origine (D-509). */
+  site: string | null;
 }
 
 export const AIDE_SITUATION = t(
-  'Facultatif. Interne ou externe, poste et équipe par périodes. L’équipe d’une période sert au taux d’équipe à ces dates ; ailleurs, celle de la fiche s’applique.',
+  'Facultatif. Interne ou externe, poste, site d’origine et équipe par périodes. L’équipe d’une période sert au taux d’équipe à ces dates ; ailleurs, celle de la fiche s’applique.',
 );
 
 export const STATUTS: readonly { value: string; label: string }[] = [
@@ -29,6 +31,7 @@ export interface SaisieSituation {
   poste: string;
   /** identifiant de l'équipe, '' pour « Équipe de la fiche » */
   equipe: string;
+  site: string;
 }
 
 /** Corps envoyé, en création comme en modification : un champ vide vaut null. */
@@ -38,13 +41,16 @@ export const corpsSituation = (s: SaisieSituation): Record<string, unknown> => (
   statut: s.statut || null,
   poste: s.poste.trim() || null,
   equipe_id: s.equipe === '' ? null : Number(s.equipe),
+  site: s.site.trim() || null,
 });
 
 export function texteRefusSituation(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 409) return t('Cette période chevauche une autre situation.');
     if (err.status === 422 && err.erreur === 'Situation vide') {
-      return t('Renseignez au moins un champ : interne ou externe, poste ou équipe.');
+      return t(
+        'Renseignez au moins un champ : interne ou externe, poste, site d’origine ou équipe.',
+      );
     }
     if (err.status === 422 && err.erreur === 'Équipe inconnue') {
       return t("Cette équipe n'existe plus.");

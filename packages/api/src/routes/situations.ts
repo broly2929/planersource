@@ -17,11 +17,13 @@ import { requireAdmin } from './acces.js';
 import { definis, invalide } from './taux.js';
 
 const date = z.iso.date().refine((d) => d >= '2000-01-01' && d <= '2099-12-31');
+const texte = z.string().trim().min(1).max(100).regex(SANS_CONTROLE);
 const champs = {
   fin: date.nullable(),
   statut: z.enum(['interne', 'externe']).nullable(),
-  poste: z.string().trim().min(1).max(100).regex(SANS_CONTROLE).nullable(),
+  poste: texte.nullable(),
   equipe_id: idCorps.nullable(),
+  site: texte.nullable(),
 };
 const creation = z.strictObject({
   debut: date,
@@ -29,6 +31,7 @@ const creation = z.strictObject({
   statut: champs.statut.default(null),
   poste: champs.poste.default(null),
   equipe_id: champs.equipe_id.default(null),
+  site: champs.site.default(null),
 });
 const modification = z.strictObject({ debut: date, ...champs }).partial();
 

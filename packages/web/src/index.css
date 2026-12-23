@@ -106,6 +106,23 @@
   --inset-shadow-trait: inset 0 -1px 0 0 var(--color-bordure);
 }
 
+/* `static` : les noms sont composés à l'exécution, Tailwind ne les voit pas et ne les garderait pas. */
+@theme static {
+  /*
+   * Séries des graphiques (SPEC §12.8 point 15, D-511) : ordre fixe, voisines distinctes pour les daltonismes ; quatre
+   * sont sous 3:1 sur le blanc, d'où la légende et le tableau toujours présents. « Autres » en gris.
+   */
+  --color-serie-1: #257de0;
+  --color-serie-2: #f47230;
+  --color-serie-3: #00b894;
+  --color-serie-4: #f2a600;
+  --color-serie-5: #ee7fac;
+  --color-serie-6: #008a17;
+  --color-serie-7: #6a4ce2;
+  --color-serie-8: #ec4647;
+  --color-serie-autres: #9ca3af;
+}
+
 :root {
   /* Fond d'une ligne sans ressource (D-316, docs/ui.md) : un peu plus foncé que le blanc, distinct de gray-50 et gray-100. */
   --fond-sans-ressource: #eef0f3;
@@ -192,4 +209,13 @@
   --color-barre-gantt: var(--color-accent);
   --color-barre-gantt-fond: var(--color-accent-bg);
   --color-ligne-groupe: var(--color-surface);
+  --color-serie-1: #338ced;
+  --color-serie-2: #e76624;
+  --color-serie-3: #00a888;
+  --color-serie-4: #d28e05;
+  --color-serie-5: #e24d8b;
+  --color-serie-6: #0aac23;
+  --color-serie-7: #9887ef;
+  --color-serie-8: #eb6263;
+  --color-serie-autres: #7b8494;
 }

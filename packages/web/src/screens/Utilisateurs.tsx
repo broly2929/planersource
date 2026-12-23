@@ -13,7 +13,7 @@ import { Chargement, Vide } from '../components/Etat';
 import { Field } from '../components/Field';
 import { Layout } from '../components/Layout';
 import { Notification } from '../components/Notification';
-import { SectionPerimetre } from './PerimetreControleur';
+import { SectionReglageControleur } from './ReglageControleur';
 import { Select } from '../components/Select';
 import { Table, type Colonne } from '../components/Table';
 import { navigate, usePath, useSearch } from '../router';
@@ -354,7 +354,7 @@ function FormulaireModification({
         {u.est_ressource && <SectionEfficacite ctl={efficacites} />}
         {u.est_ressource && <SectionSituation ctl={situations} equipes={equipes} />}
         <SectionChampsLibres ctl={champs} />
-        {u.role === 'controleur_gestion' && <SectionPerimetre utilisateurId={u.id} />}
+        {u.role === 'controleur_gestion' && <SectionReglageControleur utilisateurId={u.id} />}
         {!estMoi && (
           <div className="border-t border-bordure pt-4">
             <Button variante="danger" onClick={() => setSuppression(true)}>

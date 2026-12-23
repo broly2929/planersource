@@ -9,6 +9,8 @@ import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { calculer } from './lot3b-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const J15 = '2027-01-15T10:00:00';
 const CASE = 'Charge depuis le taux';
@@ -87,10 +89,11 @@ test('E2E-727-r3 : absence de 367 jours refusée à l’écran, message du point
   expect(await lues.json()).toEqual([]);
 });
 
-test('E2E-728 : Gantt d’un projet, « Modifier l’assignation » d’une REGUL : case cochée, charge en lecture seule ; décocher, saisir, enregistrer', async ({
+test('E2E-728-r1 : Gantt d’un projet, « Modifier l’assignation » d’une REGUL : case cochée, charge en lecture seule ; décocher, saisir, enregistrer', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request);
   await loginAsAdmin(page);
   await page.goto(`/projets/${m.p.id}?onglet=gantt&zoom=jour`);
@@ -118,13 +121,15 @@ test('E2E-728 : Gantt d’un projet, « Modifier l’assignation » d’une REGU
   await expect(bouton(page, 'Support')).toHaveAttribute('title', 'Alice AS — 3 j');
 });
 
-test('E2E-729-r1 : Accueil, « Modifier l’assignation » d’une REGUL : case cochée ; taux enregistré sans refus ; case cochée à la réouverture', async ({
+test('E2E-729-r2 : Accueil, « Modifier l’assignation » d’une REGUL : case cochée ; taux enregistré sans refus ; case cochée à la réouverture', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   await monde(request);
   await loginAsAdmin(page);
   await page.goto('/?zoom=jour');
+  await deplierTout(page);
   await bouton(page, 'Support').click();
   let d = dialogue(page);
   await expect(d.getByRole('checkbox', { name: CASE })).toBeChecked();

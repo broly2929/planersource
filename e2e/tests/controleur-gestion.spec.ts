@@ -1,5 +1,6 @@
 // Lot controleur-2 (D-434) : E2E-1048 à E2E-1051 (docs/tests.md, section « Lot controleur-2 »). Règle recopiée de
 // SPEC §2 « Rôle contrôleur de gestion, écrans (controleur-2, D-434) », points 1 à 8.
+// Lot controleur-4 (D-513, « lecture de tout ») : E2E-1048, 1050 à 1052 et 1072 révisés, E2E-1194, E2E-1195.
 // Lot dette-tests (D-453) : E2E-1070 à E2E-1072, cas ajoutés au point 8 (tests demandés par @reviewer, D-434).
 // Jeu : chef C, chef de P (CTP) et de Q (CTQ), racines ; Alice affectée et assignée sur une activité de chacun, taux
 // 500 €, charge vendue 10 sur l'activité de P. Base « administrateur seul » avant et après chaque test.
@@ -60,17 +61,16 @@ async function monde(request: APIRequestContext): Promise<Monde> {
   return { p: p.id, q: q.id, ap: ap.id };
 }
 
-/** Contrôleur K créé par l'API (administrateur), périmètre [P]. */
+/** Contrôleur K créé par l'API (administrateur). */
 async function controleur(
   request: APIRequestContext,
-  m: Monde,
   arretes: boolean,
   estRessource = false,
 ): Promise<void> {
   const api = await preparer(request);
   const k = await api.utilisateur('Contrôleur K', LOGIN_K, CONTROLEUR, estRessource);
-  const r = await request.put(`/api/utilisateurs/${k.id}/perimetre`, {
-    data: { projets: [m.p], peut_enregistrer_arretes: arretes },
+  const r = await request.put(`/api/utilisateurs/${k.id}/reglage-controleur`, {
+    data: { peut_enregistrer_arretes: arretes },
   });
   expect(r.ok(), await r.text()).toBeTruthy();
 }
@@ -86,7 +86,7 @@ async function ouvrirGantt(page: Page, id: number): Promise<void> {
   await expect(page.getByText('Chargement du Gantt…')).toHaveCount(0);
 }
 
-test('E2E-1048 : l’administrateur crée un contrôleur à l’écran, coche P et enregistre le périmètre ; le contrôleur voit les totaux de P, pas de Q', async ({
+test('E2E-1048-r1 : l’administrateur crée un contrôleur à l’écran ; le contrôleur voit les totaux de tous les projets', async ({
   page,
   request,
 }) => {
@@ -107,32 +107,30 @@ test('E2E-1048 : l’administrateur crée un contrôleur à l’écran, coche P 
 
   await page.getByRole('button', { name: 'Modifier Contrôleur K' }).click();
   const d = page.getByRole('dialog', { name: 'Modifier Contrôleur K' });
-  const perimetre = d.getByRole('group', { name: 'Périmètre' });
-  await expect(perimetre.getByRole('checkbox', { name: 'CTQ — Projet Q' })).not.toBeChecked();
+  const reglage = d.getByRole('group', { name: 'Contrôle de gestion' });
   await expect(
-    perimetre.getByRole('checkbox', { name: 'Peut enregistrer des bilans' }),
+    reglage.getByText('Lit tous les projets, les coûts et les taux. Ne modifie rien.'),
+  ).toBeVisible();
+  await expect(reglage.getByRole('checkbox')).toHaveCount(1);
+  await expect(
+    reglage.getByRole('checkbox', { name: 'Peut enregistrer des bilans' }),
   ).not.toBeChecked();
-  await perimetre.getByRole('checkbox', { name: 'CTP — Projet P' }).check();
-  await perimetre.getByRole('button', { name: 'Enregistrer le périmètre' }).click();
-  await expect(d.getByText('Périmètre enregistré.')).toBeVisible();
 
   await page.context().clearCookies();
   await connecterAvec(page, LOGIN_K);
-  await ouvrirGantt(page, m.p);
-  await expect(regionTotaux(page)).toBeVisible();
-  await expect(lienExport(page)).toBeVisible();
-  await ouvrirGantt(page, m.q);
-  await expect(page.getByRole('tab', { name: 'Gantt', selected: true })).toBeVisible();
-  await expect(regionTotaux(page)).toHaveCount(0);
-  await expect(lienExport(page)).toHaveCount(0);
+  for (const id of [m.p, m.q]) {
+    await ouvrirGantt(page, id);
+    await expect(regionTotaux(page)).toBeVisible();
+    await expect(lienExport(page)).toBeVisible();
+  }
 });
 
 test('E2E-1049 : contrôleur : menu Accueil et Pilotage seulement ; /projets, /imputations, /mes-taches, /utilisateurs ramenés à « / »', async ({
   page,
   request,
 }) => {
-  const m = await monde(request);
-  await controleur(request, m, false);
+  await monde(request);
+  await controleur(request, false);
   await connecterAvec(page, LOGIN_K);
   await expect(navigation(page).getByRole('link', { name: 'Accueil', exact: true })).toBeVisible();
   await expect(navigation(page).getByRole('link')).toHaveText(['Accueil', 'Pilotage']);
@@ -142,32 +140,60 @@ test('E2E-1049 : contrôleur : menu Accueil et Pilotage seulement ; /projets, /i
   }
 });
 
-test('E2E-1050 : contrôleur : fiche de P (Gantt, Historique, lecture seule, sans « Calculer ») ; ?onglet=planning ouvre Gantt ; fiche de Q : Gantt seul', async ({
+test('E2E-1050-r1 : contrôleur : fiche de P et de Q en lecture : quatre onglets, Gantt par défaut, « Taux du jour », aucun bouton de modification', async ({
   page,
   request,
 }) => {
   const m = await monde(request);
-  await controleur(request, m, false);
+  const jalon = await request.post(`/api/projets/${m.p}/jalons`, {
+    data: { nom: 'Livraison', type: 'fixe', date_validee: '2027-01-08', date_client: '2027-01-06' },
+  });
+  expect(jalon.ok(), await jalon.text()).toBeTruthy();
+  const { id: idJalon } = (await jalon.json()) as { id: number };
+  const manuelle = await request.post(`/api/projets/${m.p}/activites`, {
+    data: { nom: 'Manuelle P', mode: 'MAN' },
+  });
+  expect(manuelle.ok(), await manuelle.text()).toBeTruthy();
+  await controleur(request, false);
   await connecterAvec(page, LOGIN_K);
-  await page.goto(`/projets/${m.p}`);
-  await expect(onglets(page).getByRole('tab')).toHaveText(['Gantt', 'Historique']);
-  await expect(page.getByRole('tab', { name: 'Gantt', selected: true })).toBeVisible();
-  await expect(page.getByText('Lecture seule', { exact: true })).toBeVisible();
-  await expect(page.getByText('Chargement du Gantt…')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Calculer', exact: true })).toHaveCount(0);
-  await page.goto(`/projets/${m.p}?onglet=planning`);
-  await expect(page.getByRole('tab', { name: 'Gantt', selected: true })).toBeVisible();
-  await page.goto(`/projets/${m.q}`);
-  await expect(page.getByRole('tab', { name: 'Gantt', selected: true })).toBeVisible();
-  await expect(onglets(page).getByRole('tab')).toHaveText(['Gantt']);
+  for (const id of [m.p, m.q]) {
+    await page.goto(`/projets/${id}`);
+    await expect(onglets(page).getByRole('tab')).toHaveText([
+      'Planning',
+      'Gantt',
+      'Affectations',
+      'Historique',
+    ]);
+    await expect(page.getByRole('tab', { name: 'Gantt', selected: true })).toBeVisible();
+    await expect(page.getByText('Lecture seule', { exact: true })).toBeVisible();
+    await expect(page.getByText('Chargement du Gantt…')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Calculer', exact: true })).toHaveCount(0);
+    if (id === m.p) {
+      await expect(page.locator(`svg [data-date-client="${idJalon}"]`)).toHaveCount(1);
+    }
+    await page.getByRole('tab', { name: 'Affectations' }).click();
+    const table = page.getByRole('table', { name: 'Affectations du projet' });
+    await expect(table.getByRole('row').filter({ hasText: 'Alice' })).toContainText('500');
+    await expect(table.getByRole('columnheader', { name: 'Actions' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Affecter/ })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Planning' }).click();
+    await expect(page.getByText(id === m.p ? 'Étude P' : 'Étude Q').first()).toBeVisible();
+    if (id === m.p) await expect(page.getByText('Manuelle P').first()).toBeVisible();
+    const ecriture =
+      /^(Nouvelle|Nouveau|Modifier|Supprimer|Assigner|Affecter|Ajouter|Retirer|Monter|Descendre|Déplacer|Planning manuel)/;
+    await expect(page.getByRole('button', { name: ecriture })).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: 'Actions' })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Historique' }).click();
+    await expect(page.getByRole('tab', { name: 'Historique', selected: true })).toBeVisible();
+  }
 });
 
-test('E2E-1051 : contrôleur : Pilotage avec « Coût » et « Bilan à date » ; « Enregistrer un bilan » seulement si la case est cochée', async ({
+test('E2E-1051-r1 : contrôleur : Pilotage avec « Coût » et « Bilan à date » ; « Enregistrer un bilan » seulement si la case est cochée', async ({
   page,
   request,
 }) => {
-  const m = await monde(request);
-  await controleur(request, m, false);
+  await monde(request);
+  await controleur(request, false);
   await connecterAvec(page, LOGIN_K);
   await page.goto('/pilotage');
   await expect(
@@ -183,28 +209,25 @@ test('E2E-1051 : contrôleur : Pilotage avec « Coût » et « Bilan à date » 
   await page.reload();
   await page.getByRole('button', { name: 'Enregistrer un bilan' }).click();
   await expect(
-    page
-      .getByRole('dialog', { name: 'Enregistrer un bilan' })
-      .getByText('Les projets de votre périmètre.'),
+    page.getByRole('dialog', { name: 'Enregistrer un bilan' }).getByText('Tous les projets.'),
   ).toBeVisible();
 });
 
-test('E2E-1052 : l’administrateur coche « Peut enregistrer des bilans » à l’écran ; le contrôleur voit « Enregistrer un bilan » dans le Pilotage', async ({
+test('E2E-1052-r1 : l’administrateur coche « Peut enregistrer des bilans » à l’écran ; le contrôleur voit « Enregistrer un bilan » dans le Pilotage', async ({
   page,
   request,
 }) => {
-  const m = await monde(request);
-  await controleur(request, m, false);
+  await monde(request);
+  await controleur(request, false);
   await loginAsAdmin(page);
   await allerA(page, 'Utilisateurs');
   await page.getByRole('button', { name: 'Modifier Contrôleur K' }).click();
-  const perimetre = page
+  const reglage = page
     .getByRole('dialog', { name: 'Modifier Contrôleur K' })
-    .getByRole('group', { name: 'Périmètre' });
-  await expect(perimetre.getByRole('checkbox', { name: 'CTP — Projet P' })).toBeChecked();
-  await perimetre.getByRole('checkbox', { name: 'Peut enregistrer des bilans' }).check();
-  await perimetre.getByRole('button', { name: 'Enregistrer le périmètre' }).click();
-  await expect(perimetre.getByText('Périmètre enregistré.')).toBeVisible();
+    .getByRole('group', { name: 'Contrôle de gestion' });
+  await reglage.getByRole('checkbox', { name: 'Peut enregistrer des bilans' }).check();
+  await reglage.getByRole('button', { name: 'Enregistrer le réglage' }).click();
+  await expect(reglage.getByText('Réglage enregistré.')).toBeVisible();
 
   await page.context().clearCookies();
   await connecterAvec(page, LOGIN_K);
@@ -216,8 +239,8 @@ test('E2E-1070 : contrôleur ressource planifiable : menu Accueil et Pilotage se
   page,
   request,
 }) => {
-  const m = await monde(request);
-  await controleur(request, m, false, true);
+  await monde(request);
+  await controleur(request, false, true);
   expect(
     (
       await enBase((c) =>
@@ -235,7 +258,7 @@ test('E2E-1071 : contrôleur : /modeles, /validation, /parametres, /calendriers/
   request,
 }) => {
   const m = await monde(request);
-  await controleur(request, m, false);
+  await controleur(request, false);
   const calendriers = (await (await request.get('/api/calendriers')).json()) as { id: number }[];
   expect(calendriers.length).toBeGreaterThan(0);
   await connecterAvec(page, LOGIN_K);
@@ -251,12 +274,12 @@ test('E2E-1071 : contrôleur : /modeles, /validation, /parametres, /calendriers/
   }
 });
 
-test('E2E-1072 : contrôleur : menu « Colonnes » du Gantt de P avec Vendu, Marge et coûts ; de Q sans', async ({
+test('E2E-1072-r1 : contrôleur : menu « Colonnes » du Gantt de P et de Q avec Vendu, Marge et coûts', async ({
   page,
   request,
 }) => {
   const m = await monde(request);
-  await controleur(request, m, false);
+  await controleur(request, false);
   await connecterAvec(page, LOGIN_K);
   const MONTANTS = ['Vendu', 'Marge', 'Coût planifié', 'Coût à terminaison'];
   const proposees = async () => {
@@ -273,6 +296,59 @@ test('E2E-1072 : contrôleur : menu « Colonnes » du Gantt de P avec Vendu, Mar
   await ouvrirGantt(page, m.p);
   expect(await proposees()).toEqual(expect.arrayContaining(MONTANTS));
   await ouvrirGantt(page, m.q);
-  const surQ = await proposees();
-  for (const t of MONTANTS) expect(surQ, t).not.toContain(t);
+  expect(await proposees()).toEqual(expect.arrayContaining(MONTANTS));
+});
+
+test('E2E-1194 : contrôleur : « Exporter les imputations » depuis le Pilotage ; bouton absent pour un chef de projet', async ({
+  page,
+  request,
+}) => {
+  await monde(request);
+  await controleur(request, false);
+  await enBase((c) =>
+    c.query(
+      "INSERT INTO imputation (assignation_id, jour, charge) SELECT id, '2026-01-12', 0.5 FROM assignation",
+    ),
+  );
+  await connecterAvec(page, LOGIN_K);
+  await page.goto('/pilotage');
+  await page.getByRole('button', { name: 'Exporter les imputations' }).click();
+  const d = page.getByRole('dialog', { name: 'Exporter les imputations' });
+  await d.getByLabel('Du', { exact: true }).fill('2026/01/12');
+  await d.getByLabel('Au', { exact: true }).fill('2026/01/18');
+  const attente = page.waitForEvent('download');
+  await d.getByRole('button', { name: 'Exporter' }).click();
+  const fichier = await (await attente).createReadStream();
+  let csv = '';
+  for await (const morceau of fichier) csv += String(morceau);
+  expect(csv).toContain('Étude P');
+  expect(csv).toContain('Étude Q');
+  await expect(d).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Exporter les imputations' })).toBeFocused();
+
+  await page.context().clearCookies();
+  await connecterAvec(page, 'c@ctg2.test');
+  await page.goto('/pilotage');
+  await expect(page.getByRole('link', { name: 'Exporter CSV' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Exporter les imputations' })).toHaveCount(0);
+});
+
+test('E2E-1195 : contrôleur : colonnes « Vendu » et « Marge » de l’Accueil, remplies', async ({
+  page,
+  request,
+}) => {
+  await monde(request);
+  await controleur(request, false);
+  await connecterAvec(page, LOGIN_K);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tout déplier' }).click();
+  for (const t of ['Vendu', 'Marge']) {
+    await page.getByRole('button', { name: 'Colonnes', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: t, exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('columnheader', { name: t, exact: true })).toBeVisible();
+  }
+  const ligne = page.getByRole('row').filter({ hasText: 'Étude P' });
+  await expect(ligne.getByRole('cell', { name: '10', exact: true })).toHaveCount(1);
+  await expect(ligne.getByRole('cell', { name: '6', exact: true })).toHaveCount(1);
 });

@@ -151,9 +151,10 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
     ).toEqual({});
   });
 
-  it('GCO-6-r4 : colonnes affichées, défauts et réglages, ordre fixe', () => {
+  it('GCO-6-r5 : colonnes affichées, défauts et réglages, ordre fixe', () => {
     // Défauts de D-227 (B) : Début et Fin seulement parmi les colonnes au choix.
     const toutes = {
+      ressources: true,
       planification: true,
       charge: true,
       vendu: true,
@@ -166,14 +167,12 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
       'nom',
       'debut',
       'fin',
-      'ressources',
     ]);
     expect(colonnesAffichees('projet', {}, { vendu: false })).toEqual([
       'wbs',
       'nom',
       'debut',
       'fin',
-      'ressources',
     ]);
     expect(colonnesAffichees('projet', { colonnes: toutes }, { vendu: true })).toEqual([
       'wbs',
@@ -216,17 +215,13 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
       'marge',
       'avancement',
     ]);
-    expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual([
-      'nom',
-      'debut',
-      'fin',
-      'ressources',
-    ]);
+    expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual(['nom', 'debut', 'fin']);
     expect(
       colonnesAffichees(
         'accueil',
         {
           colonnes: {
+            ressources: true,
             marge: true,
             charge: true,
             reel: true,
@@ -352,24 +347,18 @@ describe('Colonnes (GCO-5 à GCO-9)', () => {
 
 /*
  * colonne-ressources (D-238, SPEC §6 « Colonne Ressources » points 1 et 7, « Colonnes et défilement »
- * point 5) : colonne `ressources` juste après `fin`, cochée par défaut dans le Gantt d'un projet et
+ * point 5) : colonne `ressources` juste après `fin`, au choix, décochée par défaut (D-502), dans le Gantt d'un projet et
  * l'Accueil, absente du planning d'une ressource ; une clé absente du choix enregistré vaut le défaut.
  */
 describe('Colonne Ressources (CRS-4)', () => {
-  it('CRS-4 : défauts des deux vues, planning d’une ressource sans la colonne, choix enregistré', () => {
+  it('CRS-4-r1 : défauts des deux vues, planning d’une ressource sans la colonne, choix enregistré', () => {
     expect(colonnesAffichees('projet', {}, { vendu: true })).toEqual([
       'wbs',
       'nom',
       'debut',
       'fin',
-      'ressources',
     ]);
-    expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual([
-      'nom',
-      'debut',
-      'fin',
-      'ressources',
-    ]);
+    expect(colonnesAffichees('accueil', {}, { vendu: true })).toEqual(['nom', 'debut', 'fin']);
     expect(colonnesAffichees('ressource', {}, { vendu: true })).not.toContain('ressources');
     expect(colonnesDuMenu('ressource', { vendu: true }).map((c) => c.id)).not.toContain(
       'ressources',
@@ -382,7 +371,7 @@ describe('Colonne Ressources (CRS-4)', () => {
         'Ressources',
       );
     }
-    // Choix enregistré sans clé `ressources` : affichée ; `ressources: false` : masquée.
+    // Choix enregistré sans clé `ressources` : masquée (D-502) ; `ressources: false` : masquée.
     const sansCle = lireDisposition(
       stockage({ 'planersource.gantt.projet': '{"colonnes":{"charge":true}}' }),
       'projet',
@@ -392,7 +381,6 @@ describe('Colonne Ressources (CRS-4)', () => {
       'nom',
       'debut',
       'fin',
-      'ressources',
       'charge',
     ]);
     const masquee = lireDisposition(

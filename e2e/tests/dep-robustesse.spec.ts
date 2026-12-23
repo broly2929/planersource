@@ -7,6 +7,7 @@ import { loginAsAdmin } from './helpers.js';
 import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const MODE_ETAL = 'Étalé entre deux éléments';
 
@@ -106,7 +107,7 @@ test('E2E-811-r2 : « Modifier l’activité », parent changé sans enregistrer
   expect((await lireActivite(request, m.p, m.x.id)).parent_id).toBe(m.b1.id);
 });
 
-test('E2E-812-r1 : activité étalée, parent changé : « Après » et « Avant » sans le nouveau parent ni ses ancêtres, anciens ancêtres proposés, borne interdite vidée ; « Enregistrer » accepté ; Gantt à jour', async ({
+test('E2E-812-r2 : activité étalée, parent changé : « Après » et « Avant » sans le nouveau parent ni ses ancêtres, anciens ancêtres proposés, borne interdite vidée ; « Enregistrer » accepté ; Gantt à jour', async ({
   page,
   request,
 }) => {
@@ -145,6 +146,7 @@ test('E2E-812-r1 : activité étalée, parent changé : « Après » et « Avant
   ]);
   await calculer(request, [m.p]);
   await page.getByRole('tab', { name: 'Gantt' }).click();
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await page.locator('svg[data-zoom]').waitFor();
   await expect(page.locator(`svg [data-element-id="${m.x.id}"]`)).toHaveAttribute(
     'aria-label',

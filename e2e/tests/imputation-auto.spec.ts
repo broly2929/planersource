@@ -15,6 +15,7 @@ import { loginAsAdmin } from './helpers.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { nav, remettreAdminSeul6b } from './lot6b-helpers.js';
 import { adresseValidation } from './lot4c-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const CASE_TAUX = 'Charge depuis le taux';
 const CASE_AUTO = 'Imputation automatique';
@@ -135,10 +136,11 @@ test('E2E-1030-r2 : parcours : le chef coche la case dans le dialogue du Plannin
   await expect(cellule).toHaveText(attendu === 0 ? '' : String(attendu));
 });
 
-test('E2E-1031-r1 : dialogue « Modifier l’assignation » du Gantt : case cochée et enregistrée ; activité ETAL : case absente', async ({
+test('E2E-1031-r2 : dialogue « Modifier l’assignation » du Gantt : case cochée et enregistrée ; activité ETAL : case absente', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request);
   const r = await request.post(`/api/activites/${m.regul.id}/assignations`, {
     data: { ressource_id: m.alice.id, charge_assignee: 0, taux: 30, charge_depuis_taux: true },

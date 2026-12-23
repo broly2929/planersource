@@ -3,6 +3,7 @@ import { NOMS_MOIS } from '../plan-de-charge/exercice';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { api, ApiError } from '../api';
+import { deplaceEntreTemps, TEXTE_DEPLACE } from '../elementDeplace';
 import { useNomsUtilisateurs } from '../annuaire';
 import { Button } from '../components/Button';
 import { Chargement, Vide } from '../components/Etat';
@@ -95,6 +96,7 @@ const cle = (assignation: number, jour: string, demi: string) => `${assignation}
 const formaterJours = (demis: number) => nombreAffiche(demis / 2);
 
 function messageEchec(err: unknown): string {
+  if (deplaceEntreTemps(err)) return TEXTE_DEPLACE;
   if (err instanceof ApiError) {
     if (err.status === 403) return t('Vous n’avez pas le droit de modifier ces saisies.');
     if (err.status === 422 && err.code === 'jour_non_ouvre') {

@@ -6,6 +6,7 @@ import { E2E_ADMIN } from './credentials.js';
 import { preparer } from './lot1-helpers.js';
 import { activiteAvec } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const MARGE = 8;
 test.beforeEach(remettreAdminSeul6b);
@@ -19,10 +20,11 @@ const REGION: Record<Vue, string> = {
 
 for (const mode of ['clair', 'sombre']) {
   for (const largeur of [1440, 1024]) {
-    test(`E2E-984 : en-tête « Ressources » lisible en entier, ${mode}, ${largeur} px, Gantt du projet et de l'Accueil`, async ({
+    test(`E2E-984-r1 : en-tête « Ressources » lisible en entier, ${mode}, ${largeur} px, Gantt du projet et de l'Accueil`, async ({
       page,
       request,
     }) => {
+      await avecColonneRessources(page);
       const api = await preparer(request);
       const chef = await api.utilisateur('Chef EN', 'chef-en@example.test', 'chef_de_projet');
       const projet = await api.projet('P-EN', 'Projet EN', chef.id);

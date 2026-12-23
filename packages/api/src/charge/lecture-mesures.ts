@@ -8,7 +8,6 @@ import { lireParentsActivites } from '../planning/arbre-wbs.js';
 import { lireOtpActivitesProjets, lireOtpProjets } from '../planning/otp.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
-import { voitTaux } from '../droits/roles.js';
 import {
   lireTauxRessources,
   resoudreTaux,
@@ -365,8 +364,7 @@ export async function lireCoutsFins(
       };
     }),
     mesures: paires.map((p) => ({ ...p, ...valorisees.get(cle(p))!.vie })),
-    // D-433 point 5, SEC-144 : aucun taux individuel au contrôleur de gestion.
-    taux_du_jour: (voitTaux(acteur.role) ? idsRessources : []).map((id) => {
+    taux_du_jour: idsRessources.map((id) => {
       const t = taux.get(id)!;
       const r = resoudreTaux(t.propres, t.equipe, lecture);
       return { ressource_id: id, montant: r?.montant ?? null, source: r?.source ?? null };

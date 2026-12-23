@@ -5,7 +5,7 @@ import { api, ApiError } from '../api';
 import { BoutonIcone } from '../components/BoutonIcone';
 import { Button } from '../components/Button';
 import { Case } from '../components/Case';
-import { Confirmation } from '../components/Confirmation';
+import { Confirmation, messageRefusSuppression } from '../components/Confirmation';
 import { Dialog, useEnvoiEnCours, useFermeture } from '../components/Dialog';
 import { Chargement, Vide } from '../components/Etat';
 import { ChampDate } from '../components/ChampDate';
@@ -197,6 +197,13 @@ function FormulaireCalendrier({
   );
 }
 
+/** Refus de suppression d'un calendrier (SPEC §3, D-501) ; autres refus : textes communs. */
+function messageSuppression(err: unknown): string {
+  return err instanceof ApiError && err.status === 409
+    ? t('Suppression refusée : ce calendrier est celui par défaut ou il est encore utilisé.')
+    : messageRefusSuppression(err);
+}
+
 const COLONNES: Colonne<Calendrier>[] = [
   {
     titre: t('Nom'),
@@ -220,6 +227,28 @@ export function OngletCalendriers() {
     t('Impossible de charger les calendriers.'),
   );
   const [dialogue, setDialogue] = useState(false);
+  const [aModifier, setAModifier] = useState<Calendrier | null>(null);
+  const [aSupprimer, setASupprimer] = useState<Calendrier | null>(null);
+  const colonnes: Colonne<Calendrier>[] = [
+    ...COLONNES,
+    {
+      titre: t('Actions'),
+      cellule: (c) => (
+        <div className="flex gap-2">
+          <BoutonIcone
+            libelle={t('Modifier {0}', c.nom)}
+            icone={Pencil}
+            onClick={() => setAModifier(c)}
+          />
+          <BoutonIcone
+            libelle={t('Supprimer {0}', c.nom)}
+            icone={Trash2}
+            onClick={() => setASupprimer(c)}
+          />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -237,7 +266,7 @@ export function OngletCalendriers() {
       {etat.statut === 'ok' && etat.donnees.length > 0 && (
         <Table
           legende={t('Liste des calendriers')}
-          colonnes={COLONNES}
+          colonnes={colonnes}
           lignes={etat.donnees}
           cle={(c) => c.id}
         />
@@ -256,6 +285,35 @@ export function OngletCalendriers() {
           }}
         />
       </Dialog>
+      {aModifier && (
+        <Dialog
+          ouvert
+          onOuvertChange={(o) => !o && setAModifier(null)}
+          titre={t('Modifier {0}', aModifier.nom)}
+          description={t('Modifiez le nom, les jours travaillés et les congés prévisionnels.')}
+        >
+          <FormulaireCalendrier
+            calendrier={aModifier}
+            onAnnuler={() => setAModifier(null)}
+            onCree={() => {
+              setAModifier(null);
+              charger();
+            }}
+          />
+        </Dialog>
+      )}
+      {aSupprimer && (
+        <Confirmation
+          nom={aSupprimer.nom}
+          action={() => api(`/api/calendriers/${aSupprimer.id}`, { method: 'DELETE' })}
+          messageErreur={messageSuppression}
+          onSucces={() => {
+            setASupprimer(null);
+            charger();
+          }}
+          onAnnuler={() => setASupprimer(null)}
+        />
+      )}
     </div>
   );
 }
@@ -603,6 +661,7 @@ export function CalendrierDetail({ id }: { id: string }) {
             <Confirmation
               nom={suppression.nom}
               action={() => api(suppression.chemin, { method: 'DELETE' })}
+              messageErreur={suppression.retour ? messageSuppression : messageRefusSuppression}
               onSucces={() => {
                 const retour = suppression.retour;
                 setSuppression(null);

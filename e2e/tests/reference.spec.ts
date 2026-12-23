@@ -259,7 +259,7 @@ test('E2E-874-r1 : « Exporter (CSV) » : fichier téléchargé conforme au tabl
   );
 });
 
-test('E2E-875-r2 : leader : onglets « Plan de charge » et « Analyse des écarts », aucun montant ; ressource : pas de Pilotage', async ({
+test('E2E-875-r3 : leader : onglets « Plan de charge », « Analyse des écarts » et « Sur mesure », aucun montant ; ressource : pas de Pilotage', async ({
   page,
   request,
 }) => {
@@ -270,7 +270,11 @@ test('E2E-875-r2 : leader : onglets « Plan de charge » et « Analyse des écar
   await connecterAvec(page, `leader-${s}@ref.test`);
   await page.goto(ADRESSE);
   // Révision r1 (D-271) : assertion qui attend le rendu (allTextContents ne réessaie pas).
-  await expect(page.getByRole('tab')).toHaveText(['Plan de charge', 'Analyse des écarts']);
+  await expect(page.getByRole('tab')).toHaveText([
+    'Plan de charge',
+    'Analyse des écarts',
+    'Sur mesure',
+  ]);
   await choisirProjet(page, `Projet ${s}`);
   await expect(ligne(page, `1 Étude ${s}`)).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Enregistrer une référence' })).toBeVisible();

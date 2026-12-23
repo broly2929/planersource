@@ -5,6 +5,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 import { preparer } from './lot1-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const CASE_TAUX = 'Charge depuis le taux';
 const CASE_AUTO = 'Imputation automatique';
@@ -97,14 +99,16 @@ test('E2E-1033 : dialogue d’assignation du Planning : case « Imputation autom
   }
 });
 
-test('E2E-1034 : dialogues « Modifier l’assignation » du Gantt et de l’Accueil : case absente en ETAL, présente en REGUL', async ({
+test('E2E-1034-r1 : dialogues « Modifier l’assignation » du Gantt et de l’Accueil : case absente en ETAL, présente en REGUL', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request, true);
   await loginAsAdmin(page);
   for (const adresse of [`/projets/${m.projet.id}?onglet=gantt`, '/']) {
     await page.goto(adresse);
+    if (adresse === '/') await deplierTout(page);
     for (const [activite, presente] of [
       ['Pilotage', true],
       ['Qualité', false],

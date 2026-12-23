@@ -1,10 +1,11 @@
 // Captures de gantt-colonnes, tranche 1 (D-212 (6)), sans assertion : E2E-538. Trois vues à deux zones, 1440 et
 // 1024 px de large, 900 px de haut, 61 lignes, zones défilées à mi-hauteur ; séparateur focalisé.
-import { expect, test, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 import { cheminCapture } from './captures.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await remettreAdminSeul6b();
@@ -27,7 +28,7 @@ async function defilerAMiHauteur(page: Page, region: string) {
   );
 }
 
-test('E2E-538-r1 : captures des trois vues (1440 et 1024 px) et du séparateur focalisé', async ({
+test('E2E-538-r2 : captures des trois vues (1440 et 1024 px) et du séparateur focalisé', async ({
   page,
   request,
 }) => {
@@ -57,7 +58,7 @@ test('E2E-538-r1 : captures des trois vues (1440 et 1024 px) et du séparateur f
       await page.goto(adresses[vue]);
       await page.locator('svg[data-zoom]').waitFor();
       if (vue === 'accueil') {
-        await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible(); // D-218 (4), (9)
+        await deplierTout(page); // D-502
         await page.getByText('Tâche B', { exact: true }).first().waitFor();
       }
       await defilerAMiHauteur(page, REGIONS[vue]);

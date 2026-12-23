@@ -69,7 +69,7 @@ async function glisserVers(page: Page, depart: Locator, cible: Locator, fy: numb
   await page.mouse.up();
 }
 
-test('E2E-209-r3 captures du lot 3f-2 : menu contextuel et captures pour la séance UX', async ({
+test('E2E-209-r4 captures du lot 3f-2 : menu contextuel et captures pour la séance UX', async ({
   page,
   request,
 }) => {
@@ -102,7 +102,10 @@ test('E2E-209-r3 captures du lot 3f-2 : menu contextuel et captures pour la séa
     // Focus clavier (Tab) pour que le contour de focus visible apparaisse.
     await page.getByRole('checkbox', { name: 'Initiales', exact: true }).focus();
     // Révision -r2 (D-216 (3)) : le bouton « Colonnes » s'insère entre « Initiales » et « Copier ».
+    // Révision D-504 : « Tout déplier » s'insère entre « Colonnes » et « Copier ».
     await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Tout déplier', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(copier).toBeFocused();
     await page.screenshot({

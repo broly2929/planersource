@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { connecterAvec } from './lot1-helpers.js';
 import { cheminCapture } from './captures.js';
 import { activiteAvec, calculer, jalonAvec, monde3b, sousProjet } from './lot3b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const LARGEURS = [1440, 1024];
 
@@ -23,7 +24,7 @@ async function photographier(page: Page, nom: string) {
   }
 }
 
-test('E2E-278-r1 : captures de REX-3b (sans assertion fonctionnelle)', async ({
+test('E2E-278-r2 : captures de REX-3b (sans assertion fonctionnelle)', async ({
   page,
   request,
 }) => {
@@ -41,7 +42,7 @@ test('E2E-278-r1 : captures de REX-3b (sans assertion fonctionnelle)', async ({
 
   // Gantt du projet : un geste (contour, « Annuler » actif), boutons-noms, crayon du sous-projet.
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto(`/projets/${m.projet.id}?onglet=gantt`);
+  await page.goto(`/projets/${m.projet.id}?onglet=gantt&zoom=semaine`);
   const barre = page.locator(`svg [data-element-id="${a.id}"]`);
   const b = (await barre.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -54,9 +55,10 @@ test('E2E-278-r1 : captures de REX-3b (sans assertion fonctionnelle)', async ({
 
   // Accueil déplié : boutons-noms et crayons.
   await page.goto('/');
+  await deplierTout(page); // D-502 : replié au chargement
   await expect(
     page.getByRole('button', { name: `Replier Projet E2E278`, exact: true }),
-  ).toBeVisible(); // D-218 (4), (9) : déplié au chargement
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tâche 278', exact: true })).toBeVisible();
   await photographier(page, 'accueil');
 });

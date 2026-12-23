@@ -36,12 +36,31 @@ export async function creerAffectation(
   par: number,
   d: NouvelleAffectation,
 ): Promise<Affectation> {
+  return (await inserer(db, par, d, ''))!;
+}
+
+/** Comme `creerAffectation` ; null, rien d'écrit, si la ressource est déjà affectée (écriture concurrente comprise). */
+export function creerAffectationSiAbsente(
+  db: Db,
+  par: number,
+  d: NouvelleAffectation,
+): Promise<Affectation | null> {
+  return inserer(db, par, d, 'ON CONFLICT (projet_id, ressource_id) DO NOTHING');
+}
+
+async function inserer(
+  db: Db,
+  par: number,
+  d: NouvelleAffectation,
+  conflit: '' | 'ON CONFLICT (projet_id, ressource_id) DO NOTHING',
+): Promise<Affectation | null> {
   const { rows } = await db.query<Affectation>(
     `INSERT INTO affectation_projet (projet_id, ressource_id, taux, date_debut, date_fin)
-     VALUES ($1, $2, $3, $4, $5) RETURNING ${COLONNES}`,
+     VALUES ($1, $2, $3, $4, $5) ${conflit} RETURNING ${COLONNES}`,
     [d.projet_id, d.ressource_id, d.taux, d.date_debut, d.date_fin],
   );
-  const affectation = rows[0]!;
+  const affectation = rows[0];
+  if (!affectation) return null;
   await enregistrer(db, {
     utilisateurId: par,
     entite: 'affectation',

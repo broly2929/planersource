@@ -36,6 +36,8 @@ import { arretesRoutes } from './routes/arretes.js';
 import { parametresRoutes } from './routes/parametres.js';
 import { creerCacheParametres, type CacheParametres } from './parametres/cache.js';
 import { modelesVueRoutes } from './routes/modeles-vue.js';
+import { surMesureRoutes } from './routes/sur-mesure.js';
+import { vuesSurMesureRoutes } from './routes/vues-sur-mesure.js';
 import { planDeChargeRoutes } from './routes/plan-de-charge.js';
 import { ressourcePlanningRoutes } from './routes/ressource-planning.js';
 import { projetsRoutes } from './routes/projets.js';
@@ -79,7 +81,8 @@ export type PointCourse =
   | 'assignation-creation'
   | 'assignation-creation-ecriture'
   | 'assignation-equipe'
-  | 'assignation-modification';
+  | 'assignation-modification'
+  | 'element-deplacement';
 
 export interface AppDeps {
   pool: pg.Pool;
@@ -233,6 +236,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => parametresRoutes(instance, deps, sessionsOrigine));
   app.register(async (instance) => arretesRoutes(instance, deps));
   app.register(async (instance) => modelesVueRoutes(instance, deps));
+  app.register(async (instance) => surMesureRoutes(instance, deps));
+  app.register(async (instance) => vuesSurMesureRoutes(instance, deps));
   app.register(async (instance) => exportImputationsRoutes(instance, deps));
   app.register(async (instance) => exportCoutsRoutes(instance, deps));
   app.register(async (instance) => ressourcePlanningRoutes(instance, deps));

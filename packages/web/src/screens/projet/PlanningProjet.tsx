@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
+import { deplaceEntreTemps, TEXTE_DEPLACE } from '../../elementDeplace';
 import { useAnnuaire, useNomsUtilisateurs } from '../../annuaire';
 import { BoutonIcone } from '../../components/BoutonIcone';
 import { Button } from '../../components/Button';
@@ -24,7 +25,7 @@ import { Field } from '../../components/Field';
 import { Notification } from '../../components/Notification';
 import { Select } from '../../components/Select';
 import { Table } from '../../components/Table';
-import { navigate } from '../../router';
+import { Link, navigate } from '../../router';
 import { libelleType, SelectTypeDependance } from '../../typesDependance';
 import {
   FormulaireDialogue,
@@ -39,10 +40,10 @@ import { parentChange } from '../../saisieActivites';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
 import { candidatsAssignation } from '../../bornesAffectation';
 import { FormulaireAssignation } from './ChargeActivite';
-import { FormulaireDeplacement } from './FormulaireDeplacement';
+import { FormulaireDeplacement, type ProjetArrivee } from './FormulaireDeplacement';
 import { inverseLigne } from '../../gantt/annulation';
 import type { PileAnnulation } from './annulation';
-import { useVoitMontants } from '../../droits';
+import { useMenuControleur, useVoitMontants } from '../../droits';
 import {
   ChampChargeVendue,
   ChampDuree,
@@ -301,6 +302,13 @@ export function PlanningProjet({
   const [erreurAction, setErreurAction] = useState<string | null>(null);
   // D-494 : résultat de l'assignation d'une équipe, effacé au geste suivant
   const [succesEquipe, setSuccesEquipe] = useState<string | null>(null);
+  // D-503 : élément passé dans un autre projet ; annoncé dans le projet quitté seulement, jusqu'au geste suivant
+  const [parti, setParti] = useState<{ depuis: number; nom: string; vers: ProjetArrivee } | null>(
+    null,
+  );
+  // Focus à la fermeture du dialogue « Déplacer » : le lien si l'élément est parti, sinon son bouton.
+  const lienParti = useRef<HTMLSpanElement>(null);
+  const vientDePartir = useRef(false);
   // Après Monter ou Descendre (D-123 (2)) : ligne repérée 2 s, annonce, bouton à refocaliser.
   const [deplacee, setDeplacee] = useState<number | null>(null);
   const [annonce, setAnnonce] = useState('');
@@ -313,10 +321,12 @@ export function PlanningProjet({
     setFocusBouton(null);
   }, [focusBouton, planning]);
 
+  const controleur = useMenuControleur();
   const lignes = planning.statut === 'ok' ? planning.donnees : [];
   const nomElement = (id: number) => lignes.find((l) => l.id === id)?.nom ?? '…';
-  // Activités MAN sans enfant : accès au planning manuel, pour tout lecteur.
+  // Activités MAN sans enfant : accès au planning manuel, pour tout lecteur sauf le contrôleur, à qui la page est fermée.
   const estManuelFeuille = (l: Ligne) =>
+    !controleur &&
     l.type === 'activite' &&
     !lignes.some((e) => e.parent_id === l.id) &&
     activites.statut === 'ok' &&
@@ -345,6 +355,7 @@ export function PlanningProjet({
   };
   const apres = () => {
     setSuccesEquipe(null);
+    setParti(null);
     fermer();
     rechargerTout();
   };
@@ -392,7 +403,8 @@ export function PlanningProjet({
       minuterie.current = setTimeout(() => setDeplacee(null), 2000);
     } catch (err) {
       setErreurAction(
-        (err instanceof ApiError && err.status === 422 && texteRefusCode(err, 'element')) ||
+        (deplaceEntreTemps(err) && TEXTE_DEPLACE) ||
+          (err instanceof ApiError && err.status === 422 && texteRefusCode(err, 'element')) ||
           t('Déplacement impossible pour le moment. Réessayez.'),
       );
     }
@@ -524,7 +536,11 @@ export function PlanningProjet({
                       <BoutonIcone
                         libelle={t('Déplacer {0}', l.nom)}
                         icone={FolderInput}
-                        onClick={() => setDialogue({ kind: 'deplacer', ligne: l })}
+                        data-bouton={`deplacer-${l.id}`}
+                        onClick={() => {
+                          vientDePartir.current = false;
+                          setDialogue({ kind: 'deplacer', ligne: l });
+                        }}
                       />
                       {l.type === 'activite' && (
                         <BoutonIcone
@@ -574,6 +590,16 @@ export function PlanningProjet({
           <Notification type="erreur">{t('Impossible de charger le planning.')}</Notification>
         )}
         {succesEquipe && <Notification type="succes">{succesEquipe}</Notification>}
+        {parti?.depuis === projetId && (
+          <Notification type="succes">
+            {t('{0} est maintenant dans {1}.', parti.nom, parti.vers.libelle)}{' '}
+            <span ref={lienParti}>
+              <Link to={`/projets/${parti.vers.id}`} className="underline">
+                {t('Ouvrir ce projet')}
+              </Link>
+            </span>
+          </Notification>
+        )}
         {erreurAction && <Notification type="erreur">{erreurAction}</Notification>}
         {assignations.statut === 'erreur' && (
           <Notification type="erreur">{t('Impossible de charger les assignations.')}</Notification>
@@ -699,15 +725,30 @@ export function PlanningProjet({
         <Dialog
           sansGarde
           ouvert
+          focusRetour={() =>
+            vientDePartir.current
+              ? (lienParti.current?.querySelector('a') ?? null)
+              : document.querySelector<HTMLElement>(`[data-bouton="deplacer-${dialogue.ligne.id}"]`)
+          }
           onOuvertChange={(o) => !o && fermer()}
           titre={t('Déplacer {0}', dialogue.ligne.nom)}
-          description={t('Choisissez l’activité parente de {0}.', dialogue.ligne.nom)}
+          description={t('Choisissez le projet et l’activité parente de {0}.', dialogue.ligne.nom)}
         >
           <FormulaireDeplacement
+            projetId={projetId}
             ligne={dialogue.ligne}
             lignes={lignes}
-            onSucces={() => {
+            onSucces={(arrivee) => {
+              if (arrivee) {
+                // un geste antérieur peut porter sur un élément parti : la pile est vidée
+                pile.vider();
+                vientDePartir.current = true;
+                apres();
+                setParti({ depuis: projetId, nom: dialogue.ligne.nom, vers: arrivee });
+                return;
+              }
               pile.empiler(inverseLigne(dialogue.ligne));
+              setParti(null);
               fermer();
               chargerPlanning();
             }}

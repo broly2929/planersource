@@ -10,7 +10,8 @@ import { Field } from '../../components/Field';
 import { Notification } from '../../components/Notification';
 import { Select } from '../../components/Select';
 import type { LienExterne } from '../../gantt/reperes';
-import { candidatsDependance, type LigneArbo, type OptionListe } from '../../saisieActivites';
+import { projetsDependance, type ProjetListe } from '../../projets/projetsOuverts';
+import { candidatsDependance, type LigneArbo } from '../../saisieActivites';
 import { libelleType, SelectTypeDependance } from '../../typesDependance';
 import { messageErreur, useListe } from './commun';
 import { FormulaireModifDependance } from './FormulairesEdition';
@@ -23,13 +24,6 @@ interface Dep {
   delai: number;
   /** Lien vers un autre projet (D-305) : l'autre extrémité n'est pas dans la liste de ce projet. */
   externe?: LienExterne;
-}
-interface ProjetListe {
-  id: number;
-  code: string;
-  nom: string;
-  parent_id: number | null;
-  clos?: boolean;
 }
 type Sens = 'predecesseur' | 'successeur';
 
@@ -77,7 +71,7 @@ export function useDependancesActivite(
       d.externe ? (d.externe.autre?.nom ?? t('un autre projet')) : nom(d.predecesseur_id),
       nom(d.successeur_id),
     );
-  const optionsProjets = optionsProjetsDependance(
+  const optionsProjets = projetsDependance(
     projetId,
     projets.statut === 'ok' ? projets.donnees : [],
     modeles.statut === 'ok' ? modeles.donnees : [],
@@ -104,34 +98,6 @@ export function useDependancesActivite(
     suppression,
     setSuppression,
   };
-}
-/**
- * Liste « Projet » (SPEC §6 « Saisie des activités » 2) : le projet courant, puis les autres projets lisibles
- * hors modèles, hors clos et hors sous-projets d'un projet clos, par code. Courant modèle ou clos : lui seul.
- */
-function optionsProjetsDependance(
-  courantId: number,
-  projets: ProjetListe[],
-  modeles: ProjetListe[],
-): OptionListe[] {
-  const libelle = (p: ProjetListe) => ({ value: String(p.id), label: `${p.code} — ${p.nom}` });
-  const parId = new Map(projets.map((p) => [p.id, p]));
-  const sousClos = (p: ProjetListe): boolean => {
-    for (
-      let c: ProjetListe | undefined = p;
-      c;
-      c = c.parent_id ? parId.get(c.parent_id) : undefined
-    ) {
-      if (c.clos) return true;
-    }
-    return false;
-  };
-  const courant = parId.get(courantId) ?? modeles.find((m) => m.id === courantId);
-  const exclu = !courant || !parId.has(courantId) || sousClos(courant);
-  const autres = exclu ? [] : projets.filter((p) => p.id === courantId || !sousClos(p));
-  const liste = exclu ? (courant ? [courant] : []) : autres;
-  if (liste.length === 0) return [{ value: String(courantId), label: t('Projet courant') }];
-  return [...liste].sort((a, b) => a.code.localeCompare(b.code)).map(libelle);
 }
 
 export type DependancesCtl = ReturnType<typeof useDependancesActivite>;

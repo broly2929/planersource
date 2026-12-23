@@ -2,7 +2,7 @@
 // Base « administrateur seul » avant et après ; les utilisateurs sont créés par l'API sauf là où
 // l'écran est l'objet du test (E2E-678 : case dans « Modifier <nom> » ; E2E-680 : « Nouvel utilisateur »).
 import { expect, test, type Page } from '@playwright/test';
-import { loginAsAdmin } from './helpers.js';
+import { loginAsAdmin, ouvrirPreferences } from './helpers.js';
 import { connecterAvec, MOT_DE_PASSE, preparer } from './lot1-helpers.js';
 import { remettreAdminSeul6b } from './lot6b-helpers.js';
 
@@ -83,7 +83,7 @@ test('E2E-678 : case cochée dans « Modifier <nom> » → page « Changez votre
   await expect(dialog.getByRole('checkbox', { name: CASE })).not.toBeChecked();
 });
 
-test('E2E-679 : « Changer mon mot de passe » depuis la barre latérale : confirmation différente sans envoi, actuel incorrect, succès', async ({
+test('E2E-679-r1 : « Changer mon mot de passe » depuis la barre latérale : confirmation différente sans envoi, actuel incorrect, succès', async ({
   page,
   request,
 }) => {
@@ -97,6 +97,7 @@ test('E2E-679 : « Changer mon mot de passe » depuis la barre latérale : confi
     if (r.method() === 'POST' && r.url().includes('/api/auth/mot-de-passe')) envois.push(r.url());
   });
 
+  await ouvrirPreferences(page);
   await page
     .locator('aside')
     .getByRole('button', { name: 'Changer mon mot de passe', exact: true })

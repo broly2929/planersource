@@ -166,7 +166,7 @@ function Feuille({
   const suffixe = ressourceId === null ? '' : `&ressource_id=${ressourceId}`;
   const [vue, setVue] = useState<Vue | null>(null);
   const [erreurChargement, setErreurChargement] = useState(false);
-  const [absences, setAbsences] = useState<Map<string, Motif>>(new Map());
+  const [absences, setAbsences] = useState<Map<string, Motif | null>>(new Map());
   const [saisie, setSaisie] = useState<Saisie>({});
   const [retour, setRetour] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(null);
   const [enCours, setEnCours] = useState(false);

@@ -7,6 +7,8 @@ import { E2E_ADMIN } from './credentials.js';
 import { connecterAvec, preparer } from './lot1-helpers.js';
 import { activiteAvec, calculer, jalonAvec } from './lot3b-helpers.js';
 import { chefLecteur, remettreAdminSeul6b } from './lot6b-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
+import { avecColonneRessources } from './colonnes-completes.js';
 
 const J06 = '2027-01-06T10:00:00';
 const TOLERANCE = 0.5;
@@ -108,8 +110,8 @@ const adresse = (m: Monde, v: Vue) =>
 
 async function attendre(page: Page, v: Vue, texte = v === 'ressource' ? '1 Tâche R' : 'Tâche R') {
   await page.locator('svg[data-zoom]').waitFor();
-  if (v === 'accueil') {
-    await expect(page.getByRole('button', { name: /^Replier / }).first()).toBeVisible();
+  if (v !== 'ressource') {
+    await deplierTout(page); // D-502, D-504
   }
   await expect(zoneTableau(page, v).getByText(texte, { exact: true }).first()).toBeVisible();
 }
@@ -145,10 +147,11 @@ async function verifierContenu(page: Page, v: Vue) {
   await expect(await cellule(page, v, 'Jalon J')).toHaveText('');
 }
 
-test('E2E-650 : Gantt d’un projet, administrateur : colonne Ressources par défaut après Fin, initiales ou nom, tri par nom, infobulles ; parent et jalon vides', async ({
+test('E2E-650-r2 : Gantt d’un projet, administrateur : colonne Ressources affichée après Fin, initiales ou nom, tri par nom, infobulles ; parent et jalon vides', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request, 'E2E650');
   await connecterAdmin(page);
   await ouvrir(page, m, 'projet');
@@ -163,10 +166,11 @@ test('E2E-650 : Gantt d’un projet, administrateur : colonne Ressources par dé
   expect(Math.abs(largeur - 96)).toBeLessThanOrEqual(1);
 });
 
-test('E2E-651 : parcours par l’écran : créer l’assignation dans l’onglet Planning, la modifier depuis l’initiale du Gantt (charge 4), effets lus à l’écran', async ({
+test('E2E-651-r1 : parcours par l’écran : créer l’assignation dans l’onglet Planning, la modifier depuis l’initiale du Gantt (charge 4), effets lus à l’écran', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request, 'E2E651', false);
   await connecterAdmin(page);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -221,10 +225,11 @@ test('E2E-651 : parcours par l’écran : créer l’assignation dans l’onglet
   ).toHaveValue('4');
 });
 
-test('E2E-652 : Accueil, projet déplié : même contenu ; clic, enregistrement, Accueil rechargé, infobulle mise à jour', async ({
+test('E2E-652-r1 : Accueil, projet déplié : même contenu ; clic, enregistrement, Accueil rechargé, infobulle mise à jour', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request, 'E2E652');
   await connecterAdmin(page);
   await ouvrir(page, m, 'accueil');
@@ -245,10 +250,11 @@ test('E2E-652 : Accueil, projet déplié : même contenu ; clic, enregistrement,
   await expect(apres).toHaveText(TEXTE_TACHE_R);
 });
 
-test('E2E-653 : chef de projet sans droit d’écriture : infobulles présentes, aucun bouton dans la colonne, dans les deux vues', async ({
+test('E2E-653-r1 : chef de projet sans droit d’écriture : infobulles présentes, aucun bouton dans la colonne, dans les deux vues', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   const m = await monde(request, 'E2E653');
   const email = await chefLecteur(request, m.projet.id, 'E653');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -267,7 +273,7 @@ test('E2E-653 : chef de projet sans droit d’écriture : infobulles présentes,
   }
 });
 
-test('E2E-654-r1 : menu « Colonnes » : « Ressources » après « Fin », cochée par défaut, décochée absente et conservée, rétablie ; absente du planning d’une ressource', async ({
+test('E2E-654-r2 : menu « Colonnes » : « Ressources » après « Fin », décochée par défaut (D-502), cochée affichée et conservée, masquée par « Rétablir » ; absente du planning d’une ressource', async ({
   page,
   request,
 }) => {
@@ -280,17 +286,17 @@ test('E2E-654-r1 : menu « Colonnes » : « Ressources » après « Fin », coch
     const titres = (await items.allTextContents()).map((t) => t.trim());
     expect(titres[titres.indexOf('Fin') + 1], `${v} : après Fin`).toBe('Ressources');
     const element = menu(page).getByRole('menuitemcheckbox', { name: 'Ressources', exact: true });
-    await expect(element).toHaveAttribute('aria-checked', 'true');
+    await expect(element).toHaveAttribute('aria-checked', 'false');
     await element.click();
     await page.keyboard.press('Escape');
-    expect(await entetes(page, v)).not.toContain('Ressources');
-    await expect(zoneTableau(page, v).getByTitle('Alice Bernard — 2,5 j')).toHaveCount(0);
+    expect(await entetes(page, v)).toContain('Ressources');
+    await expect(zoneTableau(page, v).getByTitle('Alice Bernard — 2,5 j')).toHaveCount(1);
     await page.reload();
     await attendre(page, v);
-    expect(await entetes(page, v), `${v} : conservée au rechargement`).not.toContain('Ressources');
+    expect(await entetes(page, v), `${v} : conservée au rechargement`).toContain('Ressources');
     await boutonColonnes(page).click();
     await menu(page).getByRole('menuitem', { name: RETABLIR, exact: true }).click();
-    await expect.poll(() => entetes(page, v)).toContain('Ressources');
+    await expect.poll(() => entetes(page, v)).not.toContain('Ressources');
     await page.keyboard.press('Escape');
   }
   await ouvrir(page, m, 'ressource', 1440);
@@ -303,10 +309,11 @@ test('E2E-654-r1 : menu « Colonnes » : « Ressources » après « Fin », coch
   expect(titres).not.toContain('Ressources');
 });
 
-test('E2E-655-r1 : pas de case « Recalcul automatique » ; modification par une initiale : aucun calcul, bandeau « Planning à recalculer » (D-318)', async ({
+test('E2E-655-r2 : pas de case « Recalcul automatique » ; modification par une initiale : aucun calcul, bandeau « Planning à recalculer » (D-318)', async ({
   page,
   request,
 }) => {
+  await avecColonneRessources(page);
   // Révision D-318 (règle (c), SPEC « Calcul global » point 8) : recalcul automatique retiré ; assertion d'absence.
   const m = await monde(request, 'E2E655');
   await connecterAdmin(page);
@@ -334,10 +341,11 @@ test('E2E-655-r1 : pas de case « Recalcul automatique » ; modification par une
 });
 
 for (const v of ['projet', 'accueil'] as const) {
-  test(`E2E-656-r1 (${v}) : critère 3b point 15 (a) à (c) à 1440 et 1024 px, colonnes par défaut dont Ressources`, async ({
+  test(`E2E-656-r2 (${v}) : critère 3b point 15 (a) à (c) à 1440 et 1024 px, colonnes par défaut et Ressources`, async ({
     page,
     request,
   }) => {
+    await avecColonneRessources(page);
     const m = await monde(request, `E2E656${v === 'projet' ? 'P' : 'A'}`);
     await connecterAdmin(page);
     for (const largeur of [1440, 1024]) {
@@ -400,6 +408,10 @@ for (const v of ['projet', 'accueil'] as const) {
       ).toBeLessThanOrEqual(pageLarge.client);
       await boutonColonnes(page).click();
       await menu(page).getByRole('menuitem', { name: RETABLIR, exact: true }).click();
+      await page.keyboard.press('Escape');
+      // D-502 : « Rétablir » masque Ressources ; recochée pour la largeur suivante.
+      await boutonColonnes(page).click();
+      await menu(page).getByRole('menuitemcheckbox', { name: 'Ressources', exact: true }).click();
       await page.keyboard.press('Escape');
     }
   });

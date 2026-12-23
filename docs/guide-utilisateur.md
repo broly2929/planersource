@@ -120,16 +120,16 @@ Chaque règle de ce guide est reprise de `SPEC.md`, avec le renvoi entre parenth
 
 ## 8. Gantt
 
-- Affichage : arborescence WBS à gauche, barres à droite, jalons en losange, liens en flèches, trait vertical à la date du jour ; zoom jour, semaine, mois (§6, Affichage).
-- Gestes à la souris : glisser une barre, poignées gauche et droite, glisser d'une barre à une autre pour créer une dépendance FD de délai 0, clic sur un lien, glisser une ligne pour changer l'ordre WBS ou le parent (§6, Affichage).
+- Affichage : arborescence WBS à gauche, barres à droite, jalons en losange, liens en flèches, trait vertical à la date du jour ; zoom jour, semaine, mois (§6, Affichage). À l'ouverture (D-502) : vue au mois, initiales des ressources à côté des barres, colonne « Ressources » masquée (menu « Colonnes » pour l'afficher) ; sur l'Accueil, projets repliés, « Tout déplier » montre les activités ; dans le Gantt d'un projet, sous-activités repliées, à ouvrir une par une par la flèche devant le nom ou par « Tout déplier » (D-504).
+- Gestes à la souris, en vue Jour ou Semaine seulement (pas en vue Mois, celle de l'ouverture) : glisser une barre, poignées gauche et droite, glisser d'une barre à une autre pour créer une dépendance FD de délai 0, clic sur un lien, glisser une ligne pour changer l'ordre WBS ou le parent (§6, Affichage).
   - Glisser une barre modifie le début validé (START, STARR, FDUR, DDUR) ou décale la fenêtre entière (REGUL) ; la poignée droite modifie la fin validée (ALAP, REGUL) ou la durée validée (FDUR, DDUR) ; la poignée gauche modifie le début validé (REGUL) (§6, Affichage).
   - Non déplaçables : ASAP, MAN, jalons, parents, activités closes, projet non modifiable (§6, Édition, point 4).
 - Après un geste sans recalcul, la barre garde un contour à la date validée et le bandeau « Planning à recalculer » s'affiche (§6, Édition, point 4).
 - Double-clic ou Entrée sur une barre : « Modifier l'activité » ou « Modifier le jalon », pour qui écrit (§6, Édition, point 9).
 - Menu contextuel : créer une activité, un jalon, une sous-activité (§6, Affichage).
-- Tableau : colonnes au choix par le menu « Colonnes », largeurs réglables, mémorisées dans le navigateur par vue ; « Rétablir l'affichage par défaut » (§6, Colonnes et défilement). Colonnes affichées au départ (D-227, D-238) : Gantt d'un projet WBS, Nom, Début, Fin, Ressources ; Accueil Nom, Début, Fin, Ressources (plus de colonne Code, D-285) ; planning d'une ressource Activité, Début, Fin (D-430 : plus de colonne Projet ; le nom de l'activité ouvre le Gantt de son projet sur le dialogue de l'activité). Les autres, Drapeaux comprise, se cochent par le menu. Votre choix est gardé dans le navigateur : il survit au rechargement, au passage par un autre écran et, pour le Gantt d'un projet, au changement de projet.
+- Tableau : colonnes au choix par le menu « Colonnes », largeurs réglables, mémorisées dans le navigateur par vue ; « Rétablir l'affichage par défaut » (§6, Colonnes et défilement). Colonnes affichées au départ (D-227, D-238, D-502) : Gantt d'un projet WBS, Nom, Début, Fin ; Accueil Nom, Début, Fin (plus de colonne Code, D-285) ; planning d'une ressource Activité, Début, Fin (D-430 : plus de colonne Projet ; le nom de l'activité ouvre le Gantt de son projet sur le dialogue de l'activité). Les autres, Drapeaux comprise, se cochent par le menu. Votre choix est gardé dans le navigateur : il survit au rechargement, au passage par un autre écran et, pour le Gantt d'un projet, au changement de projet.
 - Colonne « Ressources » (Gantt d'un projet et Accueil, lignes d'activités sans sous-activité) : une entrée par assignation, séparées par une virgule : les initiales de la ressource, ou son nom si elle n'en a pas. L'infobulle donne « nom — charge j ». Si vous écrivez sur le projet, chaque entrée est un bouton « Modifier l'assignation de <ressource> à <activité> » : il ouvre le dialogue « Modifier l'assignation » du Planning (charge et taux préremplis). Après l'enregistrement, le Gantt est rechargé et le bandeau « Planning à recalculer » s'affiche (D-318 : plus de recalcul automatique) ; sur l'Accueil, l'écran est rechargé. Sans droit d'écriture, les entrées restent du texte avec infobulle. Toutes colonnes cochées, le tableau peut défiler horizontalement dans sa zone (§6, Colonne Ressources, D-238).
-- L'Accueil affiche le Gantt global ; les projets y sont dépliés et les initiales affichées par défaut (§6, Accueil ; Retouches REX-6, point 4).
+- L'Accueil affiche le Gantt global ; les projets y sont repliés (« Tout déplier » montre les activités) et les initiales affichées par défaut (§6, Accueil ; D-502).
 - Date client sur l'Accueil (D-369) : pour un jalon d'un projet que vous écrivez (administrateur, leader métier, chef du projet), l'Accueil montre, comme le Gantt du projet, un losange en contour à la date client, l'écart « +N j », « −N j » ou « 0 j » à droite, et le badge « Client » dans la colonne Drapeaux quand l'engagement est dépassé ; la plage du calendrier s'étend à la date client. Sans droit d'écriture sur le projet, rien n'est affiché. La vue « Planning de <ressource> » n'a pas de jalon (§6, Accueil : Gantt global, point 12).
 
 ## 9. Coûts : taux journalier, OTP, calcul et export
@@ -166,7 +166,7 @@ Chaque règle de ce guide est reprise de `SPEC.md`, avec le renvoi entre parenth
 
 ## 11. Changement de mot de passe
 
-- Tout utilisateur change son mot de passe : bouton « Changer mon mot de passe » dans le pied de la barre latérale, sous son nom. Le dialogue demande le mot de passe actuel, le nouveau et sa confirmation ; le nouveau doit différer de l'actuel, sans autre contrainte. À la réussite, une notification « Mot de passe changé. » s'affiche et les sessions ouvertes ailleurs avec ce compte sont fermées (SPEC §8).
+- Tout utilisateur change son mot de passe : en bas de la barre latérale, « Préférences », puis « Changer mon mot de passe » (D-500). Le dialogue demande le mot de passe actuel, le nouveau et sa confirmation ; le nouveau doit différer de l'actuel, sans autre contrainte. À la réussite, une notification « Mot de passe changé. » s'affiche et les sessions ouvertes ailleurs avec ce compte sont fermées (SPEC §8).
 - L'administrateur peut exiger ce changement : case « Doit changer son mot de passe à la prochaine connexion » dans « Nouvel utilisateur » et « Modifier <nom> ». Tant que la case est cochée, la personne ne voit que la page « Changez votre mot de passe » (sans menu), même si sa session était déjà ouverte ; « Se déconnecter » reste possible. Après le changement, la case est décochée et l'application s'ouvre normalement.
 - Fixer un mot de passe dans « Modifier <nom> » ne coche pas la case.
 
@@ -186,9 +186,9 @@ Référence : SPEC §4, « Absences et charge depuis le taux (absences, D-276) �
 
 ## 13. Langue : français ou anglais
 
-- En bas de la barre latérale, sous le mode d'affichage : « FR » et « EN ». Le choix est gardé dans le compte et suit la personne d'un poste à l'autre ; la page se recharge.
+- En bas de la barre latérale, « Préférences » (fermé par défaut, D-500), sous le mode d'affichage : « FR » et « EN ». Le choix est gardé dans le compte et suit la personne d'un poste à l'autre ; la page se recharge.
 - Sans choix, un compte suit la « Langue par défaut » fixée par l'administrateur (Paramètres, rubrique « Langue »).
-- Sur l'écran de connexion, le choix ne vaut que pour cet écran.
+- L'écran de connexion n'a pas de choix : il garde la dernière langue et le dernier mode du poste (D-500).
 - Les exports CSV sortent dans la langue de la personne ; séparateur « ; », virgule décimale et dates AAAA/MM/JJ ne changent pas.
 - Dates : AAAA/MM/JJ partout, dans les deux langues (mois AAAA/MM, D-473) ; un jour sans année a son mois en lettres, « lun. 11 janv. », dans la feuille de temps (D-474). Dans un champ de date, taper « 20270104 » suffit, les barres s'ajoutent ; « 04/01/2027 » est compris aussi ; l'icône à droite, ou Alt+Flèche bas, ouvre le calendrier. Une date impossible est signalée sous la case.
 - Ne sont jamais traduits : noms de projets, d'activités, de personnes et de calendriers, notes, bandeau, libellés choisis par l'administrateur.

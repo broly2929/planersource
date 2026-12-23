@@ -5,7 +5,7 @@ import {
   type ElementChemin,
   type Parent,
 } from '../../../api/src/charge/chemin';
-import { BORNES_LECTURE, joursAbsenceJournee, type Absence } from '../absences/logique';
+import { BORNES_LECTURE, joursAbsenceJournee, type AbsenceLue } from '../absences/logique';
 import { Chargement, Vide } from '../components/Etat';
 import { Notification } from '../components/Notification';
 import { Table, type Colonne } from '../components/Table';
@@ -69,7 +69,9 @@ function elementDe(l: LigneRessource): ElementGantt {
 /** Planning d'une ressource sur l'Accueil (lot 6e, D-157 (6)) : lecture seule. */
 export function PlanningRessource({ id }: { id: number }) {
   const [etat] = useListe<Planning>(`/api/ressources/${id}/planning`);
-  const [etatAbsences] = useListe<Absence[]>(`/api/absences?ressource_id=${id}&${BORNES_LECTURE}`);
+  const [etatAbsences] = useListe<AbsenceLue[]>(
+    `/api/absences?ressource_id=${id}&${BORNES_LECTURE}`,
+  );
   const chemin = usePath();
   const zoom = lireZoom(useSearch().get('zoom'));
   const [aujourdhui] = useMemo(() => [dateLocale(new Date())], []);

@@ -13,6 +13,7 @@ import { connecterAvec } from './lot1-helpers.js';
 import { activiteAvec, calculer, jalonAvec, monde3b } from './lot3b-helpers.js';
 import { remettreAdminSeul } from './lot3c-helpers.js';
 import { appliquerGeste } from './patch-helpers.js';
+import { deplierTout } from './retouches-rex6-helpers.js';
 
 const J06 = '2027-01-06T10:00:00';
 const PX_JOUR = 24;
@@ -278,7 +279,7 @@ test('E2E-514-r1 : lien créé par glisser, POST retenu : Ctrl+Z et « Annuler �
   await debutEnBase(request, m.projet.id, m.a.id, e, '2027-01-11');
 });
 
-test('E2E-515 : ligne glissée dans une activité, POST retenu : Ctrl+Z et « Annuler » ignorés ; libéré : annulation de la ligne puis de la barre', async ({
+test('E2E-515-r1 : ligne glissée dans une activité, POST retenu : Ctrl+Z et « Annuler » ignorés ; libéré : annulation de la ligne puis de la barre', async ({
   page,
   request,
 }) => {
@@ -298,6 +299,7 @@ test('E2E-515 : ligne glissée dans une activité, POST retenu : Ctrl+Z et « An
   const e = suivreEcritures(page);
   const r = await retenue(page, `**/api/elements/${rr.id}/deplacer`, 'POST');
   await ouvrir(page, m);
+  await deplierTout(page); // D-504 : replié à l’ouverture
   await expect.poll(() => ordre(page)).toEqual(ORDRE);
   await glisserApplique(page, q.id, PX_JOUR);
   await debutEnBase(request, m.projet.id, q.id, e, '2027-01-12');

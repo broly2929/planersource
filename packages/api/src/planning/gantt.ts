@@ -6,6 +6,7 @@ import { champsCout, lireCouts, type Cout } from './couts.js';
 import { lireOtpActivites, type Herite } from './otp.js';
 import { projetsVisibles, voitNotes, type Acteur, type Projet } from './projets.js';
 import { voitMontants } from '../droits/montants.js';
+import { voitSuivi } from '../droits/roles.js';
 import { lectureParDefaut, lireLiensExternes, type LectureProjets } from './liens-externes.js';
 import { elementsAvecRessource } from './sans-ressource.js';
 
@@ -104,7 +105,7 @@ const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
 
 function forme(
   l: LigneElement,
-  peutEcrire: boolean,
+  suivi: boolean,
   vendu: Map<number, { charge_vendue: number | null; marge: number | null }> | null,
   couts: Map<number, Cout> | null,
   otp: Map<number, Herite>,
@@ -128,7 +129,7 @@ function forme(
       type_jalon: l.type_jalon,
       date_validee: l.date_validee,
       date_planifiee: l.date_planifiee,
-      ...(peutEcrire ? champsJalon(l) : {}),
+      ...(suivi ? champsJalon(l) : {}),
     };
   }
   return {
@@ -190,15 +191,15 @@ export async function lireGantt(
   peutEcrire: boolean,
   jour: string,
   lecture: LectureProjets = lectureParDefaut,
-  dansPerimetre = false,
 ) {
   const { rows: dates } = await db.query<{
     debut_planifie: string | null;
     fin_planifiee: string | null;
   }>('SELECT debut_planifie, fin_planifiee FROM projet WHERE id = $1', [projet.id]);
   const { rows: elements } = await db.query<LigneElement>(ELEMENTS, [projet.id]);
-  // D-149 (4), D-265 (3) : vente et marge sous `voit_finances` ; date client sous `peut_ecrire`.
-  const finances = voitMontants(user, peutEcrire, dansPerimetre);
+  // D-149 (4), D-265 (3) : vente et marge sous `voit_finances` ; date client sous `voitSuivi`.
+  const suivi = voitSuivi(user, peutEcrire);
+  const finances = voitMontants(user, peutEcrire);
   const vendu = finances ? await lireVendu(db, projet.id) : null;
   // D-229, D-265 (3) : coûts sous `voit_finances` ; OTP effectif pour tout lecteur.
   const couts = finances ? await lireCouts(db, projet.id, jour) : null;
@@ -231,15 +232,15 @@ export async function lireGantt(
       clos: projet.clos,
       sans_ressource: true, // D-320 : un projet ne porte jamais d'assignation propre
       peut_ecrire: peutEcrire,
-      // D-433 point 5 : le contrôleur reçoit `totaux` sur son périmètre, sans écrire.
-      ...(peutEcrire || finances
+      // D-513 : le contrôleur de gestion reçoit `totaux` sans écrire.
+      ...(suivi
         ? {
             totaux: { ...totaux(elements, finances), ...(couts ? champsCout(couts.projet) : {}) },
           }
         : {}),
     },
     elements: elements.map((l) =>
-      forme(l, peutEcrire, vendu, couts?.activites ?? null, otp, voitNotes(user), elementsAvec),
+      forme(l, suivi, vendu, couts?.activites ?? null, otp, voitNotes(user), elementsAvec),
     ),
     dependances,
     liens_externes: liensExternes,

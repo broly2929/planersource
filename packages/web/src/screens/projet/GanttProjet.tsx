@@ -11,9 +11,9 @@ import {
 } from 'react';
 import { chargeDepuisTauxPermise, imputationAutoPermise } from '../../chargeTaux';
 import * as ContextMenu from '@radix-ui/react-context-menu';
-import { Copy, GripVertical, Pencil, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, GripVertical, Pencil, Undo2 } from 'lucide-react';
 import { useAuth } from '../../auth';
-import { montantsProjet } from '../../droits';
+import { menuControleur, montantsProjet } from '../../droits';
 import { api } from '../../api';
 import { DialogueCalcul, type ReponseCalcul } from '../../calcul/DialogueCalcul';
 import { supprimerPreferenceRecalculAuto } from '../../calcul/auto';
@@ -83,6 +83,7 @@ import { calculerPlage, etendrePlage, joursClient, joursConnus } from '../../gan
 import { formaterJours, texteTotaux, type TotauxProjet } from '../../gantt/vendu';
 import { LienTelechargement } from '../../components/LienTelechargement';
 import { CelluleCout, MarqueIncomplet } from '../../gantt/CelluleCout';
+import { ancetres, elementsVisibles, parentes, toutDeplie } from '../../gantt/repli';
 import { retrait } from '../../gantt/retraits';
 import { useLargeur } from '../../gantt/useLargeur';
 import {
@@ -215,6 +216,8 @@ function resserrer(client: boolean, cols: ColonneGantt[]): ColonneGantt[] {
 /** Colonnes du tableau ; `poignee` rend la poignée de glisser d'une ligne d'élément (D-108 (5)). */
 const colonnes = (
   poignee: ((element: ElementGantt) => ReactNode) | null,
+  /** Rend le bouton de repli d'une activité parente, ou son espace vide (D-504) ; null : projet sans parente. */
+  chevron: ((element: ElementGantt) => ReactNode) | null,
   /** Ouvre le dialogue de modification d'un élément ; null : le nom reste un texte (D-127 (6)). */
   modifierElement: ((element: ElementGantt) => void) | null,
   /** Ouvre « Modifier le projet » d'un sous-projet que l'utilisateur écrit ; null : pas de crayon. */
@@ -261,23 +264,26 @@ const colonnes = (
         ) : (
           <div className="flex items-center gap-1">
             {poignee?.(l.element)}
-            {modifierElement ? (
-              <button
-                type="button"
-                title={l.element.nom}
-                onClick={() => modifierElement(l.element)}
-                className={`block min-w-0 ${nomMax} cursor-pointer truncate text-left text-accent underline focus-visible:rounded-ui ${retrait(l.element.wbs)} ${l.element.est_parent ? 'font-semibold' : ''}`}
-              >
-                {l.element.nom}
-              </button>
-            ) : (
-              <span
-                title={l.element.nom}
-                className={`block min-w-0 ${nomMax} truncate ${retrait(l.element.wbs)} ${l.element.est_parent ? 'font-semibold' : ''}`}
-              >
-                {l.element.nom}
-              </span>
-            )}
+            <div className={`flex min-w-0 items-center gap-1 ${retrait(l.element.wbs)}`}>
+              {chevron?.(l.element)}
+              {modifierElement ? (
+                <button
+                  type="button"
+                  title={l.element.nom}
+                  onClick={() => modifierElement(l.element)}
+                  className={`block min-w-0 ${nomMax} cursor-pointer truncate text-left text-accent underline focus-visible:rounded-ui ${l.element.est_parent ? 'font-semibold' : ''}`}
+                >
+                  {l.element.nom}
+                </button>
+              ) : (
+                <span
+                  title={l.element.nom}
+                  className={`block min-w-0 ${nomMax} truncate ${l.element.est_parent ? 'font-semibold' : ''}`}
+                >
+                  {l.element.nom}
+                </span>
+              )}
+            </div>
           </div>
         ),
     },
@@ -458,6 +464,19 @@ export function GanttProjet({
   const [largeurSvg, zoneSvg] = useLargeur();
   const [active, setActive] = useState<number | null>(null);
   const [edition, setEdition] = useState<DialogueEdition | null>(null);
+  // Activités dépliées (D-504) : aucune à l'ouverture de l'onglet, choix non mémorisé.
+  const [deplies, setDeplies] = useState<ReadonlySet<number>>(new Set());
+  const deplier = (ids: number[]) => setDeplies((d) => new Set([...d, ...ids]));
+  /** Replie : une barre active masquée n'est plus active, sinon la redéplier ramènerait le calendrier dessus. */
+  const replier = (suite: ReadonlySet<number>) => {
+    setDeplies(suite);
+    if (active !== null && !elementsVisibles(elementsCourants, suite).some((e) => e.id === active))
+      setActive(null);
+  };
+  const basculerRepli = (id: number) => {
+    if (deplies.has(id)) replier(new Set([...deplies].filter((d) => d !== id)));
+    else deplier([id]);
+  };
   const [suppression, setSuppression] = useState<{
     nom: string;
     dependance: DependanceGantt;
@@ -589,6 +608,7 @@ export function GanttProjet({
     try {
       await api(`/api/elements/${id}/deplacer`, { method: 'POST', body: destination });
       if (avant) pile.empiler(inverseLigne(avant));
+      if (destination.parent_id !== null) deplier([destination.parent_id]);
       contours.signaler();
       recharger();
     } catch (err) {
@@ -681,6 +701,7 @@ export function GanttProjet({
       return;
     }
     setActive(cibleActivite);
+    deplier(ancetres(etat.donnees.elements, cibleActivite));
     const lignesCible: LigneGantt[] = etat.donnees.elements.map((e) => ({
       genre: 'element',
       element: e,
@@ -716,6 +737,8 @@ export function GanttProjet({
 
   const fermerCreation = () => setCreation(null);
   const apresCreation = () => {
+    const parent = creation?.corps.parent_id;
+    if (typeof parent === 'number') deplier([parent]);
     contours.signaler();
     recharger();
     fermerCreation();
@@ -797,10 +820,9 @@ export function GanttProjet({
     return () => document.removeEventListener('keydown', surTouche);
   }, []);
 
-  // Montants du projet à l'écran (D-434 point 3) : `peut_ecrire` et rôle ; contrôleur : `totaux` renvoyé par l'API.
+  // Montants du projet à l'écran : `peut_ecrire` et rôle ; contrôleur : tous les projets (D-513).
   const role = auth.statut === 'connecte' ? auth.user.role : null;
-  const montantsIci = (p: { peut_ecrire: boolean; totaux?: TotauxProjet }) =>
-    montantsProjet(role, p.peut_ecrire, p.totaux !== undefined);
+  const montantsIci = (p: { peut_ecrire: boolean }) => montantsProjet(role, p.peut_ecrire);
   const libelles = useLibelles();
   const disposition = useDispositionGantt('projet', {
     vendu: etat.statut === 'ok' && montantsIci(etat.donnees.projet),
@@ -903,10 +925,33 @@ export function GanttProjet({
           'data-insertion': g?.cible?.id === l.element.id ? g.cible.zone : undefined,
         }
       : {};
-  const lignes: LigneGantt[] = [
-    ...elements.map((element): LigneGantt => ({ genre: 'element', element })),
+  const enLignes = (liste: ElementGantt[]): LigneGantt[] => [
+    ...liste.map((element): LigneGantt => ({ genre: 'element', element })),
     ...sousProjets.map((sousProjet): LigneGantt => ({ genre: 'sous-projet', sousProjet })),
   ];
+  // D-504 : le tableau et le calendrier ne reçoivent que les lignes affichées ; la plage et « Planning non calculé »
+  // lisent toutes les lignes, pour ne pas changer au repli.
+  const toutesLignes = enLignes(elements);
+  const lignes = enLignes(elementsVisibles(elements, deplies));
+  const idsParentes = parentes(elements);
+  const toutOuvert = toutDeplie(idsParentes, deplies);
+  const chevron =
+    idsParentes.size === 0
+      ? null
+      : ({ id, nom: nomElement }: ElementGantt) => {
+          if (!idsParentes.has(id)) return <span aria-hidden className="size-6 shrink-0" />;
+          const ouvert = deplies.has(id);
+          return (
+            <BoutonIcone
+              serre
+              libelle={`${ouvert ? t('Replier') : t('Déplier')} ${nomElement}`}
+              icone={ouvert ? ChevronDown : ChevronRight}
+              aria-expanded={ouvert}
+              className="shrink-0"
+              onClick={() => basculerRepli(id)}
+            />
+          );
+        };
   // D-301 : noms des bornes lus dans les éléments du projet, non dans les lignes affichées.
   const noms = nomsDuProjet(elements);
   const parcourables = barresParcourables(lignes);
@@ -936,10 +981,11 @@ export function GanttProjet({
       void ouvrir(actif, lignes, projet.peut_ecrire);
     }
   };
-  const calcule = lignes.some((l) => datesLigne(l) !== null);
-  const client = projet.peut_ecrire;
+  const calcule = toutesLignes.some((l) => datesLigne(l) !== null);
+  // Dates client : qui écrit, et le contrôleur de gestion en lecture (D-513).
+  const client = projet.peut_ecrire || menuControleur(role);
   const finances = montantsIci(projet);
-  const jours = [...joursConnus(lignes), ...(client ? joursClient(lignes) : [])].sort(
+  const jours = [...joursConnus(toutesLignes), ...(client ? joursClient(toutesLignes) : [])].sort(
     (a, b) => numeroJour(a) - numeroJour(b),
   );
   const plage = etendrePlage(
@@ -964,6 +1010,14 @@ export function GanttProjet({
         <BoutonsZoom zoom={zoom} chemin={chemin} />
         <CaseInitiales actif={initiales} chemin={chemin} />
         <MenuColonnes etat={disposition} />
+        {idsParentes.size > 0 && (
+          <Button
+            variante="secondaire"
+            onClick={() => (toutOuvert ? replier(new Set()) : deplier([...idsParentes]))}
+          >
+            {toutOuvert ? t('Tout replier') : t('Tout déplier')}
+          </Button>
+        )}
         {/* Groupe qui passe à la ligne en entier, jamais un bouton seul (D-131). */}
         <div className="flex flex-nowrap items-center gap-4">
           {peutCopier && (
@@ -1015,6 +1069,7 @@ export function GanttProjet({
             colonnes={disposition.colonnes(
               colonnes(
                 poignee,
+                chevron,
                 projet.peut_ecrire
                   ? (element) => void ouvrir(element.id, lignes, projet.peut_ecrire, 'tableau')
                   : null,
