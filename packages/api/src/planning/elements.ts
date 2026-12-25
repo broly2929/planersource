@@ -1,5 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { decocherChargeDepuisTaux, decocherImputationAuto } from './assignations.js';
+import { supprimerLiensDistants } from '../interco/liens.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
 import { enregistrer, verrouiller } from './historique.js';
 import { verrouillerGraphe } from './verrou-graphe.js';
@@ -442,7 +443,10 @@ export async function supprimerElement(
 ): Promise<boolean> {
   const avant = type === 'activite' ? await lireActivite(db, id) : await lireJalon(db, id);
   // dépendances vers d'autres projets : suppression historisée dans les deux projets (§3, D-303 (d))
-  if (avant) await historiserLiensExternesSupprimes(db, par, [id]);
+  if (avant) {
+    await historiserLiensExternesSupprimes(db, par, [id]);
+    await supprimerLiensDistants(db, par, { elements: [id] });
+  }
   const { rowCount } = await db.query('DELETE FROM element WHERE id = $1 AND type = $2', [
     id,
     type,

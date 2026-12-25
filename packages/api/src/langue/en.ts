@@ -101,6 +101,8 @@ export const en = {
   Externe: 'External',
   Poste: 'Position',
   'Site d’origine': 'Site of origin',
+  'Projet de niveau 1': 'Level 1 project',
+  'Projet de niveau 2': 'Level 2 project',
   'Après le dernier jalon': 'After the last milestone',
   'Sans jalon': 'No milestone',
   'Nombre de personnes': 'Number of people',
@@ -108,4 +110,8 @@ export const en = {
   'Charge restante (j)': 'Remaining work (d)',
   'Exercice {0}': 'Fiscal year {0}',
   'Exercice {0}-{1}': 'Fiscal year {0}-{1}',
+  // Bilan comparé à la situation en direct (D-522)
+  bilan: 'snapshot',
+  direct: 'live',
+  écart: 'variance',
 } as const;

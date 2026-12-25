@@ -1,4 +1,4 @@
-import type { ElementGantt } from './GanttSvg';
+import type { ElementGantt, LigneGantt } from './GanttSvg';
 
 /** Repli des activités dans le Gantt d'un projet (D-504) : `deplies` = identifiants des activités dépliées. */
 
@@ -32,6 +32,38 @@ export function elementsVisibles(
     if (visible) visibles.add(e.id);
     return visible;
   });
+}
+
+/**
+ * Lignes affichées des éléments (D-504, D-518) : une enveloppe dit si elle est repliée ; dépliée, sa ligne « Part non
+ * détaillée » suit toute sa descendance affichée, si elle porte de la charge ou des dates à elle.
+ */
+export function lignesRepliables(
+  elements: readonly ElementGantt[],
+  deplies: ReadonlySet<number>,
+): LigneGantt[] {
+  const lignes: LigneGantt[] = [];
+  const parentDe = new Map(elements.map((e) => [e.id, e.parent_id]));
+  // Une seule enveloppe par branche (D-516) : au plus une ligne en attente.
+  let enAttente: ElementGantt | null = null;
+  const poser = () => {
+    if (enAttente) lignes.push({ genre: 'part', element: enAttente });
+    enAttente = null;
+  };
+  const sousEnAttente = (e: ElementGantt): boolean => {
+    for (let p = e.parent_id; p !== null; p = parentDe.get(p) ?? null)
+      if (p === enAttente?.id) return true;
+    return false;
+  };
+  for (const e of elementsVisibles(elements, deplies)) {
+    if (enAttente && !sousEnAttente(e)) poser();
+    const repliee = e.enveloppe !== undefined && !deplies.has(e.id);
+    lignes.push({ genre: 'element', element: e, ...(e.enveloppe ? { repliee } : {}) });
+    if (e.enveloppe && !repliee && (e.enveloppe.charge_propre > 0 || e.enveloppe.debut !== null))
+      enAttente = e;
+  }
+  poser();
+  return lignes;
 }
 
 export const toutDeplie = (parentes: ReadonlySet<number>, deplies: ReadonlySet<number>) =>

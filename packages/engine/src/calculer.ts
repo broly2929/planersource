@@ -16,6 +16,7 @@ import {
 import type { FenetreAffectation, RessourceCtx } from './disponibilite.js';
 import { joursDepuis, versJour } from './dates.js';
 import { aretesDeCycle, construireArbre, idsEnCycle, requis } from './graphe.js';
+import type { Arbre } from './graphe.js';
 import { parametresDuMode } from './modes/index.js';
 import { cleStarr } from './modes/starr.js';
 import { drapeauxDuree, fenetreDuree, joursDeFenetre } from './modes/duree.js';
@@ -117,6 +118,11 @@ function idsInvalides(entree: Entree): number[] {
     if (feuille && e.mode === 'EQUIPE') {
       const r = e.resteCommun;
       if (r === undefined || !Number.isInteger(r) || r < 0) fautifs.add(e.id);
+    }
+    // enveloppe (D-516) : charge commune restante facultative, entière ≥ 0
+    if (e.type === 'activite' && !e.close && parents.has(e.id) && e.mode === 'EQUIPE') {
+      const r = e.resteCommun;
+      if (r !== undefined && (!Number.isInteger(r) || r < 0)) fautifs.add(e.id);
     }
   }
   // périodes d'efficacité (D-445) : valeur de 1 à 1000, fin ≥ début, sans chevauchement
@@ -296,6 +302,28 @@ function chargesDepuisTaux(
   return { calculees, assignations };
 }
 
+/**
+ * Enveloppes (SPEC §5.6 « Enveloppe : charge globale et détail », D-516) : activités parentes EQUIPE qui portent
+ * une charge commune restante ou des assignations ; une seule par branche, la plus haute.
+ */
+function trouverEnveloppes(entree: Entree, arbre: Arbre): Set<number> {
+  const assignees = new Set(entree.assignations.map((a) => a.activiteId));
+  const candidates = new Set(
+    entree.elements
+      .filter(
+        (e) =>
+          e.type === 'activite' &&
+          e.mode === 'EQUIPE' &&
+          arbre.enfants.has(e.id) &&
+          (e.resteCommun !== undefined || assignees.has(e.id)),
+      )
+      .map((e) => e.id),
+  );
+  return new Set(
+    [...candidates].filter((id) => !arbre.ancetres(id).some((x) => candidates.has(x))),
+  );
+}
+
 export function calculer(brute: Entree): Sortie {
   const invalides = idsInvalides(brute);
   if (invalides.length > 0) throw new ErreurMoteur('entree_invalide', invalides);
@@ -369,6 +397,15 @@ export function calculer(brute: Entree): Sortie {
   }
 
   const arbre = construireArbre(entree.elements);
+  // enveloppes (SPEC §5.6 « Enveloppe », D-516) : elles portent du travail en plus de leur détail
+  const enveloppes = trouverEnveloppes(entree, arbre);
+  const porteurs = [...arbre.feuilles, ...enveloppes];
+  /** Éléments qui portent des dates et des charges sous `id` : feuilles, et enveloppes (`id` compris). */
+  const porteursDe = (id: number): number[] => {
+    const feuilles = arbre.feuillesDe(id);
+    if (enveloppes.size === 0 || !arbre.enfants.has(id)) return feuilles;
+    return [...feuilles, ...[id, ...arbre.descendants(id)].filter((x) => enveloppes.has(x))];
+  };
   // prédécesseurs externes (SPEC §5.3, D-303) : dates fixes, lus comme déjà traités ; sans dates, leurs
   // dépendances sont ignorées (aucune contrainte, aucun contrôle, drapeaux vides)
   const externes = new Set((entree.predecesseursExternes ?? []).map((x) => x.id));
@@ -403,7 +440,7 @@ export function calculer(brute: Entree): Sortie {
     }
   }
   const datesNoeud = (id: number): { debut: number; fin: number } | null => {
-    return agregerDates(arbre.feuillesDe(id).flatMap((f) => dates.get(f) ?? []));
+    return agregerDates(porteursDe(id).flatMap((f) => dates.get(f) ?? []));
   };
   const contraintesDe = (id: number): Contrainte[] =>
     [id, ...arbre.ancetres(id)]
@@ -433,21 +470,26 @@ export function calculer(brute: Entree): Sortie {
   // ordre de traitement des feuilles de la passe B : Kahn, départage par comparerCles
   const arcs = new Map<number, Set<number>>();
   const entrants = new Map<number, number>(
-    arbre.feuilles.filter((f) => !passeA.has(f)).map((f) => [f, 0]),
+    porteurs.filter((f) => !passeA.has(f)).map((f) => [f, 0]),
   );
+  const ajouterArc = (src: number, tgt: number): void => {
+    const set = arcs.get(src) ?? new Set<number>();
+    if (set.has(tgt)) return;
+    set.add(tgt);
+    arcs.set(src, set);
+    entrants.set(tgt, requis(entrants, tgt) + 1);
+  };
+  // une enveloppe est prête quand tout son détail est traité (D-516)
+  for (const x of enveloppes) {
+    for (const f of arbre.feuillesDe(x)) if (!passeA.has(f)) ajouterArc(f, x);
+  }
   for (const d of [...entree.dependances, ...arcsBornes]) {
     // un prédécesseur externe n'entre pas dans le tri de la passe B (SPEC §5.3, D-303)
     if (externes.has(d.predecesseurId)) continue;
-    for (const src of arbre.feuillesDe(d.predecesseurId)) {
+    for (const src of porteursDe(d.predecesseurId)) {
       if (passeA.has(src)) continue;
-      for (const tgt of arbre.feuillesDe(d.successeurId)) {
-        if (passeA.has(tgt)) continue;
-        const set = arcs.get(src) ?? new Set<number>();
-        if (!set.has(tgt)) {
-          set.add(tgt);
-          arcs.set(src, set);
-          entrants.set(tgt, requis(entrants, tgt) + 1);
-        }
+      for (const tgt of porteursDe(d.successeurId)) {
+        if (!passeA.has(tgt)) ajouterArc(src, tgt);
       }
     }
   }
@@ -529,11 +571,28 @@ export function calculer(brute: Entree): Sortie {
     });
   };
 
+  /** Réel des assignations au temps restant, par activité. */
+  const reelTempsRestant = new Map<number, number>();
+  for (const a of entree.assignations) {
+    if (!tempsRestant.has(a.id)) continue;
+    reelTempsRestant.set(a.activiteId, (reelTempsRestant.get(a.activiteId) ?? 0) + a.chargeReelle);
+  }
+
+  /** Charge du détail d'une enveloppe (D-516) : réel + reste de ses feuilles ; temps restant : réel seul. */
+  const chargeDetail = (id: number): number => {
+    const feuilles = new Set(arbre.feuillesDe(id));
+    const { reel, reste } = sommerCharges(
+      [...feuilles].flatMap((f) => chargesFeuilles.get(f) ?? []),
+    );
+    return [...feuilles].reduce((s, f) => s + (reelTempsRestant.get(f) ?? 0), reel + reste);
+  };
+
   const efficacites = new Map(entree.ressources.map((r) => [r.id, r.efficacites ?? []]));
   /**
    * Feuille ouverte EQUIPE (SPEC §5.6 « EQUIPE », D-445) : charge commune vidée en parallèle par ses assignations,
    * au plus tôt depuis le début au plus tôt (début validé facultatif, comme START), ou à rebours depuis la fin
    * cible FF avec repli au plus tôt. Reste d'une assignation = occupation posée, charge = réel + reste.
+   * Enveloppe (D-516) : même remplissage pour sa part non détaillée ; ni barre ni sortie propres, agrégées à la fin.
    */
   const planifierEquipe = (
     act: Activite,
@@ -549,7 +608,8 @@ export function calculer(brute: Entree): Sortie {
       taux: a.taux,
       efficacites: efficacites.get(a.ressourceId) ?? [],
     }));
-    const commun = act.resteCommun ?? 0;
+    const enveloppe = enveloppes.has(act.id);
+    const commun = Math.max(0, (act.resteCommun ?? 0) - (enveloppe ? chargeDetail(act.id) : 0));
     let r: ResultatEquipe | null = null;
     if (cible !== null) {
       const arriere = remplirEquipe(
@@ -603,6 +663,10 @@ export function calculer(brute: Entree): Sortie {
         activiteId: act.id,
         reste: Math.ceil(r.pot / 100),
       });
+    }
+    if (enveloppe) {
+      if (premier !== null && dernier !== null) dates.set(act.id, { debut: premier, fin: dernier });
+      return;
     }
     if (premier === null || dernier === null) {
       const barre = positionBarre(calDefaut, debutTot, act.dureeValidee ?? 1, cible);
@@ -672,6 +736,7 @@ export function calculer(brute: Entree): Sortie {
       // activité close : rien n'est posé, les dates sont les bornes du travail réel
       const r = reelParActivite.get(id);
       if (r) dates.set(id, { debut: r.min, fin: r.max });
+      if (enveloppes.has(id)) return;
       sortieActivites.push({
         id,
         debut: r ? versJour(r.min) : null,
@@ -940,6 +1005,17 @@ export function calculer(brute: Entree): Sortie {
   const chargesDe = (ids: readonly number[]): Charges =>
     sommerCharges(ids.flatMap((f) => chargesFeuilles.get(f) ?? []));
   const jour = (n: number | undefined): string | null => (n === undefined ? null : versJour(n));
+  /** Drapeaux d'une enveloppe ouverte (D-516), sur les charges et les dates finales. */
+  const drapeauxEnveloppe = (id: number, fin: number | undefined): string[] => {
+    const e = requis(elements, id);
+    if (!enveloppes.has(id) || e.type !== 'activite' || e.close) return [];
+    const { reel, reste } = chargesDe(arbre.feuillesDe(id));
+    const depasse = e.resteCommun !== undefined && reel + reste > e.resteCommun;
+    return [
+      ...(fin === undefined ? [] : drapeauxAlap(fin, e)),
+      ...(depasse ? ['depassement_enveloppe'] : []),
+    ];
+  };
   for (const e of entree.elements) {
     if (!arbre.enfants.has(e.id)) continue;
     const d = datesNoeud(e.id);
@@ -947,8 +1023,8 @@ export function calculer(brute: Entree): Sortie {
       id: e.id,
       debut: jour(d?.debut),
       fin: jour(d?.fin),
-      ...chargesDe(arbre.feuillesDe(e.id)),
-      drapeaux: [],
+      ...chargesDe(porteursDe(e.id)),
+      drapeaux: drapeauxEnveloppe(e.id, d?.fin),
     });
   }
   const parentProjet = new Map(entree.projets.map((p) => [p.id, p.parentId]));
@@ -959,7 +1035,7 @@ export function calculer(brute: Entree): Sortie {
     return false;
   };
   const sortieProjets: SortieProjet[] = entree.projets.map((p) => {
-    const feuilles = arbre.feuilles.filter((f) => dansProjet(requis(elements, f).projetId, p.id));
+    const feuilles = porteurs.filter((f) => dansProjet(requis(elements, f).projetId, p.id));
     const d = agregerDates(feuilles.flatMap((f) => dates.get(f) ?? []));
     const c = chargesDe(feuilles);
     return {

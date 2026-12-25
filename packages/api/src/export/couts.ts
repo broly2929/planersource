@@ -36,8 +36,9 @@ export async function exporterCouts(
   const g = await lireGantt(db, user, projet, true, jour);
   const activites = g.elements.filter((e) => e.type === 'activite');
   const totaux = g.projet.totaux as Record<string, unknown>;
+  // activités racines : chacune contient déjà sa descendance, part non détaillée d'une enveloppe comprise (D-517)
   const reste = activites
-    .filter((e) => e.est_parent === false)
+    .filter((e) => e.parent_id === null)
     .reduce((s, e) => s + (e.reste_a_faire as number), 0);
   const lignes: Champ[][] = activites.map((e) => [
     e.wbs as string,

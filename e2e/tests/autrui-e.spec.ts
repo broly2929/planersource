@@ -302,6 +302,7 @@ test('E2E-429-r1 : parcours IHM : l’administrateur saisit et soumet pour Alice
   await bouton(page, 'Soumettre').click();
   await expect(statutFeuille(page)).toHaveText('Soumise');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_CHEF_P);
   await ouvrirValidationParMenu(page);
@@ -312,6 +313,7 @@ test('E2E-429-r1 : parcours IHM : l’administrateur saisit et soumet pour Alice
   await boutonDe(page.getByRole('dialog'), 'Valider').click();
   await expect(statutOk(page, 'Feuille validée.')).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_ALICE);
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();

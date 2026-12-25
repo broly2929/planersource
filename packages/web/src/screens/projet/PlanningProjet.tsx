@@ -1,3 +1,4 @@
+import { NOM_MAX } from '../../champsActivite';
 import { t } from '../../langue';
 import {
   ArrowDown,
@@ -37,6 +38,7 @@ import {
 import { messagePosition, wbsDe } from './deplacement';
 import { ChampParent, useArbo } from './ChampParent';
 import { parentChange } from '../../saisieActivites';
+import { EncartEnveloppe, enveloppeAuDessus, useEnveloppe } from './Enveloppe';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
 import { candidatsAssignation } from '../../bornesAffectation';
 import { FormulaireAssignation } from './ChargeActivite';
@@ -142,6 +144,7 @@ export function FormulaireNom({
   const [notes, setNotes] = useState('');
   const bornes = useBornes(p, lignes, null, { mode: 'ASAP', apres: null, avant: null }, parent);
   const aideHeritage = useAideOtpCreation(projetId, lignes, parent);
+  const enveloppe = useEnveloppe(projetId);
   const parentChoisi = parentChange(parentInitial, parent)
     ? { parent_id: parent === '' ? null : Number(parent), rang: undefined }
     : {};
@@ -186,7 +189,13 @@ export function FormulaireNom({
       onSucces={onSucces}
       onAnnuler={onAnnuler}
     >
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
       {avecChargeVendue && <ChampNotes valeur={notes} onChange={setNotes} />}
       <ChampParent
         lignes={lignes}
@@ -200,6 +209,7 @@ export function FormulaireNom({
       />
       {avecChargeVendue && (
         <>
+          <EncartEnveloppe enveloppe={enveloppe.sous(parent === '' ? null : Number(parent))} />
           <ChampMode p={p} />
           <ChampChargeCommune mode={p.mode} cc={cc} />
           <ChampsBornes b={bornes} />
@@ -339,6 +349,9 @@ export function PlanningProjet({
   const estEquipe = (l: Ligne) =>
     activites.statut === 'ok' &&
     activites.donnees.some((a) => a.id === l.id && a.mode === 'EQUIPE');
+  /** Enveloppe où est prise la charge de l'activité (D-518 point 4). */
+  const enveloppeDe = (l: Ligne) =>
+    activites.statut === 'ok' ? enveloppeAuDessus(activites.donnees, l.id) : null;
   // Activité en mode REGUL : case « Imputation automatique » (D-419).
   const estAutoPermise = (l: Ligne) =>
     activites.statut === 'ok' &&
@@ -482,15 +495,18 @@ export function PlanningProjet({
                 </li>
               ))}
           </ul>
-          {peutEcrire && l.type === 'activite' && !lignes.some((e) => e.parent_id === l.id) && (
-            <div>
-              <BoutonIcone
-                libelle={t('Assigner une ressource à {0}', l.nom)}
-                icone={UserPlus}
-                onClick={() => setDialogue({ kind: 'assigner', ligne: l })}
-              />
-            </div>
-          )}
+          {/* D-518 point 5 : une activité parente porte des assignations en « Charge d'équipe » */}
+          {peutEcrire &&
+            l.type === 'activite' &&
+            (estEquipe(l) || !lignes.some((e) => e.parent_id === l.id)) && (
+              <div>
+                <BoutonIcone
+                  libelle={t('Assigner une ressource à {0}', l.nom)}
+                  icone={UserPlus}
+                  onClick={() => setDialogue({ kind: 'assigner', ligne: l })}
+                />
+              </div>
+            )}
         </div>
       ),
     },
@@ -786,6 +802,7 @@ export function PlanningProjet({
             regul={estRegul(dialogue.ligne)}
             autoPermise={estAutoPermise(dialogue.ligne)}
             equipe={estEquipe(dialogue.ligne)}
+            enveloppe={enveloppeDe(dialogue.ligne)}
             candidats={candidats(dialogue.ligne)}
             onSucces={(message) => {
               apres();
@@ -856,6 +873,7 @@ export function PlanningProjet({
           modeAuto={dialogue.assignation.imputation_auto_mode ?? 'taux'}
           nomRessource={nomRessource(dialogue.assignation.ressource_id)}
           nomActivite={dialogue.ligne.nom}
+          enveloppe={enveloppeDe(dialogue.ligne)}
           onSucces={apres}
           onFermer={fermer}
         />

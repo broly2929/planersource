@@ -51,7 +51,7 @@ async function poserReel(ctx: TestCtx, assignationId: number, reel: number, rest
 describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
   const ctx = useTestApp();
 
-  it('GANTT-1-r8 : avant calcul, forme complète (avec les champs de 6c, D-149 (4), (5), de §12, D-230, les bornes à null, D-297, et `liens_externes` vide, D-303) : ordre et numéros WBS (parent, enfant, jalon), dates planifiées null, drapeaux [], dépendance avec drapeaux []', async () => {
+  it('GANTT-1-r9 : avant calcul, forme complète (avec les champs de 6c, D-149 (4), (5), de §12, D-230, les bornes à null, D-297, et `liens_externes` vide, D-303) : ordre et numéros WBS (parent, enfant, jalon), dates planifiées null, drapeaux [], dépendance avec drapeaux []', async () => {
     const m = await creerMonde(ctx);
     const g = await creerActivite(ctx, m.admin, m.projet.id, { nom: 'Parent' });
     const enfant = await creerActivite(ctx, m.admin, m.projet.id, {
@@ -187,6 +187,7 @@ describe('Gantt : lecture par GET /api/projets/:id/gantt (lot 3a)', () => {
         },
       ],
       liens_externes: [],
+      liens_distants: [],
       sous_projets: [],
     });
   });

@@ -99,6 +99,7 @@ async function assignations(request: APIRequestContext, projetId: number) {
 
 async function seDeconnecter(page: Page) {
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 }
 
 test('E2E-1038 : parcours du porteur : « Temps restant » choisi à l’écran ; saisie de X dans la feuille ; Core Team recalculé sans autre geste ; Plan de charge à jour', async ({

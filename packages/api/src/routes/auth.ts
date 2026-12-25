@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { transaction } from '../db/transaction.js';
 import type { Limiteur } from '../auth/limiteur.js';
 import { hashDeSubstitution } from '../auth/password.js';
 import {
@@ -12,7 +13,7 @@ import {
   setSessionCookie,
 } from '../auth/session.js';
 import type { SessionsOrigine } from '../auth/session.js';
-import { SESSION_COLUMNS, toSessionUser, type SessionRow } from '../auth/user.js';
+import { MODES_AFFICHAGE, SESSION_COLUMNS, toSessionUser, type SessionRow } from '../auth/user.js';
 import { hashPassword } from '../auth/password.js';
 import type { AppDeps } from '../app.js';
 import { LANGUES } from '../langue/index.js';
@@ -61,6 +62,7 @@ function journaliserConnexion(
 }
 
 const langueBody = z.strictObject({ langue: z.enum(LANGUES).nullable() });
+const modeBody = z.strictObject({ mode: z.enum(MODES_AFFICHAGE).nullable() });
 const changementBody = z.object({ actuel: z.string(), nouveau: z.string().min(1) });
 
 export function authRoutes(
@@ -167,21 +169,13 @@ export function authRoutes(
     }
     limiteur.succes(ip, cle);
     const hash = await hashPassword(nouveau);
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
+    await transaction(pool, async (db) => {
+      await db.query(
         'UPDATE utilisateur SET mot_de_passe_hash = $2, doit_changer_mot_de_passe = false WHERE id = $1',
         [moi.id, hash],
       );
-      await fermerAutresSessions(client, request, sessionsOrigine, moi.id);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
+      await fermerAutresSessions(db, request, sessionsOrigine, moi.id);
+    });
     oublierOrigine(request, sessionsOrigine);
     request.log.info(
       { evenement: 'changement_mot_de_passe', utilisateur: moi.id, ip, resultat: 'succes' },
@@ -198,6 +192,18 @@ export function authRoutes(
     await pool.query('UPDATE utilisateur SET langue = $2 WHERE id = $1', [
       request.user.id,
       body.data.langue,
+    ]);
+    return reply.code(204).send();
+  });
+
+  // Mode d'affichage de son propre compte (SPEC §8 point 7, D-524) : null = choix du navigateur.
+  app.patch('/api/auth/mode', async (request, reply) => {
+    if (!request.user) return reply.code(401).send({ erreur: 'Non authentifié' });
+    const body = modeBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ erreur: 'Données invalides' });
+    await pool.query('UPDATE utilisateur SET mode_affichage = $2 WHERE id = $1', [
+      request.user.id,
+      body.data.mode,
     ]);
     return reply.code(204).send();
   });

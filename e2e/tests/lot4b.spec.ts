@@ -754,6 +754,7 @@ test('E2E-244-r10 : parcours complet à l’écran : saisie, soumission, validat
   await assignation.getByRole('button', { name: 'Assigner' }).click();
   await expect(page.getByRole('row', { name: /Tâche 4B-244.*Ressource 4B-244/ })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // La ressource saisit, enregistre, soumet.
   await connecterAvec(page, 'ressource-4b-244@lot4b.test');
@@ -771,6 +772,7 @@ test('E2E-244-r10 : parcours complet à l’écran : saisie, soumission, validat
   await bouton(page, 'Soumettre').click();
   await expect(statutFeuille(page)).toHaveText('Soumise');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // Le chef du projet valide la feuille (menu « Validation »).
   await connecterAvec(page, 'chef-4b-244@lot4b.test');
@@ -799,6 +801,7 @@ test('E2E-244-r10 : parcours complet à l’écran : saisie, soumission, validat
   await expect(statutOk(page, 'Feuille validée.')).toBeVisible();
   await expect(ligneVal.getByText('Validée', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // La ressource voit « Validée » et la feuille en lecture seule.
   await connecterAvec(page, 'ressource-4b-244@lot4b.test');
@@ -812,6 +815,7 @@ test('E2E-244-r10 : parcours complet à l’écran : saisie, soumission, validat
   await expect(bouton(page, 'Enregistrer')).toHaveCount(0);
   await expect(bouton(page, 'Soumettre')).toHaveCount(0);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // L'administrateur (non ressource) retrouve la feuille de la ressource par la liste « Ressource » (D-181).
   await loginAsAdmin(page);

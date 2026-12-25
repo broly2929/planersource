@@ -14,7 +14,7 @@ import type { ResumeArrete } from '../charge/arrete-entrees.js';
 import { lireOtpActivitesProjets, lireOtpProjets } from '../planning/otp.js';
 import type { Acteur } from '../planning/projets.js';
 import { projetsAMontants } from '../droits/montants.js';
-import { lireTauxRessources, resoudreTaux } from '../planning/taux.js';
+import { lireTauxRessources, resoudreTaux, type TauxRessource } from '../planning/taux.js';
 
 export type ResultatEnregistrement =
   { resume: ResumeArrete } | { code: 'nom_existant' | 'aucun_projet' | 'plafond_arretes' };
@@ -39,7 +39,7 @@ function decaler(mois: string, n: number): string {
 }
 const plusTard = (a: string, b: string): string => (a > b ? a : b);
 
-interface LigneCopiee {
+export interface LigneCopiee {
   ressource_id: number;
   projet_id: number;
   element_id: number;
@@ -52,6 +52,63 @@ interface LigneCopiee {
   reste_cout: number;
   cout: number;
   taux_manquant: boolean;
+}
+
+/**
+ * Lignes d'un bilan (point 11) : une par paire et par mois non nul des `projets`, sur toute la vie, à la date de
+ * `lecture`. Sert à l'enregistrement et à la comparaison avec le direct (point 52, D-522). `projets` renvoyés : ceux
+ * qui portent du travail.
+ */
+export async function lireLignesBilan(
+  db: Db,
+  projets: number[],
+  lecture: string,
+): Promise<{ lignes: LigneCopiee[]; taux: Map<number, TauxRessource>; projets: number[] }> {
+  const { rows: assignees } = await db.query<{ ressource_id: number }>(
+    'SELECT DISTINCT ressource_id FROM assignation WHERE projet_id = ANY($1::int[])',
+    [projets],
+  );
+  const taux = await lireTauxRessources(
+    db,
+    assignees.map((a) => a.ressource_id),
+  );
+  const jours = await lireCumulsProjets(db, projets, coupuresDe(lecture, taux.values()));
+  const lignes: LigneCopiee[] = [];
+  for (const { paire, jours: js } of jours.values()) {
+    const mois = [...new Set(js.filter((j) => j.charge > 0).map((j) => j.jour.slice(0, 7)))].sort();
+    if (mois.length === 0) continue;
+    const t = taux.get(paire.ressource_id)!;
+    const mes = mesurerPaire({ jours: js, lecture, mois });
+    const val = valoriserPaire({
+      jours: js,
+      lecture,
+      mois,
+      taux: t.propres,
+      taux_equipe: t.equipe,
+    });
+    mois.forEach((m, i) => {
+      const j = mes.mois[i]!;
+      if (j.realise + j.reste === 0) return;
+      const e = val.mois[i]!;
+      lignes.push({
+        ...paire,
+        mois: m,
+        realise: j.realise,
+        realise_non_valide: j.realise_non_valide,
+        reste: j.reste,
+        realise_cout: e.realise,
+        realise_non_valide_cout: e.realise_non_valide,
+        reste_cout: e.reste,
+        cout: e.cout,
+        taux_manquant: e.taux_manquant,
+      });
+    });
+  }
+  return {
+    lignes,
+    taux,
+    projets: [...new Set([...jours.values()].map((e) => e.paire.projet_id))],
+  };
 }
 
 /** Planning non recalculé (point 11) : projet ni clos ni sous un ancêtre clos, sans calcul ou modifié depuis. */
@@ -103,62 +160,16 @@ export async function enregistrerArrete(
       // Périmètre : projets ordinaires dont l'auteur voit les montants (administrateur : tous ; chef de projet : sa
       // portée d'écriture), sous-projets et clos compris (D-395 : fonction unique).
       const ecrits = [...(await projetsAMontants(db, acteur))];
-      const { rows: assignees } = await db.query<{ ressource_id: number }>(
-        'SELECT DISTINCT ressource_id FROM assignation WHERE projet_id = ANY($1::int[])',
-        [ecrits],
-      );
-      const taux = await lireTauxRessources(
-        db,
-        assignees.map((a) => a.ressource_id),
-      );
-      const jours = await lireCumulsProjets(db, ecrits, coupuresDe(dateArrete, taux.values()));
+      const { lignes, taux, projets: imputes } = await lireLignesBilan(db, ecrits, dateArrete);
       const { rows: vendues } = await db.query<{ element_id: number; projet_id: number }>(
         `SELECT a.id AS element_id, e.projet_id FROM activite a JOIN element e ON e.id = a.id
         WHERE e.projet_id = ANY($1::int[]) AND a.charge_vendue IS NOT NULL`,
         [ecrits],
       );
-      const idsProjets = [
-        ...new Set([
-          ...[...jours.values()].map((e) => e.paire.projet_id),
-          ...vendues.map((v) => v.projet_id),
-        ]),
-      ].sort((a, b) => a - b);
+      const idsProjets = [...new Set([...imputes, ...vendues.map((v) => v.projet_id)])].sort(
+        (a, b) => a - b,
+      );
       if (idsProjets.length === 0) return { code: 'aucun_projet' as const };
-
-      // Lignes : paire × mois non nul, sur toute la vie.
-      const lignes: LigneCopiee[] = [];
-      for (const { paire, jours: js } of jours.values()) {
-        const mois = [
-          ...new Set(js.filter((j) => j.charge > 0).map((j) => j.jour.slice(0, 7))),
-        ].sort();
-        if (mois.length === 0) continue;
-        const t = taux.get(paire.ressource_id)!;
-        const mes = mesurerPaire({ jours: js, lecture: dateArrete, mois });
-        const val = valoriserPaire({
-          jours: js,
-          lecture: dateArrete,
-          mois,
-          taux: t.propres,
-          taux_equipe: t.equipe,
-        });
-        mois.forEach((m, i) => {
-          const j = mes.mois[i]!;
-          if (j.realise + j.reste === 0) return;
-          const e = val.mois[i]!;
-          lignes.push({
-            ...paire,
-            mois: m,
-            realise: j.realise,
-            realise_non_valide: j.realise_non_valide,
-            reste: j.reste,
-            realise_cout: e.realise,
-            realise_non_valide_cout: e.realise_non_valide,
-            reste_cout: e.reste,
-            cout: e.cout,
-            taux_manquant: e.taux_manquant,
-          });
-        });
-      }
 
       // Copies : projets, activités, ressources, disponible.
       const nonRecalcule = await projetsNonRecalcules(db, idsProjets);

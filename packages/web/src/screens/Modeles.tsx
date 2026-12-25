@@ -1,3 +1,5 @@
+import { ChampCodeFacultatif, codeSaisi } from '../components/ChampCodeFacultatif';
+import { NOM_MAX } from '../champsActivite';
 import { formaterJour } from '../dates';
 import { t } from '../langue';
 import { FilePlus, Pencil, Plus } from 'lucide-react';
@@ -90,15 +92,26 @@ function FormulaireModele({ onCree, onAnnuler }: { onCree: () => void; onAnnuler
       envoyer={() =>
         api('/api/modeles', {
           method: 'POST',
-          body: { code, nom, date_debut: debut, ...(otpSaisi(otp) ? { otp: otpSaisi(otp) } : {}) },
+          body: {
+            ...codeSaisi(code),
+            nom,
+            date_debut: debut,
+            ...(otpSaisi(otp) ? { otp: otpSaisi(otp) } : {}),
+          },
         })
       }
       onSucces={onCree}
       onAnnuler={onAnnuler}
       conflit={CODE_UTILISE}
     >
-      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <ChampCodeFacultatif valeur={code} onChange={setCode} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
       <div className="flex flex-col gap-1">
         <ChampDate
           label={t('Date de début')}

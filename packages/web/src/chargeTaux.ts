@@ -1,6 +1,6 @@
 import { t } from './langue';
 import { ApiError } from './api';
-import { messageErreur } from './screens/projet/commun';
+import { ACTIVITE_CLOSE, ENVELOPPE_IMBRIQUEE, messageErreur } from './screens/projet/commun';
 
 /** Charge depuis le taux (D-276, SPEC §4 « Absences et charge depuis le taux », point 15). */
 export const CASE_CHARGE_TAUX = t('Charge depuis le taux');
@@ -86,6 +86,8 @@ export function texteRefusAssignation(err: unknown): string {
     if (err.code === 'imputation_auto_impossible') {
       return t("L'imputation automatique demande la charge depuis le taux, en mode régulier.");
     }
+    if (err.code === 'enveloppe_imbriquee') return ENVELOPPE_IMBRIQUEE;
+    if (err.code === 'activite_close') return ACTIVITE_CLOSE;
     if (err.code === 'temps_restant_unique') {
       return t('Cette ressource a déjà une activité au temps restant.');
     }

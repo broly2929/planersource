@@ -14,6 +14,7 @@ import { feriesDuPays, PAYS } from '../planning/feries-pays.js';
 import { identifiant } from '../planning/identifiant.js';
 import type { AppDeps } from '../app.js';
 import { requireAdmin, requireUser } from './acces.js';
+import { nomCorps, TEXTE_COURT_MAX } from './corps-communs.js';
 
 const jours = z
   .array(z.number().int().min(1).max(7))
@@ -44,7 +45,7 @@ const profilConges = z
   .max(12);
 
 const creation = z.strictObject({
-  nom: z.string().trim().min(1),
+  nom: nomCorps,
   jours_travailles: jours.default([1, 2, 3, 4, 5]),
   conges_annuels: congesAnnuels.optional(),
   conges_connus_jusqu_au: congesConnus.optional(),
@@ -60,7 +61,10 @@ const modification = z
     profil_conges: profilConges,
   })
   .partial();
-const ferie = z.strictObject({ jour: z.iso.date(), libelle: z.string().default('') });
+const ferie = z.strictObject({
+  jour: z.iso.date(),
+  libelle: z.string().max(TEXTE_COURT_MAX).default(''),
+});
 // Pré-remplissage par pays (D-444, SPEC §4 « Jours fériés pré-remplis par pays » point 1) : 11 années au plus.
 const annee = z.number().int().min(2000).max(2099);
 const preRemplissage = z

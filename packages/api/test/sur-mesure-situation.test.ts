@@ -66,6 +66,28 @@ describe('Pilotage sur mesure, situation des personnes (§12.8 point 13)', () =>
     for (const nom of ['Alice', 'Bob', 'Carol']) expect(brut).not.toContain(nom);
   });
 
+  // D-530 (4), SEC-173 : interne ou externe et poste d'une personne supprimée gardés, pour les tableaux du passé.
+  it('SIT-12 : personne supprimée : ses périodes sont gardées, les tableaux par poste et par statut sont inchangés', async () => {
+    const m = await mondeSituations(ctx);
+    const requete = 'lignes=statut,poste,site&valeur=impute';
+    const periodes = async () =>
+      (
+        await ctx.pool.query('SELECT * FROM situation WHERE utilisateur_id = $1 ORDER BY id', [
+          m.alice.id,
+        ])
+      ).rows;
+    const [avant, lignes] = [corps(await lire(ctx, m.admin, requete)), await periodes()];
+    expect(lignes).toHaveLength(2);
+    // une personne à qui il reste à faire ne se supprime pas (D-326)
+    await ctx.pool.query('UPDATE assignation SET reste_a_faire = 0 WHERE ressource_id = $1', [
+      m.alice.id,
+    ]);
+    const r = await appel(ctx, m.admin).delete(`/api/utilisateurs/${m.alice.id}`);
+    expect(r.statusCode, r.body).toBe(204);
+    expect(await periodes()).toEqual(lignes);
+    expect(compact(corps(await lire(ctx, m.admin, requete)))).toEqual(compact(avant));
+  });
+
   it('SPM-13 : mêmes totaux pour les quatre rôles de Pilotage, contrôleur de gestion compris ; périodes refusées', async () => {
     const m = await mondeSituations(ctx);
     for (const chemin of ['', '/export']) {

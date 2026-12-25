@@ -49,6 +49,8 @@ import {
   type LigneSvg,
 } from '../gantt/GanttSvg';
 import { CelluleRessources } from '../gantt/CelluleRessources';
+import { enveloppeAuDessus } from './projet/Enveloppe';
+import type { Enveloppe } from '../enveloppe';
 import { DialogueModifAssignation } from './projet/DialogueModifAssignation';
 import { formaterAvancement, formaterDate, formaterNombre, VIDE } from '../gantt/libelles';
 import { montantsProjet } from '../droits';
@@ -88,6 +90,8 @@ type Edition =
       autoPermise: boolean;
       /** activité « Charge d'équipe » (D-447 point 3) */
       equipe: boolean;
+      /** enveloppe au-dessus de l'activité (D-518 point 4) */
+      enveloppe: Enveloppe | null;
       projetId: number;
     };
 
@@ -516,6 +520,10 @@ function GanttGlobal() {
                       regul: chargeDepuisTauxPermise(l.element.mode ?? ''),
                       autoPermise: imputationAutoPermise(l.element.mode ?? ''),
                       equipe: l.element.mode === 'EQUIPE',
+                      enveloppe: enveloppeAuDessus(
+                        [...elementsCharges.values()].flat(),
+                        l.element.id,
+                      ),
                       projetId: projetDeElement.get(l.element.id) ?? -1,
                     })
                 : null
@@ -609,6 +617,7 @@ function GanttGlobal() {
           nomActivite={edition.activite}
           regul={edition.regul}
           equipe={edition.equipe}
+          enveloppe={edition.enveloppe}
           autoPermise={edition.autoPermise}
           projetId={edition.projetId}
           onSucces={apresEdition}

@@ -9,7 +9,7 @@ import {
   OPTIONS_MOTIF,
   OPTIONS_PORTION,
   messageRefusAbsence,
-  type Absence,
+  type AbsenceLue,
   type Motif,
   type Portion,
 } from './logique';
@@ -28,7 +28,7 @@ export function FormulaireAbsence({
   onAnnuler,
 }: {
   ressource: number;
-  absence: Absence | null;
+  absence: AbsenceLue | null;
   ressources?: { id: number; nom: string }[];
   debutInitial?: string | undefined;
   /** Bouton « Supprimer » (grille, en modification). */
@@ -42,7 +42,9 @@ export function FormulaireAbsence({
   );
   const [fin, setFin] = useState(() => absence?.fin ?? debutInitial ?? dateLocale(new Date()));
   const [portion, setPortion] = useState<Portion>(absence?.portion ?? 'journee');
-  const [motif, setMotif] = useState<Motif>(absence?.motif ?? 'conge');
+  const [motif, setMotif] = useState<Motif | ''>(absence ? (absence.motif ?? '') : 'conge');
+  // Motif masqué à qui modifie l'absence d'autrui (D-531) : rien n'est envoyé tant qu'aucun motif n'est choisi.
+  const motifMasque = absence !== null && absence.motif === undefined;
   // Portion autre que Journée : « Au » aligné sur « Du » et désactivé.
   const finEffective = portion === 'journee' ? fin : debut;
   const modifie = useCallback(() => {
@@ -51,7 +53,7 @@ export function FormulaireAbsence({
     if (debut !== absence.debut) corps.debut = debut;
     if (finEffective !== absence.fin) corps.fin = finEffective;
     if (portion !== absence.portion) corps.portion = portion;
-    if (motif !== absence.motif) corps.motif = motif;
+    if (motif !== '' && motif !== absence.motif) corps.motif = motif;
     return corps;
   }, [absence, debut, finEffective, portion, motif]);
   const champs = modifie();
@@ -99,8 +101,12 @@ export function FormulaireAbsence({
       <Select
         label={t('Motif')}
         value={motif}
-        onChange={(e) => setMotif(e.target.value as Motif)}
-        options={OPTIONS_MOTIF}
+        onChange={(e) => setMotif(e.target.value as Motif | '')}
+        options={
+          motifMasque
+            ? [{ value: '', label: t('Inchangé (masqué)') }, ...OPTIONS_MOTIF]
+            : OPTIONS_MOTIF
+        }
       />
       {supprimer && <div>{supprimer}</div>}
     </FormulaireDialogue>

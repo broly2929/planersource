@@ -1594,3 +1594,50 @@ Portée : `git diff f1e73035..50f6f272`, le contrôleur de gestion lit tout et n
 - **SEC-193** : accepté (D-513), les taux individuels sont ouverts au contrôleur.
 - **À savoir** : enregistrer un bilan lance le rattrapage des imputations automatiques de tous les projets, comme la minuterie, sans valeur choisie par l'auteur ; seulement si la case est cochée.
 - **Vérifié sans constat** : `peut_ecrire` faux partout pour ce rôle ; `litTout` et `voitSuivi` limités à des lectures ; second contrôle sur les écritures gardées par `requireMontants` ; aucun GET n'écrit ; aucune donnée de plus pour le chef lecteur, le leader métier et la ressource ; motif absent de l'historique des projets, des exports et des bilans ; périodes de situation et historique général à l'administrateur seul ; réglage à l'administrateur seul ; SQL paramétré ; migrations et dépendances inchangées.
+
+## Passe des lots imbrication-1 à imbrication-3 (D-516 à D-518, 2026-12-24)
+
+Portée : `git diff 7db0b266..bf87febb`, charge globale et détail (moteur, API, migration 056, écrans) ; lecture du code, aucun test. Aucun constat bloquant.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-197 | Deux assignations simultanées sur une même branche créent deux enveloppes, contre la règle « une seule par branche » | basse | XS | non | corrigé, IMA-13 |
+| SEC-198 | Montée en compétence d'une personne déductible de la charge commune, du détail et de la charge propre, sans le suivi du projet ; déjà possible avant sur une activité « Charge d'équipe » sans détail | basse | S | non | à ratifier, D-517 (3) (ii) |
+| SEC-199 | Somme du détail recalculée par enveloppe, reste commun lu pour tout le projet | basse | S | non | corrigé |
+| SEC-200 | Contrôle de branche rejoué pour chaque personne d'une équipe assignée | basse | XS | non | corrigé, premier assigné seul |
+
+## Passe des lots D-519 à D-528 (nettoyage du backlog, 2026-12-24)
+
+Portée : `git diff fedfcf66..6b31e8e5 -- packages scripts`, une passe commune aux neuf lots ; lecture du code, aucun test ; `npm audit --omit=dev` : 0 vulnérabilité. Aucun constat critique, haut ou moyen ; ni fuite de montants, ni élévation de droits. Corrections : lot relecture-backlog (D-528), non repassé en revue par @securite.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-201 | Code tiré du nom : verrou sans délai, tenu pendant toute une copie | basse | XS | non | corrigé, RLC-3 |
+| SEC-202 | File d'attente des lectures lourdes sans longueur maximale ni abandon | basse | S | non | corrigé, RLC-4 |
+| SEC-203 | Travaux lourds simultanés (12) au-delà des 10 connexions du pool | basse | S | non | corrigé, 20 connexions, RLC-4 ; `statement_timeout` au backlog |
+| SEC-204 | Copie : début de sous-projet et dates validées hors de 2000 à 2099 | basse | XS | non | corrigé, RLC-5 |
+| SEC-205 | Code de projet et libellé de jour férié sans longueur maximale | basse | XS | non | corrigé, RLC-6 |
+| SEC-206 | Vente contrôlée avant l'écriture des champs dans un changement de parent | basse | S | non | corrigé, RLC-1 |
+
+Anciens constats, état confirmé par la passe :
+
+- Corrigés : SEC-107 et SEC-108 (routes GET), SEC-124, SEC-126, SEC-131, SEC-132, SEC-137, SEC-138, SEC-139, SEC-148 (reste : RLC-7), SEC-170, SEC-171, SEC-172, SEC-175, SEC-177, SEC-179, SEC-190.
+- Bornés, reste accepté : SEC-47 (3 demandes au plus, sans limite de fréquence), SEC-49 (`d0` de 2000 à 2099, une seule trace), SEC-120 (verrous courts des rangs et du rattrapage sans délai), SEC-133 (racine tenue 5 s au plus).
+- Accepté : une création sans code qui croise au même instant une création avec ce code explicite répond 409, rien n'est écrit.
+
+## Passe des lots motifs-absence, reste-close et interco-1 à interco-4 (D-531 à D-536, 2026-12-25)
+
+Portée : `git diff 62bac65a..4ca69a10` ; lecture du code, aucun test. Aucun constat critique ni haut. Corrections : D-537.
+
+| Id | Constat | Gravité | Effort | Bloquant | État |
+|---|---|---|---|---|---|
+| SEC-207 | Réponse 101 d'une instance : lecture jamais finie, relecture de nuit arrêtée | moyenne | XS | non | corrigé, ICO-15 |
+| SEC-208 | Délai d'une dépendance ou d'un lien distant sans borne : calcul figé pour tous | moyenne | XS | non | corrigé, ICO-12 et BGF-9 |
+| SEC-209 | Réponse invalide de 5 Mo : une erreur gardée par élément, mémoire | basse | XS | non | corrigé pour les jalons, ICO-15 |
+| SEC-210 | Demi-caractère Unicode accepté puis refusé par la base : 500 | basse | XS | non | corrigé, ICO-15 |
+| SEC-211 | Copies relues en entier, liste des jalons envoyée à chaque dialogue | basse | S | non | en partie : 20 000 jalons et 50 niveaux au plus ; reste au backlog |
+| SEC-212 | File et limiteur de l'API v1 partagés entre lecteurs | information | S | non | accepté : les lecteurs sont choisis par l'administrateur |
+| SEC-213 | Plages IPv6 cachant une IPv4 et adresse de métadonnées absentes des refus | information | XS | non | corrigé, ICO-6 ; 100.64.0.0/10 reste permis |
+| SEC-214 | Adresse changée : les liens visent les mêmes numéros chez une autre source | information | S | non | avertissement à l'écran |
+
+Anciens constats tranchés par le porteur (D-530) : SEC-25 corrigé (motif lu par la personne et l'administrateur seulement, D-531) ; SEC-173 et SEC-198 acceptés.

@@ -144,6 +144,7 @@ test('E2E-998-r1 : administrateur, Coût « Par ressource » : lignes Alice et B
   await expect(tablePilotage(page)).toContainText('€');
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, 'l@dmx.test');
   await page.goto(`${PILOTAGE}&affichage=cout`);
   await expect(tablePilotage(page)).toBeVisible();

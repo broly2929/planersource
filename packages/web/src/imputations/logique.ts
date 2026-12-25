@@ -28,6 +28,10 @@ export interface LigneFeuille {
   reel_cumule: number;
   reste: number;
   modifiable: boolean;
+  /** Assignation d'une enveloppe : temps passé sur ce qui n'est pas encore détaillé (D-518 point 6). */
+  part_non_detaillee?: boolean;
+  /** Code d'imputation de l'activité, propre ou hérité (§12.2 point 9, D-526). */
+  otp_effectif?: string | null;
   /** Ligne imputée par le serveur (D-418) : lecture seule, jamais envoyée. */
   automatique?: boolean;
   /** Mode de l'imputation automatique (D-423 point 52) */

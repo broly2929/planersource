@@ -24,6 +24,7 @@ const ENTITES: Record<string, string> = {
   activite: t('activité'),
   jalon: t('jalon'),
   dependance: t('dépendance'),
+  lien_distant: t('lien vers une autre instance'),
   assignation: t('assignation'),
   affectation: t('affectation'),
   calendrier: t('calendrier'),

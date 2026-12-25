@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul6b);
 
-test('E2E-924-r1 : onglets du Pilotage dans l’ordre « Plan de charge », « Bilan à date », « Analyse des écarts », « Sur mesure » (leader métier : sans « Bilan à date »), bouton « Enregistrer un bilan »', async ({
+test('E2E-924-r2 : onglets du Pilotage dans l’ordre « Plan de charge », « Bilan à date », « Analyse des écarts », « Sur mesure » (leader métier : sans « Bilan à date »), bouton « Enregistrer un bilan »', async ({
   page,
   request,
 }) => {
@@ -28,6 +28,7 @@ test('E2E-924-r1 : onglets du Pilotage dans l’ordre « Plan de charge », « B
     'Plan de charge',
     'Bilan à date',
     'Analyse des écarts',
+    'Occupation',
     'Sur mesure',
   ]);
   await page.getByRole('tab', { name: 'Bilan à date', exact: true }).click();
@@ -44,6 +45,7 @@ test('E2E-924-r1 : onglets du Pilotage dans l’ordre « Plan de charge », « B
   await expect(page.getByRole('tab')).toHaveText([
     'Plan de charge',
     'Analyse des écarts',
+    'Occupation',
     'Sur mesure',
   ]);
 });

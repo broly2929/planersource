@@ -248,6 +248,7 @@ export const en = {
   'S{0}': 'W{0}',
   Retard: 'Late',
   'Début non respecté': 'Start not met',
+  "Dépassement de l'enveloppe": 'Envelope exceeded',
   Surcharge: 'Overload',
   'Dépendance non respectée': 'Dependency not met',
   '{0}, du {1} au {2}': '{0}, from {1} to {2}',
@@ -903,8 +904,6 @@ export const en = {
     'Edit the allocation and the period of {0} in the project.',
   'l’affectation de {0}': 'the project membership of {0}',
   'Activité parente': 'Parent activity',
-  'Le déplacement est fait, mais les champs ne sont pas enregistrés.':
-    'The item was moved, but the fields are not saved.',
   "Terminer l'activité ?": 'Finish the activity?',
   "Les restes à faire passent à 0 et l'activité est close.":
     'Remaining work goes to 0 and the activity is closed.',
@@ -1070,9 +1069,8 @@ export const en = {
     'An activity with assigned resources cannot have children.',
   'Une dépendance relie cet élément à l’une de ses activités parentes.':
     'A dependency links this item to one of its parent activities.',
-  'Une activité parente ne porte pas de charge vendue.': 'A parent activity has no sold work.',
-  'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.':
-    'This activity has sold work: it cannot have children.',
+  'Une seule charge vendue par branche : une activité parente ou une sous-activité en porte déjà une.':
+    'Only one sold work per branch: a parent activity or a sub-activity already has one.',
   'Modification refusée : la fin validée précède le début validé.':
     'Change refused: the committed end is before the committed start.',
   'Calcul en cours, réessayez': 'Calculation in progress, try again',
@@ -1325,4 +1323,179 @@ export const en = {
     'Work logged by team, internal or external, and project',
   "Reste à faire par site d'origine et par mois": 'Remaining work by site of origin and month',
   "Temps imputé par code d'imputation et par mois": 'Work logged by charge code and month',
+  '{0} j détaillés, {1} j de trop': '{0} d broken down, {1} d over',
+  '{0} j détaillé, {1} j de trop': '{0} d broken down, {1} d over',
+  '{0} j réalisés, {1} j à faire': '{0} d done, {1} d to do',
+  '{0} j réalisé, {1} j à faire': '{0} d done, {1} d to do',
+  '{0} j détaillés, {1} j à détailler': '{0} d broken down, {1} d to break down',
+  '{0} j détaillé, {1} j à détailler': '{0} d broken down, {1} d to break down',
+  '{0} j à détailler': '{0} d to break down',
+  'Détail à faire': 'Breakdown to do',
+  Détail: 'Breakdown',
+  'Non détaillé à faire': 'Not broken down, to do',
+  'Non détaillé': 'Not broken down',
+  'Enveloppe de {0} j': 'Envelope of {0} d',
+  "Dépasse l'enveloppe de {0} j": 'Exceeds the envelope by {0} d',
+  "L'enregistrement reste possible. Le drapeau sera affiché dans le Gantt.":
+    'You can still save. The flag will be shown in the Gantt.',
+  'Reste à détailler : {0} j': 'Left to break down: {0} d',
+  'Reste à détailler : {0} j → {1} j': 'Left to break down: {0} d → {1} d',
+  '{0} j déjà détaillés sur {1} j.': '{0} d already broken down out of {1} d.',
+  '{0} j déjà détaillé sur {1} j.': '{0} d already broken down out of {1} d.',
+  '{0}, part non détaillée': '{0}, part not broken down',
+  'Part non détaillée': 'Part not broken down',
+  '{0} : {1} j': '{0}: {1} d',
+  '{0} : {1}': '{0}: {1}',
+  'Enveloppe de charge': 'Work envelope',
+  'Charge globale et équipe portées par cette activité ; la charge des sous-activités est prise dessus.':
+    'Overall work and team held by this activity; the work of its sub-activities is taken from it.',
+  "Retirez d'abord les assignations : une activité parente ne les garde qu'en « Charge d'équipe ».":
+    'Remove the assignments first: a parent activity keeps them only in “Team work” mode.',
+  "Une seule enveloppe par branche : une activité parente porte déjà une charge d'équipe.":
+    'Only one envelope per branch: a parent activity already holds team work.',
+  // Bilan comparé à la situation en direct (D-522)
+  'Comparer à la situation en direct': 'Compare with the live situation',
+  'Lignes modifiées seulement': 'Changed rows only',
+  Comparaison: 'Comparison',
+  Direct: 'Live',
+  'Impossible de comparer ce bilan au direct.':
+    'Could not compare this snapshot with the live situation.',
+  ', en hausse': ', increasing',
+  'Bilan au {0}, direct au {1}, sur toute la durée des projets du bilan.':
+    "Snapshot as of {0}, live as of {1}, over the whole life of the snapshot's projects.",
+  "Le bilan et l'application n'ont pas la même monnaie : seuls les jours sont comparés.":
+    'The snapshot and the application use different currencies: only days are compared.',
+  "Rien n'a changé depuis ce bilan.": 'Nothing has changed since this snapshot.',
+  Écart: 'Variance',
+  'Facultatif : sans code, il est tiré du nom.':
+    'Optional: without a code, it is made from the name.',
+  Occupation: 'Utilization',
+  'Taux d’occupation': 'Utilization rate',
+  'Personnes sans activité': 'People without activity',
+  '{0} %': '{0}%',
+  'Charge {0} j, disponible {1} j': 'Work {0} d, available {1} d',
+  'Replier {0}': 'Collapse {0}',
+  'Déplier {0}': 'Expand {0}',
+  'Projet de niveau 1': 'Level 1 project',
+  'Projet de niveau 2': 'Level 2 project',
+  'Part du temps disponible déjà prise, par mois, pour chaque équipe et chaque personne : charge réalisée et planifiée, divisée par le disponible du Plan de charge. Une personne sans activité est disponible dans le mois, sans aucune charge.':
+    'Share of the available time already taken, by month, for each team and each person: actual and planned work, divided by the availability of the workload plan. A person without activity is available in the month, with no work at all.',
+  'Absence, motif masqué': 'Absence, reason hidden',
+  'Inchangé (masqué)': 'Unchanged (hidden)',
+  'L’activité est close : rouvrez-la pour lui donner du reste à faire.':
+    'The activity is closed: reopen it to give it remaining work.',
+  '{0} à {1}': '{0} at {1}',
+  '{0}, expiré': '{0}, expired',
+  'Vérifiez le nom et la date : après aujourd’hui, dans les deux ans.':
+    'Check the name and the date: after today, within two years.',
+  'Un des projets n’est plus un projet de premier niveau. Rechargez la page.':
+    'One of the projects is no longer a top-level project. Reload the page.',
+  'L’instance qui lira ces projets, par exemple « Site de Nantes ».':
+    'The instance that will read these projects, for example “Nantes site”.',
+  'Expire le': 'Expires on',
+  'Projets donnés': 'Shared projects',
+  'Leurs sous-projets sont compris.': 'Their sub-projects are included.',
+  'Jeton de {0}': 'Token for {0}',
+  'Copiez-le maintenant : il ne sera plus jamais montré. Il se colle dans l’autre instance, « Nouvelle instance ».':
+    'Copy it now: it will never be shown again. Paste it in the other instance, “New instance”.',
+  'Jeton copié.': 'Token copied.',
+  'Copie impossible : sélectionnez le jeton et copiez-le.':
+    'Unable to copy: select the token and copy it.',
+  Jeton: 'Token',
+  'Dernière lecture': 'Last read',
+  Jamais: 'Never',
+  Révoquer: 'Revoke',
+  'Révoquer {0}': 'Revoke {0}',
+  'Révoquer {0} ?': 'Revoke {0}?',
+  'Accès donnés': 'Access granted',
+  'Une autre instance lit, sans rien modifier, les dates, les jalons et les charges des projets choisis. Ni montant, ni personne, ni activité.':
+    'Another instance reads, without changing anything, the dates, milestones and workloads of the chosen projects. No amount, person or activity.',
+  'Chargement des accès…': 'Loading access…',
+  'Impossible de charger les accès.': 'Unable to load access.',
+  'Aucun accès donné.': 'No access granted.',
+  'Nouvel accès': 'New access',
+  'Un jeton par instance : il se révoque sans toucher aux autres.':
+    'One token per instance: revoking it does not affect the others.',
+  'L’autre instance ne pourra plus lire vos projets. Elle garde sa copie.':
+    'The other instance will no longer be able to read your projects. It keeps its copy.',
+  'Connexion entre PlanerSource': 'Connection between PlanerSource instances',
+  'J’ai copié le jeton': 'I have copied the token',
+  'Adresse refusée : elle désigne ce serveur ou une adresse réservée.':
+    'Address refused: it points to this server or to a reserved address.',
+  'Instance injoignable : adresse, réseau ou certificat à vérifier.':
+    'Instance unreachable: check the address, the network or the certificate.',
+  'Jeton refusé : expiré, révoqué ou mal copié.':
+    'Token refused: expired, revoked or copied incorrectly.',
+  'Cette adresse ne répond pas comme un PlanerSource de version compatible.':
+    'This address does not respond like a PlanerSource of a compatible version.',
+  'Réponse illisible : vérifiez l’adresse.': 'Unreadable response: check the address.',
+  'Jeton à ressaisir : le secret de l’application a changé.':
+    'Token to re-enter: the application secret has changed.',
+  'Jamais lue': 'Never read',
+  'Données du {0}': 'Data from {0}',
+  'Vérifiez l’adresse, qui commence par https://, et le jeton, qui commence par psi_.':
+    'Check the address, which starts with https://, and the token, which starts with psi_.',
+  'Ce nom est déjà utilisé.': 'This name is already used.',
+  'Une nouvelle adresse demande de ressaisir le jeton.':
+    'A new address requires the token to be entered again.',
+  'Des activités dépendent encore de cette instance : retirez d’abord leurs liens.':
+    'Activities still depend on this instance: remove their links first.',
+  Adresse: 'Address',
+  'Vide : le jeton enregistré est gardé.': 'Empty: the saved token is kept.',
+  'Donné par l’administrateur de l’autre instance.':
+    'Provided by the administrator of the other instance.',
+  'Vérifiez l’adresse et le jeton.': 'Check the address and the token.',
+  'Connexion réussie : {0} projet(s), {1} jalon(s).':
+    'Connection successful: {0} project(s), {1} milestone(s).',
+  'Tester la connexion': 'Test the connection',
+  'Projets lus': 'Projects read',
+  'Actualiser {0}': 'Refresh {0}',
+  'Instances lues': 'Instances read',
+  'Une copie des projets et des jalons de l’autre instance est relue chaque nuit, ou avec « Actualiser ». Si l’instance ne répond pas, la dernière copie sert encore.':
+    'A copy of the projects and milestones of the other instance is read again every night, or with “Refresh”. If the instance does not respond, the last copy is still used.',
+  'Lecture impossible pour le moment. Réessayez.': 'Unable to read for now. Try again.',
+  'Chargement des instances…': 'Loading instances…',
+  'Impossible de charger les instances.': 'Unable to load instances.',
+  'Aucune instance lue.': 'No instance read.',
+  'Nouvelle instance': 'New instance',
+  'L’adresse et le jeton viennent de l’autre PlanerSource, « Accès donnés ».':
+    'The address and the token come from the other PlanerSource, “Access granted”.',
+  'La copie de ses projets est effacée ici ; l’autre instance ne change pas.':
+    'The copy of its projects is deleted here; the other instance does not change.',
+  'sans date': 'no date',
+  'Élément disparu': 'Missing item',
+  '{0} · absent de la dernière copie': '{0} · missing from the last copy',
+  'Absent de la dernière copie : rechargez la page.':
+    'Missing from the last copy: reload the page.',
+  'Enregistrez d’abord l’activité en « Charge d’équipe ».':
+    'First save the activity as “Team work”.',
+  'Ce lien existe déjà, ou ce projet est déjà relié à une activité.':
+    'This link already exists, or this project is already linked to an activity.',
+  'Vous n’avez pas le droit de modifier ce projet.': 'You are not allowed to edit this project.',
+  'Supprimer le lien vers {0}': 'Delete the link to {0}',
+  'Jalons d’une autre instance': 'Milestones from another instance',
+  'Planifié après ce jalon. Une date changée chez l’autre instance compte au calcul suivant.':
+    'Planned after this milestone. A date changed in the other instance counts at the next calculation.',
+  'Choisir un jalon': 'Choose a milestone',
+  'Ajouter le jalon': 'Add the milestone',
+  'Projet d’une autre instance': 'Project from another instance',
+  '{0} j déduits de la charge commune (réalisé {1} j, reste {2} j)':
+    '{0} d deducted from the shared work (actual {1} d, remaining {2} d)',
+  'Du {0} au {1}': 'From {0} to {1}',
+  'Le réalisé et le reste de ce projet, sous-projets compris, sont retirés de la charge commune au calcul suivant.':
+    'The actual and remaining work of this project, sub-projects included, are deducted from the shared work at the next calculation.',
+  Projet: 'Project',
+  'Relier le projet': 'Link the project',
+  'le lien vers {0}': 'the link to {0}',
+  'lien vers une autre instance': 'link to another instance',
+  'Délai : un nombre entier de jours, de -3650 à 3650.':
+    'Lag: a whole number of days, from -3650 to 3650.',
+  'Un modèle ne se relie pas à une autre instance.':
+    'A template cannot be linked to another instance.',
+  'Impossible de charger les liens vers les autres instances.':
+    'Unable to load the links to other instances.',
+  'Sans effet : l’activité n’est plus en « Charge d’équipe ».':
+    'No effect: the activity is no longer in “Team work”.',
+  '{0} lien(s) utilisent cette instance. Ne changez l’adresse que si c’est la même instance, déplacée : sinon ces liens viseraient d’autres projets.':
+    '{0} link(s) use this instance. Change the address only if it is the same instance, moved: otherwise these links would point to other projects.',
 } as const satisfies Record<string, string>;

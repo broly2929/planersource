@@ -1,3 +1,5 @@
+import { ChampCodeFacultatif, codeSaisi } from '../../components/ChampCodeFacultatif';
+import { NOM_MAX } from '../../champsActivite';
 import { t } from '../../langue';
 import { useState } from 'react';
 import { api } from '../../api';
@@ -89,7 +91,7 @@ function FormulaireCopie({
           method: 'POST',
           body: {
             nom,
-            code,
+            ...codeSaisi(code),
             date_debut: debut,
             sous_projets: sousProjets,
             affectations,
@@ -107,8 +109,14 @@ function FormulaireCopie({
       conflit={CODE_UTILISE}
       cible="projet"
     >
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
-      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
+      <ChampCodeFacultatif valeur={code} onChange={setCode} />
       {depuisModele && <ChampProjetParent valeur={parent} onChange={setParent} />}
       <ChampDate label={t('Date de début')} required value={debut} onChange={setDebut} />
       <fieldset className="flex flex-col gap-2">

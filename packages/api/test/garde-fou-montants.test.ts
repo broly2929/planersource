@@ -19,6 +19,8 @@ const BLANCHE = new Set([
   'charge/mesures.ts',
   'charge/tableau.ts',
   'charge/arrete-entrees.ts',
+  // Révision GFM-1-r7 (D-522, D-271) : tableau de la comparaison bilan / direct, fonctions pures.
+  'charge/comparaison.ts',
   // Calcul des coûts d'un projet (Gantt, export des coûts) et des coûts mensuels : lecture sur des projets déjà
   // autorisés par l'appelant (`gantt.ts`, `export/couts.ts`, routes).
   'planning/couts.ts',
@@ -77,7 +79,7 @@ const ROUTES_SANS_MONTANT = new Set<string>([
 ]);
 
 describe('Garde-fou des montants (D-395)', () => {
-  it('GFM-1-r6 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
+  it('GFM-1-r7 : tout module qui produit une clé de montant appelle la fonction unique de droits/montants.ts', () => {
     expect(fautesGardeFou(lireModules(SRC), BLANCHE, ROUTES_SANS_MONTANT)).toEqual([]);
   });
 

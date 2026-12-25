@@ -1,14 +1,18 @@
 import { calculer, type Entree, type Mode, type Sortie } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
+import { lireLiensDistants } from '../interco/liens.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { joursAbsence, type JourAbsence, type Portion } from './absences.js';
 import {
   abattementConges,
   anneePrevisionnelle,
+  moisDecoupe,
   tranchesConges,
+  type MoisDecoupe,
   type PeriodeConges,
   type AnneePrevisionnelle,
 } from './conges-previsionnels.js';
+import { lireRestesCommuns, sqlTravailPropre } from './enveloppes.js';
 import { redaterJalonsClos } from './jalons-clos.js';
 import { listerMois } from './plan-de-charge.js';
 
@@ -75,9 +79,25 @@ function abattementsDe(
       }
       return a;
     };
+    // mois découpés, partagés de même (SEC-171)
+    const decoupes = new Map<string, MoisDecoupe>();
+    const decoupeDe = (m: string, poids: (jour: string) => number): MoisDecoupe => {
+      let d = decoupes.get(m);
+      if (!d) {
+        d = moisDecoupe(m, c.bascule, c.profil, poids, c.jours, feries);
+        decoupes.set(m, d);
+      }
+      return d;
+    };
     const apres = c.bascule === null ? null : lendemain(c.bascule);
     for (const r of ressources) {
       if (r.calendrier_id !== c.id) continue;
+      const parMois = new Map<string, JourAbsence[]>();
+      for (const a of absences.get(r.id) ?? []) {
+        const siennes = parMois.get(a.jour.slice(0, 7));
+        if (siennes) siennes.push(a);
+        else parMois.set(a.jour.slice(0, 7), [a]);
+      }
       const charges = abattementConges(
         mois,
         c.forfait,
@@ -93,15 +113,10 @@ function abattementsDe(
           const poids = annees(Number(m.slice(0, 4))).profil?.poids;
           if (poids && charges[i]! > 0 && decoupe(c.profil, m)) {
             return tranchesConges(
-              m,
+              decoupeDe(m, poids),
               charges[i]!,
-              c.bascule,
-              c.profil,
-              poids,
-              (absences.get(r.id) ?? []).filter((a) => a.jour.startsWith(m)),
+              parMois.get(m) ?? [],
               r.capacite,
-              c.jours,
-              feries,
             );
           }
           const premier = `${m}-01`;
@@ -158,7 +173,7 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
        FROM utilisateur WHERE est_ressource ORDER BY id`,
   );
   // Efficacités (D-446, SPEC §5.6 « EQUIPE, API et stockage » point 4) : en centièmes (100 = 1), lues par le
-  // seul mode EQUIPE du moteur ; SEC-157 : seules celles des ressources assignées à une feuille EQUIPE
+  // seul mode EQUIPE du moteur ; SEC-157 : seules celles des ressources assignées à une activité EQUIPE
   // ouverte des projets calculés, finissant au plus tôt le lundi de la semaine de D0.
   const efficacites = new Map<number, { debut: string; fin?: string; valeur: number }[]>();
   for (const e of await lire<{
@@ -176,8 +191,7 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
                 JOIN activite a ON a.id = s.activite_id
                 JOIN element e ON e.id = a.id
                WHERE s.ressource_id = f.utilisateur_id AND e.projet_id = ANY($1)
-                 AND a.mode = 'EQUIPE' AND NOT COALESCE(a.close, false)
-                 AND NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = e.id))
+                 AND a.mode = 'EQUIPE' AND NOT COALESCE(a.close, false))
       ORDER BY f.utilisateur_id, f.debut, f.id`,
     [effectifs, lundiDe(d0)],
   )) {
@@ -276,25 +290,8 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
       WHERE e.projet_id = ANY($1) ORDER BY e.id`,
     [effectifs],
   );
-  // Charge commune restante des activités EQUIPE (D-446 point 4) : charge commune (null : 0) moins la somme
-  // des imputations × efficacité de la ressource le jour imputé (1 hors période), au centième supérieur, ≥ 0.
-  const restesCommuns = new Map(
-    (
-      await lire<{ id: number; reste: number }>(
-        `SELECT a.id, GREATEST(0, CEIL((COALESCE(a.charge_commune, 0) - COALESCE((
-                  SELECT SUM(i.charge * COALESCE((
-                           SELECT f.valeur FROM efficacite f
-                            WHERE f.utilisateur_id = s.ressource_id AND f.debut <= i.jour
-                              AND (f.fin IS NULL OR i.jour <= f.fin)
-                            ORDER BY f.debut LIMIT 1), 1))
-                    FROM assignation s JOIN imputation i ON i.assignation_id = s.id
-                   WHERE s.activite_id = a.id), 0)) * 100))::int AS reste
-           FROM activite a JOIN element e ON e.id = a.id
-          WHERE e.projet_id = ANY($1) AND a.mode = 'EQUIPE' ORDER BY a.id`,
-        [effectifs],
-      )
-    ).map((r) => [r.id, r.reste]),
-  );
+  // Charge commune restante des activités EQUIPE (D-446 point 4 ; activité parente : D-517 point 3).
+  const restesCommuns = await lireRestesCommuns(db, effectifs);
   const dependances = await lire<{
     predecesseur_id: number;
     successeur_id: number;
@@ -316,6 +313,11 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
         AND e.id IN (SELECT predecesseur_id FROM dependance WHERE projet_id = ANY($1))
       ORDER BY e.id`,
     [effectifs],
+  );
+  // Jalons d'une autre instance (SPEC §14 point 5) : prédécesseurs externes en FD, datés par la dernière copie. Leur
+  // identifiant est celui du lien, en négatif : jamais celui d'un élément.
+  const jalonsDistants = (await lireLiensDistants(db, effectifs)).filter(
+    (l) => l.nature === 'jalon',
   );
   const assignations = await lire<{
     id: number;
@@ -422,12 +424,20 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
             ...(e.date_validee ? { dateValidee: e.date_validee } : {}),
           },
     ),
-    dependances: dependances.map((d) => ({
-      predecesseurId: d.predecesseur_id,
-      successeurId: d.successeur_id,
-      type: d.type,
-      delai: d.delai,
-    })),
+    dependances: [
+      ...dependances.map((d) => ({
+        predecesseurId: d.predecesseur_id,
+        successeurId: d.successeur_id,
+        type: d.type,
+        delai: d.delai,
+      })),
+      ...jalonsDistants.map((l) => ({
+        predecesseurId: -l.id,
+        successeurId: l.element_id,
+        type: 'FD' as const,
+        delai: l.delai,
+      })),
+    ],
     assignations: assignations.map((a) => ({
       id: a.id,
       activiteId: a.activite_id,
@@ -456,7 +466,10 @@ async function charger(db: Db, effectifs: number[], d0: string): Promise<Entree>
       demiJournee: x.demi_journee as 'matin' | 'apres_midi',
       charge: 50,
     })),
-    predecesseursExternes: externes.map((x) =>
+    predecesseursExternes: [
+      ...externes,
+      ...jalonsDistants.map((l) => ({ id: -l.id, debut: l.date, fin: l.date })),
+    ].map((x) =>
       x.debut !== null && x.fin !== null ? { id: x.id, debut: x.debut, fin: x.fin } : { id: x.id },
     ),
   };
@@ -476,6 +489,17 @@ async function purgerPlanifieClos(db: Db): Promise<void> {
       WHERE t.assignation_id = s.id AND a.close AND NOT p.est_modele`,
   );
 }
+
+/**
+ * Agrégat de dates (§5.8) des éléments `sous (racine, id)` : dates enregistrées des feuilles et des jalons, travail propre
+ * d'une activité parente (enveloppe, D-517 point 7). À compléter par `GROUP BY s.racine`.
+ */
+const AGREGAT = `
+  SELECT s.racine, min(CASE WHEN f.parente THEN o.debut ELSE COALESCE(a.debut_planifie, j.date_planifiee) END) AS debut,
+         max(CASE WHEN f.parente THEN o.fin ELSE COALESCE(a.fin_planifiee, j.date_planifiee) END) AS fin
+    FROM sous s LEFT JOIN activite a ON a.id = s.id LEFT JOIN jalon j ON j.id = s.id
+    CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = s.id) AS parente) f
+    LEFT JOIN LATERAL ${sqlTravailPropre('s.id')} o ON f.parente`;
 
 /**
  * Dates planifiées des activités closes hors calcul (D-458, SPEC §6 « Calcul global » point 1) : comme dans le moteur
@@ -501,44 +525,56 @@ async function redaterActivitesCloses(db: Db, effectifs: number[]): Promise<void
       RETURNING activite.id`,
     [effectifs],
   );
-  if (rows.length === 0) return;
-  const feuilles = rows.map((r) => r.id);
+  // enveloppes closes (D-517 point 7) : leur propre réel s'ajoute aux dates de leur détail, corrigées ci-dessus
+  const { rows: enveloppes } = await db.query<{ id: number }>(
+    `WITH RECURSIVE sous (racine, id) AS (
+       SELECT a.id, a.id FROM activite a
+         JOIN element e ON e.id = a.id
+         JOIN projet p ON p.id = e.projet_id
+        WHERE a.close AND NOT p.est_modele AND NOT (p.id = ANY($1))
+          AND EXISTS (SELECT 1 FROM element c WHERE c.parent_id = a.id)
+          AND EXISTS (SELECT 1 FROM assignation s WHERE s.activite_id = a.id)
+       UNION ALL
+       SELECT s.racine, e.id FROM element e JOIN sous s ON e.parent_id = s.id)
+     SELECT a.id FROM (${AGREGAT} GROUP BY s.racine) r JOIN activite a ON a.id = r.racine
+      WHERE a.debut_planifie IS DISTINCT FROM r.debut OR a.fin_planifiee IS DISTINCT FROM r.fin
+         OR a.drapeaux <> '{}'`,
+    [effectifs],
+  );
+  if (rows.length + enveloppes.length === 0) return;
+  const feuilles = [...rows, ...enveloppes].map((r) => r.id);
   // jalons flottants placés après elles (D-491), avant l'agrégation
   const corrigees = [...feuilles, ...(await redaterJalonsClos(db, effectifs, feuilles))];
   await db.query(
     `WITH RECURSIVE parents (id) AS (
        SELECT parent_id FROM element WHERE id = ANY($1) AND parent_id IS NOT NULL
        UNION
+       SELECT id FROM activite WHERE id = ANY($2)
+       UNION
        SELECT e.parent_id FROM element e JOIN parents p ON e.id = p.id WHERE e.parent_id IS NOT NULL),
      sous (racine, id) AS (
        SELECT id, id FROM parents
        UNION ALL
        SELECT s.racine, e.id FROM element e JOIN sous s ON e.parent_id = s.id)
-     UPDATE activite SET debut_planifie = r.debut, fin_planifiee = r.fin
-       FROM (SELECT s.racine, min(COALESCE(a.debut_planifie, j.date_planifiee)) AS debut,
-                    max(COALESCE(a.fin_planifiee, j.date_planifiee)) AS fin
-               FROM sous s LEFT JOIN activite a ON a.id = s.id LEFT JOIN jalon j ON j.id = s.id
-              WHERE NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = s.id)
-              GROUP BY s.racine) r
+     UPDATE activite SET debut_planifie = r.debut, fin_planifiee = r.fin,
+            drapeaux = CASE WHEN close THEN '{}' ELSE drapeaux END
+       FROM (${AGREGAT} GROUP BY s.racine) r
       WHERE activite.id = r.racine`,
-    [corrigees],
+    [corrigees, enveloppes.map((r) => r.id)],
   );
   await db.query(
     `WITH RECURSIVE touches (id) AS (
        SELECT projet_id FROM element WHERE id = ANY($1)
        UNION
        SELECT p.parent_id FROM projet p JOIN touches t ON p.id = t.id WHERE p.parent_id IS NOT NULL),
-     sous (racine, id) AS (
+     sous_projets (racine, id) AS (
        SELECT id, id FROM touches WHERE NOT (id = ANY($2))
        UNION ALL
-       SELECT s.racine, p.id FROM projet p JOIN sous s ON p.parent_id = s.id)
+       SELECT s.racine, p.id FROM projet p JOIN sous_projets s ON p.parent_id = s.id),
+     sous (racine, id) AS (
+       SELECT s.racine, e.id FROM sous_projets s JOIN element e ON e.projet_id = s.id)
      UPDATE projet SET debut_planifie = r.debut, fin_planifiee = r.fin
-       FROM (SELECT s.racine, min(COALESCE(a.debut_planifie, j.date_planifiee)) AS debut,
-                    max(COALESCE(a.fin_planifiee, j.date_planifiee)) AS fin
-               FROM sous s JOIN element e ON e.projet_id = s.id
-               LEFT JOIN activite a ON a.id = e.id LEFT JOIN jalon j ON j.id = e.id
-              WHERE NOT EXISTS (SELECT 1 FROM element c WHERE c.parent_id = e.id)
-              GROUP BY s.racine) r
+       FROM (${AGREGAT} GROUP BY s.racine) r
       WHERE projet.id = r.racine`,
     [corrigees, effectifs],
   );
@@ -589,7 +625,15 @@ async function ecrire(db: Db, effectifs: number[], sortie: Sortie): Promise<void
       [j.map((x) => x.id), j.map((x) => x.date), j.map((x) => x.drapeaux.join(','))],
     );
   }
-  const d = sortie.dependances;
+  const distants = sortie.dependances.filter((x) => x.predecesseurId < 0);
+  if (distants.length > 0) {
+    await db.query(
+      `UPDATE lien_distant SET drapeaux = string_to_array(u.dr, ',')
+         FROM unnest($1::int[], $2::text[]) AS u(id, dr) WHERE lien_distant.id = u.id`,
+      [distants.map((x) => -x.predecesseurId), distants.map((x) => x.drapeaux.join(','))],
+    );
+  }
+  const d = sortie.dependances.filter((x) => x.predecesseurId > 0);
   if (d.length > 0) {
     await db.query(
       `UPDATE dependance SET drapeaux = string_to_array(u.dr, ',')

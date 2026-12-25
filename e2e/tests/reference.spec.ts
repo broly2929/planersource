@@ -259,7 +259,7 @@ test('E2E-874-r1 : « Exporter (CSV) » : fichier téléchargé conforme au tabl
   );
 });
 
-test('E2E-875-r3 : leader : onglets « Plan de charge », « Analyse des écarts » et « Sur mesure », aucun montant ; ressource : pas de Pilotage', async ({
+test('E2E-875-r4 : leader : onglets « Plan de charge », « Analyse des écarts », « Occupation » et « Sur mesure », aucun montant ; ressource : pas de Pilotage', async ({
   page,
   request,
 }) => {
@@ -273,6 +273,7 @@ test('E2E-875-r3 : leader : onglets « Plan de charge », « Analyse des écarts
   await expect(page.getByRole('tab')).toHaveText([
     'Plan de charge',
     'Analyse des écarts',
+    'Occupation',
     'Sur mesure',
   ]);
   await choisirProjet(page, `Projet ${s}`);

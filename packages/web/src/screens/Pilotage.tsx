@@ -6,6 +6,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type Dispatch } f
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
+import { Case } from '../components/Case';
 import { ChampDate } from '../components/ChampDate';
 import { Layout } from '../components/Layout';
 import { LienTelechargement } from '../components/LienTelechargement';
@@ -51,6 +52,8 @@ import { ONGLET } from './projet/commun';
 import { TableauPilotage } from './pilotage/TableauPilotage';
 import { MenuColonnesPilotage } from './pilotage/MenuColonnesPilotage';
 import { AideOnglet } from './pilotage/AideOnglet';
+import { BasculeAffichage } from './pilotage/BasculeAffichage';
+import { ComparaisonBilan } from './pilotage/ComparaisonBilan';
 import { BarreVues } from './pilotage/BarreVues';
 import type { ContenuVue } from '../plan-de-charge/modeles-vue';
 import {
@@ -60,12 +63,14 @@ import {
   type EvenementAide,
 } from './pilotage/aide-logique';
 import { OngletEcarts } from './pilotage/OngletEcarts';
+import { OngletOccupation } from './pilotage/OngletOccupation';
 import { OngletSurMesure } from './pilotage/OngletSurMesure';
 import {
   adresseSurMesure,
   DEFINITION_DEFAUT,
   parametresSurMesure,
 } from '../plan-de-charge/sur-mesure';
+import { adresseOccupation, parametresOccupation } from '../plan-de-charge/occupation';
 import { BarreArretes } from './pilotage/OngletArretes';
 import type { ResumeArrete } from '../../../api/src/charge/arrete-entrees';
 import { colonnesProposees, type Regroupement } from '../../../api/src/charge/tableau';
@@ -88,7 +93,8 @@ export function RedirectionPlanDeCharge() {
 /**
  * Écran « Pilotage » (D-245, SPEC §12.5, §12.7) : onglets « Plan de charge » (tableau unique Charge | Coût, D-339) et
  * « Écarts » (D-325, ses propres filtres, hors adresse) ; filtres, bascule et regroupement dans l'adresse. Onglet
- * « Sur mesure » (D-508, SPEC §12.8) : sa définition est dans l'adresse.
+ * « Occupation » (D-527, SPEC §12.9) : mois et équipe. Onglet « Sur mesure » (D-508, SPEC §12.8) : sa définition est
+ * dans l'adresse.
  */
 export function Pilotage() {
   const { etat } = useAuth();
@@ -103,33 +109,41 @@ export function Pilotage() {
   const debutExercice = useParametres().parametres.exercice_debut;
   const moisCourant = moisDe(aujourdhuiLocal());
   const surMesure = recherche.get('onglet') === 'sur-mesure' && litProjets(role);
+  const occupation = recherche.get('onglet') === 'occupation' && litProjets(role);
   // « Sur mesure » a ses propres paramètres (§12.8 point 10) ; quitter un onglet garde ceux de l'autre famille.
   const p = parametresPilotage(
-    surMesure ? new URLSearchParams() : recherche,
+    surMesure || occupation ? new URLSearchParams() : recherche,
     moisCourant,
     peutCout,
     debutExercice,
   );
   const m = parametresSurMesure(recherche);
+  const o = parametresOccupation(recherche, moisCourant);
   const derniers = useRef<{ tableau: ParametresPilotage; surMesure: string }>({
     tableau: p,
     surMesure: adresseSurMesure(DEFINITION_DEFAUT),
   });
-  const corrige = surMesure ? m.corrige : p.corrige;
+  const corrige = surMesure ? m.corrige : occupation ? o.corrige : p.corrige;
   useEffect(() => {
-    if (corrige) return;
+    if (corrige || occupation) return;
     if (surMesure) derniers.current.surMesure = adresseSurMesure(m.definition);
     else derniers.current.tableau = p;
   });
   const [aide, envoyerAide] = useReducer(reduireAide, ETAT_AIDE_FERME);
-  const onglet = surMesure ? 'sur-mesure' : p.onglet;
+  const onglet = surMesure ? 'sur-mesure' : occupation ? 'occupation' : p.onglet;
   useEffect(() => {
     envoyerAide({ type: 'changement-onglet' });
   }, [onglet]);
   return (
     <Layout titre={t('Pilotage')}>
       <Redirect
-        to={surMesure ? adresseSurMesure(m.definition) : adressePilotage(p)}
+        to={
+          surMesure
+            ? adresseSurMesure(m.definition)
+            : occupation
+              ? adresseOccupation(o)
+              : adressePilotage(p)
+        }
         when={corrige}
       />
       {!litProjets(role) || corrige ? null : (
@@ -139,15 +153,17 @@ export function Pilotage() {
             navigate(
               v === 'sur-mesure'
                 ? derniers.current.surMesure
-                : adressePilotage({
-                    ...derniers.current.tableau,
-                    onglet:
-                      v === 'ecarts'
-                        ? 'ecarts'
-                        : v === 'arretes' && peutCout
-                          ? 'arretes'
-                          : 'charge',
-                  }),
+                : v === 'occupation'
+                  ? adresseOccupation(derniers.current.tableau)
+                  : adressePilotage({
+                      ...derniers.current.tableau,
+                      onglet:
+                        v === 'ecarts'
+                          ? 'ecarts'
+                          : v === 'arretes' && peutCout
+                            ? 'arretes'
+                            : 'charge',
+                    }),
             )
           }
           className="flex min-w-0 flex-col gap-4"
@@ -167,6 +183,9 @@ export function Pilotage() {
             <Tabs.Trigger value="ecarts" className={ONGLET}>
               {t('Analyse des écarts')}
             </Tabs.Trigger>
+            <Tabs.Trigger value="occupation" className={ONGLET}>
+              {t('Occupation')}
+            </Tabs.Trigger>
             <Tabs.Trigger value="sur-mesure" className={ONGLET}>
               {t('Sur mesure')}
             </Tabs.Trigger>
@@ -178,6 +197,15 @@ export function Pilotage() {
                 exerciceDebut={debutExercice}
                 onChange={(d) => navigate(adresseSurMesure(d))}
                 aide={<AideOnglet onglet="sur-mesure" etat={aide} envoyer={envoyerAide} />}
+              />
+            </Tabs.Content>
+          ) : occupation ? (
+            <Tabs.Content value="occupation">
+              <OngletOccupation
+                debut={o.debut}
+                equipe={o.equipe}
+                onChange={(f) => navigate(adresseOccupation(f))}
+                aide={<AideOnglet onglet="occupation" etat={aide} envoyer={envoyerAide} />}
               />
             </Tabs.Content>
           ) : (
@@ -438,7 +466,14 @@ function Contenu({
           aide={<AideOnglet onglet="arretes" etat={aide} envoyer={envoyerAide} />}
         />
       )}
-      {onglet !== 'ecarts' && (!surArretes || courant !== null) && (
+      {surArretes && courant !== null && (
+        <Case
+          label={t('Comparer à la situation en direct')}
+          checked={p.comparer === true}
+          onChange={(e) => aller({ comparer: e.target.checked || undefined })}
+        />
+      )}
+      {onglet !== 'ecarts' && !p.comparer && (!surArretes || courant !== null) && (
         <div
           className={`flex flex-wrap items-end gap-x-3 ${periodeInvalide ? 'gap-y-6' : 'gap-y-2'}`}
         >
@@ -541,33 +576,11 @@ function Contenu({
               <ChevronRight aria-hidden className="size-4" />
             </Button>
           </div>
-          <div className="flex flex-col gap-1">
-            <span id="libelle-affichage" className="font-semibold text-texte-fort">
-              {t('Afficher')}
-            </span>
-            <div
-              role="radiogroup"
-              aria-labelledby="libelle-affichage"
-              className="inline-flex h-8 overflow-hidden rounded-ui border border-bordure-forte bg-surface focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent"
-            >
-              {optionsAffichage(peutCout, libelles).map((o) => (
-                <label
-                  key={o.value}
-                  className={`relative flex cursor-pointer items-center px-3 select-none ${affichage === o.value ? 'bg-accent text-texte-inverse' : 'text-texte hover:bg-surface-entete'}`}
-                >
-                  <input
-                    type="radio"
-                    name="affichage"
-                    value={o.value}
-                    checked={affichage === o.value}
-                    onChange={() => aller({ affichage: o.value })}
-                    className="absolute inset-0 cursor-pointer opacity-0"
-                  />
-                  {o.label}
-                </label>
-              ))}
-            </div>
-          </div>
+          <BasculeAffichage
+            options={optionsAffichage(peutCout, libelles)}
+            valeur={affichage}
+            onChoisir={(a) => aller({ affichage: a })}
+          />
           <Select
             label={t('Regroupement')}
             value={regroupement}
@@ -624,7 +637,15 @@ function Contenu({
         />
       </Tabs.Content>
       <Tabs.Content value="arretes">
-        {courant && (
+        {courant && p.comparer && (
+          <ComparaisonBilan
+            key={courant.id}
+            arrete={courant.id}
+            affichage={affichage}
+            onAffichage={(a) => aller({ affichage: a })}
+          />
+        )}
+        {courant && !p.comparer && (
           <TableauPilotage
             debut={debut}
             equipe={equipe}

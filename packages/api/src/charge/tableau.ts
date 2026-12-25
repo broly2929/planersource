@@ -25,6 +25,15 @@ export type Affichage = 'charge' | 'cout' | 'realise-reste';
 export type Regroupement = 'ressource' | 'projet' | 'equipe';
 export type Champ = string | number | null;
 
+/** Vente portée par une activité détaillée, sur toute sa branche (SPEC §3 « Vente d'une activité détaillée », D-523). */
+export interface VenteBranche {
+  /** Activité qui porte la vente. */
+  element_id: number;
+  charge_vendue: number;
+  /** Jours, toute la vie et toutes les ressources de la branche. */
+  terminaison: number;
+}
+
 /** Réponse de `GET /api/charge?mesures=oui` (§12.7 point 4), clés utilisées. */
 export interface EntreeCharge {
   mois: string[];
@@ -52,6 +61,8 @@ export interface EntreeCharge {
     debut_planifie: string | null;
     fin_planifiee: string | null;
     charge_vendue?: number | null | undefined;
+    /** Vente de la branche d'une activité vendue et détaillée (D-523) ; absente sinon. */
+    vente_branche?: VenteBranche | undefined;
     /** Chemin des parents (D-343) : absent d'un arrêté (la photo n'en garde pas la hiérarchie). */
     parents?: Parent[] | undefined;
   }[];
@@ -259,14 +270,14 @@ export function sommeCentimes(valeurs: number[]): number {
 const centi = (v: number): number => Math.round(v * 100);
 
 /** Comparaison de textes, casse ignorée. */
-const comparer = (x: string, y: string): number => {
+export const comparer = (x: string, y: string): number => {
   const a = x.toLowerCase();
   const b = y.toLowerCase();
   return a < b ? -1 : a > b ? 1 : 0;
 };
 
 /** Ordre WBS : segments numériques comparés un à un (1 < 1.2 < 1.10 < 2). */
-function comparerWbs(x: string, y: string): number {
+export function comparerWbs(x: string, y: string): number {
   const a = x.split('.').map(Number);
   const b = y.split('.').map(Number);
   for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
@@ -275,7 +286,7 @@ function comparerWbs(x: string, y: string): number {
   return a.length - b.length;
 }
 
-const libelleRessource = (nom: string, actif: boolean, x: Textes): string =>
+export const libelleRessource = (nom: string, actif: boolean, x: Textes): string =>
   actif || estSupprime(nom) ? nomDans(nom, x) : x.t('{0} (inactif)', nom);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -547,19 +558,35 @@ export function construireTableau(e: EntreeTableau): Tableau {
     ecart_terminaison: ecart,
   });
 
-  /** Vendu et écart à terminaison (jours) d'une activité, ou somme sur les activités renseignées d'un projet. */
+  /**
+   * Vendu et écart à terminaison (jours) d'une activité, ou somme sur les ventes d'un projet. Vente d'une activité
+   * détaillée (D-523) : portée par cette activité seule, comptée une fois dès qu'une activité de sa branche est affichée.
+   */
   const venduActivite = (el: number, ps: Paire[]): { vendu: number; ecart: number } | null => {
     if (!e.finances) return null;
+    const b = activites.get(el)?.vente_branche;
+    if (b) return b.element_id === el ? venduBranche(b) : null;
     const v = activites.get(el)?.charge_vendue;
     if (v === undefined || v === null) return null;
     const term = ps.filter((p) => p.e === el).reduce((s, p) => s + p.termJours, 0);
     return { vendu: centi(v), ecart: centi(v) - term };
   };
+  const venduBranche = (b: VenteBranche): { vendu: number; ecart: number } => ({
+    vendu: centi(b.charge_vendue),
+    ecart: centi(b.charge_vendue) - centi(b.terminaison),
+  });
   const venduProjet = (ps: Paire[]): { vendu: number; ecart: number } | null => {
+    const branches = new Map<number, VenteBranche>();
     const parts = [...new Set(ps.map((p) => p.e))].flatMap((el) => {
+      const b = activites.get(el)?.vente_branche;
+      if (b && e.finances) {
+        branches.set(b.element_id, b);
+        return [];
+      }
       const a = venduActivite(el, ps);
       return a ? [a] : [];
     });
+    parts.push(...[...branches.values()].map(venduBranche));
     return parts.length === 0
       ? null
       : {

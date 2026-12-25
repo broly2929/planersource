@@ -14,6 +14,7 @@ import { transaction } from '../db/transaction.js';
 import type { Db } from '../db/erreurs.js';
 import { ecrireReglage, lireReglage } from '../planning/reglage-controleur.js';
 import { requireUser } from './acces.js';
+import { nomCorps } from './corps-communs.js';
 import { supprimerUtilisateur } from '../planning/suppression-utilisateur.js';
 
 const roles = z.enum([
@@ -25,7 +26,7 @@ const roles = z.enum([
 ]);
 
 const createBody = z.object({
-  nom: z.string().min(1),
+  nom: nomCorps,
   login: loginSchema.optional(),
   email: emailSchema.nullable().optional(),
   initiales: initialesSchema.optional(),
@@ -41,7 +42,7 @@ const createBody = z.object({
 
 const patchBody = z
   .object({
-    nom: z.string().min(1),
+    nom: nomCorps,
     login: loginSchema,
     email: emailSchema.nullable(),
     initiales: initialesSchema,
@@ -129,10 +130,8 @@ export function utilisateursRoutes(
     const values: Record<string, unknown> = { ...champs };
     if (mot_de_passe !== undefined) values.mot_de_passe_hash = await hashPassword(mot_de_passe);
     const keys = Object.keys(values);
-    const client = await pool.connect();
-    let libere = false;
-    try {
-      await client.query('BEGIN');
+    /** Écriture dans une transaction, qui peut être rejouée (SEC-131, D-519) : un verdict, la route répond. */
+    const modifier = async (client: Db) => {
       // Verrou sur les administrateurs actifs : sérialise les modifications concurrentes.
       const admins = await client.query(
         "SELECT id FROM utilisateur WHERE role = 'administrateur' AND actif ORDER BY id FOR UPDATE",
@@ -143,16 +142,15 @@ export function utilisateursRoutes(
       );
       const avant = cible.rows[0];
       if (!avant) {
-        await client.query('ROLLBACK');
-        return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
+        return { statut: 404, corps: { erreur: 'Utilisateur introuvable' } };
       }
       const desactive = champs.actif === false && avant.actif;
       const roleChange = champs.role !== undefined && champs.role !== avant.role;
       if (id === request.user?.id && (desactive || roleChange)) {
-        await client.query('ROLLBACK');
-        return reply
-          .code(409)
-          .send({ erreur: 'Un administrateur ne peut ni se désactiver ni changer son rôle' });
+        return {
+          statut: 409,
+          corps: { erreur: 'Un administrateur ne peut ni se désactiver ni changer son rôle' },
+        };
       }
       if (champs.est_ressource === false && avant.est_ressource) {
         const affecte = await client.query(
@@ -160,10 +158,10 @@ export function utilisateursRoutes(
           [id],
         );
         if (affecte.rowCount) {
-          await client.query('ROLLBACK');
-          return reply
-            .code(409)
-            .send({ erreur: 'Utilisateur affecté à des projets : il reste ressource' });
+          return {
+            statut: 409,
+            corps: { erreur: 'Utilisateur affecté à des projets : il reste ressource' },
+          };
         }
         // Seule une ressource a un taux journalier (SPEC §12.1 point 8, D-225 (F) (1)).
         const taux = await client.query(
@@ -171,8 +169,10 @@ export function utilisateursRoutes(
           [id],
         );
         if (taux.rowCount) {
-          await client.query('ROLLBACK');
-          return reply.code(409).send({ erreur: 'Utilisateur avec des taux : il reste ressource' });
+          return {
+            statut: 409,
+            corps: { erreur: 'Utilisateur avec des taux : il reste ressource' },
+          };
         }
         // Seule une ressource a une situation (SPEC §3, D-495 point 4).
         const situation = await client.query(
@@ -180,16 +180,15 @@ export function utilisateursRoutes(
           [id],
         );
         if (situation.rowCount) {
-          await client.query('ROLLBACK');
-          return reply
-            .code(409)
-            .send({ erreur: 'Utilisateur avec une situation : il reste ressource' });
+          return {
+            statut: 409,
+            corps: { erreur: 'Utilisateur avec une situation : il reste ressource' },
+          };
         }
       }
       const perdAdmin = avant.role === 'administrateur' && avant.actif && (desactive || roleChange);
       if (perdAdmin && (admins.rowCount ?? 0) <= 1) {
-        await client.query('ROLLBACK');
-        return reply.code(409).send({ erreur: 'Il doit rester un administrateur actif' });
+        return { statut: 409, corps: { erreur: 'Il doit rester un administrateur actif' } };
       }
       let row = avant;
       if (keys.length) {
@@ -203,25 +202,32 @@ export function utilisateursRoutes(
       // SEC-149 (D-435) : le rôle quitte contrôleur de gestion : périmètre et case effacés.
       if (roleChange && avant.role === 'controleur_gestion') {
         await client.query('DELETE FROM controleur_perimetre WHERE utilisateur_id = $1', [id]);
+        // historise le retrait d'une case cochée (SEC-148, D-528), puis efface
+        await ecrireReglage(client, request.user!.id, id, { peut_enregistrer_arretes: false });
         await client.query('DELETE FROM controleur_reglage WHERE utilisateur_id = $1', [id]);
       }
+      let jetons: string[] = [];
       if (mot_de_passe !== undefined || roleChange || desactive) {
         const supprimees = await client.query<{ jeton_hash: string }>(
           'DELETE FROM session WHERE utilisateur_id = $1 RETURNING jeton_hash',
           [id],
         );
-        for (const s of supprimees.rows) sessionsOrigine.delete(s.jeton_hash);
+        jetons = supprimees.rows.map((s) => s.jeton_hash);
       }
-      await client.query('COMMIT');
+      return { avant, row, jetons };
+    };
+    try {
+      const r = await transaction(pool, modifier);
+      if ('statut' in r) return reply.code(r.statut).send(r.corps);
+      const { avant, row } = r;
+      for (const jeton of r.jetons) sessionsOrigine.delete(jeton);
       // D-421 (point 35) : réactivation, capacité ou calendrier modifiés : rattrapage des assignations de la ressource
       const reactive = champs.actif === true && !avant.actif;
       const capaciteChange =
         champs.capacite !== undefined && Number(champs.capacite) !== Number(avant.capacite);
       const calendrierChange =
         champs.calendrier_id !== undefined && champs.calendrier_id !== avant.calendrier_id;
-      // SEC-134 : la connexion est rendue avant le rattrapage (qui en prend d'autres)
-      client.release();
-      libere = true;
+      // SEC-134 : la connexion est déjà rendue, le rattrapage en prend d'autres
       if (reactive || capaciteChange || calendrierChange) {
         await rattraperApres(
           pool,
@@ -245,12 +251,9 @@ export function utilisateursRoutes(
       }
       return toPublicUser(row);
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
       if (isDuplicate(err)) return reply.code(409).send({ erreur: messageDoublon(err) });
       if (estReference(err)) return reply.code(422).send({ erreur: messageReference(err) });
       throw err;
-    } finally {
-      if (!libere) client.release();
     }
   });
 
@@ -329,7 +332,7 @@ export function utilisateursRoutes(
         const cible = await lireCible(db, id, true);
         if (!cible) return 'introuvable' as const;
         if (cible.role !== 'controleur_gestion') return 'pas_controleur' as const;
-        return ecrireReglage(db, id, body.data);
+        return ecrireReglage(db, request.user!.id, id, body.data);
       });
       if (r === 'introuvable') return reply.code(404).send({ erreur: 'Utilisateur introuvable' });
       if (r === 'pas_controleur') return reply.code(422).send(PAS_CONTROLEUR);

@@ -16,6 +16,10 @@ export const INT4_MIN = -2147483648;
 /** Champ `*_id` d'un corps (D-140 (4)) : entier de 1 à 2147483647, sinon 400 (jamais 500). */
 export const idCorps = z.number().int().min(1).max(MAX_ID);
 
+/** Délai d'une dépendance, en jours ouvrés (SPEC §8 « Bornes de saisie » point 8) : le calcul le parcourt jour par jour. */
+export const DELAI_MAX = 3650;
+export const delaiCorps = z.number().int().min(-DELAI_MAX).max(DELAI_MAX);
+
 /** Rang d'un corps : entier de 1 à 2147483647. */
 export const rangCorps = idCorps;
 

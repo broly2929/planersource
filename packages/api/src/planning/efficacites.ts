@@ -1,5 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { enregistrer } from './historique.js';
+import { verrouillerAuteur } from './projets.js';
 import { chevauche, lireRessource } from './taux.js';
 
 /** Période d'efficacité d'une ressource (SPEC §5.6 « EQUIPE, API et stockage », D-446). */
@@ -54,6 +55,7 @@ export async function creerEfficacite(
   utilisateurId: number,
   d: Champs,
 ): Promise<Efficacite | null> {
+  await verrouillerAuteur(db, par); // avant la personne (SEC-172)
   const ressource = await lireRessource(db, utilisateurId, true);
   if (!ressource) return null;
   if (!ressource.est_ressource) throw new RefusEfficacite('non_ressource');
@@ -75,6 +77,7 @@ export async function modifierEfficacite(
   id: number,
   champs: Partial<Champs>,
 ): Promise<Efficacite | null> {
+  await verrouillerAuteur(db, par);
   const lu = await lireUneEfficacite(db, id);
   if (!lu) return null;
   await lireRessource(db, lu.utilisateur_id, true);
@@ -93,6 +96,7 @@ export async function modifierEfficacite(
 
 /** Dans une transaction. Faux si la période n'existe pas. */
 export async function supprimerEfficacite(db: Db, par: number, id: number): Promise<boolean> {
+  await verrouillerAuteur(db, par);
   const { rows } = await db.query<Efficacite>(
     `DELETE FROM efficacite WHERE id = $1 RETURNING ${COLONNES}`,
     [id],

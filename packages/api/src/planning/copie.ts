@@ -10,12 +10,13 @@ import {
   lireJalons,
   lirePlanning,
 } from './elements.js';
-import { creerProjet, type Projet } from './projets.js';
+import { codeLibre, creerProjet, type Projet } from './projets.js';
 import { enregistrer } from './historique.js';
 
 export interface OptionsCopie {
   nom: string;
-  code: string;
+  /** Absent : tiré du nom (SPEC §11.1 bis). */
+  code?: string | undefined;
   date_debut: string;
   sous_projets: boolean;
   affectations: boolean;
@@ -30,8 +31,11 @@ const JOUR = 86_400_000;
 const ecart = (de: string, a: string): number =>
   Math.round((Date.parse(a) - Date.parse(de)) / JOUR);
 
-/** Une date validée décalée dépasse le 31/12/2099 : la copie est refusée (D-056 R3, D-058 7). */
-export class DateApres2099 extends Error {}
+const DATE_MIN = '2000-01-01';
+const DATE_MAX = '2099-12-31';
+
+/** Une date décalée sort de 2000 à 2099 : la copie est refusée (D-056 R3, D-058 7, D-528). */
+export class DateHorsBornes extends Error {}
 
 /** Date décalée de `delta` jours calendaires ; une date vide reste vide. */
 function decaler(date: string | null, delta: number): string | null {
@@ -39,17 +43,28 @@ function decaler(date: string | null, delta: number): string | null {
   return new Date(Date.parse(date) + delta * JOUR).toISOString().slice(0, 10);
 }
 
-/** Date validée décalée, bornée au 31/12/2099. */
+/** Date validée ou début de projet, décalés : refus hors de 2000 à 2099. */
 function decalerValidee(date: string | null, delta: number): string | null {
   const d = decaler(date, delta);
-  if (d !== null && d > '2099-12-31') throw new DateApres2099();
+  if (d !== null && (d < DATE_MIN || d > DATE_MAX)) {
+    throw new DateHorsBornes(
+      d < DATE_MIN ? 'Date avant le 2000/01/01' : 'Date validée au-delà du 2099/12/31',
+    );
+  }
   return d;
+}
+
+/** Date d'affectation décalée, ramenée à la borne : une fin lointaine veut dire « sans fin ». */
+function decalerAffectation(date: string | null, delta: number): string | null {
+  const d = decaler(date, delta);
+  if (d === null) return null;
+  return d < DATE_MIN ? DATE_MIN : d > DATE_MAX ? DATE_MAX : d;
 }
 
 interface Contexte {
   db: Db;
   par: number;
-  options: OptionsCopie;
+  options: OptionsCopie & { code: string };
   delta: number;
   /** Élément source → élément copié, toute la copie (projet et sous-projets copiés). */
   nouveaux: Map<number, number>;
@@ -137,8 +152,8 @@ async function copierContenu(
       projet_id: cible.id,
       ressource_id: aff.ressource_id,
       taux: aff.taux,
-      date_debut: decaler(aff.date_debut, delta),
-      date_fin: decaler(aff.date_fin, delta),
+      date_debut: decalerAffectation(aff.date_debut, delta),
+      date_fin: decalerAffectation(aff.date_fin, delta),
     });
     copiees.add(aff.ressource_id);
   }
@@ -166,7 +181,7 @@ async function copierArbre(
     parent_id: parentCopie,
     priorite: source.priorite,
     chef_id: c.par,
-    date_debut: decaler(source.date_debut, c.delta)!,
+    date_debut: decalerValidee(source.date_debut, c.delta)!,
     est_modele: c.options.est_modele,
     otp: source.otp,
   });
@@ -238,8 +253,9 @@ export async function copierProjet(
   db: Db,
   par: number,
   source: Projet,
-  options: OptionsCopie,
+  demande: OptionsCopie,
 ): Promise<Copie> {
+  const options = { ...demande, code: demande.code ?? (await codeLibre(db, demande.nom, true)) };
   const c: Contexte = {
     db,
     par,

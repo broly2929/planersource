@@ -6,6 +6,7 @@ import { Chargement } from '../../components/Etat';
 import { Notification } from '../../components/Notification';
 import { FormulaireModifAssignation, type ResteAssignation } from './FormulairesEdition';
 import { messageErreur } from './commun';
+import type { Enveloppe } from '../../enveloppe';
 import type { ModeAuto } from '../../chargeTaux';
 
 /**
@@ -28,6 +29,7 @@ export function DialogueModifAssignation({
   projetId,
   reste,
   equipe,
+  enveloppe,
   onSucces,
   onFermer,
 }: {
@@ -49,6 +51,8 @@ export function DialogueModifAssignation({
   reste?: ResteAssignation;
   /** activité « Charge d'équipe » (D-447 point 3) */
   equipe?: boolean;
+  /** enveloppe au-dessus de l'activité : encart « Reste à détailler » (D-518 point 4) */
+  enveloppe?: Enveloppe | null;
   nomRessource: string;
   nomActivite: string;
   onSucces: () => void;
@@ -120,6 +124,7 @@ export function DialogueModifAssignation({
           auto={lu.auto}
           modeAuto={lu.mode}
           reste={reste}
+          enveloppe={enveloppe}
           {...(equipe !== undefined ? { equipe } : {})}
           onSucces={onSucces}
           onAnnuler={onFermer}

@@ -6,7 +6,7 @@
 import type { Db } from '../db/erreurs.js';
 import { LIBELLES_DEFAUT, symboleMonnaie, type Libelles } from '@planersource/engine';
 import type { LectureArrete, ResumeArrete } from '../charge/arrete-entrees.js';
-import { libelleColonne } from '../charge/tableau.js';
+import { libelleColonne, type VenteBranche } from '../charge/tableau.js';
 import { nomDans, TEXTES_FR, type Textes } from '../langue/textes.js';
 import { formaterMois, type Champ } from '../export/csv.js';
 import { MAX_ID } from '../planning/identifiant.js';
@@ -80,7 +80,7 @@ export async function supprimerArrete(db: Db, id: number): Promise<boolean> {
   return (rowCount ?? 0) > 0;
 }
 
-interface Contenu {
+export interface Contenu {
   resume: ResumeArrete;
   ressources: Ressource[];
   projets: Projet[];
@@ -92,8 +92,53 @@ interface Contenu {
   monnaie: string;
 }
 
+/**
+ * Vente des activités vendues et détaillées (SPEC §3 « Vente d'une activité détaillée » point 3) : la photo ne garde
+ * pas la hiérarchie, le numéro WBS la donne (1.2.3 est sous 1.2).
+ */
+function avecVentesBranches(activites: Activite[], lignes: Ligne[]): Activite[] {
+  const place = (projet: number, wbs: string): string => `${projet}:${wbs}`;
+  const vendues = new Map(
+    activites
+      .filter((a) => a.charge_vendue !== null)
+      .map((a) => [place(a.projet_id, a.wbs), a] as const),
+  );
+  /** Activité vendue de la branche : elle-même ou la plus proche au-dessus. */
+  const porteuse = (a: Activite): Activite | undefined => {
+    const rangs = a.wbs.split('.');
+    for (let n = rangs.length; n > 0; n -= 1) {
+      const v = vendues.get(place(a.projet_id, rangs.slice(0, n).join('.')));
+      if (v) return v;
+    }
+    return undefined;
+  };
+  const parActivite = new Map<number, number>();
+  for (const l of lignes) {
+    parActivite.set(l.element_id, (parActivite.get(l.element_id) ?? 0) + centi(l.charge));
+  }
+  const branches = new Map<number, Activite[]>();
+  for (const a of activites) {
+    const v = porteuse(a);
+    if (v) branches.set(v.element_id, [...(branches.get(v.element_id) ?? []), a]);
+  }
+  const ventes = new Map<number, VenteBranche>();
+  for (const [id, branche] of branches) {
+    if (branche.length === 1) continue;
+    const vente = {
+      element_id: id,
+      charge_vendue: branche.find((a) => a.element_id === id)!.charge_vendue!,
+      terminaison: branche.reduce((s, a) => s + (parActivite.get(a.element_id) ?? 0), 0) / 100,
+    };
+    for (const a of branche) ventes.set(a.element_id, vente);
+  }
+  return activites.map((a) => {
+    const vente = ventes.get(a.element_id);
+    return vente ? { ...a, vente_branche: vente } : a;
+  });
+}
+
 /** Contenu visible de l'arrêté ; null si inconnu ou sans aucune ligne visible (404). */
-async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Contenu | null> {
+export async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Contenu | null> {
   const { rows } = await db.query<LigneResume & { monnaie: string }>(
     `SELECT ${COLONNES_RESUME}, monnaie::text AS monnaie FROM arrete WHERE id = $1`,
     [id],
@@ -177,10 +222,13 @@ async function chargerVisible(db: Db, acteur: Acteur, id: number): Promise<Conte
       .map((r) => ({ ...r, taux: r.taux === null ? null : nombre(r.taux) }))
       .sort((a, b) => comparer(a.nom, b.nom) || a.ressource_id - b.ressource_id),
     projets: pp.sort((a, b) => comparer(a.code, b.code) || a.projet_id - b.projet_id),
-    activites: aa.map((a) => ({
-      ...a,
-      charge_vendue: a.charge_vendue === null ? null : nombre(a.charge_vendue),
-    })),
+    activites: avecVentesBranches(
+      aa.map((a) => ({
+        ...a,
+        charge_vendue: a.charge_vendue === null ? null : nombre(a.charge_vendue),
+      })),
+      lignes,
+    ),
     disponibles: dd.map((d) => ({ ...d, disponible: nombre(d.disponible) })),
     lignes,
     monnaie: rows[0]!.monnaie,
@@ -309,7 +357,9 @@ export async function exporterArrete(
   const lignes: Champ[][] = tri.map((l) => {
     const p = projets.get(l.projet_id)!;
     const a = activites.get(l.element_id)!;
-    const vendu = a.charge_vendue;
+    // D-523 : dans une branche vendue, vendu et terminaison de toute la branche
+    const vendu = a.vente_branche?.charge_vendue ?? a.charge_vendue;
+    const fin = a.vente_branche?.terminaison ?? terminaison.get(l.element_id) ?? 0;
     return [
       `${p.code} · ${p.nom}`,
       p.otp_effectif,
@@ -323,7 +373,7 @@ export async function exporterArrete(
       l.reste_cout,
       somme([l.realise_cout, l.reste_cout]),
       vendu,
-      vendu === null ? null : (centi(vendu) - centi(terminaison.get(l.element_id) ?? 0)) / 100,
+      vendu === null ? null : (centi(vendu) - centi(fin)) / 100,
       oui(l.taux_manquant),
       oui(p.non_recalcule),
     ];

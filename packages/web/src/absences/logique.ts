@@ -15,7 +15,7 @@ export interface Absence {
   motif: Motif;
 }
 
-/** Absence lue ; sans motif pour une absence d'autrui lue par le contrôleur de gestion (D-513). */
+/** Absence lue ; sans motif pour une absence d'autrui, sauf pour l'administrateur (D-513, D-531). */
 export type AbsenceLue = Omit<Absence, 'motif'> & { motif?: Motif };
 
 export const LIBELLE_PORTION: Record<Portion, string> = {

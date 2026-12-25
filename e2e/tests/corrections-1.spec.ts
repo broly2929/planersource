@@ -26,7 +26,7 @@ async function absenceApi(request: APIRequestContext, corps: Record<string, unkn
   expect(r.status(), await r.text()).toBe(201);
 }
 
-test('E2E-737 : chef, case d’absence non modifiable (ressource hors de sa portée) lue par le rôle img avec « non modifiable », non activable ; case modifiable inchangée', async ({
+test('E2E-737-r1 : chef, case d’absence non modifiable (ressource hors de sa portée) lue par le rôle img avec « non modifiable », non activable ; case modifiable inchangée', async ({
   page,
   request,
 }) => {
@@ -53,14 +53,14 @@ test('E2E-737 : chef, case d’absence non modifiable (ressource hors de sa port
   await page.getByRole('tab', { name: 'Absences', exact: true }).click();
   await expect(grille(page)).toBeVisible();
 
-  const nomBob = 'Bob Nom, 2027/01/14, Congé, journée, non modifiable';
+  const nomBob = 'Bob Nom, 2027/01/14, Absence, journée, non modifiable';
   const caseBob = ligne(page, 'Bob Nom').getByRole('img', { name: nomBob, exact: true });
   await expect(caseBob).toBeVisible();
-  await expect(caseBob).toHaveText('C');
+  await expect(caseBob).toHaveText('•');
   await expect(caseBob).toHaveAttribute('title', nomBob);
   await expect(ligne(page, 'Bob Nom').getByRole('button')).toHaveCount(0);
 
-  const nomAlice = 'Alice Nom, 2027/01/14, Congé, journée';
+  const nomAlice = 'Alice Nom, 2027/01/14, Absence, journée';
   await expect(
     ligne(page, 'Alice Nom').getByRole('button', { name: nomAlice, exact: true }),
   ).toBeVisible();

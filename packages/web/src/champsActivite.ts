@@ -3,6 +3,9 @@ import { t } from './langue';
 import { formaterNombre } from './gantt/libelles';
 import { formaterJours } from './gantt/vendu';
 
+/** Longueur maximale d'un nom, la même que dans l'API (D-520). */
+export const NOM_MAX = 200;
+
 /** Table mode → champs d'activité affichés (D-220, SPEC §6 « Charge lisible » 1). */
 export interface ChampsDuMode {
   debut: boolean;

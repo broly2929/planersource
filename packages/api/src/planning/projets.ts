@@ -1,7 +1,8 @@
 import type { Db } from '../db/erreurs.js';
 import type { Role } from '../auth/user.js';
 import { enregistrer, verrouiller } from './historique.js';
-import { verrouillerRacines } from './cloture.js';
+import { verrouillerBorne, verrouillerRacines } from './cloture.js';
+import { supprimerLiensDistants } from '../interco/liens.js';
 import { historiserLiensExternesSupprimes } from './dependances.js';
 import { litProjets } from '../droits/roles.js';
 
@@ -155,7 +156,8 @@ export async function accesProjet(db: Db, user: Acteur, id: number): Promise<Acc
 }
 
 export interface NouveauProjet {
-  code: string;
+  /** Absent : tiré du nom (SPEC §11.1 bis). */
+  code?: string | undefined;
   nom: string;
   parent_id: number | null;
   priorite: number;
@@ -172,13 +174,44 @@ async function lireProjet(db: Db, id: number): Promise<Projet | null> {
   return rows[0] ?? null;
 }
 
+const CODE_MAX = 20;
+
+/** Code tiré d'un nom (SPEC §11.1 bis point 2) : majuscules sans accent, chiffres et « - ». */
+function codeDuNom(nom: string): string {
+  const code = nom
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-/, '');
+  return code.slice(0, CODE_MAX).replace(/-$/, '') || 'PROJET';
+}
+
+/**
+ * Premier code libre tiré du nom, dans la transaction de la création : les créations sans code se suivent (verrou).
+ * `prefixe` : les codes des sous-projets copiés commenceront par lui, aucun code existant ne doit le faire.
+ */
+export async function codeLibre(db: Db, nom: string, prefixe = false): Promise<string> {
+  await verrouillerBorne(db, `SELECT pg_advisory_xact_lock(hashtext('projet_code'))`);
+  const base = codeDuNom(nom);
+  for (let n = 1; ; n += 1) {
+    const suffixe = n === 1 ? '' : `-${n}`;
+    const code = base.slice(0, CODE_MAX - suffixe.length).replace(/-$/, '') + suffixe;
+    const { rows } = await db.query(
+      `SELECT 1 FROM projet WHERE upper(code) = $1 OR ($2 AND starts_with(upper(code), $1 || '-')) LIMIT 1`,
+      [code, prefixe],
+    );
+    if (rows.length === 0) return code;
+  }
+}
+
 /** Sans transaction interne (l'appelant l'ouvre) : réutilisable par la copie de projet (lot 1b). */
 export async function creerProjet(db: Db, par: number, d: NouveauProjet): Promise<Projet> {
   const { rows } = await db.query<Projet>(
     `INSERT INTO projet (code, nom, parent_id, priorite, chef_id, date_debut, est_modele, otp)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${COLONNES}`,
     [
-      d.code,
+      d.code ?? (await codeLibre(db, d.nom)),
       d.nom,
       d.parent_id,
       d.priorite,
@@ -244,11 +277,9 @@ export async function supprimerProjet(db: Db, par: number, id: number): Promise<
     'SELECT id FROM element WHERE projet_id = $1',
     [id],
   );
-  await historiserLiensExternesSupprimes(
-    db,
-    par,
-    elements.map((e) => e.id),
-  );
+  const ids = elements.map((e) => e.id);
+  await historiserLiensExternesSupprimes(db, par, ids);
+  await supprimerLiensDistants(db, par, { elements: ids });
   await db.query('DELETE FROM projet WHERE id = $1', [id]);
   if (avant) {
     await enregistrer(db, {
@@ -265,12 +296,13 @@ export async function supprimerProjet(db: Db, par: number, id: number): Promise<
  * Le chef d'un projet est un administrateur, un chef de projet ou un leader métier actif (D-265) ; celui d'un modèle
  * est un administrateur actif (D-327 (2c)). Un utilisateur supprimé n'est jamais actif. `verrou` : relecture dans la
  * transaction d'écriture (SEC-55, SEC-57, D-420) ; la ligne de l'utilisateur reste verrouillée jusqu'à la validation.
+ * `FOR KEY SHARE` suffit : modification et suppression d'un utilisateur prennent sa ligne en `FOR UPDATE` (D-521).
  */
 export async function chefValide(
   db: Db,
   chefId: number,
   modele = false,
-  verrou: '' | 'FOR SHARE' | 'FOR KEY SHARE' = '',
+  verrou: '' | 'FOR KEY SHARE' = '',
 ): Promise<boolean> {
   const roles = modele ? ['administrateur'] : ['administrateur', 'chef_de_projet', 'leader_metier'];
   const { rowCount } = await db.query(

@@ -13,7 +13,7 @@ import { texteRefusCode } from '../src/screens/projet/commun.js';
  *                      formaterEcartClient(ecart: number) → « +N j », « −N j » (U+2212) ou « 0 j »
  *   gantt/libelles.ts: nomJalon(nom, date, drapeaux, client?: { date, ecart, depasse })
  *   gantt/plage.ts   : joursClient(lignes) → dates client des jalons ; joursConnus inchangée (Accueil)
- *   screens/projet/commun.tsx : texteRefusCode gagne 'activite_parente' et 'parent_vendu' (cible 'element')
+ *   screens/projet/commun.tsx : texteRefusCode gagne 'vendu_branche' (cible 'element', D-523)
  * Valeurs attendues recopiées de D-149 (7), (8) ; le moins typographique (U+2212) est celui de D-149 (8c).
  */
 
@@ -104,14 +104,10 @@ describe('Plage du Gantt et date client (D-149 (8c))', () => {
 });
 
 describe('Textes de refus de 6c (D-149 (7))', () => {
-  it('GEO-41 : activite_parente et parent_vendu pour un élément, null pour un projet', () => {
-    expect(texteRefusCode(new ApiError(422, 'x', 'activite_parente'), 'element')).toBe(
-      'Une activité parente ne porte pas de charge vendue.',
+  it('GEO-41-r1 : vendu_branche pour un élément, null pour un projet (D-523)', () => {
+    expect(texteRefusCode(new ApiError(422, 'x', 'vendu_branche'), 'element')).toBe(
+      'Une seule charge vendue par branche : une activité parente ou une sous-activité en porte déjà une.',
     );
-    expect(texteRefusCode(new ApiError(422, 'x', 'parent_vendu'), 'element')).toBe(
-      'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.',
-    );
-    expect(texteRefusCode(new ApiError(422, 'x', 'activite_parente'), 'projet')).toBeNull();
-    expect(texteRefusCode(new ApiError(422, 'x', 'parent_vendu'), 'projet')).toBeNull();
+    expect(texteRefusCode(new ApiError(422, 'x', 'vendu_branche'), 'projet')).toBeNull();
   });
 });

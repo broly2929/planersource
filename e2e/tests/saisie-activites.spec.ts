@@ -229,7 +229,7 @@ test('E2E-587 : « Modifier » : la liste exclut l’élément et ses descendant
   ]);
 });
 
-test('E2E-588-r1 : parent changé en modification : /deplacer puis PATCH, WBS dans le Planning et dans le Gantt, position en dernier', async ({
+test('E2E-588-r2 : parent changé en modification : un seul PATCH, WBS dans le Planning et dans le Gantt, position en dernier', async ({
   page,
   request,
 }) => {
@@ -241,11 +241,8 @@ test('E2E-588-r1 : parent changé en modification : /deplacer puis PATCH, WBS da
   await choisir(parentDe(d), { label: '2 B' });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
-  expect(vues.map((v) => `${v.methode} ${v.url}`)).toEqual([
-    `POST /api/elements/${m.a1.id}/deplacer`,
-    `PATCH /api/activites/${m.a1.id}`,
-  ]);
-  expect(vues[0]!.corps).toEqual({ parent_id: m.b.id });
+  expect(vues.map((v) => `${v.methode} ${v.url}`)).toEqual([`PATCH /api/activites/${m.a1.id}`]);
+  expect(vues[0]!.corps).toMatchObject({ parent_id: m.b.id, nom: 'A1 déplacée' });
   const lignes = await lignesDe(request, m.p);
   const l = ligne(lignes, 'A1 déplacée');
   expect(l.parent_id).toBe(m.b.id);
@@ -260,7 +257,7 @@ test('E2E-588-r1 : parent changé en modification : /deplacer puis PATCH, WBS da
   await expect(tableau.locator('tbody tr').filter({ hasText: 'A1a' })).toContainText('2.3.1');
 });
 
-test('E2E-589 : « Aucune (racine) » en modification d’une activité puis d’un jalon : parent null, dernier de la racine', async ({
+test('E2E-589-r1 : « Aucune (racine) » en modification d’une activité puis d’un jalon : parent null, dernier de la racine', async ({
   page,
   request,
 }) => {
@@ -271,7 +268,7 @@ test('E2E-589 : « Aucune (racine) » en modification d’une activité puis d�
   await choisir(parentDe(d), { label: RACINE });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
-  expect(vues[0]!.corps).toEqual({ parent_id: null });
+  expect(vues[0]!.corps).toMatchObject({ parent_id: null });
   let lignes = await lignesDe(request, m.p);
   expect(ligne(lignes, 'A1')).toMatchObject({ parent_id: null, rang: 3, wbs: '3' });
   d = await ouvrirModif(page, 'J', true);
@@ -333,7 +330,7 @@ test('E2E-592 : refus dependance_hierarchie : alerte dans le dialogue, base inch
   expect(await etat(request, m.p)).toBe(avant);
 });
 
-test('E2E-593 : PATCH refusé après un déplacement réussi : message « déplacement fait, champs non enregistrés », pas de second déplacement', async ({
+test('E2E-593-r1 : enregistrement refusé : alerte, ni parent ni champs changés ; nouvel essai accepté', async ({
   page,
   request,
 }) => {
@@ -354,17 +351,14 @@ test('E2E-593 : PATCH refusé après un déplacement réussi : message « dépla
   await choisir(parentDe(d), { label: '2 B' });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   const alerte = d.getByRole('alert');
-  await expect(alerte).toContainText(/déplacement est fait/);
-  await expect(alerte).toContainText(/pas enregistrés/);
+  await expect(alerte).toHaveText('Cette opération enfreint une règle du planning.');
   await expect(d).toBeVisible();
   let lignes = await lignesDe(request, m.p);
-  expect(ligne(lignes, 'A1').parent_id).toBe(m.b.id);
-  expect(ligne(lignes, 'A1').nom).toBe('A1');
-  // nouvel essai, PATCH accepté : le déplacement n'est pas refait
+  expect(ligne(lignes, 'A1').parent_id).toBe(m.a.id);
   await page.unroute(`**/api/activites/${m.a1.id}`);
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d).toHaveCount(0);
-  expect(vues.filter((v) => v.url.endsWith('/deplacer'))).toHaveLength(1);
+  expect(vues.filter((v) => v.url.endsWith('/deplacer'))).toHaveLength(0);
   lignes = await lignesDe(request, m.p);
   expect(ligne(lignes, 'Nom refusé').parent_id).toBe(m.b.id);
 });
@@ -784,13 +778,13 @@ test('E2E-605-r3 : parcours complet à l’écran (administrateur seul) : sous-a
   await expect(page.locator('svg [data-lien-cible]')).toHaveCount(1);
 });
 
-test('E2E-606 : captures sans assertion de valeur (dialogues d’activité avec parent et dépendances, activité parente)', async ({
+test('E2E-606-r1 : captures sans assertion de valeur (dialogues d’activité avec parent et dépendances, activité parente)', async ({
   page,
   request,
 }) => {
   const m = await mondeArbo(request, 'E2E606');
-  await lier(request, m.p, m.b.id, m.a1.id);
-  await lier(request, m.p, m.a1.id, m.b1.id, 'DD');
+  await lier(request, m.p, m.b1.id, m.a1.id);
+  await lier(request, m.p, m.a1.id, m.j.id, 'DD');
   await ouvrirPlanning(page, m.p, m.emailChef);
   for (const largeur of [1440, 1024]) {
     await page.setViewportSize({ width: largeur, height: 1000 });

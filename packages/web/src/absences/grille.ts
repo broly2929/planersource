@@ -5,7 +5,7 @@ import { ajouterJours, jourSemaine } from '../gantt/echelle';
 import { boutonsMois, decalerMois } from '../plan-de-charge/logique';
 import type { FiltreEquipe } from '../plan-de-charge/logique';
 import { formaterJour } from '../dates';
-import { LIBELLE_MOTIF, type Absence, type Motif } from './logique';
+import { LIBELLE_MOTIF, type AbsenceLue, type Motif } from './logique';
 
 /** Ligne de `GET /api/absences/grille?mois=` (point 29). */
 export interface LigneGrille {
@@ -21,6 +21,10 @@ export const LETTRE_MOTIF: Record<Motif, string> = {
   formation: t('F|formation'),
   autre: t('A|autre'),
 };
+/** Lettre d'une absence au motif masqué (point 7 bis, D-531). */
+export const LETTRE_MASQUEE = '•';
+export const lettreAbsence = (a: AbsenceLue): string =>
+  a.motif ? LETTRE_MOTIF[a.motif] : LETTRE_MASQUEE;
 
 const MOIS = /^(\d{4})-(0[1-9]|1[0-2])$/;
 export const NOMS_MOIS = [
@@ -158,15 +162,15 @@ export function enteteJours(mois: string): { jour: string; numero: number; initi
 export interface CaseJour {
   jour: string;
   nonOuvre: boolean;
-  journee: Absence | null;
-  matin: Absence | null;
-  apresMidi: Absence | null;
+  journee: AbsenceLue | null;
+  matin: AbsenceLue | null;
+  apresMidi: AbsenceLue | null;
 }
 
 /** Une case par jour du mois pour une ressource (absences de cette seule ressource). */
 export function casesRessource(
   mois: string,
-  absences: Absence[],
+  absences: AbsenceLue[],
   joursNonOuvres: string[],
 ): CaseJour[] {
   const non = new Set(joursNonOuvres);
@@ -188,16 +192,16 @@ export function casesRessource(
   });
 }
 
-const PORTION_MINUSCULE: Record<Absence['portion'], string> = {
+const PORTION_MINUSCULE: Record<AbsenceLue['portion'], string> = {
   journee: t('journée'),
   matin: t('matin'),
   apres_midi: t('après-midi'),
 };
 
 /** Titre et nom accessible d'une case d'absence : « <Nom>, AAAA/MM/JJ, <Motif>, <portion> ». */
-export const libelleCase = (nom: string, absence: Absence, jour: string): string =>
-  `${nom}, ${formaterJour(jour)}, ${LIBELLE_MOTIF[absence.motif]}, ${PORTION_MINUSCULE[absence.portion]}`;
+export const libelleCase = (nom: string, absence: AbsenceLue, jour: string): string =>
+  `${nom}, ${formaterJour(jour)}, ${absence.motif ? LIBELLE_MOTIF[absence.motif] : t('Absence')}, ${PORTION_MINUSCULE[absence.portion]}`;
 
 /** Case d'absence non modifiable (D-283) : nom accessible de la case modifiable, plus l'indication. */
-export const libelleCaseNonModifiable = (nom: string, absence: Absence, jour: string): string =>
+export const libelleCaseNonModifiable = (nom: string, absence: AbsenceLue, jour: string): string =>
   t('{0}, non modifiable', libelleCase(nom, absence, jour));

@@ -211,43 +211,66 @@ export interface TrancheConges {
   charge: number;
 }
 
+/** Un mois découpé par les périodes d'un calendrier : par tranche, ses jours ouvrés et leur poids. */
+export interface MoisDecoupe {
+  tranches: { debut: string; fin: string; ouvres: { jour: string; poids: number }[] }[];
+  travailles: number[];
+  feries: Set<string>;
+}
+
 /**
- * Abattement d'un mois par tranches (D-496, point 6) : jours postérieurs à la bascule, une tranche par suite de jours
- * d'une même période ou hors période. Chaque tranche reçoit sa part selon son poids, au plus la capacité de ses jours
- * (absences déduites, comme le moteur) ; le surplus va aux autres au prorata de la capacité qui leur reste. Le total est
- * `charge`, sauf si la capacité de tout le mois est plus petite (limite de D-455, point 2).
+ * Découpe d'un mois (D-496, point 6) : jours postérieurs à la bascule, une tranche par suite de jours d'une même période
+ * ou hors période. Ne dépend que du calendrier : préparée une fois pour toutes ses ressources (SEC-171, D-521).
  */
-export function tranchesConges(
+export function moisDecoupe(
   mois: string,
-  charge: number,
   bascule: string | null,
   profil: PeriodeConges[],
   poids: (jour: string) => number,
-  absences: JourAbsence[],
-  capacite: number,
   travailles: number[],
   feries: Set<string>,
+): MoisDecoupe {
+  const tranches: MoisDecoupe['tranches'] = [];
+  let courante: number | undefined;
+  for (const jour of joursDuMois(mois)) {
+    if (bascule !== null && jour <= bascule) continue;
+    const periode = periodeDe(profil, jour);
+    if (periode !== courante) {
+      tranches.push({ debut: jour, fin: jour, ouvres: [] });
+      courante = periode;
+    }
+    const x = tranches.at(-1)!;
+    x.fin = jour;
+    if (estOuvre(jour, travailles, feries)) x.ouvres.push({ jour, poids: poids(jour) });
+  }
+  return { tranches, travailles, feries };
+}
+
+/**
+ * Abattement d'un mois par tranches (D-496, point 6). Chaque tranche reçoit sa part selon son poids, au plus la capacité
+ * de ses jours (absences déduites, comme le moteur) ; le surplus va aux autres au prorata de la capacité qui leur reste.
+ * Le total est `charge`, sauf si la capacité de tout le mois est plus petite (limite de D-455, point 2).
+ */
+export function tranchesConges(
+  mois: MoisDecoupe,
+  charge: number,
+  absences: JourAbsence[],
+  capacite: number,
 ): TrancheConges[] {
-  const posees = partsPosees(absences, travailles, feries);
+  const posees = partsPosees(absences, mois.travailles, mois.feries);
   const absents = new Map<string, number>();
   for (const a of absences) {
     absents.set(a.jour, (absents.get(a.jour) ?? 0) + (a.portion === 'journee' ? 2 : 1));
   }
-  const tranches: { debut: string; fin: string; periode: number; poids: number; c: number }[] = [];
-  for (const jour of joursDuMois(mois)) {
-    if (bascule !== null && jour <= bascule) continue;
-    const periode = periodeDe(profil, jour);
-    let x = tranches.at(-1);
-    if (!x || x.periode !== periode) {
-      x = { debut: jour, fin: jour, periode, poids: 0, c: 0 };
-      tranches.push(x);
+  const tranches = mois.tranches.map(({ debut, fin, ouvres }) => {
+    const x = { debut, fin, poids: 0, c: 0 };
+    for (const { jour, poids } of ouvres) {
+      x.poids += poids * (1 - (posees.get(jour) ?? 0));
+      const demis = absents.get(jour) ?? 0;
+      x.c += demis >= 2 ? 0 : demis === 1 ? Math.floor(capacite / 2) : capacite;
     }
-    x.fin = jour;
-    if (!estOuvre(jour, travailles, feries)) continue;
-    x.poids += poids(jour) * (1 - (posees.get(jour) ?? 0));
-    const demis = absents.get(jour) ?? 0;
-    x.c += demis >= 2 ? 0 : demis === 1 ? Math.floor(capacite / 2) : capacite;
-  }
+    return x;
+  });
   const total = tranches.reduce((s, x) => s + x.poids, 0);
   const parts = tranches.map((x) =>
     total > EPSILON ? Math.min(x.c, Math.floor((charge * x.poids) / total + EPSILON)) : 0,

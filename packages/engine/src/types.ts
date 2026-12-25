@@ -94,7 +94,8 @@ export interface Activite {
   borneAvant?: number;
   /**
    * Charge commune restante d'une feuille ouverte EQUIPE (SPEC §5.6 « EQUIPE », D-445), en centièmes de jour
-   * produit, entier ≥ 0. Ignorée ailleurs.
+   * produit, entier ≥ 0. Sur une activité parente EQUIPE ouverte, elle fait une enveloppe (D-516) ; facultative
+   * alors. Ignorée ailleurs.
    */
   resteCommun?: Cs;
 }
@@ -184,7 +185,12 @@ export interface Entree {
   predecesseursExternes?: PredecesseurExterne[];
 }
 
-export type Drapeau = 'retard' | 'debut_non_respecte' | 'surcharge' | 'dependance_non_respectee';
+export type Drapeau =
+  | 'retard'
+  | 'debut_non_respecte'
+  | 'surcharge'
+  | 'dependance_non_respectee'
+  | 'depassement_enveloppe';
 
 export interface TravailPose {
   assignationId: number;

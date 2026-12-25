@@ -321,6 +321,7 @@ test('E2E-706-r1 : parcours complet à l’écran (administrateur seul) : leader
     'Leader métier',
   );
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // Le leader modifie l'activité, sans être chef du projet.
   await connecterAvec(page, 'leo@droits2.test');

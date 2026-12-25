@@ -160,7 +160,7 @@ test('E2E-814-r1 : « Modifier l’activité », « Prédécesseur à ajouter »
   expect(await lireParent(request, m.p, m.x.id)).toBe(m.a1.id);
 });
 
-test('E2E-815-r1 : « Modifier l’activité », déplacement réussi puis PATCH en échec (500 sur l’URL exacte de l’activité) : arbre du dialogue relu, « Prédécesseur à ajouter » exclut B1 et B (ancêtres réels) et propose A et A1', async ({
+test('E2E-815-r2 : « Modifier l’activité », parent changé, PATCH en échec (500 sur l’URL exacte de l’activité) : parent inchangé en base, « Prédécesseur à ajouter » exclut les ancêtres réels (A, A1) et ceux du parent choisi (B, B1)', async ({
   page,
   request,
 }) => {
@@ -186,16 +186,18 @@ test('E2E-815-r1 : « Modifier l’activité », déplacement réussi puis PATCH
   await choisir(champ(d, 'Activité parente'), { value: String(m.b1.id) });
   await d.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(d.getByRole('alert')).toContainText(
-    'Le déplacement est fait, mais les champs ne sont pas enregistrés.',
+    'Opération impossible pour le moment. Réessayez.',
   );
   expect(refus).toBe(1);
-  expect(await lireParent(request, m.p, m.x.id)).toBe(m.b1.id);
-  // Arbre relu : les ancêtres réels (B1, B) sont exclus, les anciens (A1, A) proposés.
+  expect(await lireParent(request, m.p, m.x.id)).toBe(m.a1.id);
   await d.getByRole('tab', { name: 'Planification', exact: true }).click();
-  await expect.poll(async () => (await valeursOptions(liste)).includes(String(m.a1.id))).toBe(true);
+  await expect
+    .poll(async () => (await valeursOptions(liste)).includes(String(m.b1.id)))
+    .toBe(false);
   valeurs = await valeursOptions(liste);
-  for (const exclu of [m.b1, m.b, m.x]) expect(valeurs).not.toContain(String(exclu.id));
-  for (const propose of [m.a, m.a1]) expect(valeurs).toContain(String(propose.id));
+  for (const exclu of [m.a, m.a1, m.b, m.b1, m.x]) {
+    expect(valeurs).not.toContain(String(exclu.id));
+  }
   expect(await lireDependances(request, m.p)).toEqual([]);
 });
 

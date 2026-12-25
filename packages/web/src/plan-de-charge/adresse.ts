@@ -20,6 +20,8 @@ export interface ParametresPilotage {
   regroupement: Regroupement;
   /** Arrêté de l'onglet « Arrêtés » (entier > 0) ; null : l'écran choisit le plus récent. */
   arrete: number | null;
+  /** Bilan comparé à la situation en direct (§12.7 point 56, D-522) : onglet « Arrêtés » seulement. */
+  comparer?: true | undefined;
   /** Vrai si l'adresse reçue n'est pas canonique : l'écran la corrige sans recharger. */
   corrige: boolean;
 }
@@ -48,6 +50,10 @@ export function parametresPilotage(
   const arrete = onglet === 'arretes' && idLu !== null && idLu <= 2147483647 ? idLu : null;
   if (idBrut !== null && arrete === null) corrige = true;
   if (arrete !== null && String(arrete) !== idBrut) corrige = true;
+  const comparerBrut = search.get('comparer');
+  const comparer =
+    onglet === 'arretes' && comparerBrut === 'oui' ? { comparer: true as const } : {};
+  if (comparerBrut !== null && !('comparer' in comparer)) corrige = true;
   const demande = search.get('affichage');
   const demandeCout = demande === 'cout' || brut === 'couts';
   const affichage: Affichage =
@@ -82,13 +88,14 @@ export function parametresPilotage(
       affichage,
       regroupement,
       arrete,
+      ...comparer,
       corrige,
     };
   }
   const periode = lirePeriode(debut, search.get('fin'));
   if (periode.corrige) corrige = true;
   const fin = periode.fin === null ? {} : { fin: periode.fin };
-  return { onglet, debut, ...fin, equipe, affichage, regroupement, arrete, corrige };
+  return { onglet, debut, ...fin, equipe, affichage, regroupement, arrete, ...comparer, corrige };
 }
 
 /** Adresse canonique de l'écran Pilotage. */
@@ -101,12 +108,14 @@ export function adressePilotage(p: {
   affichage: Affichage;
   regroupement: Regroupement;
   arrete?: number | null;
+  comparer?: true | undefined;
 }): string {
   const equipe = p.equipe === 'toutes' ? '' : `&equipe=${p.equipe}`;
+  const comparer = p.onglet === 'arretes' && p.comparer ? '&comparer=oui' : '';
   const arrete = p.onglet === 'arretes' && p.arrete ? `&arrete=${p.arrete}` : '';
   // Exercice : `periode=exercice` à la place de `fin` (§12.7 point 45).
   const fin = p.periode === 'exercice' ? '&periode=exercice' : p.fin ? `&fin=${p.fin}` : '';
-  return `/pilotage?onglet=${p.onglet}&debut=${p.debut}${fin}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${arrete}`;
+  return `/pilotage?onglet=${p.onglet}&debut=${p.debut}${fin}${equipe}&affichage=${p.affichage}&regroupement=${p.regroupement}${arrete}${comparer}`;
 }
 
 /** Adresse de l'export : colonnes affichées ; en Charge, jamais les deux colonnes de charge vendue (D-338). */

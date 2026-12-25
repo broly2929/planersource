@@ -3596,7 +3596,7 @@ Fichiers : `e2e/tests/saisie-activites.spec.ts` (domaines projets, gantt, dialog
 ### Couverture des champs, saisie-activites
 
 - `parent_id` (POST /api/projets/:id/activites et /jalons) → « Activité parente » des dialogues « Nouvelle activité » et « Nouveau jalon » (E2E-584, E2E-585), préremplie par « Ajouter une sous-activité » (E2E-586).
-- `parent_id` à la modification (POST /api/elements/:id/deplacer, dernier de la nouvelle fratrie ; le PATCH d'activité et de jalon n'accepte pas `parent_id`) → « Activité parente » des dialogues « Modifier l'activité » et « Modifier le jalon » (E2E-588, E2E-589, E2E-594) ; écran consommateur : WBS du tableau du Planning et du Gantt.
+- `parent_id` à la modification (POST /api/elements/:id/deplacer, dernier de la nouvelle fratrie ; le PATCH d'activité et de jalon n'accepte pas `parent_id`) → « Activité parente » des dialogues « Modifier l'activité » et « Modifier le jalon » (E2E-588, E2E-589, E2E-594) ; écran consommateur : WBS du tableau du Planning et du Gantt. (modifié par D-525 : `parent_id` de PATCH d'activité et de jalon, mêmes champs d'écran, E2E-588-r2, E2E-594, E2E-1204)
 - `rang` du déplacement : hors écran (toujours « dernier » depuis le dialogue ; le rang fin reste au glisser de ligne et à « Monter » et « Descendre »).
 - Dépendance (POST /api/projets/:id/dependances, PATCH et DELETE /api/dependances/:id) : `predecesseur_id`, `successeur_id`, `type`, `delai` → sous-sections « Prédécesseurs » et « Successeurs » du dialogue « Modifier l'activité » (E2E-595 à E2E-598) ; écran consommateur : section Dépendances du bas, liens du Gantt.
 - `mode`, `debut_valide`, `fin_valide`, `duree_validee` d'une activité parente : masqués, non envoyés (E2E-604).
@@ -8175,3 +8175,295 @@ Couverture des champs (controleur-4, D-513) : `peut_enregistrer_arretes` (PUT /a
 Révision CTG-26-r1 (D-271, tag `tests-controleur-4-r1`) : verbes réels des feuilles (`rappeler`, `devalider` au lieu de `rouvrir`) ; corps valide pour la copie d'un projet (avant : corps vide, 400) ; feuille d'autrui : avant 403, après 404 ou 422, mécanisme existant.
 
 Révision après relecture (D-271, tag `tests-controleur-4-r3`) : CTG-26-r2 relève les routes enregistrées par l'application (hook `onRoute`) au lieu de lire les sources, qui laissaient passer l'envoi du logo (SEC-195) ; CTG-18-r1, CTG-19-r1 posent en base une ligne de périmètre, sans laquelle l'effacement n'était plus prouvé ; E2E-1050-r1 ajoute une activité manuelle (aucun bouton « Planning manuel ») et une date client visible ; E2E-1195 vérifie aussi la marge (6) ; DPJ-18 : périmètre sans effet retiré du jeu. Tests nouveaux sous ce tag : CTG-27, CTG-28, CTGW-2.
+
+## Lot imbrication-2 (D-517) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-517 et SPEC §5.6 « Enveloppe, API et stockage (imbrication-2, D-517) ». Valeurs recopiées des cas IMA-1 à IMA-12. Aucun test sous tag révisé à l'ouverture. Le moteur (lot imbrication-1, D-516) est couvert par IMB-1 à IMB-20.
+
+| Id | Cas | Source | Lot | Fichier |
+|---|---|---|---|---|
+| IMA-1 | Enveloppe créée et calculée par l'API | points 1, 3 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-2 | Clé `enveloppe` du Gantt et des activités, totaux | points 4, 5 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-3 | Dépassement : drapeau et valeurs | points 4, 5 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-4 | Refus des autres modes et du changement de mode, base inchangée | points 1, 2 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-5 | Une seule enveloppe par branche, base inchangée | point 2 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-6 | Imputation sur l'enveloppe par la feuille de temps, efficacité | points 3, 4, 6 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-7 | Lecteur sans suivi : pas de valeur qui dépend de l'efficacité | point 4 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-8 | Pilotage : aucun double compte | point 5 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-9 | Écarts à une version de référence | point 5 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-10 | Projet clos : dates de l'enveloppe | point 7 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-11 | Copie et déplacement vers un autre projet | point 8 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-12 | Activité parente « Charge d'équipe » ordinaire, inchangée | points 3, 4 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-13 | Deux assignations simultanées sur une branche : une seule enveloppe (SEC-197, ajouté à la relecture) | point 2 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-14 | Une seule enveloppe par branche, création d'un élément et changement de mode (ajouté à la relecture) | point 2 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+| IMA-15 | Export des coûts : le total compte la part non détaillée (ajouté à la relecture) | point 5 | imbrication-2 | packages/api/test/enveloppe.test.ts |
+
+Couverture des champs (imbrication-2) : aucun champ modifiable nouveau ; `enveloppe` et `part_non_detaillee` sont en lecture seule, repris à l'écran au lot imbrication-3.
+
+## Lot imbrication-3 (D-518) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur D-518 et SPEC §5.6 « Enveloppe, écrans (imbrication-3, D-518) ». Valeurs recopiées des cas IME-1 à IME-9. Domaines e2e : gantt, projets, feuille-de-temps, dialogues.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| IMW-1 | Bandeau : bilan et parts (IME-1 à IME-4) | point 3 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| IMW-2 | Encart « Reste à détailler » (IME-5), enveloppe déjà dépassée, sans charge saisie | point 4 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| IMW-3 | Enveloppe au-dessus d'une activité, première sous-activité, close ignorée | point 4 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| IMW-4 | Lignes du Gantt : repliée, dépliée, place et présence de « Part non détaillée » | point 1 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| IMW-5 | Champs d'une activité parente en « Charge d'équipe » | point 2 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| IMW-6 | Textes des refus `enveloppe_mode` et `enveloppe_imbriquee` | point 8 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| IMW-7 | Pilotage : pas de ligne grise pour une activité déjà affichée | point 7 | imbrication-3 | packages/api/test/rex-chemins-module.test.ts |
+| IMW-8 | Bandeau : singulier sous 2 j, rien sans charge commune ni sans suivi (séparé de IMW-1) | point 3 | imbrication-3 | packages/web/test/enveloppe.test.ts |
+| E2E-1196 | IME-6 : enveloppe et détail créés à l'écran, encarts, Gantt replié et déplié, bandeau | points 1, 3, 4 | imbrication-3 | e2e/tests/enveloppe.spec.ts |
+| E2E-1197 | IME-7 : dépassement annoncé, enregistré, signalé dans le Gantt | points 1, 4 | imbrication-3 | e2e/tests/enveloppe.spec.ts |
+| E2E-1198 | IME-8 : feuille de temps, « Part non détaillée » | point 6 | imbrication-3 | e2e/tests/enveloppe.spec.ts |
+| E2E-1199 | IME-9 : case « Enveloppe de charge » sur une activité parente, refus en base inchangée | points 2, 5, 8 | imbrication-3 | e2e/tests/enveloppe.spec.ts |
+
+Couverture des champs (imbrication-3) : `activite.mode` et `activite.charge_commune`, `debut_valide`, `fin_valide` d'une activité parente → onglet « Planification », case « Enveloppe de charge » et ses champs (E2E-1199) ; `assignation.taux` sur une activité parente « Charge d'équipe » → onglet « Charge » (E2E-1199).
+
+## Lot demandes-simultanees (D-519) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §8 « Demandes simultanées ». Domaines : projets, feuille-de-temps.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| DSM-1 | Deux transactions qui se bloquent l'une l'autre : les deux aboutissent, chaque écriture faite une fois | point 1 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-2 | Création de projet annulée une fois par la base : 201, un seul projet, un seul historique | point 1 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-3 | Création de projet annulée à chaque essai : trois essais, 503 `Retry-After: 5`, base inchangée | point 1 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-4 | `PATCH /api/utilisateurs/:id` choisi comme victime d'un interblocage : 200, modification faite (SEC-131) | point 1 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-5 | Transaction sérialisée (calcul) : échec 40001 rejoué sous le même verrou, verrou rendu ensuite (SEC-126) | point 1 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-6 | Racine tenue par une autre transaction : `DELETE /api/projets/:id` répond 503 après 5 s, base inchangée (SEC-133) | point 2 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-7 | Aucune connexion libre : 503 après le délai ; délai de 10 s dans le pool de l'application (SEC-120) | point 2 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-8 | Parent confié à un autre chef entre le contrôle et l'écriture : création, copie et rattachement refusés en 403 (un chef lit les projets des autres, §2), base inchangée (SEC-170) | point 3 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-9 | Copie sous un parent clos entre-temps avec un code déjà pris : 422 `parent_clos`, base inchangée | point 3 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-10 | Assignation avec charge depuis le taux, mode changé avant l'écriture : 422 `mode_incompatible`, base inchangée (SEC-175) | point 3 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-11 | Rang en double signalé par la base : 409 avec le message de l'ordre (SEC-132) | point 4 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-12 | Semaine validée où il manque un jour : le rattrapage ne l'ajoute pas, les autres semaines sont remplies (SEC-179) | point 5 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-13 | Feuille renvoyée à l'identique pendant que le verrou du rattrapage est tenu : 200 sans attendre (SEC-138) | point 6 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-14 | Migration 057 : temps restant sans imputation automatique refusé par la base (SEC-139) | point 7 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+| DSM-15 | Taux et montée en compétence : l'auteur est verrouillé avant la personne (SEC-172) | point 1 | demandes-simultanees | packages/api/test/demandes-simultanees.test.ts |
+
+Révisions (D-271, tag `tests-demandes-simultanees-r1`) : DSM-5-r1 (verrous de la seule connexion du test, et non de tout le serveur) ; DSM-8-r1 (403 et non 404 : un chef de projet lit les projets des autres chefs, SPEC §2).
+
+## Lot bornes (D-520) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §8 « Bornes de saisie et de charge ». Domaines : projets, dialogues.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| BGF-1 | Début de projet hors 2000 à 2099 : création, modèle, copie, modification → 400, base inchangée ; bornes incluses acceptées | point 1 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-2 | Dates validées et date client hors bornes → 400, base inchangée ; 2000-01-01 acceptée | point 1 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-3 | `d0` hors bornes → 400, aucun calcul enregistré | point 1 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-4 | Nom de 201 caractères → 400 sur les six entités, base inchangée ; 200 caractères acceptés | point 2 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-5 | Quatrième demande de calcul simultanée → 409 sans attendre | point 3 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-6 | Pilotage sur mesure : huit lectures lancées ensemble répondent 200, trois connexions occupées au plus | point 4 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-7 | Réglage du contrôleur historisé ; même valeur : aucune entrée | point 5 | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGF-8 | Balayage de toutes les routes GET de l'API : aucune clé ni colonne de montant pour le leader métier, un chef sans projet et une ressource (SEC-107, SEC-108) | §2 Montants | bornes | packages/api/test/bornes-saisie.test.ts |
+| BGFW-1 | Champs « Nom » de l'écran limités à 200 caractères | point 2 | bornes | packages/web/test/nom-longueur.test.ts |
+
+Révision (D-271, tags `tests-bornes-r1`, `-r2`) : BGF-8-r2, paramètres `du` et `au` de `GET /api/absences` (la route répondait 400, hors balayage).
+
+## Lot moteur-restes (D-521) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §3 « Cycles », §4 « Profil de congés », §5.6 « FDUR » et §6 « Calcul global » point 1. Domaine : projets.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| CYP-1 | Un seul projet, sans borne : X enfant de A, A → Y puis Y → X refusé en 422, base inchangée | §3 Cycles | moteur-restes | packages/api/test/cycle-parente.test.ts |
+| CYP-2 | Un seul projet, sans borne : A → Y, Y → X, puis A déplacé sous X refusé en 422, base inchangée | §3 Cycles | moteur-restes | packages/api/test/cycle-parente.test.ts |
+| CYP-3 | Mêmes activités sans boucle : lien et déplacement acceptés (couverture) | §3 Cycles | moteur-restes | packages/api/test/cycle-parente.test.ts |
+| CPQ-4 | Tranches de congés préparées par mois : mêmes tranches que l'ancien calcul (copie de référence dans le test) sur 400 cas tirés au hasard (graine fixe) | SEC-171, §4 | moteur-restes | packages/api/test/tranches-conges.test.ts |
+| CGL-24 à CGL-26 | CG-18 à CG-20 (couverture) | §6 point 1 | moteur-restes | packages/api/test/calcul-global.test.ts |
+| FDUR-25, FDUR-26 | Cas moteur du même nom (couverture) | §5.6 « FDUR » | moteur-restes | packages/engine/test/modes-2c-reprises.test.ts |
+
+Tests d'écran intermittents (D-521, D-271, tag `tests-moteur-restes-r1`) : E2E-96-r3 (la liste de l'Accueil était lue une fois pendant le chargement du contenu ; elle est attendue). Après « Se déconnecter », 37 endroits de 20 fichiers attendent l'écran de connexion avant de changer d'adresse (sinon la page quittée annule parfois la déconnexion : E2E-907-r2, CI publique de 1.24.0) ; aucune valeur attendue modifiée, identifiants inchangés.
+
+## Lot bilan-direct (D-522) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §12.7 points 52 à 57. Domaine : plan-de-charge.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| CBD-1 | Cas CBD-A : aucun écart le jour du bilan | point 57 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-2 | Cas CBD-B : réponse et clés exactes | points 54, 57 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-3 | Cas CBD-C et CBD-E : reste ajouté, activité nouvelle | point 57 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-4 | Cas CBD-D : projet supprimé, noms du bilan | points 53, 57 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-5 | Portée : chef C (PT seul), chef H (Q seul), chef K 404, projet retiré à son chef absent | point 53 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-6 | Refus : 401, 403 (leader, ressource), 404 ; base inchangée ; la lecture n'écrit rien | point 54 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-7 | Export CSV de CBD-B ; monnaies différentes : montants vides | point 55 | bilan-direct | packages/api/test/bilan-direct.test.ts |
+| CBD-8 | Tableau partagé : arbre, totaux, « Lignes modifiées seulement », écart de montant seul | point 56 | bilan-direct | packages/api/test/bilan-direct-tableau.test.ts |
+| CBDW-1 | Adresse : `comparer=oui` lue, écrite et corrigée | point 56 | bilan-direct | packages/web/test/bilan-direct.test.ts |
+| E2E-1200 | Parcours : bilan enregistré à l'écran, charge ajoutée, case cochée, écarts lus, rechargement, export | point 56 | bilan-direct | e2e/tests/bilan-direct.spec.ts |
+
+Révision du lot bilan-direct (D-271, tag `tests-bilan-direct-r1`) : GFM-1-r7 (`charge/comparaison.ts` en liste blanche : fonctions pures, montants déjà filtrés par `arretes/comparaison.ts`), fichier packages/api/test/garde-fou-montants.test.ts.
+
+## Lot vendu-branche (D-523) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §3 « Vente d'une activité détaillée ». Domaines : projets, dialogues, gantt, plan-de-charge.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| VSA-1 | Cas VSA-A : vendu et marge du Gantt, du planning et de la liste, totaux | point 2 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VSA-2 | Cas VSA-B : refus `vendu_branche`, base inchangée | point 1 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VSA-3 | Cas VSA-C : gestes acceptés | point 1 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VSA-4 | Cas VSA-D : Pilotage, clé `vente_branche`, tableau exporté | point 3 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VSA-5 | Cas VSA-E : bilan lu et exporté | point 3 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VSA-6 | Cas VSA-F : leader métier, aucune clé | points 2, 3 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VSA-7 | Cas VSA-G : copie et déplacement vers un autre projet | point 2 | vendu-branche | packages/api/test/vendu-branche.test.ts |
+| VND-3-r1 | Révision : une activité parente accepte 5, puis null (avant : 422 `activite_parente`) | point 1 | vendu-branche | packages/api/test/lot6c-vendu.test.ts |
+| VND-4-r1 | Révision : création d'une activité et d'un jalon, déplacement sous une activité vendue acceptés (avant : 422 `parent_vendu`) | point 1 | vendu-branche | packages/api/test/lot6c-vendu.test.ts |
+| GEO-41-r1 | Révision : texte de `vendu_branche` pour un élément, null pour un projet (avant : `activite_parente` et `parent_vendu`) | point 4 | vendu-branche | packages/web/test/lot6c.test.ts |
+| E2E-361-r4 | Révision : sous-activité vendue sous une activité vendue, refus affiché, dialogue ouvert, rien créé | point 4 | vendu-branche | e2e/tests/lot6c.spec.ts |
+| E2E-1201 | Activité vendue puis détaillée à l'écran : champ gardé, marge de la branche dans le dialogue et le Gantt, champ absent quand le vendu vient des sous-activités | points 2, 4 | vendu-branche | e2e/tests/vendu-branche.spec.ts |
+
+Révision (D-271, tag `tests-vendu-branche-r1`) : VSA-7-r1 (adresse de la copie, `/copie`) ; E2E-359-r2 (le parent sans champ est celui dont le vendu vient de ses sous-activités, règle de D-523 ; avant, toute activité parente).
+
+## Lot projet-code-mode (D-524) : identifiants déclarés avant l'écriture des tests
+
+Fondé sur SPEC §11.1 bis et §8 « Paramètres » point 7. Domaines : projets, authentification.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| PCO-1 | Projet, modèle et copie sans code : codes tirés du nom, suffixes ; code vide 400, base inchangée | §11.1 bis points 1, 2, 5 | projet-code-mode | packages/api/test/projet-code.test.ts |
+| PCO-2 | Copie sans code, sous-projets compris : aucun conflit avec un code qui commence pareil | §11.1 bis point 2 | projet-code-mode | packages/api/test/projet-code.test.ts |
+| PCO-3 | Cinq créations simultanées de même nom : cinq codes différents, toutes 201 | §11.1 bis point 3 | projet-code-mode | packages/api/test/projet-code.test.ts |
+| MOC-1 | Mode du compte : null au départ, choisi, retiré, rendu par la connexion et `me`, absent de la liste, propre à chaque compte | §8 point 7 | projet-code-mode | packages/api/test/mode-compte.test.ts |
+| MOC-2 | Refus 401, 400, 403, base inchangée ; compte supprimé sans mode | §8 point 7 | projet-code-mode | packages/api/test/mode-compte.test.ts |
+| E2E-1202 | Projet créé à l'écran sans code, lu dans la liste | §11.1 bis point 4 | projet-code-mode | e2e/tests/projet-code-mode.spec.ts |
+| E2E-1203 | Mode sombre choisi sur un poste, appliqué à la connexion d'un autre navigateur | §8 point 7 | projet-code-mode | e2e/tests/projet-code-mode.spec.ts |
+
+Révision (D-271, tag `tests-projet-code-mode-r1`) : MOD-14-r1, corps sans `code` retiré des 400 (code facultatif, D-524 ; testé par PCO-1).
+
+## Lot parent-atomique (D-525) : identifiants déclarés avant l'écriture des tests
+
+SPEC §6 « Saisie des activités » point 1, « Un seul enregistrement ». Domaines : projets, dialogues, gantt.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| PAA-1 | Activité et jalon : parent et champs en un envoi, dernier de la fratrie ; parent égal ou absent : rang gardé | point 1 | parent-atomique | packages/api/test/parent-atomique.test.ts |
+| PAA-2 | Activité étalée : nouveau parent qui contient l'ancienne borne, borne remplacée dans le même envoi : 200 ; borne gardée ou interdite : 422 `borne_invalide`, base inchangée | point 1 | parent-atomique | packages/api/test/parent-atomique.test.ts |
+| PAA-3 | Refus, base inchangée : champs refusés avec un parent permis, parent assigné, descendant, lié, clos, d'un autre projet, jalon, cycle, 400, 403 | point 1 | parent-atomique | packages/api/test/parent-atomique.test.ts |
+| E2E-1204 | Activité étalée, parent et borne changés dans le même dialogue : enregistré | point 1 | parent-atomique | e2e/tests/parent-atomique.spec.ts |
+| E2E-588-r2 | Révision : un seul PATCH avec `parent_id` (avant : `/deplacer` puis PATCH) | point 1 | parent-atomique | e2e/tests/saisie-activites.spec.ts |
+| E2E-589-r1 | Révision : `parent_id` null dans le PATCH (avant : corps de `/deplacer`) | point 1 | parent-atomique | e2e/tests/saisie-activites.spec.ts |
+| E2E-593-r1 | Révision : enregistrement refusé : ni parent ni champs changés, puis nouvel essai accepté (avant : déplacement gardé) | point 1 | parent-atomique | e2e/tests/saisie-activites.spec.ts |
+| E2E-815-r2 | Révision : enregistrement en échec : parent inchangé en base, éléments proposés selon le parent choisi (avant : déplacement gardé) | point 1 | parent-atomique | e2e/tests/surcharge-accueil.spec.ts |
+
+Révision (D-271, tag `tests-parent-atomique-r1`) : E2E-606-r1, jeu de données sans boucle (B1 → A1 → J ; avant : B → A1 → B1, boucle par l'activité parente B, refusée depuis D-521) ; les captures sont inchangées dans leur objet.
+
+## Lot imputation-code (D-526) : identifiants déclarés avant l'écriture des tests
+
+SPEC §12.2 point 9. Domaines : feuille-de-temps, validation.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| IMC-1 | Feuille de temps : code hérité du projet, propre à l'activité, absent ; même valeur en écriture et pour le validateur | point 9 | imputation-code | packages/api/test/imputation-code.test.ts |
+| IMC-2 | Export des imputations : dernière colonne, vide sans code, libellé renommé, anglais | point 9 | imputation-code | packages/api/test/imputation-code.test.ts |
+| E2E-1205 | Code posé à l'écran sur une activité, lu par la ressource dans sa feuille de temps ; rien sur une activité sans code | point 9 | imputation-code | e2e/tests/imputation-code.spec.ts |
+| CSV-12-r1, CSV-15-r1, CSV-19-r1, CSV-20-r1 | Révision : en-tête et lignes avec la colonne du code (avant : 8 colonnes) | point 9 | imputation-code | packages/api/test/lot6f-csv.test.ts |
+| LNG-12-r1 | Révision : même en-tête en anglais | point 9 | imputation-code | packages/api/test/langue-serveur.test.ts |
+| E2E-384-r1, E2E-386-r4, E2E-387-r9 | Révision : mêmes fichiers avec la colonne du code | point 9 | imputation-code | e2e/tests/lot6f.spec.ts |
+
+Couverture des champs (D-526) : `otp_effectif` d'une ligne de feuille est en lecture seule → texte sous le nom de l'activité (E2E-1205).
+
+Révision (D-271, tag `tests-imputation-code-r1`) : IMP-1-r4, clé `otp_effectif` de la ligne (D-526) ; CTG-26-r3, `PATCH /api/auth/mode` (D-524) dans la liste des écritures sur son propre compte, permises au contrôleur comme `PATCH /api/auth/langue`.
+
+## Lot occupation (D-527) : identifiants déclarés avant l'écriture des tests
+
+SPEC §12.9 et §12.8 point 3. Domaines : plan-de-charge.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| OCC-1 | Taux et personnes sans activité du cas OCC | §12.9 points 2, 3, 6 | occupation | packages/web/test/occupation.test.ts |
+| OCC-2 | Ordre des équipes et des personnes, aucune personne active | §12.9 point 4 | occupation | packages/web/test/occupation.test.ts |
+| OCC-3 | Adresse : lecture, défaut, correction | §12.9 point 5 | occupation | packages/web/test/occupation.test.ts |
+| SPN-1 | `projet-1` et `projet-2` : trois niveaux de projets, cumul sans double compte, tri, export | §12.8 point 3 | occupation | packages/api/test/sur-mesure-niveaux.test.ts |
+| E2E-1206 | Onglet « Occupation » : tableau, déplier, filtre d'équipe, mois suivant, accès du leader | §12.9 | occupation | e2e/tests/occupation.spec.ts |
+| E2E-1207 | « Sur mesure » : ligne « Projet de niveau 1 » ajoutée à l'écran, sous-projet cumulé | §12.8 point 3 | occupation | e2e/tests/occupation.spec.ts |
+| SMW-5-r1, AIP-1-r3, AIP-2-r2, AIP-3-r3 | Révision : dimensions, aide du cinquième onglet | §12.8, §12.9 | occupation | packages/web/test/ |
+| E2E-1184-r1, E2E-926-r3, E2E-924-r2, E2E-875-r4 | Révision : onglet « Occupation » dans la liste des onglets | §12.9 point 1 | occupation | e2e/tests/ |
+
+## Lot relecture-backlog (D-528) : identifiants déclarés avant l'écriture des tests
+
+SPEC §6 « Saisie des activités » point 1, §8 « Demandes simultanées » points 3, 8 et 9, « Bornes de saisie et de charge » points 5 à 7. Domaines : projets.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| RLC-1 | Vente retirée avec un parent vendu dans le même envoi : 200 ; gardée ou posée : 422 `vendu_branche`, base inchangée | §6 point 1 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+| RLC-2 | Projet rattaché à un parent clos avec un code déjà pris : 422 `parent_clos`, base inchangée | §8 point 3 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+| RLC-3 | Création sans code, verrou tenu : 503 en moins de 10 s, base inchangée | §8 point 8 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+| RLC-4 | File d'attente : ordre, longueur maximale, demande abandonnée non exécutée ; 20 connexions | §8 point 9 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+| RLC-5 | Copie : sous-projet ou date validée avant 2000 : 422, base inchangée ; affectation ramenée à la borne | bornes, point 6 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+| RLC-6 | Code et libellé de jour férié : 201 caractères : 400, base inchangée ; 200 acceptés | bornes, point 7 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+| RLC-7 | Départ du rôle contrôleur : case cochée effacée et historisée ; case non cochée : aucune entrée | bornes, point 5 | relecture-backlog | packages/api/test/relecture-backlog.test.ts |
+
+Couverture des champs (D-519 à D-528) :
+
+| Champ de l'API | Champ d'écran | Test |
+|---|---|---|
+| PATCH /api/auth/mode `mode` | commande « Mode d'affichage » du menu « Préférences » ; `null` (aucun choix gardé) hors écran : la commande n'offre que les trois modes | E2E-1203 |
+| POST /api/projets, /api/modeles, /api/projets/:id/copie `code` facultatif | champ « Code » laissé vide dans les trois dialogues | E2E-1202 |
+| PATCH /api/activites/:id `charge_vendue` d'une activité parente | champ « Charge vendue (j) » du dialogue de modification | E2E-1201 |
+| PATCH /api/activites/:id et /api/jalons/:id `parent_id` | liste « Activité parente » des dialogues de modification | E2E-1204 |
+
+Lots demandes-simultanees, bornes, moteur-restes, bilan-direct, imputation-code, occupation et relecture-backlog : aucun champ modifiable nouveau.
+
+## Lots motifs-absence (D-531) et reste-close (D-532) : identifiants déclarés avant l'écriture des tests
+
+SPEC §4 « Absences » point 7 bis, §6 « Reste à faire par assignation » point 6. Domaines : utilisateurs-equipes-calendriers, feuille-de-temps, dialogues.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| MAB-1 | Lecture : chef, leader et contrôleur sans `motif` pour autrui, avec pour eux-mêmes ; administrateur et personne concernée avec | 7 bis | motifs-absence | packages/api/test/motifs-absence.test.ts |
+| MAB-2 | Modification par le chef : dates seules, réponse sans `motif` et motif gardé en base ; motif envoyé, renvoyé | 7 bis | motifs-absence | packages/api/test/motifs-absence.test.ts |
+| MAB-3 | Écran : nom d'une case au motif masqué | 7 bis | motifs-absence | packages/web/test/motifs-absence.test.ts |
+| CTG-27-r1 | Révision : le chef lit l'absence d'autrui sans `motif` (avant : `conge`) | 7 bis | motifs-absence | packages/api/test/controleur-gestion.test.ts |
+| E2E-1208 | Chef : case neutre, légende, modification des dates sans toucher au motif | 7 bis | motifs-absence | e2e/tests/motifs-absence.spec.ts |
+| RCL-1 | Assignation d'une activité close : reste ou charge augmentés 422, base inchangée ; baissés 200 ; rouverte 200 | point 6 | reste-close | packages/api/test/reste-close.test.ts |
+| RCL-2 | Nouvelle assignation, seule et par équipe, sur une activité close : charge > 0 422, base inchangée ; charge 0 créée | point 6 | reste-close | packages/api/test/reste-close.test.ts |
+| RCL-3 | Charge commune d'une activité close : augmentée 422, base inchangée ; baissée 200 ; augmentée en rouvrant 200 | point 6 | reste-close | packages/api/test/reste-close.test.ts |
+| E2E-1209 | Dialogue d'une activité close : reste saisi, texte du refus, base inchangée | point 6 | reste-close | e2e/tests/reste-close.spec.ts |
+| SIT-12 | Personne supprimée : ses périodes sont gardées, tableaux par poste, statut et site inchangés (preuve d'un état existant, D-530 (4)) | SEC-173 | motifs-absence | packages/api/test/sur-mesure-situation.test.ts |
+| E2E-732-r3, E2E-735-r1, E2E-737-r1, E2E-719-r2, E2E-1041-r1 | Révisions : cases d'absence lues par un chef, « • » et « Absence » au lieu du motif | 7 bis | motifs-absence | e2e/tests/absences-grille.spec.ts, corrections-1.spec.ts, absences.spec.ts, absences-mois-et-case-auto.spec.ts |
+| COR-8-r2 | Révision : la teinte neutre `texte-aide` entre dans le contrôle de contraste | 7 bis | motifs-absence | packages/web/test/corrections-1.test.ts |
+
+Couverture des champs (D-531, D-532) : aucun champ modifiable nouveau.
+
+## Lots interco-1 à interco-4 (D-533 à D-536) : identifiants déclarés avant l'écriture des tests
+
+SPEC §14 « Connexion entre PlanerSource ». Domaines : parametres, dialogues, gantt.
+
+| Id | Cas | Règle | Lot | Fichier |
+|---|---|---|---|---|
+| ICO-1 | Migration 061 : rien d'existant modifié | point 1 | interco-1 | packages/api/test/interco-jetons.test.ts |
+| ICO-2 | Créer, lister, révoquer un jeton : montré une fois, empreinte seule en base, historique sans jeton | point 1 | interco-1 | packages/api/test/interco-jetons.test.ts |
+| ICO-3 | Refus 401, 403, 400, 422, 404 : base inchangée | point 1 | interco-1 | packages/api/test/interco-jetons.test.ts |
+| ICO-4 | `/api/v1/planning` : forme exacte, sous-projets compris, autres projets absents, aucune personne ni montant | point 2 | interco-1 | packages/api/test/interco-v1.test.ts |
+| ICO-5 | Jeton absent, mal formé, inconnu, expiré, révoqué, session seule : même 401 ; échecs répétés 429 ; `dernier_usage` | point 2 | interco-1 | packages/api/test/interco-v1.test.ts |
+| E2E-1210 | Paramètres : créer un accès, jeton montré une fois et utilisable, révoquer | point 7 | interco-1 | e2e/tests/interco-jetons.spec.ts |
+| ICO-6 | Adresses : formes acceptées et refusées ; adresses résolues refusées ou permises | points 3, 4 | interco-2 | packages/api/test/interco-client.test.ts |
+| ICO-7 | Lecture HTTPS réelle : réponse, certificat inconnu, redirection, 401, 404, trop grosse, trop lente, forme invalide, boucle locale | point 4 | interco-2 | packages/api/test/interco-client.test.ts |
+| ICO-8 | Créer, lister, modifier, supprimer, actualiser, tester une instance ; copie gardée après un échec ; jeton chiffré, jamais renvoyé | points 3, 4 | interco-2 | packages/api/test/interco-instances.test.ts |
+| ICO-9 | Refus des routes d'instance : base inchangée ; catalogue par rôle | points 3, 4 | interco-2 | packages/api/test/interco-instances.test.ts |
+| ICO-10 | Relecture de nuit : instances à relire selon l'heure ; une erreur n'arrête pas les autres | point 4 | interco-2 | packages/api/test/interco-instances.test.ts |
+| E2E-1211 | Paramètres : déclarer une instance injoignable, la raison montrée, modifier, supprimer | point 7 | interco-2 | e2e/tests/interco-instances.spec.ts |
+| ICO-11 | Jalon distant : le calcul place l'activité après sa date et le délai ; date absente ou jalon disparu : ignoré ; drapeau | point 5 | interco-3 | packages/api/test/interco-liens.test.ts |
+| ICO-12 | Liens distants : refus, base inchangée ; instance utilisée non supprimable ; Gantt | points 3, 5 | interco-3 | packages/api/test/interco-liens.test.ts |
+| E2E-1212 | Dialogue d'activité : ajouter puis retirer un jalon distant, repère du Gantt | point 7 | interco-3 | e2e/tests/interco-liens.spec.ts |
+| ICO-15 | Source hostile ou maladroite : réponse 101, caractères de contrôle, plus de 20 000 jalons, plus de 50 niveaux, boucle | point 4 | relecture (D-537) | packages/api/test/interco-client.test.ts |
+| ICO-16 | Modèle refusé ; lien non copié avec un projet ; suppression du projet historisée | point 5 | relecture (D-537) | packages/api/test/interco-liens.test.ts |
+| BGF-9 | Délai d'une dépendance hors de -3650 à 3650 : 400, base inchangée | §8 « Bornes de saisie » point 8 | relecture (D-537) | packages/api/test/bornes-saisie.test.ts |
+| ICO-13 | Projet distant : réel + reste, sous-projets compris, déduits de la charge commune, au calcul et à l'affichage ; plancher 0 | point 6 | interco-4 | packages/api/test/interco-liens.test.ts |
+| ICO-14 | Projet distant : mode incompatible, second lien, projet déjà relié : refus, base inchangée | point 6 | interco-4 | packages/api/test/interco-liens.test.ts |
+| E2E-1213 | Dialogue d'activité « Charge d'équipe » : relier un projet distant, charge déduite montrée | point 7 | interco-4 | e2e/tests/interco-liens.spec.ts |
+
+Couverture des champs :
+
+| Champ modifiable de l'API | Champ d'écran, ou hors écran avec la raison |
+|---|---|
+| POST /api/jetons-instance `nom`, `expire_le`, `projets` | Paramètres, « Nouvel accès » : « Nom », « Expire le », « Projets donnés » |
+| POST et PATCH /api/instances-distantes `nom`, `adresse`, `jeton` | Paramètres, « Nouvelle instance » et « Modifier » : « Nom », « Adresse », « Jeton » |
+| POST /api/elements/:id/liens-distants `instance_id`, `distant_id`, `delai` | Dialogues d'activité et de jalon : « Jalon », « Délai (j) » ; dialogue d'activité : « Projet » |
+| POST /api/elements/:id/liens-distants `nature` | Hors écran : fixée par la section utilisée |
+
+Révisions (D-271, tag `tests-interco-3-r2`) : CTG-26-r4, vrais identifiants des routes de la connexion entre instances ; BGF-8-r3, `/api/v1/planning` répond 401 à une session (avant : liste de deux routes hors 200, après : trois). Tag `tests-interco-3-r1` : ICO-12, l'autre chef reçoit 403 (avant : 404), la ressource 404. Tag `tests-interco-3-r3` : GANTT-1-r9, clé `liens_distants` vide ajoutée. Tag `tests-interco-relecture-r1` : E2E-1212, attente de la fermeture de la confirmation.

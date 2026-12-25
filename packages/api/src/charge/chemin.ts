@@ -123,7 +123,7 @@ export type LignePilotage = LigneTableau | { chemin: LigneChemin; profondeur: nu
  * Pilotage (SPEC point 2) : lignes visibles du tableau, avec les lignes grises des activités parentes insérées avant
  * la première activité qui en dépend, sous sa ligne de projet (`parent` de la ligne d'activité), une fois par ligne de
  * projet. La ligne de projet existante tient lieu de projet du chemin. `parentsDe` renvoie undefined sans hiérarchie
- * (arrêté) : aucune ligne grise.
+ * (arrêté) : aucune ligne grise. Une activité parente déjà affichée (enveloppe, D-518) n'a pas de ligne grise ensuite.
  */
 export function cheminsPilotage(
   visibles: LigneTableau[],
@@ -136,6 +136,8 @@ export function cheminsPilotage(
       const parents = parentsDe(l.element_id) ?? [];
       for (const c of cheminAAfficher(null, parents, vus, `${l.parent}/`))
         sortie.push({ chemin: c, profondeur: l.profondeur });
+      // D-518 point 7 : la ligne d'une enveloppe tient lieu de ligne grise pour son détail
+      vus.add(`${l.parent}/a-${l.element_id}`);
     }
     sortie.push(l);
   }

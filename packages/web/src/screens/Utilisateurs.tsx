@@ -1,3 +1,4 @@
+import { NOM_MAX } from '../champsActivite';
 import { t } from '../langue';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -151,7 +152,13 @@ function FormulaireCreation({ calendriers, equipes, onSucces, onAnnuler }: Commu
       onAnnuler={onAnnuler}
       texteErreur={texteErreurUtilisateur}
     >
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
       <Field
         label={t('Identifiant')}
         autoComplete="off"
@@ -285,7 +292,13 @@ function FormulaireModification({
         onAnnuler={onAnnuler}
         texteErreur={texteErreurUtilisateur}
       >
-        <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+        <Field
+          label={t('Nom')}
+          required
+          maxLength={NOM_MAX}
+          value={nom}
+          onChange={(e) => setNom(e.target.value)}
+        />
         <Field
           label={t('Identifiant')}
           autoComplete="off"

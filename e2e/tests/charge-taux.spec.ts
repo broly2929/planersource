@@ -123,6 +123,7 @@ test('E2E-725-r3 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l�
   await expect(bouton).toHaveAttribute('title', 'Alice CT — 5 j');
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, 'alice@charge-taux.test');
   // Révision E2E-725-r2 (D-314) : ligne de tâche sans l'en-tête de groupe ; « Assigné » en 4e cellule (sans Projet).
   await expect(lignesTaches(page)).toHaveCount(1);
@@ -140,6 +141,7 @@ test('E2E-725-r3 : parcours 3 : charge calculée (5 j, CT-1), congé posé à l�
   await nav(page).getByRole('link', { name: 'Mes tâches', exact: true }).click();
   await expect(lignesTaches(page).first().locator('td').nth(3)).toHaveText('4,5');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await loginAsAdmin(page);
   await page.goto(`/projets/${m.p.id}?onglet=gantt`);
   await expect(bouton).toHaveAttribute('title', 'Alice CT — 4,5 j');

@@ -3,6 +3,7 @@ import { nomAffiche } from '../db/utilisateurs.js';
 import { joursAbsence, joursEntiers } from './absences.js';
 import { sqlArbreAvecParents } from './arbre-wbs.js';
 import { enregistrer } from './historique.js';
+import { lireOtpEffectifs } from './otp.js';
 import type { Acteur } from './projets.js';
 import { lireRessource } from './taux.js';
 
@@ -55,6 +56,10 @@ export interface Vue {
     automatique: boolean;
     /** Mode de l'imputation automatique (D-423 point 52) : `title` des cases. */
     imputation_auto_mode: 'taux' | 'reste';
+    /** Assignation d'une activité parente (enveloppe, D-517 point 6) : clé absente sinon. */
+    part_non_detaillee?: true;
+    /** Code d'imputation, propre ou hérité (§12.2 point 9, D-526). */
+    otp_effectif: string | null;
     imputations: Imputation[];
   }[];
   jours: { jour: string; capacite: number; total: number; depassement: boolean }[];
@@ -152,6 +157,7 @@ interface LigneBase {
   imputation_auto_mode: 'taux' | 'reste';
   ouverte: boolean;
   avec_imputation: boolean;
+  enveloppe: boolean;
 }
 
 /**
@@ -182,7 +188,8 @@ async function lignesBase(db: Db, ressourceId: number, lundi: string): Promise<L
             (NOT act.close AND NOT f.ferme) AS ouverte,
             EXISTS (SELECT 1 FROM imputation i
                      WHERE i.assignation_id = s.id AND i.jour BETWEEN $2::date AND $2::date + 6)
-              AS avec_imputation
+              AS avec_imputation,
+            EXISTS (SELECT 1 FROM element f WHERE f.parent_id = s.activite_id) AS enveloppe
        FROM assignation s
        JOIN projet p ON p.id = s.projet_id
        JOIN element e ON e.id = s.activite_id
@@ -244,6 +251,10 @@ async function vue(
     base.map((l) => l.assignation_id),
     lundi,
   );
+  const otp = await lireOtpEffectifs(
+    db,
+    base.map((l) => l.projet_id),
+  );
   const { rows: us } = await db.query<{ capacite: number; jours: number[] }>(
     `SELECT u.capacite, c.jours_travailles::int[] AS jours
        FROM utilisateur u JOIN calendrier c ON c.id = u.calendrier_id WHERE u.id = $1`,
@@ -281,8 +292,10 @@ async function vue(
       commentaire: f?.commentaire ?? null,
       validations,
     },
-    lignes: base.map(({ ouverte, avec_imputation: _a, ...l }) => ({
+    lignes: base.map(({ ouverte, enveloppe, avec_imputation: _a, ...l }) => ({
       ...l,
+      ...(enveloppe ? { part_non_detaillee: true as const } : {}),
+      otp_effectif: otp(l.activite_id),
       modifiable: ouverte,
       imputations: imps.get(l.assignation_id) ?? [],
     })),
@@ -336,7 +349,9 @@ export async function ecrireFeuille(
   lignes: LigneEnvoyee[],
   aujourdhui: string,
   ressourceId?: number,
+  suivi: { ecrite: boolean } = { ecrite: false },
 ): Promise<Vue | Refus | Introuvable> {
+  suivi.ecrite = false; // la transaction peut être rejouée (D-519)
   const cible = ressourceId ?? user.id;
   if (cible !== user.id) {
     // ordre D-181 (2) : 404 (inconnue ou invisible), puis 403 ; les 422 viennent ensuite
@@ -426,6 +441,7 @@ export async function ecrireFeuille(
     })
     .filter((p) => p.changeImp || p.resteNouveau !== p.resteActuel);
   if (plan.length === 0) return vue(db, cible, lundi, 'tous');
+  suivi.ecrite = true;
 
   if (!feuille) {
     await db.query(

@@ -162,6 +162,7 @@ test('E2E-730 : Plan de charge, congé du 04/01 au 2027/01/08 posé à l’écra
   const d = await nouvelleAbsence(page, '2027-01-04', '2027-01-08');
   await expect(d).toBeHidden();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await loginAsAdmin(page);
   await page.goto('/pilotage?onglet=charge&debut=2027-01');

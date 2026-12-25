@@ -374,6 +374,7 @@ test('E2E-922-r1 : droits : chef de projet de Beta seul en Coût, leader métier
   await expect(page.getByText('Alpha', { exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, 'l@chm.test');
   await page.goto(PILOTAGE);
   await expect(tablePilotage(page)).toBeVisible();

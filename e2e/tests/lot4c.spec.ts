@@ -260,6 +260,7 @@ test('E2E-305 : « Aucune imputation » : listée pour l’administrateur, absen
   await expect(boutonDe(alice, VALIDER)).toHaveCount(0);
   await expect(boutonDe(alice, REJETER)).toHaveCount(0);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_CHEF_P);
   await ouvrirValidation(page);
@@ -604,6 +605,7 @@ async function parcoursJusquaSoumission(page: Page): Promise<void> {
   await assignation.getByRole('button', { name: 'Assigner' }).click();
   await expect(page.getByRole('row', { name: new RegExp(`Tâche 4C.*${RESSOURCE}`) })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_RES);
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
@@ -635,6 +637,7 @@ test('E2E-317-r3 : parcours complet à l’écran : saisie, soumission, validati
   await expect(statutOk(page, 'Feuille validée.')).toBeVisible();
   await expect(ligne.getByText('Validée', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_RES);
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();
@@ -658,6 +661,7 @@ test('E2E-318-r3 : parcours complet à l’écran avec rejet : commentaire visib
   await expect(statutOk(page, 'Feuille rejetée.')).toBeVisible();
   await expect(ligne.getByText('Rejetée', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_RES);
   await nav(page).getByRole('link', { name: 'Imputations', exact: true }).click();

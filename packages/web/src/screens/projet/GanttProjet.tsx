@@ -64,6 +64,7 @@ import {
 } from '../../gantt/gestes';
 import {
   GanttSvg,
+  cleLigne,
   datesLigne,
   ligneDeGroupe,
   type DependanceGantt,
@@ -78,12 +79,21 @@ import {
   formaterDate,
   formaterNombre,
   libelleMode,
+  avancementPart,
+  nomPart,
 } from '../../gantt/libelles';
 import { calculerPlage, etendrePlage, joursClient, joursConnus } from '../../gantt/plage';
 import { formaterJours, texteTotaux, type TotauxProjet } from '../../gantt/vendu';
+import type { Enveloppe } from '../../enveloppe';
 import { LienTelechargement } from '../../components/LienTelechargement';
 import { CelluleCout, MarqueIncomplet } from '../../gantt/CelluleCout';
-import { ancetres, elementsVisibles, parentes, toutDeplie } from '../../gantt/repli';
+import {
+  ancetres,
+  elementsVisibles,
+  lignesRepliables,
+  parentes,
+  toutDeplie,
+} from '../../gantt/repli';
 import { retrait } from '../../gantt/retraits';
 import { useLargeur } from '../../gantt/useLargeur';
 import {
@@ -104,8 +114,10 @@ import { lireActiviteCible } from '../priorites';
 import type { Contours } from './contours';
 import type { PileAnnulation } from './annulation';
 import { CelluleRessources } from '../../gantt/CelluleRessources';
+import { enveloppeAuDessus } from './Enveloppe';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
 import type { LienExterne } from '../../gantt/reperes';
+import { reperesDistants, type LienDistant } from '../../liensDistants';
 import { DialogueModifProjet } from './DialogueModifProjet';
 import { DialogueCopie } from './DialogueCopie';
 import { FormulaireNom } from './PlanningProjet';
@@ -120,6 +132,8 @@ interface DonneesGantt {
   sous_projets: SousProjetGantt[];
   /** Liens vers un autre projet (D-305) ; absent des réponses sans lien. */
   liens_externes?: LienExterne[];
+  /** Liens vers une autre instance (SPEC §14 point 5). */
+  liens_distants?: LienDistant[];
 }
 
 /** Colonnes « Vendu » et « Marge » (D-149 (8b)) : activités seulement, marge négative en couleur flag. */
@@ -261,6 +275,20 @@ const colonnes = (
               />
             )}
           </div>
+        ) : l.genre === 'part' ? (
+          // D-518 : place de la poignée et du chevron gardée, nom aligné sur ceux du détail
+          <div className="flex items-center gap-1">
+            {poignee && <span aria-hidden className="size-4 shrink-0" />}
+            <div className={`flex min-w-0 items-center gap-1 ${retrait(`${l.element.wbs}.1`)}`}>
+              <span aria-hidden className="size-6 shrink-0" />
+              <span
+                title={nomPart(l.element.nom)}
+                className={`block min-w-0 ${nomMax} truncate text-texte-second italic`}
+              >
+                {t('Part non détaillée')}
+              </span>
+            </div>
+          </div>
         ) : (
           <div className="flex items-center gap-1">
             {poignee?.(l.element)}
@@ -293,7 +321,7 @@ const colonnes = (
       cellule: (l) =>
         l.genre === 'sous-projet' ? (
           <Badge statut="neutre">{t('Sous-projet')}</Badge>
-        ) : l.element.mode ? (
+        ) : l.genre === 'element' && l.element.mode ? (
           libelleMode(l.element.mode)
         ) : (
           VIDE
@@ -319,7 +347,9 @@ const colonnes = (
       cellule: (l) =>
         l.genre === 'element' && l.element.type === 'activite'
           ? formaterNombre(l.element.charge_assignee ?? null)
-          : VIDE,
+          : l.genre === 'part'
+            ? formaterNombre(l.element.enveloppe?.charge_propre ?? null)
+            : VIDE,
     },
     ...(finances ? colonnesVendu : []),
     {
@@ -328,7 +358,14 @@ const colonnes = (
       cellule: (l) =>
         l.genre === 'element' && l.element.type === 'activite'
           ? formaterAvancement(l.element.avancement ?? null)
-          : VIDE,
+          : l.genre === 'part' && l.element.enveloppe
+            ? formaterAvancement(
+                avancementPart(
+                  l.element.enveloppe.charge_reelle,
+                  l.element.enveloppe.reste_a_faire,
+                ),
+              )
+            : VIDE,
     },
     {
       id: 'otp',
@@ -378,6 +415,8 @@ type DialogueEdition =
       autoPermise: boolean;
       /** activité « Charge d'équipe » (D-447 point 3) */
       equipe: boolean;
+      /** enveloppe au-dessus de l'activité (D-518 point 4) */
+      enveloppe: Enveloppe | null;
       projetId: number;
     };
 
@@ -834,7 +873,10 @@ export function GanttProjet({
   }
 
   const { projet, elements, dependances, sous_projets: sousProjets } = etat.donnees;
-  const liensExternes = etat.donnees.liens_externes ?? [];
+  const liensExternes = [
+    ...(etat.donnees.liens_externes ?? []),
+    ...reperesDistants(etat.donnees.liens_distants ?? []),
+  ];
   // Calcul global (D-318 point 5) : selon le rôle, même sans écriture ; « Copier » garde `peut_ecrire`.
   const peutCalculer = calculPermis && !estModele;
   const peutCopier = projet.peut_ecrire && !estModele;
@@ -925,14 +967,14 @@ export function GanttProjet({
           'data-insertion': g?.cible?.id === l.element.id ? g.cible.zone : undefined,
         }
       : {};
-  const enLignes = (liste: ElementGantt[]): LigneGantt[] => [
-    ...liste.map((element): LigneGantt => ({ genre: 'element', element })),
+  const enLignes = (liste: LigneGantt[]): LigneGantt[] => [
+    ...liste,
     ...sousProjets.map((sousProjet): LigneGantt => ({ genre: 'sous-projet', sousProjet })),
   ];
   // D-504 : le tableau et le calendrier ne reçoivent que les lignes affichées ; la plage et « Planning non calculé »
   // lisent toutes les lignes, pour ne pas changer au repli.
-  const toutesLignes = enLignes(elements);
-  const lignes = enLignes(elementsVisibles(elements, deplies));
+  const toutesLignes = enLignes(elements.map((element) => ({ genre: 'element', element })));
+  const lignes = enLignes(lignesRepliables(elements, deplies));
   const idsParentes = parentes(elements);
   const toutOuvert = toutDeplie(idsParentes, deplies);
   const chevron =
@@ -1095,6 +1137,7 @@ export function GanttProjet({
                         regul: chargeDepuisTauxPermise(element.mode ?? ''),
                         autoPermise: imputationAutoPermise(element.mode ?? ''),
                         equipe: element.mode === 'EQUIPE',
+                        enveloppe: enveloppeAuDessus(elements, element.id),
                         projetId: projet.id,
                       });
                     }
@@ -1106,11 +1149,11 @@ export function GanttProjet({
             sansRessource={(l) =>
               l.genre === 'element'
                 ? l.element.type !== 'jalon' && l.element.sans_ressource === true
-                : l.sousProjet.sans_ressource === true
+                : l.genre === 'sous-projet' && l.sousProjet.sans_ressource === true
             }
             groupe={ligneDeGroupe}
             lignes={lignes}
-            cle={(l) => (l.genre === 'element' ? `e${l.element.id}` : `p${l.sousProjet.id}`)}
+            cle={cleLigne}
           />
         }
         calendrier={
@@ -1271,6 +1314,7 @@ export function GanttProjet({
           nomActivite={edition.activite}
           regul={edition.regul}
           equipe={edition.equipe}
+          enveloppe={edition.enveloppe}
           autoPermise={edition.autoPermise}
           projetId={edition.projetId}
           onSucces={apresEdition}

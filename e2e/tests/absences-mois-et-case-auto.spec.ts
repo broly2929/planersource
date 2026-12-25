@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(remettreAdminSeul6b);
 
-test('E2E-1041 : Absences : « Aller au mois » vers juin de l’année suivante, absence posée à l’écran, retrouvée sous le titre « Juin 2028 »', async ({
+test('E2E-1041-r1 : Absences : « Aller au mois » vers juin de l’année suivante, absence posée à l’écran, retrouvée sous le titre « Juin 2028 »', async ({
   page,
   request,
 }) => {
@@ -43,9 +43,9 @@ test('E2E-1041 : Absences : « Aller au mois » vers juin de l’année suivante
   await d.getByLabel('Au', { exact: true }).fill('2028-06-13');
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
-  const nom = 'Alice Mois, 2028/06/13, Congé, journée';
+  const nom = 'Alice Mois, 2028/06/13, Absence, journée';
   const grille = page.getByRole('table', { name: 'Absences de juin 2028', exact: true });
-  await expect(grille.getByRole('button', { name: nom })).toHaveText('C');
+  await expect(grille.getByRole('button', { name: nom })).toHaveText('•');
   await expect(page.getByText('Juin 2028', { exact: true })).toBeVisible();
 });
 

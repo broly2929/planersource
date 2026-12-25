@@ -1,5 +1,6 @@
 {
   "authentification": [
+    "projet-code-mode.spec.ts",
     "e2e-build.spec.ts",
     "langue.spec.ts",
     "login.spec.ts",
@@ -18,6 +19,9 @@
     "version.spec.ts"
   ],
   "utilisateurs-equipes-calendriers": [
+    "motifs-absence.spec.ts",
+    "interco-jetons.spec.ts",
+    "interco-instances.spec.ts",
     "dates.spec.ts",
     "efficacite-personne.spec.ts",
     "absences-grille.spec.ts",
@@ -63,6 +67,10 @@
     "actions-calendriers.spec.ts"
   ],
   "projets": [
+    "parent-atomique.spec.ts",
+    "projet-code-mode.spec.ts",
+    "vendu-branche.spec.ts",
+    "enveloppe.spec.ts",
     "modele-parent.spec.ts",
     "deplacer-projet.spec.ts",
     "equipe-activite.spec.ts",
@@ -111,6 +119,10 @@
     "repli-gantt.spec.ts"
   ],
   "gantt": [
+    "interco-liens.spec.ts",
+    "parent-atomique.spec.ts",
+    "vendu-branche.spec.ts",
+    "enveloppe.spec.ts",
     "abandon-chargement.spec.ts",
     "absences-suite.spec.ts",
     "accueil-client.spec.ts",
@@ -215,6 +227,8 @@
     "taille-affichage.spec.ts"
   ],
   "feuille-de-temps": [
+    "imputation-code.spec.ts",
+    "enveloppe.spec.ts",
     "absences-grille.spec.ts",
     "absences.spec.ts",
     "autrui-e.spec.ts",
@@ -246,6 +260,7 @@
     "absences-mois-et-case-auto.spec.ts"
   ],
   "validation": [
+    "imputation-code.spec.ts",
     "absences-grille.spec.ts",
     "absences.spec.ts",
     "corrections-1.spec.ts",
@@ -267,6 +282,11 @@
     "absences-mois-et-case-auto.spec.ts"
   ],
   "dialogues": [
+    "reste-close.spec.ts",
+    "interco-liens.spec.ts",
+    "parent-atomique.spec.ts",
+    "vendu-branche.spec.ts",
+    "enveloppe.spec.ts",
     "absences-grille.spec.ts",
     "absences-suite.spec.ts",
     "absences.spec.ts",
@@ -302,6 +322,8 @@
     "repli-gantt.spec.ts"
   ],
   "plan-de-charge": [
+    "occupation.spec.ts",
+    "bilan-direct.spec.ts",
     "absences-suite.spec.ts",
     "aide-pilotage.spec.ts",
     "arretes-parcours.spec.ts",

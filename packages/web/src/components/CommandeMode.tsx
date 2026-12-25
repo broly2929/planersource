@@ -1,6 +1,7 @@
 import { t } from '../langue';
 import { Moon, Palette, Sun } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { api } from '../api';
 import { useMode } from '../modeContexte';
 import { OPTIONS_MODE, type ChoixMode } from '../mode';
 
@@ -18,6 +19,11 @@ const ICONES: Record<ChoixMode, ComponentType<{ className?: string; 'aria-hidden
  */
 export function CommandeMode({ className = '' }: { className?: string }) {
   const { choix, definir } = useMode();
+  // Appliqué tout de suite, puis gardé sur le compte (D-524) ; en échec, le choix vaut pour ce poste.
+  const choisir = (mode: ChoixMode) => {
+    definir(mode);
+    api<void>('/api/auth/mode', { method: 'PATCH', body: { mode } }).catch(() => undefined);
+  };
   return (
     <div
       role="group"
@@ -34,7 +40,7 @@ export function CommandeMode({ className = '' }: { className?: string }) {
             title={libelle}
             aria-label={libelle}
             aria-pressed={actif}
-            onClick={() => definir(valeur)}
+            onClick={() => choisir(valeur)}
             className={`flex h-7 flex-1 items-center justify-center focus-visible:outline-offset-[-2px] ${
               actif
                 ? 'bg-accent text-texte-inverse'

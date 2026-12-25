@@ -191,6 +191,7 @@ test('E2E-910-r1 : chef de projet : onglet présent, arrêté de l’administrat
 
   // Un chef sans aucun projet : « Aucun projet pour ce bilan. ».
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, `leader-${s}@ar.test`);
   await page.goto(ADRESSE);
   await expect(page.getByRole('tab', { name: 'Bilan à date', exact: true })).toHaveCount(0);

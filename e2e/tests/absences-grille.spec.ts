@@ -105,7 +105,7 @@ test('E2E-731 : chef, onglet Absences : grille de toutes les ressources sans sé
   }
 });
 
-test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, formation créée, case « F », relue, modifiée puis supprimée à l’écran', async ({
+test('E2E-732-r3 : parcours IHM : chef, clic sur une case vide d’Alice, formation créée, case au motif masqué « • », relue, modifiée puis supprimée à l’écran', async ({
   page,
   request,
 }) => {
@@ -121,9 +121,9 @@ test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, format
   await d.getByLabel('Motif', { exact: true }).selectOption({ label: 'Formation' });
   await d.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(d).toBeHidden();
-  const nom = 'Alice Grille, 2027/01/12, Formation, journée';
+  const nom = 'Alice Grille, 2027/01/12, Absence, journée';
   const f = cellule(page, 'Alice Grille', '2027-01-12').getByRole('button', { name: nom });
-  await expect(f).toHaveText('F');
+  await expect(f).toHaveText('•');
   await expect(f).toHaveAttribute('title', nom);
   const lues = await (await request.get('/api/absences?du=2000-01-01&au=2099-12-31')).json();
   expect(lues).toEqual([
@@ -135,21 +135,18 @@ test('E2E-732-r2 : parcours IHM : chef, clic sur une case vide d’Alice, format
       motif: 'formation',
     }),
   ]);
-  // Modification : le motif devient Congé ; la grille est relue.
+  // Modification : le motif devient Congé, relu par l'administrateur ; la case du chef reste neutre (D-531).
   await f.click();
   const e = page.getByRole('dialog', { name: "Modifier l'absence", exact: true });
   await e.getByLabel('Motif', { exact: true }).selectOption({ label: 'Congé' });
   await e.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(e).toBeHidden();
-  await expect(
-    cellule(page, 'Alice Grille', '2027-01-12').getByRole('button', {
-      name: 'Alice Grille, 2027/01/12, Congé, journée',
-    }),
-  ).toHaveText('C');
+  await expect(f).toHaveText('•');
+  expect(await (await request.get('/api/absences?du=2000-01-01&au=2099-12-31')).json()).toEqual([
+    expect.objectContaining({ portion: 'journee', motif: 'conge' }),
+  ]);
   // Suppression depuis le dialogue.
-  await cellule(page, 'Alice Grille', '2027-01-12')
-    .getByRole('button', { name: 'Alice Grille, 2027/01/12, Congé, journée' })
-    .click();
+  await f.click();
   await page
     .getByRole('dialog', { name: "Modifier l'absence", exact: true })
     .getByRole('button', { name: 'Supprimer', exact: true })
@@ -223,7 +220,7 @@ test('E2E-734 : « Mois suivant », « Mois précédent », « Ce mois » change
   expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBe(1);
 });
 
-test('E2E-735 : demi-journées en deux demi-cases ; hors portée, infobulle seule ; leader et administrateur activent', async ({
+test('E2E-735-r1 : demi-journées en deux demi-cases ; hors portée, infobulle seule ; leader et administrateur activent', async ({
   page,
   request,
 }) => {
@@ -251,16 +248,16 @@ test('E2E-735 : demi-journées en deux demi-cases ; hors portée, infobulle seul
   });
   await ouvrirGrille(page, 'chef@grille.test');
   const c13 = cellule(page, 'Alice Grille', '2027-01-13');
-  const matin = c13.getByRole('button', { name: 'Alice Grille, 2027/01/13, Congé, matin' });
+  const matin = c13.getByRole('button', { name: 'Alice Grille, 2027/01/13, Absence, matin' });
   const apres = c13.getByRole('button', {
-    name: 'Alice Grille, 2027/01/13, Formation, après-midi',
+    name: 'Alice Grille, 2027/01/13, Absence, après-midi',
   });
-  await expect(matin).toHaveText('C');
-  await expect(apres).toHaveText('F');
+  await expect(matin).toHaveText('•');
+  await expect(apres).toHaveText('•');
   const [bm, ba] = [await matin.boundingBox(), await apres.boundingBox()];
   expect(bm!.x).toBeLessThan(ba!.x);
   // Bob est hors de la portée du chef : infobulle seule, aucune case activable sur sa ligne.
-  const titreBob = 'Bob Grille, 2027/01/14, Congé, journée';
+  const titreBob = 'Bob Grille, 2027/01/14, Absence, journée';
   await expect(cellule(page, 'Bob Grille', '2027-01-14').getByTitle(titreBob)).toBeVisible();
   await expect(ligne(page, 'Bob Grille').getByRole('button')).toHaveCount(0);
   await expect(ligne(page, 'Alice Grille').getByRole('button').first()).toBeVisible();

@@ -188,53 +188,40 @@ describe('Lot 6c : charge vendue (D-149 (3) à (5))', () => {
     }
   });
 
-  it('VND-3 : activité parente : 422 activite_parente pour une valeur non null, null accepté', async () => {
+  it('VND-3-r1 : activité parente : 5 accepté, null accepté (D-523)', async () => {
     const m = await creerMonde(ctx);
     const parent = await creerActivite(ctx, m.admin, m.projet.id);
     await creerActivite(ctx, m.admin, m.projet.id, { parent_id: parent.id });
-    await refuse(
-      ctx,
-      () => appel(ctx, m.admin).patch(url.activite(parent.id), { charge_vendue: 5 }),
-      422,
-      'activite_parente',
-    );
-    const ok = await appel(ctx, m.admin).patch(url.activite(parent.id), { charge_vendue: null });
-    expect(ok.statusCode, ok.body).toBe(200);
+    for (const valeur of [5, null]) {
+      const ok = await appel(ctx, m.admin).patch(url.activite(parent.id), {
+        charge_vendue: valeur,
+      });
+      expect(ok.statusCode, ok.body).toBe(200);
+      expect(await colonne(ctx, 'activite', 'charge_vendue', parent.id)).toBe(valeur);
+    }
   });
 
-  it('VND-4 : sous une activité vendue : 422 parent_vendu (POST activité, POST jalon, déplacement) ; sous une activité non vendue : accepté', async () => {
+  it('VND-4-r1 : sous une activité vendue ou non : POST activité, POST jalon et déplacement acceptés (D-523)', async () => {
     const m = await creerMonde(ctx);
     const vendue = await creerActivite(ctx, m.admin, m.projet.id, { charge_vendue: 5 });
     const libre = await creerActivite(ctx, m.admin, m.projet.id);
     const source = await creerActivite(ctx, m.admin, m.projet.id);
-    await refuse(
-      ctx,
-      () =>
-        appel(ctx, m.admin).post(url.activites(m.projet.id), { nom: 'E', parent_id: vendue.id }),
-      422,
-      'parent_vendu',
-    );
-    await refuse(
-      ctx,
-      () => appel(ctx, m.admin).post(url.jalons(m.projet.id), { nom: 'J', parent_id: vendue.id }),
-      422,
-      'parent_vendu',
-    );
-    await refuse(
-      ctx,
-      () => appel(ctx, m.admin).post(url.deplacer(source.id), { parent_id: vendue.id }),
-      422,
-      'parent_vendu',
-    );
-    const sous = await appel(ctx, m.admin).post(url.activites(m.projet.id), {
-      nom: 'E',
-      parent_id: libre.id,
-    });
-    expect(sous.statusCode, sous.body).toBe(201);
-    const deplace = await appel(ctx, m.admin).post(url.deplacer(source.id), {
-      parent_id: libre.id,
-    });
-    expect(deplace.statusCode, deplace.body).toBe(200);
+    for (const parent of [vendue, libre]) {
+      const sous = await appel(ctx, m.admin).post(url.activites(m.projet.id), {
+        nom: 'E',
+        parent_id: parent.id,
+      });
+      expect(sous.statusCode, sous.body).toBe(201);
+      const jalon = await appel(ctx, m.admin).post(url.jalons(m.projet.id), {
+        nom: 'J',
+        parent_id: parent.id,
+      });
+      expect(jalon.statusCode, jalon.body).toBe(201);
+      const deplace = await appel(ctx, m.admin).post(url.deplacer(source.id), {
+        parent_id: parent.id,
+      });
+      expect(deplace.statusCode, deplace.body).toBe(200);
+    }
   });
 
   it('VND-5 : historique : création, modification, valeur inchangée sans entrée, remise à null', async () => {

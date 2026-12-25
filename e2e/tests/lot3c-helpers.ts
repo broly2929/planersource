@@ -30,6 +30,8 @@ export async function remettreAdminSeul(): Promise<void> {
         await client.query('DELETE FROM utilisateur WHERE email IS DISTINCT FROM $1', [
           E2E_ADMIN.email,
         ]);
+        // D-524 : le mode choisi par l'administrateur dans un autre test est gardé sur son compte
+        await client.query('UPDATE utilisateur SET mode_affichage = NULL');
         await client.query('DELETE FROM calendrier WHERE NOT est_defaut');
         await client.query('COMMIT');
         return;

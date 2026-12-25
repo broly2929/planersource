@@ -294,6 +294,7 @@ test('E2E-711-r2 : parcours complet (administrateur seul) : projet, ressource, c
   await ass.getByRole('button', { name: 'Assigner' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // Le chef saisit la note par le dialogue d'activité ; la colonne « Notes » du Gantt l'affiche.
   await connecterAvec(page, 'cora@notes.test');
@@ -311,6 +312,7 @@ test('E2E-711-r2 : parcours complet (administrateur seul) : projet, ressource, c
     'Valider avec le client\navant le 15',
   );
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // Le leader modifie la note.
   await connecterAvec(page, 'leo@notes.test');
@@ -331,6 +333,7 @@ test('E2E-711-r2 : parcours complet (administrateur seul) : projet, ressource, c
     'Validé par le client',
   );
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   // La ressource assignée ne voit pas la note dans Mes tâches.
   await connecterAvec(page, 'rita@notes.test');

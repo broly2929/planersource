@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import {
@@ -35,7 +37,14 @@ export async function setup(): Promise<() => Promise<void>> {
     await libererExecution();
     throw e;
   }
+  // dossiers temporaires des tests réunis dans un seul, retiré à la fin (D-521) ; les workers héritent de TMPDIR
+  const temporaire = mkdtempSync(join(tmpdir(), 'planersource-tests-'));
+  const avant = process.env.TMPDIR;
+  process.env.TMPDIR = temporaire;
   return async () => {
+    if (avant === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = avant;
+    rmSync(temporaire, { recursive: true, force: true });
     await nettoyerBasesWorker(maintenance);
     await libererExecution();
   };

@@ -1,3 +1,4 @@
+import { LIBELLES_DEFAUT } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
 import { nomDans, TEXTES_FR, type CleServeur, type Textes } from '../langue/textes.js';
 import { litTout } from '../droits/roles.js';
@@ -6,6 +7,7 @@ import { lireWbsProjets } from '../planning/arbre-wbs.js';
 import { projetsEcrits } from '../planning/feuilles.js';
 import type { FiltreEquipe } from '../planning/plan-de-charge.js';
 import { MAX_ID } from '../planning/identifiant.js';
+import { lireOtpEffectifs } from '../planning/otp.js';
 import type { Acteur } from '../planning/projets.js';
 import { formaterDate, produireCsv, type Champ } from './csv.js';
 
@@ -53,8 +55,10 @@ export async function exporterImputations(
   au: string,
   filtre: FiltreEquipe,
   textes: Textes = TEXTES_FR,
+  codeImputation: string = LIBELLES_DEFAUT.code_imputation,
 ): Promise<string> {
-  const entetes = ENTETES.map((cle) => textes.t(cle));
+  // le code d'imputation vient en dernier : les colonnes d'avant gardent leur place (§12.2 point 9, D-526)
+  const entetes = [...ENTETES.map((cle) => textes.t(cle)), codeImputation];
   if (filtre.genre === 'equipe' && filtre.id > MAX_ID) return produireCsv(entetes, []);
   const params: unknown[] = [du, au];
   const conditions: string[] = [];
@@ -88,7 +92,9 @@ export async function exporterImputations(
 
   // Rang dans l'ordre WBS (même calcul que Mes tâches, D-158 (2)), des seuls projets des lignes, en une requête
   // (SEC-46, D-412 (2)).
-  const rang = await lireWbsProjets(db, [...new Set(rows.map((r) => r.projet_id))]);
+  const projets = [...new Set(rows.map((r) => r.projet_id))];
+  const rang = await lireWbsProjets(db, projets);
+  const otp = await lireOtpEffectifs(db, projets);
   const info = (r: Ligne) => rang.get(r.activite_id)!;
   const bas = (t: string) => t.toLowerCase();
   const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
@@ -110,6 +116,7 @@ export async function exporterImputations(
     `${info(r).wbs} ${r.activite_nom}`,
     formaterDate(r.jour),
     Number(r.charge),
+    otp(r.activite_id) ?? '',
   ]);
   return produireCsv(entetes, lignes);
 }

@@ -30,7 +30,7 @@ const entetePlan = (annee: number, mois: number): string =>
     }),
   ].join(';');
 const ZEROS = '0;0;0;0;0;0;0;0;0;0;0;0';
-const ENTETE_IMP = 'Ressource;Équipe;Semaine;Statut;Projet;Activité;Jour;Charge';
+const ENTETE_IMP = "Ressource;Équipe;Semaine;Statut;Projet;Activité;Jour;Charge;Code d'imputation";
 const ADRESSE_PLAN = '/plan-de-charge?debut=2027-01';
 
 test.beforeEach(async ({ page }) => {
@@ -140,7 +140,7 @@ test('E2E-383-r4 : Plan de charge, « Exporter CSV » : fichier selon les filtre
   expect(vus.ecritures, 'requêtes d’écriture').toEqual([]);
 });
 
-test('E2E-384 : Validation, dialogue « Exporter les imputations » : champs préremplis, téléchargement, focus rendu', async ({
+test('E2E-384-r1 : Validation, dialogue « Exporter les imputations » : champs préremplis, téléchargement, focus rendu', async ({
   page,
   request,
   playwright,
@@ -169,10 +169,10 @@ test('E2E-384 : Validation, dialogue « Exporter les imputations » : champs pr�
   expect(fichier.nom).toBe('imputations-2026-01-12-2026-01-18.csv');
   expect(fichier.lignes[0]).toBe(ENTETE_IMP);
   expect(fichier.lignes).toContain(
-    'Alice 4B;;2026/01/12;Soumise;P4B · Projet P4B;1 Tâche A;2026/01/12;1,5',
+    'Alice 4B;;2026/01/12;Soumise;P4B · Projet P4B;1 Tâche A;2026/01/12;1,5;',
   );
   expect(fichier.lignes).toContain(
-    'Alice 4B;;2026/01/12;Soumise;Q4B · Projet Q4B;1 Tâche B;2026/01/13;1',
+    'Alice 4B;;2026/01/12;Soumise;Q4B · Projet Q4B;1 Tâche B;2026/01/13;1;',
   );
   await expect(dialogue(page)).toHaveCount(0);
   await expect(ouvrirExport(page)).toBeFocused();
@@ -218,7 +218,7 @@ test('E2E-385 : dialogue d’export : période invalide, 366 jours acceptés, 36
   expect(vus.exportsImputations, 'aucun appel à /api/imputations/export').toEqual([]);
 });
 
-test('E2E-386-r3 : chef de projet : projets nommés sans « Autres projets » (D-265) et imputations de son projet seulement ; la ressource n’a aucun export', async ({
+test('E2E-386-r4 : chef de projet : projets nommés sans « Autres projets » (D-265) et imputations de son projet seulement ; la ressource n’a aucun export', async ({
   page,
   request,
   playwright,
@@ -246,9 +246,10 @@ test('E2E-386-r3 : chef de projet : projets nommés sans « Autres projets » (D
   );
   expect(imputations.lignes).toEqual([
     ENTETE_IMP,
-    'Alice 4B;;2026/01/12;Soumise;P4B · Projet P4B;1 Tâche A;2026/01/12;1,5',
+    'Alice 4B;;2026/01/12;Soumise;P4B · Projet P4B;1 Tâche A;2026/01/12;1,5;',
   ]);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, EMAIL_ALICE);
   for (const adresse of ['/plan-de-charge', '/validation']) {
@@ -258,7 +259,7 @@ test('E2E-386-r3 : chef de projet : projets nommés sans « Autres projets » (D
   }
 });
 
-test('E2E-387-r8 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran, imputation saisie, exports du plan de charge et des imputations', async ({
+test('E2E-387-r9 : parcours complet à l’écran (administrateur seul) : entités créées à l’écran, imputation saisie, exports du plan de charge et des imputations', async ({
   page,
 }) => {
   const RESSOURCE = 'Ressource 6F';
@@ -359,6 +360,6 @@ test('E2E-387-r8 : parcours complet à l’écran (administrateur seul) : entit�
   expect(imputations.nom).toBe('imputations-2026-01-12-2026-01-18.csv');
   expect(imputations.lignes).toEqual([
     ENTETE_IMP,
-    'Ressource 6F;Équipe 6F;2026/01/12;Brouillon;6F · Projet 6F;1 Tâche 6F;2026/01/12;1',
+    'Ressource 6F;Équipe 6F;2026/01/12;Brouillon;6F · Projet 6F;1 Tâche 6F;2026/01/12;1;',
   ]);
 });

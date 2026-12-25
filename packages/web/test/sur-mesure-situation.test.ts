@@ -4,9 +4,9 @@ import { definitionValide, DIMENSIONS } from '../../api/src/charge/sur-mesure';
 import { EXEMPLES, parametresSurMesure } from '../src/plan-de-charge/sur-mesure';
 
 describe('Onglet « Sur mesure », situation des personnes (§12.8 point 13)', () => {
-  it('SMW-5 : dimensions, exemples et adresse, sans réserve de rôle', () => {
+  it('SMW-5-r1 : dimensions, exemples et adresse, sans réserve de rôle', () => {
     expect(DIMENSIONS).toEqual([
-      ...['projet', 'equipe', 'activite', 'sous-activite', 'otp'],
+      ...['projet', 'projet-1', 'projet-2', 'equipe', 'activite', 'sous-activite', 'otp'],
       ...['statut', 'poste', 'site'],
     ]);
     expect(EXEMPLES.map((e) => [e.nom, e.definition]).slice(4, 6)).toEqual([

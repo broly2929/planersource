@@ -49,9 +49,14 @@ export const PARENT_ASSIGNE = t(
 export const DEPENDANCE_HIERARCHIE = t(
   'Une dépendance relie cet élément à l’une de ses activités parentes.',
 );
-export const ACTIVITE_PARENTE = t('Une activité parente ne porte pas de charge vendue.');
-export const PARENT_VENDU = t(
-  'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.',
+export const VENDU_BRANCHE = t(
+  'Une seule charge vendue par branche : une activité parente ou une sous-activité en porte déjà une.',
+);
+export const ENVELOPPE_MODE = t(
+  "Retirez d'abord les assignations : une activité parente ne les garde qu'en « Charge d'équipe ».",
+);
+export const ENVELOPPE_IMBRIQUEE = t(
+  "Une seule enveloppe par branche : une activité parente porte déjà une charge d'équipe.",
 );
 export const PROJET_MODELE = t(
   'Un modèle ne peut ni donner ni recevoir d’activité d’un autre projet.',
@@ -59,6 +64,10 @@ export const PROJET_MODELE = t(
 export const PROJET_CLOS = t('L’un des deux projets, ou un projet parent, est clos.');
 export const BORNE_COUPEE = t(
   'Une activité étalée et ses bornes « Après » et « Avant » doivent rester dans le même projet.',
+);
+/** Activité close (D-532) : pas de reste à faire en plus. */
+export const ACTIVITE_CLOSE = t(
+  'L’activité est close : rouvrez-la pour lui donner du reste à faire.',
 );
 export const DATES_INCOHERENTES = t(
   'Modification refusée : la fin validée précède le début validé.',
@@ -77,14 +86,18 @@ export function texteRefusCode(err: ApiError, cible: 'projet' | 'element'): stri
       return cible === 'element' ? DATES_INCOHERENTES : null;
     case 'parent_assigne':
       return cible === 'element' ? PARENT_ASSIGNE : null;
-    case 'activite_parente':
-      return cible === 'element' ? ACTIVITE_PARENTE : null;
-    case 'parent_vendu':
-      return cible === 'element' ? PARENT_VENDU : null;
+    case 'vendu_branche':
+      return cible === 'element' ? VENDU_BRANCHE : null;
+    case 'enveloppe_mode':
+      return cible === 'element' ? ENVELOPPE_MODE : null;
+    case 'enveloppe_imbriquee':
+      return cible === 'element' ? ENVELOPPE_IMBRIQUEE : null;
     case 'dependance_hierarchie':
       return cible === 'element' ? DEPENDANCE_HIERARCHIE : null;
     case 'projet_modele':
       return cible === 'element' ? PROJET_MODELE : null;
+    case 'activite_close':
+      return cible === 'element' ? ACTIVITE_CLOSE : null;
     case 'projet_clos':
       return cible === 'element' ? PROJET_CLOS : null;
     case 'borne_coupee':

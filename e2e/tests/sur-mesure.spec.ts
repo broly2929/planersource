@@ -102,7 +102,7 @@ const DEFAUT = [
   ['Total', '11'],
 ];
 
-test('E2E-1184 : onglet « Sur mesure », tableau par défaut, lignes, valeur, découpage, adresse, rechargement', async ({
+test('E2E-1184-r1 : onglet « Sur mesure », tableau par défaut, lignes, valeur, découpage, adresse, rechargement', async ({
   page,
   request,
 }) => {
@@ -113,6 +113,7 @@ test('E2E-1184 : onglet « Sur mesure », tableau par défaut, lignes, valeur, d
     'Plan de charge',
     'Bilan à date',
     'Analyse des écarts',
+    'Occupation',
     'Sur mesure',
   ]);
   await page.getByRole('tab', { name: 'Sur mesure', exact: true }).click();

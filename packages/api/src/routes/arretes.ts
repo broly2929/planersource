@@ -1,10 +1,12 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
+import { comparerArrete, tableauExport } from '../arretes/comparaison.js';
 import { enregistrerArrete } from '../arretes/photo.js';
 import { exporterArrete, listerArretes, lireArrete, supprimerArrete } from '../arretes/lecture.js';
 import { enInstantane, ErreurVerrouOccupe } from '../db/transaction.js';
 import { produireCsv } from '../export/csv.js';
+import { creerFileAttente } from '../file-attente.js';
 import { identifiant } from '../planning/identifiant.js';
 import { requireAdmin } from './acces.js';
 import { requireMontants } from '../droits/montants.js';
@@ -37,11 +39,14 @@ function dateReelle(brut: string): boolean {
 
 /**
  * Bilans en cours au plus, par instance (SEC-116, D-412 (5)) : un qui calcule et deux qui attendent le verrou, soit
- * 3 connexions sur les 10 du pool ; les 7 autres restent aux autres routes.
+ * 3 connexions du pool.
  */
 export const MAX_BILANS_EN_COURS = 3;
 
-/** `/api/arretes` (SPEC §12.7 points 11 et 12, D-341) : enregistrer, lister, lire, supprimer, exporter. */
+/** Comparaisons simultanées au plus, par instance (point 54, D-522) : le direct se lit sur toute la vie. */
+export const COMPARAISONS_ENSEMBLE = 3;
+
+/** `/api/arretes` (SPEC §12.7 points 11 et 12, D-341) : enregistrer, lister, lire, comparer, supprimer, exporter. */
 export function arretesRoutes(
   app: FastifyInstance,
   { pool, aujourdhui, delaiVerrouCalcul = 10000 }: AppDeps,
@@ -49,6 +54,7 @@ export function arretesRoutes(
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   // Bilans en cours (calcul ou attente du verrou), par instance : chacun garde une connexion du pool (SEC-116).
   let bilansEnCours = 0;
+  const comparaisons = creerFileAttente(COMPARAISONS_ENSEMBLE);
 
   // `Cache-Control: no-store` : posé par le hook global de /api (SEC-70, SEC-118, D-413 (3)).
 
@@ -147,6 +153,50 @@ export function arretesRoutes(
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header('Content-Disposition', enteteFichier(`arrete-${e.date}-${id}.csv`))
         .send(produireCsv(e.entetes, e.lignes));
+    },
+  );
+
+  // Bilan comparé à la situation en direct (points 52 à 55, D-522).
+  const comparer = async (request: FastifyRequest<{ Params: { id: string } }>) => {
+    const id = identifiant(request.params.id);
+    if (id === null) return null;
+    const parametres = await app.parametres.lire();
+    const c = await comparaisons(
+      () =>
+        enInstantane(pool, (db) =>
+          comparerArrete(db, request.user!, id, {
+            aujourdhui: jourDuServeur(),
+            monnaie: parametres.monnaie,
+          }),
+        ),
+      () => request.raw.socket.destroyed,
+    );
+    return c && { c, parametres };
+  };
+
+  app.get<{ Params: { id: string } }>(
+    '/api/arretes/:id/comparaison',
+    { preHandler: requireMontants },
+    async (request, reply) => (await comparer(request))?.c ?? reply.code(404).send(INTROUVABLE),
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/api/arretes/:id/comparaison/export',
+    { preHandler: requireMontants },
+    async (request, reply) => {
+      const lu = await comparer(request);
+      if (!lu) return reply.code(404).send(INTROUVABLE);
+      const textes = textesRequete(request.user!, lu.parametres);
+      const { entetes, lignes } = tableauExport(
+        lu.c,
+        libellesDans(textes, libellesDeEtat(lu.parametres)),
+        textes,
+      );
+      const { date_arrete: date, id } = lu.c.arrete;
+      return reply
+        .header('Content-Type', 'text/csv; charset=utf-8')
+        .header('Content-Disposition', enteteFichier(`comparaison-${date}-${id}.csv`))
+        .send(produireCsv(entetes, lignes));
     },
   );
 }

@@ -1,6 +1,12 @@
 // Journal de l'API (SEC-6, D-371) : Pino, intégré à Fastify (aucune dépendance ajoutée).
 import type { FastifyError, FastifyLoggerOptions, FastifyReply, FastifyRequest } from 'fastify';
 import { RefusDeplacement } from './planning/deplacer-projet.js';
+import {
+  ErreurServiceOccupe,
+  estRejouable,
+  estSansConnexion,
+  SERVICE_OCCUPE,
+} from './db/erreurs.js';
 import { CALCUL_EN_COURS, ErreurCalculEnCours } from './planning/verrou-graphe.js';
 
 /** Destination du journal : tout flux qui reçoit les lignes JSON. */
@@ -71,6 +77,11 @@ export function gererErreur(error: FastifyError, request: FastifyRequest, reply:
   if (error instanceof ErreurCalculEnCours) {
     request.log.warn({ req: request }, 'verrou du graphe occupé');
     return reply.code(503).header('Retry-After', '5').send({ erreur: CALCUL_EN_COURS });
+  }
+  // Base trop sollicitée (D-519) : verrou, connexion ou rejeux épuisés ; rien n'est écrit, la demande peut être refaite.
+  if (error instanceof ErreurServiceOccupe || estRejouable(error) || estSansConnexion(error)) {
+    request.log.warn({ err: error, req: request }, 'service occupé');
+    return reply.code(503).header('Retry-After', '5').send({ erreur: SERVICE_OCCUPE });
   }
   // Élément déplacé dans un autre projet pendant l'écriture (SEC-176, D-503) : routes sans traduction d'erreur.
   if (error instanceof RefusDeplacement) return reply.code(error.statut).send(error.corps());

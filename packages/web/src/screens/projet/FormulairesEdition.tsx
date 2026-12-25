@@ -17,6 +17,7 @@ import {
 } from '../../chargeEquipe';
 import { SelectTypeDependance } from '../../typesDependance';
 import {
+  NOM_MAX,
   aideDureeDuMode,
   avertissementAvantProjet,
   champsDuMode,
@@ -26,13 +27,8 @@ import {
 import { formaterDate } from '../../gantt/libelles';
 import { useVoitMontants } from '../../droits';
 import { analyserChargeVendue } from '../../gantt/vendu';
-import { FormulaireDialogue, useListe } from './commun';
-import {
-  ChampParent,
-  ErreurApresDeplacement,
-  texteErreurSaisie,
-  useParentModif,
-} from './ChampParent';
+import { FormulaireDialogue, messageErreur, useListe } from './commun';
+import { ChampParent, useParentModif } from './ChampParent';
 import {
   bornesApresParent,
   bornesCompletes,
@@ -67,7 +63,15 @@ import { ChampOtp } from '../../components/ChampOtp';
 import { ChampNotes, notesEnvoyees } from '../../components/ChampNotes';
 import { aideOtp, heriteDe, otpSaisi, type OtpLecture } from '../../couts';
 import { OngletsDialogue } from '../../components/OngletsDialogue';
+import { BandeauEnveloppe, EncartEnveloppe } from './Enveloppe';
+import type { Enveloppe } from '../../enveloppe';
 import { DialoguesCharge, SectionAssignations, useChargeActivite } from './ChargeActivite';
+import {
+  DialogueLienDistant,
+  SectionJalonsDistants,
+  SectionProjetDistant,
+  useLiensDistants,
+} from './LiensDistants';
 import type { LigneArbo } from '../../saisieActivites';
 import {
   MOTIF_RESTE_TAUX,
@@ -82,6 +86,7 @@ import { resteAFaire, useLibelles } from '../../libelles';
 
 export interface ActiviteDetail {
   id: number;
+  parent_id: number | null;
   nom: string;
   mode: string;
   priorite: number;
@@ -94,6 +99,8 @@ export interface ActiviteDetail {
   close: boolean;
   /** Champs de 6c, présents pour qui écrit sur le projet (D-149 (4)). */
   charge_vendue?: number | null;
+  /** Vrai si le vendu est la somme de ceux des sous-activités : rien à saisir ici (D-523). */
+  vendu_des_enfants?: boolean;
   /** Lues dans l'API pour qui écrit sur le projet (D-220 (6), D-323), jamais calculées côté web. */
   charge_assignee?: number;
   charge_reelle?: number;
@@ -108,6 +115,8 @@ export interface ActiviteDetail {
   notes?: string | null;
   /** Charge commune d'une activité « Charge d'équipe » (D-446, D-447) ; null : non saisie. */
   charge_commune?: number | null;
+  /** Activité parente qui porte la charge globale de son détail (D-517). */
+  enveloppe?: Enveloppe;
   /** Bornes d'une activité ETAL (D-299) ; null hors ETAL. */
   borne_apres_id?: number | null;
   borne_avant_id?: number | null;
@@ -163,6 +172,32 @@ export function ChampChargeCommune({ mode, cc }: { mode: string; cc: ChargeCommu
       onChange={(e) => cc.setTexte(e.target.value)}
       {...(analyserChargeCommune(cc.texte).ok ? {} : { erreur: CHARGE_COMMUNE_INVALIDE })}
     />
+  );
+}
+
+/** Case « Enveloppe de charge » d'une activité parente (D-518 point 2) : le mode « Charge d'équipe ». */
+function CaseEnveloppe({
+  coche,
+  onChange,
+}: {
+  coche: boolean;
+  onChange: (coche: boolean) => void;
+}) {
+  const idAide = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <Case
+        label={t('Enveloppe de charge')}
+        checked={coche}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={idAide}
+      />
+      <p id={idAide} className="text-petit text-texte-aide">
+        {t(
+          'Charge globale et équipe portées par cette activité ; la charge des sous-activités est prise dessus.',
+        )}
+      </p>
+    </div>
   );
 }
 
@@ -437,7 +472,7 @@ export function FormulaireActivite({
   const [nom, setNom] = useState(activite.nom);
   const notesInitiales = activite.notes ?? '';
   const [notes, setNotes] = useState(notesInitiales);
-  const parent = useParentModif(projetId, activite.id, onChangement);
+  const parent = useParentModif(projetId, activite.id);
   // D-311 : candidats des dépendances et des bornes relus pour le parent choisi, avant l'enregistrement
   const dependances = useDependancesActivite(
     projetId,
@@ -446,6 +481,7 @@ export function FormulaireActivite({
     onChangement,
     parent.choisi,
   );
+  const distants = useLiensDistants(projetId, activite.id, onChangement);
   const estParent = activite.est_parent === true;
   // D-323 : valeurs de l'en-tête relues après une assignation faite dans l'onglet « Charge » (jamais calculées côté web).
   const [vue, rafraichirVue] = useVueActivite(projetId, activite);
@@ -458,6 +494,7 @@ export function FormulaireActivite({
     nomActivite: activite.nom,
     mode: activite.mode,
     close: vue.close,
+    parente: estParent,
     onChangement,
     rafraichir: rafraichirVue,
     // D-324 (xii) : « Close » cochée, sinon un « Enregistrer » rouvrirait l'activité ; pas une modification à abandonner
@@ -500,7 +537,7 @@ export function FormulaireActivite({
       : null;
   const montants = useVoitMontants();
   const avecVendue =
-    montants && activite.est_parent !== true && activite.charge_vendue !== undefined;
+    montants && activite.vendu_des_enfants !== true && activite.charge_vendue !== undefined;
   // D-149 (7) : la charge vendue n'est envoyée que si elle a changé.
   const vendueChangee =
     avecVendue && vendue.analyse.ok && vendue.analyse.valeur !== (activite.charge_vendue ?? null);
@@ -520,38 +557,34 @@ export function FormulaireActivite({
       <FormulaireDialogue
         libelle={t('Enregistrer')}
         inactif={
-          (avecVendue && !vendue.valide) ||
-          (champs.mode && (!bornes.complet || cc.invalide(p.mode)))
+          (avecVendue && !vendue.valide) || (champs.mode && !bornes.complet) || cc.invalide(p.mode)
         }
-        envoyer={async () => {
-          const deplace = await parent.deplacer();
-          try {
-            return await api(`/api/activites/${activite.id}`, {
-              method: 'PATCH',
-              body: {
-                nom,
-                // D-270 : les notes ne sont envoyées que si elles ont changé.
-                ...(notes !== notesInitiales ? { notes: notesEnvoyees(notes) } : {}),
-                ...(champs.mode ? { mode: p.mode, ...bornes.corps, ...cc.corps(p.mode) } : {}),
-                priorite: Number(priorite),
-                // D-220 : un champ masqué n'est pas envoyé, sa valeur reste en base.
-                ...(champs.debut ? { debut_valide: vide(p.debut) } : {}),
-                ...(champs.fin ? { fin_valide: vide(p.fin) } : {}),
-                ...(champs.duree ? { duree_validee: p.duree === '' ? null : Number(p.duree) } : {}),
-                close,
-                ...(vendueChangee && vendue.analyse.ok
-                  ? { charge_vendue: vendue.analyse.valeur }
-                  : {}),
-                ...(otpSaisi(otp) !== otpInitial ? { otp: otpSaisi(otp) } : {}),
-              },
-            });
-          } catch (err) {
-            if (!deplace && !parent.dejaDeplace) throw err;
-            parent.relire();
-            throw new ErreurApresDeplacement(err);
-          }
-        }}
-        texteErreur={(err) => bornes.refus(err) ?? texteErreurSaisie(err, 'element')}
+        envoyer={() =>
+          api(`/api/activites/${activite.id}`, {
+            method: 'PATCH',
+            body: {
+              ...parent.corps,
+              nom,
+              // D-270 : les notes ne sont envoyées que si elles ont changé.
+              ...(notes !== notesInitiales ? { notes: notesEnvoyees(notes) } : {}),
+              ...(champs.mode ? { mode: p.mode, ...bornes.corps } : {}),
+              // D-518 point 2 : d'une activité parente, seule la case « Enveloppe de charge » change le mode
+              ...(estParent && p.mode !== activite.mode ? { mode: p.mode } : {}),
+              ...cc.corps(p.mode),
+              priorite: Number(priorite),
+              // D-220 : un champ masqué n'est pas envoyé, sa valeur reste en base.
+              ...(champs.debut ? { debut_valide: vide(p.debut) } : {}),
+              ...(champs.fin ? { fin_valide: vide(p.fin) } : {}),
+              ...(champs.duree ? { duree_validee: p.duree === '' ? null : Number(p.duree) } : {}),
+              close,
+              ...(vendueChangee && vendue.analyse.ok
+                ? { charge_vendue: vendue.analyse.valeur }
+                : {}),
+              ...(otpSaisi(otp) !== otpInitial ? { otp: otpSaisi(otp) } : {}),
+            },
+          })
+        }
+        texteErreur={(err) => bornes.refus(err) ?? messageErreur(err, undefined, 'element')}
         {...commun}
       >
         <OngletsDialogue
@@ -567,6 +600,7 @@ export function FormulaireActivite({
                   <Field
                     label={t('Nom')}
                     required
+                    maxLength={NOM_MAX}
                     value={nom}
                     onChange={(e) => setNom(e.target.value)}
                   />
@@ -596,7 +630,17 @@ export function FormulaireActivite({
               contenu: (
                 <>
                   {champs.mode && <ChampMode p={p} aideBornes={bornes.aideRetrait} />}
-                  {champs.mode && <ChampChargeCommune mode={p.mode} cc={cc} />}
+                  {estParent && (
+                    <CaseEnveloppe
+                      coche={p.mode === 'EQUIPE'}
+                      onChange={(c) =>
+                        p.setMode(
+                          c ? 'EQUIPE' : activite.mode === 'EQUIPE' ? 'ASAP' : activite.mode,
+                        )
+                      }
+                    />
+                  )}
+                  <ChampChargeCommune mode={p.mode} cc={cc} />
                   <div className="grid grid-cols-2 items-start gap-4 empty:hidden">
                     {champs.mode && <ChampsBornes b={bornes} />}
                   </div>
@@ -632,6 +676,7 @@ export function FormulaireActivite({
                     />
                   </div>
                   <SectionsDependances ctl={dependances} />
+                  <SectionJalonsDistants ctl={distants} />
                 </>
               ),
             },
@@ -640,13 +685,15 @@ export function FormulaireActivite({
               titre: t('Charge'),
               contenu: (
                 <>
-                  {estParent ? (
+                  <BandeauEnveloppe enveloppe={vue.enveloppe} reel={vue.charge_reelle ?? 0} />
+                  {estParent && activite.mode !== 'EQUIPE' ? (
                     <p className="text-texte-second">
                       {t('Une activité parente ne porte pas d’assignation.')}
                     </p>
                   ) : (
                     <SectionAssignations ctl={charge} />
                   )}
+                  <SectionProjetDistant ctl={distants} equipe={activite.mode === 'EQUIPE'} />
                   {avecVendue && (
                     <div className="grid grid-cols-2 items-start gap-4">
                       <ChampChargeVendue valeur={vendue.texte} onChange={vendue.setTexte} />
@@ -667,6 +714,7 @@ export function FormulaireActivite({
       </FormulaireDialogue>
       <DialoguesDependances ctl={dependances} />
       <DialoguesCharge ctl={charge} />
+      <DialogueLienDistant ctl={distants} />
     </>
   );
 }
@@ -734,28 +782,30 @@ function ResumeActivite({ vue }: { vue: ActiviteDetail }) {
 export function FormulaireJalon({
   jalon,
   projetId,
-  onChangement = () => undefined,
+  onChangement,
   ...commun
 }: {
   jalon: JalonDetail;
   projetId: number;
+  /** Appelé après un lien posé ou retiré, enregistré tout de suite. */
   onChangement?: () => void;
 } & Commun) {
+  const distants = useLiensDistants(projetId, jalon.id, onChangement);
   const [nom, setNom] = useState(jalon.nom);
-  const parent = useParentModif(projetId, jalon.id, onChangement);
+  const parent = useParentModif(projetId, jalon.id);
   const [type, setType] = useState(jalon.type);
   const [date, setDate] = useState(jalon.date_validee ?? '');
   const [dateClient, setDateClient] = useState(jalon.date_client ?? '');
   const avecClient = jalon.date_client !== undefined;
   return (
-    <FormulaireDialogue
-      libelle={t('Enregistrer')}
-      envoyer={async () => {
-        const deplace = await parent.deplacer();
-        try {
-          return await api(`/api/jalons/${jalon.id}`, {
+    <>
+      <FormulaireDialogue
+        libelle={t('Enregistrer')}
+        envoyer={() =>
+          api(`/api/jalons/${jalon.id}`, {
             method: 'PATCH',
             body: {
+              ...parent.corps,
               nom,
               type,
               date_validee: vide(date),
@@ -764,32 +814,36 @@ export function FormulaireJalon({
                 ? { date_client: vide(dateClient) }
                 : {}),
             },
-          });
-        } catch (err) {
-          if (!deplace && !parent.dejaDeplace) throw err;
-          parent.relire();
-          throw new ErreurApresDeplacement(err);
+          })
         }
-      }}
-      texteErreur={(err) => texteErreurSaisie(err)}
-      {...commun}
-    >
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
-      {parent.champ}
-      <Select
-        label={t('Type')}
-        value={type}
-        onChange={(e) => setType(e.target.value)}
-        options={[
-          { value: 'flottant', label: t('Flottant') },
-          { value: 'fixe', label: t('Fixe') },
-        ]}
-      />
-      <ChampDate label={t('Date validée')} value={date} onChange={setDate} />
-      {avecClient && (
-        <ChampDate label={t('Date client')} value={dateClient} onChange={setDateClient} />
-      )}
-    </FormulaireDialogue>
+        cible="element"
+        {...commun}
+      >
+        <Field
+          label={t('Nom')}
+          required
+          maxLength={NOM_MAX}
+          value={nom}
+          onChange={(e) => setNom(e.target.value)}
+        />
+        {parent.champ}
+        <Select
+          label={t('Type')}
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          options={[
+            { value: 'flottant', label: t('Flottant') },
+            { value: 'fixe', label: t('Fixe') },
+          ]}
+        />
+        <ChampDate label={t('Date validée')} value={date} onChange={setDate} />
+        {avecClient && (
+          <ChampDate label={t('Date client')} value={dateClient} onChange={setDateClient} />
+        )}
+        <SectionJalonsDistants ctl={distants} />
+      </FormulaireDialogue>
+      <DialogueLienDistant ctl={distants} />
+    </>
   );
 }
 
@@ -812,6 +866,7 @@ export function FormulaireModifAssignation({
   modeAuto: modeInitial = 'taux',
   reste: resteInfo,
   equipe = false,
+  enveloppe = null,
   ...commun
 }: {
   id: number;
@@ -830,6 +885,8 @@ export function FormulaireModifAssignation({
   reste?: ResteAssignation | undefined;
   /** activité « Charge d'équipe » (D-447 point 3) : charge et reste calculés, seul le taux se saisit */
   equipe?: boolean;
+  /** enveloppe au-dessus de l'activité (D-518 point 4) */
+  enveloppe?: Enveloppe | null | undefined;
 } & Commun) {
   const [charge, setCharge] = useState(String(chargeInitiale));
   const [taux, setTaux] = useState(String(tauxInitial));
@@ -951,6 +1008,10 @@ export function FormulaireModifAssignation({
           />
         </div>
       )}
+      <EncartEnveloppe
+        enveloppe={enveloppe}
+        ajout={calculee || equipe || charge === '' ? null : Number(charge) - chargeInitiale}
+      />
       <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_ASSIGNATION} />
     </FormulaireDialogue>
   );

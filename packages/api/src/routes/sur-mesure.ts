@@ -14,10 +14,14 @@ import {
 import { enInstantane } from '../db/transaction.js';
 import { produireCsv } from '../export/csv.js';
 import { enteteFichier } from '../export/nom-fichier.js';
+import { creerFileAttente } from '../file-attente.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 import { libellesDans, textesRequete } from '../langue/serveur.js';
 import { libellesDeEtat } from '../parametres/cache.js';
 import { requireLecteurProjets } from './acces.js';
+
+/** Lectures simultanées au plus : « Toute la durée » lit toutes les imputations (SEC-190, D-520). */
+const LECTURES_ENSEMBLE = 3;
 
 type Requete = { Querystring: Record<string, unknown> };
 
@@ -26,6 +30,7 @@ type Requete = { Querystring: Record<string, unknown> };
  * (tout rôle qui ne lit pas de projets), 400, 422.
  */
 export function surMesureRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
+  const file = creerFileAttente(LECTURES_ENSEMBLE);
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   const opts = { preHandler: requireLecteurProjets };
 
@@ -39,8 +44,9 @@ export function surMesureRoutes(app: FastifyInstance, { pool, aujourdhui }: AppD
     if (!definition) return { statut: 400, refus: { erreur: 'Données invalides' } };
     const jour = jourDuServeur();
     const { exercice_debut: debut } = await app.parametres.lire();
-    const { faits, ref } = await enInstantane(pool, (db) =>
-      lireSurMesure(db, request.user!, definition, jour, debut),
+    const { faits, ref } = await file(
+      () => enInstantane(pool, (db) => lireSurMesure(db, request.user!, definition, jour, debut)),
+      () => request.raw.socket.destroyed,
     );
     const tableau = construireSurMesure(faits, ref, definition);
     if (tableau === 'trop_de_colonnes') {

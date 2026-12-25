@@ -23,6 +23,7 @@ import {
 } from './mesures.js';
 import type { Parent } from './chemin.js';
 import type { ChargeFine } from './regroupement.js';
+import type { VenteBranche } from './tableau.js';
 
 export interface Paire {
   ressource_id: number;
@@ -185,6 +186,8 @@ export type ChargeFineEtendue = Omit<ChargeFine, 'projets' | 'activites'> & {
     debut_planifie: string | null;
     fin_planifiee: string | null;
     charge_vendue?: number | null;
+    /** Vente de la branche d'une activité vendue et détaillée (D-523) ; absente sinon. */
+    vente_branche?: VenteBranche;
     /** Activités parentes, de la racine vers le parent direct (D-343). */
     parents: Parent[];
   })[];
@@ -193,6 +196,62 @@ export type ChargeFineEtendue = Omit<ChargeFine, 'projets' | 'activites'> & {
   /** Réalisé et reste de chaque paire et de chaque mois de la période (mode « Réalisé / Reste », point 41 h). */
   mois_jours?: (Paire & { mois: string; realise: number; reste: number })[];
 };
+
+/**
+ * Vente de la branche de chaque activité demandée, si l'activité vendue a des sous-activités (SPEC §3 « Vente d'une
+ * activité détaillée » point 3) : terminaison de toute la branche, toute la vie, toutes les ressources.
+ */
+async function lireVentesBranches(
+  db: Db,
+  ids: number[],
+  parents: Map<number, Parent[]>,
+  lecture: string,
+): Promise<Map<number, VenteBranche>> {
+  const candidates = new Set(
+    ids.flatMap((id) => [id, ...(parents.get(id) ?? []).map((p) => p.id)]),
+  );
+  const { rows: vendues } = await db.query<{ id: number; charge_vendue: string }>(
+    `SELECT a.id, a.charge_vendue::text AS charge_vendue FROM activite a
+      WHERE a.id = ANY($1::int[]) AND a.charge_vendue IS NOT NULL
+        AND EXISTS (SELECT 1 FROM element e JOIN activite s ON s.id = e.id WHERE e.parent_id = a.id)`,
+    [[...candidates]],
+  );
+  if (vendues.length === 0) return new Map();
+  const { rows } = await db.query<Paire & { racine: number }>(
+    `WITH RECURSIVE lignee (racine, id) AS (
+       SELECT id, id FROM element WHERE id = ANY($1::int[])
+       UNION ALL
+       SELECT l.racine, e.id FROM lignee l JOIN element e ON e.parent_id = l.id
+     )
+     SELECT l.racine, s.ressource_id, s.projet_id, s.activite_id AS element_id
+       FROM lignee l JOIN assignation s ON s.activite_id = l.id`,
+    [vendues.map((v) => v.id)],
+  );
+  const jours = await lireCumuls(db, rows, coupuresDe(lecture));
+  const terminaison = new Map<number, number>();
+  for (const { racine, ...p } of rows) {
+    const { vie } = mesurerPaire({ jours: jours.get(cle(p)) ?? [], lecture, mois: [] });
+    terminaison.set(racine, (terminaison.get(racine) ?? 0) + Math.round(vie.terminaison * 100));
+  }
+  const parVendue = new Map(
+    vendues.map((v) => [
+      v.id,
+      {
+        element_id: v.id,
+        charge_vendue: Number(v.charge_vendue),
+        terminaison: (terminaison.get(v.id) ?? 0) / 100,
+      },
+    ]),
+  );
+  return new Map(
+    ids.flatMap((id) => {
+      const porteuse = [id, ...(parents.get(id) ?? []).map((p) => p.id)].find((x) =>
+        parVendue.has(x),
+      );
+      return porteuse === undefined ? [] : [[id, parVendue.get(porteuse)!] as const];
+    }),
+  );
+}
 
 /** `GET /api/charge?mesures=oui` (point 4) : clés ajoutées à la réponse des données fines. */
 export async function etendreChargeFine(
@@ -242,6 +301,12 @@ export async function etendreChargeFine(
   }
 
   const parents = await lireParentsActivites(db, idsActivites);
+  const ventes = await lireVentesBranches(
+    db,
+    fines.activites.filter((a) => finances.has(a.projet_id)).map((a) => a.element_id),
+    parents,
+    lecture,
+  );
   const paires = pairesDe(fines.lignes);
   const jours = await lireCumuls(db, paires, coupuresDe(lecture));
 
@@ -271,6 +336,7 @@ export async function etendreChargeFine(
         ...(finances.has(a.projet_id)
           ? { charge_vendue: l.charge_vendue === null ? null : Number(l.charge_vendue) }
           : {}),
+        ...(ventes.has(a.element_id) ? { vente_branche: ventes.get(a.element_id)! } : {}),
       };
     }),
     date_lecture: lecture,

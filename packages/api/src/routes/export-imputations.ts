@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { exporterImputations } from '../export/imputations.js';
 import type { AppDeps } from '../app.js';
-import { textesRequete } from '../langue/serveur.js';
+import { libellesDans, textesRequete } from '../langue/serveur.js';
+import { libellesDeEtat } from '../parametres/cache.js';
 import { requireUser } from './acces.js';
 import { lireFiltreEquipe } from './plan-de-charge.js';
 import { enteteFichier } from '../export/nom-fichier.js';
@@ -43,7 +44,8 @@ export function exportImputationsRoutes(app: FastifyInstance, { pool }: AppDeps)
       ) {
         return reply.code(400).send({ erreur: 'Données invalides' });
       }
-      const textes = textesRequete(user, await app.parametres.lire());
+      const parametres = await app.parametres.lire();
+      const textes = textesRequete(user, parametres);
       const corps = await exporterImputations(
         pool,
         user,
@@ -51,6 +53,7 @@ export function exportImputationsRoutes(app: FastifyInstance, { pool }: AppDeps)
         au as string,
         filtre,
         textes,
+        libellesDans(textes, libellesDeEtat(parametres)).code_imputation,
       );
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')

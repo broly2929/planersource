@@ -47,10 +47,24 @@ export function toPublicUser(row: UtilisateurRow) {
   };
 }
 
-/** Colonnes d'une session : celles du compte, plus sa langue (SPEC §8 point 12 c), absente des listes d'utilisateurs. */
-export const SESSION_COLUMNS = `${USER_COLUMNS}, langue`;
+/** Modes d'affichage d'un compte (SPEC §8 point 7, D-524). */
+export const MODES_AFFICHAGE = ['origine', 'sombre', 'organisation'] as const;
+export type ModeAffichage = (typeof MODES_AFFICHAGE)[number];
 
-export type SessionRow = UtilisateurRow & { langue: Langue | null };
+/**
+ * Colonnes d'une session : celles du compte, plus sa langue (SPEC §8 point 12 c) et son mode d'affichage (point 7),
+ * absents des listes d'utilisateurs.
+ */
+export const SESSION_COLUMNS = `${USER_COLUMNS}, langue, mode_affichage`;
+
+export type SessionRow = UtilisateurRow & {
+  langue: Langue | null;
+  mode_affichage: ModeAffichage | null;
+};
 
 /** Compte connecté, rendu par la connexion et par `GET /api/auth/me`. */
-export const toSessionUser = (row: SessionRow) => ({ ...toPublicUser(row), langue: row.langue });
+export const toSessionUser = (row: SessionRow) => ({
+  ...toPublicUser(row),
+  langue: row.langue,
+  mode: row.mode_affichage,
+});

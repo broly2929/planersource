@@ -72,6 +72,7 @@ async function assignations(request: APIRequestContext, projetId: number) {
 
 async function seDeconnecter(page: Page) {
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 }
 
 test('E2E-1030-r2 : parcours : le chef coche la case dans le dialogue du Planning ; ligne « Automatique » en lecture seule dans la feuille de la ressource ; réalisé au Plan de charge', async ({

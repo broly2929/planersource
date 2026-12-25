@@ -8,6 +8,7 @@ const DRAPEAUX: Record<string, string> = {
   retard: t('Retard'),
   debut_non_respecte: t('Début non respecté'),
   surcharge: t('Surcharge'),
+  depassement_enveloppe: t("Dépassement de l'enveloppe"),
   dependance_non_respectee: t('Dépendance non respectée'),
 };
 
@@ -34,6 +35,13 @@ export function formaterNombre(n: number | null): string {
 export function formaterAvancement(n: number | null): string {
   return n === null ? VIDE : `${formaterNombre(n)} %`;
 }
+
+/** Nom de la barre « Part non détaillée » d'une enveloppe (D-518 point 1). */
+export const nomPart = (enveloppe: string): string => t('{0}, part non détaillée', enveloppe);
+
+/** Avancement (%) de la part non détaillée : réel ÷ (réel + reste), null sans travail. */
+export const avancementPart = (reel: number, reste: number): number | null =>
+  reel + reste > 0 ? Math.round((reel / (reel + reste)) * 10000) / 100 : null;
 
 /**
  * Nom accessible d'une barre (D-066 12) : « A, du 2027/01/04 au 2027/01/06, retard ». Feuille ETAL ouverte

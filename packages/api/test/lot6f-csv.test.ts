@@ -21,7 +21,7 @@ const csv = () => import('../src/export/csv.js');
  */
 
 const BOM = '﻿';
-const ENTETE_IMP = 'Ressource;Équipe;Semaine;Statut;Projet;Activité;Jour;Charge';
+const ENTETE_IMP = "Ressource;Équipe;Semaine;Statut;Projet;Activité;Jour;Charge;Code d'imputation";
 const TYPE = 'text/csv; charset=utf-8';
 
 /** Lignes d'un fichier CSV complet : BOM et CRLF final vérifiés, sans la ligne vide finale. */
@@ -192,7 +192,7 @@ describe('Export des imputations : accès et période (D-160 (4))', () => {
   const ctx = useTestApp();
   const PERIODE = '?du=2027-01-01&au=2027-01-31';
 
-  it('CSV-12 : accès (401, 403 avant 400), base inchangée', async () => {
+  it('CSV-12-r1 : accès (401, 403 avant 400), base inchangée', async () => {
     const a = await admin(ctx);
     const chef = await utilisateur(ctx, 'Chef', 'chef_de_projet');
     const res1 = await utilisateur(ctx, 'Res1', 'ressource', { ressource: true });
@@ -256,7 +256,7 @@ describe('Export des imputations : accès et période (D-160 (4))', () => {
 describe('Export des imputations : contenu (D-160 (4))', () => {
   const ctx = useTestApp();
 
-  it('CSV-15 : en-têtes HTTP, nom du fichier, ligne complète, équipe vide', async () => {
+  it('CSV-15-r1 : en-têtes HTTP, nom du fichier, ligne complète, équipe vide', async () => {
     const a = await admin(ctx);
     const dev = await equipe(ctx, 'Dev');
     const alice = await utilisateur(ctx, 'Alice', 'ressource', { equipe: dev });
@@ -274,8 +274,8 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     );
     expect(lignes).toEqual([
       ENTETE_IMP,
-      'Alice;Dev;2027/01/04;Validée;P1 · Projet un;1 Analyse;2027/01/06;0,5',
-      'Carl;;2027/01/04;Brouillon;P1 · Projet un;2 Revue;2027/01/06;1',
+      'Alice;Dev;2027/01/04;Validée;P1 · Projet un;1 Analyse;2027/01/06;0,5;',
+      'Carl;;2027/01/04;Brouillon;P1 · Projet un;2 Revue;2027/01/06;1;',
     ]);
   });
 
@@ -383,7 +383,7 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     ]);
   });
 
-  it('CSV-19 : filtre équipe, équipe inconnue, période vide : en-tête seul ; aucune écriture', async () => {
+  it('CSV-19-r1 : filtre équipe, équipe inconnue, période vide : en-tête seul ; aucune écriture', async () => {
     const a = await admin(ctx);
     const chef = await utilisateur(ctx, 'Chef', 'chef_de_projet');
     const dev = await equipe(ctx, 'Dev');
@@ -412,7 +412,7 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     expect(await empreinte(ctx)).toEqual(avant);
   });
 
-  it('CSV-20 : injection sur le nom de la ressource et de l’équipe ; nom d’activité interne non préfixé', async () => {
+  it('CSV-20-r1 : injection sur le nom de la ressource et de l’équipe ; nom d’activité interne non préfixé', async () => {
     const a = await admin(ctx);
     const eq = await equipe(ctx, '@Eq');
     const eve = await utilisateur(ctx, '=Eve', 'ressource', { equipe: eq });
@@ -420,6 +420,6 @@ describe('Export des imputations : contenu (D-160 (4))', () => {
     await imputer(ctx, await assigner(ctx, a, p.id, eve, { nom: '=Nom' }), '2027-01-05', 1);
     await feuille(ctx, eve, '2027-01-04', 'brouillon');
     const { lignes } = await exporter(ctx, a, adresseImp('?du=2027-01-01&au=2027-01-31'));
-    expect(lignes[1]).toBe("'=Eve;'@Eq;2027/01/04;Brouillon;P20 · Nom P20;1 =Nom;2027/01/05;1");
+    expect(lignes[1]).toBe("'=Eve;'@Eq;2027/01/04;Brouillon;P20 · Nom P20;1 =Nom;2027/01/05;1;");
   });
 });

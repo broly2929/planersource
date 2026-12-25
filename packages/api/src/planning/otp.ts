@@ -51,7 +51,7 @@ interface LigneProjet {
 }
 
 /** Les projets demandés et leurs ancêtres (un ancêtre illisible compte pour l'héritage), et ceux que l'utilisateur lit. */
-async function contexteProjets(db: Db, user: Acteur, ids: number[]) {
+async function contexteProjets(db: Db, user: Acteur | null, ids: number[]) {
   const { rows } = await db.query<LigneProjet>(
     `WITH RECURSIVE ancetres AS (
        SELECT id, parent_id, code, otp FROM projet WHERE id = ANY($1::int[])
@@ -62,7 +62,8 @@ async function contexteProjets(db: Db, user: Acteur, ids: number[]) {
     [ids],
   );
   const projets = new Map(rows.map((r) => [r.id, r]));
-  const visibles = await idsVisibles(db, user);
+  // sans utilisateur : sources masquées, seules les valeurs comptent (`lireOtpEffectifs`)
+  const visibles = user ? await idsVisibles(db, user) : new Set<number>();
   /** Chaîne du projet `id` vers sa racine. */
   const chaine = (id: number): Maillon[] => {
     const resultat: Maillon[] = [];
@@ -138,7 +139,7 @@ export async function lireOtpActivites(
  */
 export async function lireOtpActivitesProjets(
   db: Db,
-  user: Acteur,
+  user: Acteur | null,
   ids: number[],
 ): Promise<Map<number, Herite>> {
   const resultat = new Map<number, Herite>();
@@ -192,6 +193,15 @@ export async function lireOtpActivitesProjets(
     resultat.set(r.id, otpHerite([...maillons, ...duProjet(r.projet_id)]));
   }
   return resultat;
+}
+
+/** Valeur effective seule, par activité (SPEC §12.2 point 9, D-526) : la même pour tous les lecteurs (point 4). */
+export async function lireOtpEffectifs(
+  db: Db,
+  projetIds: number[],
+): Promise<(activiteId: number) => string | null> {
+  const herites = await lireOtpActivitesProjets(db, null, [...new Set(projetIds)]);
+  return (id) => herites.get(id)?.otp_effectif ?? null;
 }
 
 /** Ajoute `otp_effectif` et `otp_source` à une vue (projet ou activité). */

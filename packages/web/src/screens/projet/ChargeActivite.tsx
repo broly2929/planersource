@@ -46,6 +46,8 @@ import { Notification } from '../../components/Notification';
 import { MOTIF_RESTE_EQUIPE, motifResteCalcule } from '../../resteActivite';
 import { FormulaireDialogue, messageErreur, useListe, type Affectation } from './commun';
 import { CaseImputationAuto } from './CaseImputationAuto';
+import { EncartEnveloppe, useEnveloppe } from './Enveloppe';
+import type { Enveloppe } from '../../enveloppe';
 import { DialogueModifAssignation } from './DialogueModifAssignation';
 import { resteAFaire, useLibelles } from '../../libelles';
 
@@ -94,6 +96,7 @@ export function useChargeActivite({
   nomActivite,
   mode,
   close,
+  parente = false,
   onChangement,
   rafraichir,
   onFinie,
@@ -104,6 +107,8 @@ export function useChargeActivite({
   mode: string;
   /** état lu (en-tête) : « Activité finie » seulement sur une activité ouverte (D-324) */
   close: boolean;
+  /** activité parente « Charge d'équipe » (enveloppe, D-518) : ses assignations, sans « Activité finie » */
+  parente?: boolean;
   onChangement: () => void;
   rafraichir: () => void;
   /** « Activité finie » enregistrée : le formulaire coche « Close » (D-324 (xii)) */
@@ -118,6 +123,7 @@ export function useChargeActivite({
     `/api/projets/${projetId}/affectations`,
   );
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const enveloppe = useEnveloppe(projetId, dialogue !== null);
   // D-494 : résultat de l'assignation d'une équipe, effacé au geste suivant
   const [succes, setSucces] = useState<string | null>(null);
   const lignes = (liste.statut === 'ok' ? liste.donnees : []).filter(
@@ -161,6 +167,8 @@ export function useChargeActivite({
     activiteId,
     mode,
     close,
+    parente,
+    enveloppe: enveloppe.auDessus(activiteId),
     finie: () => {
       onFinie();
       apres();
@@ -228,7 +236,7 @@ export function SectionAssignations({ ctl }: { ctl: ChargeActiviteCtl }) {
           icone={UserPlus}
           onClick={() => ctl.ouvrir({ kind: 'assigner' })}
         />
-        {!ctl.close && (
+        {!ctl.close && !ctl.parente && (
           <Button variante="secondaire" onClick={() => ctl.ouvrir({ kind: 'finir' })}>
             <CircleCheck aria-hidden className="size-4" />
             {t('Activité finie')}
@@ -257,6 +265,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
           autoPermise={ctl.autoPermise}
           equipe={ctl.equipe}
           candidats={ctl.candidats}
+          enveloppe={ctl.enveloppe}
           onSucces={ctl.assignee}
           onAnnuler={ctl.fermer}
         />
@@ -287,6 +296,7 @@ export function DialoguesCharge({ ctl }: { ctl: ChargeActiviteCtl }) {
         regul={ctl.regul}
         autoPermise={ctl.autoPermise}
         equipe={ctl.equipe}
+        enveloppe={ctl.enveloppe}
         depuisTaux={a.charge_depuis_taux ?? false}
         auto={a.imputation_auto ?? false}
         modeAuto={a.imputation_auto_mode ?? 'taux'}
@@ -319,6 +329,7 @@ export function FormulaireAssignation({
   autoPermise,
   candidats,
   equipe = false,
+  enveloppe = null,
   onSucces,
   onAnnuler,
 }: {
@@ -329,6 +340,8 @@ export function FormulaireAssignation({
   candidats: CandidatAssignation[];
   /** activité « Charge d'équipe » (D-447 point 3) : pas de champ de charge, 0 envoyé */
   equipe?: boolean;
+  /** enveloppe au-dessus de l'activité (D-518 point 4) */
+  enveloppe?: Enveloppe | null;
   /** texte à notifier quand une équipe a été assignée (D-494), sinon null */
   onSucces: (message: string | null) => void;
   onAnnuler: () => void;
@@ -449,6 +462,10 @@ export function FormulaireAssignation({
           onChange={(e) => setCharge(e.target.value)}
         />
       )}
+      <EncartEnveloppe
+        enveloppe={enveloppe}
+        ajout={calculee || equipe || equipeId !== null || charge === '' ? null : Number(charge)}
+      />
       <ChampTaux valeur={taux} onChange={setTaux} aide={AIDE_TAUX_ASSIGNATION} />
     </FormulaireDialogue>
   );

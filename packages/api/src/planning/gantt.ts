@@ -1,8 +1,10 @@
 import type { Db } from '../db/erreurs.js';
+import { lireLiensDistants } from '../interco/liens.js';
 import { nomAffiche } from '../db/utilisateurs.js';
 import { WBS_CTE } from './elements.js';
-import { champsActivite, champsJalon, lireVendu } from './vendu.js';
+import { champsActivite, champsJalon, lireVendu, type Vendu } from './vendu.js';
 import { champsCout, lireCouts, type Cout } from './couts.js';
+import { lireEnveloppes, type Enveloppe } from './enveloppes.js';
 import { lireOtpActivites, type Herite } from './otp.js';
 import { projetsVisibles, voitNotes, type Acteur, type Projet } from './projets.js';
 import { voitMontants } from '../droits/montants.js';
@@ -12,7 +14,7 @@ import { elementsAvecRessource } from './sans-ressource.js';
 
 /** Lecture du Gantt d'un projet (SPEC §6, lot 3a, D-065). Aucune écriture. */
 
-/** Assignation d'une feuille, lue par la colonne Ressources (D-238 (a)). */
+/** Assignation d'une feuille ou d'une enveloppe, lue par la colonne Ressources (D-238 (a)). */
 interface Assignation {
   id: number;
   ressource_id: number;
@@ -43,6 +45,9 @@ interface LigneElement {
   notes: string | null;
   borne_apres_id: number | null;
   borne_avant_id: number | null;
+  /** Sommes de ses seules assignations. */
+  propre_assignee: number;
+  propre_reelle: number;
   charge_assignee: number;
   charge_reelle: number;
   reste_a_faire: number;
@@ -56,8 +61,8 @@ interface LigneElement {
 }
 
 /**
- * Éléments dans l'ordre WBS. Charges d'une feuille : sommes de ses assignations ; d'un parent :
- * sommes de ses feuilles descendantes (SPEC 5.8). Avancement = réel ÷ (réel + reste) × 100,
+ * Éléments dans l'ordre WBS. Charges : sommes des assignations de l'activité et de toute sa descendance, chacune une
+ * fois (SPEC 5.8 ; seule une enveloppe porte des assignations au-dessus d'une feuille, D-517). Avancement = réel ÷ (réel + reste) × 100,
  * arrondi à 2 décimales, null si réel + reste = 0. Tout est calculé ici, rien n'est stocké.
  */
 const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
@@ -68,10 +73,11 @@ const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
   ),
   charges AS (
     SELECT l.racine AS id, sum(s.charge_assignee) AS assignee, sum(s.charge_reelle) AS reelle,
-           sum(s.reste_a_faire) AS reste
+           sum(s.reste_a_faire) AS reste,
+           sum(s.charge_assignee) FILTER (WHERE s.activite_id = l.racine) AS propre_assignee,
+           sum(s.charge_reelle) FILTER (WHERE s.activite_id = l.racine) AS propre_reelle
       FROM lignee l
       JOIN assignation s ON s.activite_id = l.descendant
-     WHERE NOT EXISTS (SELECT 1 FROM element f WHERE f.parent_id = l.descendant)
      GROUP BY l.racine
   )
   SELECT a.id, a.type, a.parent_id, a.rang, a.wbs, a.nom,
@@ -80,6 +86,8 @@ const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
          act.debut_planifie, act.fin_planifiee, act.close,
          EXISTS (SELECT 1 FROM element f WHERE f.parent_id = a.id) AS est_parent,
          act.charge_vendue, act.notes, act.borne_apres_id, act.borne_avant_id,
+         COALESCE(c.propre_assignee, 0) AS propre_assignee,
+         COALESCE(c.propre_reelle, 0) AS propre_reelle,
          COALESCE(c.assignee, 0) AS charge_assignee,
          COALESCE(c.reelle, 0) AS charge_reelle,
          COALESCE(c.reste, 0) AS reste_a_faire,
@@ -106,11 +114,12 @@ const ELEMENTS = `WITH RECURSIVE ${WBS_CTE},
 function forme(
   l: LigneElement,
   suivi: boolean,
-  vendu: Map<number, { charge_vendue: number | null; marge: number | null }> | null,
+  vendu: Map<number, Vendu> | null,
   couts: Map<number, Cout> | null,
   otp: Map<number, Herite>,
   notes: boolean,
   avecRessource: Set<number>,
+  enveloppe: Enveloppe | undefined,
 ): Record<string, unknown> {
   const commun = {
     id: l.id,
@@ -156,21 +165,21 @@ function forme(
     ...(couts
       ? champsCout(couts.get(l.id) ?? { planifie: 0, impute: 0, reel: 0, taux_manquant: false })
       : {}),
-    ...(l.est_parent ? {} : { initiales: l.initiales, assignations: l.assignations }),
+    ...(enveloppe ? { enveloppe } : {}),
+    ...(l.est_parent && !enveloppe ? {} : { initiales: l.initiales, assignations: l.assignations }),
   };
 }
 
 /**
- * Totaux du projet (D-149 (5), D-150 (2)) : feuilles du projet seul, closes comprises. Vendu et marge :
- * feuilles renseignées seulement ; assignée et réelle : toutes les feuilles.
+ * Totaux du projet (D-149 (5), D-150 (2)) : activités du projet seul, closes comprises. Vendu et marge :
+ * activités vendues seulement, chacune avec la charge de toute sa branche (D-523) ; assignée et réelle : toutes les assignations, enveloppes comprises (D-517).
  */
 function totaux(elements: LigneElement[], finances: boolean) {
-  const feuilles = elements.filter((e) => e.type === 'activite' && !e.est_parent);
-  const renseignees = feuilles.filter((e) => e.charge_vendue !== null);
+  const renseignees = elements.filter((e) => e.type === 'activite' && e.charge_vendue !== null);
   const somme = (valeurs: number[]) => Math.round(valeurs.reduce((a, b) => a + b, 0) * 100) / 100;
   const charges = {
-    charge_assignee: somme(feuilles.map((e) => e.charge_assignee)),
-    charge_reelle: somme(feuilles.map((e) => e.charge_reelle)),
+    charge_assignee: somme(elements.map((e) => e.propre_assignee)),
+    charge_reelle: somme(elements.map((e) => e.propre_reelle)),
   };
   // D-265 (3) : vente et marge sous `voit_finances`, assignée et réelle sous `peut_ecrire`.
   if (!finances) return charges;
@@ -221,6 +230,7 @@ export async function lireGantt(
     [lisibles],
   );
   const elementsAvec = await elementsAvecRessource(db, [projet.id]);
+  const enveloppes = await lireEnveloppes(db, projet.id, suivi);
   return {
     projet: {
       id: projet.id,
@@ -240,10 +250,21 @@ export async function lireGantt(
         : {}),
     },
     elements: elements.map((l) =>
-      forme(l, suivi, vendu, couts?.activites ?? null, otp, voitNotes(user), elementsAvec),
+      forme(
+        l,
+        suivi,
+        vendu,
+        couts?.activites ?? null,
+        otp,
+        voitNotes(user),
+        elementsAvec,
+        enveloppes.get(l.id),
+      ),
     ),
     dependances,
     liens_externes: liensExternes,
+    // vers une autre instance (SPEC §14 points 5 et 6)
+    liens_distants: await lireLiensDistants(db, [projet.id]),
     sous_projets: sousProjets.map((sp) => ({ ...sp, sans_ressource: true })),
   };
 }

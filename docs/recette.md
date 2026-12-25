@@ -2254,3 +2254,38 @@ Prérequis : `npm run demo` puis `npm run dev:demo`, connexion avec le compte `c
 4. « Exporter les imputations », choisir une période, « Exporter ». Attendu : un fichier CSV avec les imputations de tous les projets.
 5. Accueil, planning d'une personne absente. Attendu : au survol d'un jour d'absence, « Absence » sans le motif.
 6. Connexion administrateur, Utilisateurs, crayon du contrôleur. Attendu : section « Contrôle de gestion » avec la seule case « Peut enregistrer des bilans ».
+
+## Recette imbrication (D-516 à D-518)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur, un projet ouvert avec au moins deux personnes affectées.
+
+1. Planning, « Nouvelle activité » : nom « Refonte », mode « Charge d'équipe », charge commune 20 ; y assigner deux personnes. « Ajouter une sous-activité à Refonte ». Attendu : « Reste à détailler : 20 j ».
+2. Créer la sous-activité « Écrans », y assigner une personne pour 5 j. Attendu : « Reste à détailler : 20 j → 15 j » avant de valider.
+3. Gantt, « Calculer ». Attendu : une seule barre « Refonte » ; dépliée : « Écrans », puis « Part non détaillée » en pointillés.
+4. Planning, « Modifier Refonte », onglet « Charge ». Attendu : « Enveloppe de 20 j », 5 j détaillés, 15 j à détailler.
+5. Porter « Écrans » à 25 j. Attendu : « Dépasse l'enveloppe de 5 j », enregistrement possible ; après calcul, barre de « Refonte » en couleur d'alerte.
+6. Feuille de temps d'une personne de l'équipe, avec « Écrans » ramenée à 5 j et recalculée. Attendu : une ligne « Refonte » avec la mention « Part non détaillée ».
+
+## Recette nettoyage du backlog (D-519 à D-528)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`, connexion administrateur. Les lots demandes simultanées, bornes et moteur ne se voient pas à l'écran : ils sont couverts par les tests.
+
+1. Projets, « Nouveau projet », nom « Été 2027 », code vide. Attendu : projet créé avec le code ETE-2027.
+2. « Préférences », Sombre ; se connecter avec le même compte dans un autre navigateur. Attendu : l'écran y est sombre.
+3. Planning, une activité avec une charge vendue, « Ajouter une sous-activité ». Attendu : acceptée ; la vente et la marge restent sur l'activité, « — » sur la sous-activité.
+4. « Modifier » cette sous-activité : changer l'activité parente et le nom, « Enregistrer ». Attendu : les deux changent ensemble ; en cas de refus, aucun des deux.
+5. Poser un code d'imputation sur une activité, puis ouvrir la feuille de temps d'une personne assignée. Attendu : le code sous le nom de l'activité ; dernière colonne de « Exporter les imputations ».
+6. Pilotage, « Occupation ». Attendu : un taux par équipe et par mois, dépliable par personne, puis le nombre de personnes sans activité.
+7. Pilotage, « Sur mesure », ajouter la ligne « Projet de niveau 1 ». Attendu : chaque projet racine cumule ses sous-projets.
+8. Pilotage, « Bilan à date », ouvrir un bilan, le comparer au direct. Attendu : par projet, bilan, direct et écart ; une terminaison en hausse en rouge.
+
+## Recette motifs, reste et connexion entre PlanerSource (D-531 à D-537)
+
+Prérequis : `npm run demo` puis `npm run dev:demo`. Les gestes 4 à 6 demandent deux installations en HTTPS, A (la source) et B (le lecteur).
+
+1. Connexion chef de projet, Imputations, « Absences ». Attendu : « • » dans les cases des autres, légende « Absence, motif masqué » ; l'administrateur voit toujours les motifs.
+2. Clore une activité, puis remettre du reste à faire à une personne. Attendu : refus avec la raison, rien ne change.
+3. A, administrateur, Paramètres, « Connexion entre PlanerSource », « Nouvel accès », choisir un projet. Attendu : un jeton montré une seule fois.
+4. B, administrateur, « Nouvelle instance » : adresse de A et jeton, « Tester la connexion », « Enregistrer ». Attendu : « Connexion réussie », puis « Données du » avec la date et l'heure.
+5. B, « Modifier » une activité, « Planification », « Jalons d'une autre instance », ajouter un jalon, puis « Calculer ». Attendu : l'activité part après le jalon ; un repère au début de sa barre donne le nom et la date.
+6. B, une activité « Charge d'équipe », onglet « Charge », « Relier le projet », puis « Calculer ». Attendu : réalisé et reste du projet de A retirés de la charge à planifier.

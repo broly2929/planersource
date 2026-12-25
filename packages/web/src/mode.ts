@@ -1,7 +1,7 @@
 import { t } from './langue';
 /**
  * Choix d'affichage (SPEC §8 « Paramètres (param, D-374) » point 7, lot param-3, D-382 ; trois choix depuis le lot
- * param-5, D-393). Choix par utilisateur, gardé dans le navigateur (`localStorage`) : aucune API. `origine` : palette
+ * param-5, D-393). Choix par utilisateur, gardé dans le navigateur (`localStorage`) et sur le compte (D-524). `origine` : palette
  * claire d'origine (couleurs de l'administrateur ignorées) ; `sombre` : palette sombre ; `organisation` : mode clair avec
  * les couleurs choisies par l'administrateur. Lecture et écriture protégées par try/catch ; toute autre valeur (l'ancienne
  * `clair` comprise), absente ou illisible = `organisation`. Le script d'`index.html` répète la résolution (avant le

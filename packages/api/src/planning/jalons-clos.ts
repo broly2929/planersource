@@ -1,5 +1,6 @@
 import { compilerCalendrier, dateJalon, joursDepuis, versJour } from '@planersource/engine';
 import type { Db } from '../db/erreurs.js';
+import { sqlTravailPropre } from './enveloppes.js';
 
 interface Noeud {
   id: number;
@@ -11,6 +12,9 @@ interface Noeud {
   date_validee: string | null;
   debut: string | null;
   fin: string | null;
+  /** travail propre d'une activité parente (enveloppe, D-517 point 7) */
+  propre_debut: string | null;
+  propre_fin: string | null;
   debut_projet: string;
 }
 
@@ -46,9 +50,12 @@ export async function redaterJalonsClos(
               AND NOT p.est_modele AND NOT (p.id = ANY($1)) AS flottant,
             j.date_validee::text AS date_validee, p.date_debut::text AS debut_projet,
             COALESCE(a.debut_planifie, j.date_planifiee)::text AS debut,
-            COALESCE(a.fin_planifiee, j.date_planifiee)::text AS fin
+            COALESCE(a.fin_planifiee, j.date_planifiee)::text AS fin,
+            o.debut::text AS propre_debut, o.fin::text AS propre_fin
        FROM element e JOIN projet p ON p.id = e.projet_id
        LEFT JOIN activite a ON a.id = e.id LEFT JOIN jalon j ON j.id = e.id
+       LEFT JOIN LATERAL ${sqlTravailPropre('e.id')} o
+         ON EXISTS (SELECT 1 FROM element c WHERE c.parent_id = e.id)
       WHERE (NOT (p.id = ANY($1)) AND NOT p.est_modele) OR e.id = ANY($2) ORDER BY e.id`,
     [effectifs, liens.map((l) => l.predecesseur_id)],
   );
@@ -127,21 +134,23 @@ export async function redaterJalonsClos(
   const places = new Set(ordre);
   ordre.push(...[...atteints].filter((id) => !places.has(id)));
 
-  /** Dates d'un élément : les siennes, ou celles de ses feuilles pour une activité parente hors calcul. */
+  /** Dates d'un élément : les siennes, ou celles de ses feuilles et de son travail propre pour une activité parente hors calcul. */
   const dates = (racine: number): { debut: number; fin: number } | null => {
     let debut = Infinity;
     let fin = -Infinity;
+    const etendre = (d: string | null, f: string | null): void => {
+      if (d === null || f === null) return;
+      debut = Math.min(debut, joursDepuis(d));
+      fin = Math.max(fin, joursDepuis(f));
+    };
     const pile = [racine];
     for (let id = pile.pop(); id !== undefined; id = pile.pop()) {
       const sous = enfants.get(id);
+      const n = parId.get(id);
       if (sous) {
         for (const x of sous) pile.push(x);
-        continue;
-      }
-      const n = parId.get(id);
-      if (!n || n.debut === null || n.fin === null) continue;
-      debut = Math.min(debut, joursDepuis(n.debut));
-      fin = Math.max(fin, joursDepuis(n.fin));
+        if (n) etendre(n.propre_debut, n.propre_fin);
+      } else if (n) etendre(n.debut, n.fin);
     }
     return debut === Infinity ? null : { debut, fin };
   };

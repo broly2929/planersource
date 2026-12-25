@@ -1,3 +1,4 @@
+import type { Enveloppe } from './enveloppes.js';
 import type { Db } from '../db/erreurs.js';
 import type { Activite, Jalon } from './elements.js';
 
@@ -14,32 +15,49 @@ export function ecartClient(planifiee: string | null, client: string | null): nu
 export interface Vendu {
   charge_vendue: number | null;
   marge: number | null;
+  /** Vrai si la vente est portée par des sous-activités ; clé absente sinon (D-523). */
+  vendu_des_enfants?: true;
 }
 
 /**
- * Charge vendue et marge de chaque activité du projet qui en a une : feuille = sa valeur et
- * vendue − assignée ; parent = sommes des feuilles descendantes renseignées. Absent = null.
+ * Charge vendue et marge de chaque activité du projet qui en a une (SPEC §3 « Vente d'une activité détaillée ») :
+ * activité vendue = sa valeur et vendue − assignée de toute sa branche ; au-dessus = sommes des ventes de sa
+ * descendance et de leurs marges. Absent = null.
  */
 export async function lireVendu(db: Db, projetId: number): Promise<Map<number, Vendu>> {
-  const { rows } = await db.query<{ id: number; charge_vendue: number; marge: number }>(
+  const { rows } = await db.query<{
+    id: number;
+    charge_vendue: number;
+    marge: number;
+    des_enfants: boolean;
+  }>(
     `WITH RECURSIVE lignee (racine, descendant) AS (
        SELECT id, id FROM element WHERE projet_id = $1 AND type = 'activite'
        UNION ALL
        SELECT l.racine, e.id FROM lignee l JOIN element e ON e.parent_id = l.descendant
-     ), assigne AS (
-       SELECT s.activite_id, sum(s.charge_assignee) AS charge FROM assignation s
-        WHERE s.projet_id = $1 GROUP BY s.activite_id
+     ), ventes AS (
+       SELECT a.id, a.charge_vendue, COALESCE(sum(s.charge_assignee), 0) AS assignee
+         FROM lignee l
+         JOIN activite a ON a.id = l.racine AND a.charge_vendue IS NOT NULL
+         LEFT JOIN assignation s ON s.activite_id = l.descendant
+        GROUP BY a.id
      )
-     SELECT l.racine AS id, sum(a.charge_vendue) AS charge_vendue,
-            sum(a.charge_vendue - COALESCE(s.charge, 0)) AS marge
-       FROM lignee l
-       JOIN activite a ON a.id = l.descendant
-       LEFT JOIN assigne s ON s.activite_id = l.descendant
-      WHERE a.charge_vendue IS NOT NULL
+     SELECT l.racine AS id, sum(v.charge_vendue) AS charge_vendue,
+            sum(v.charge_vendue - v.assignee) AS marge, bool_and(v.id <> l.racine) AS des_enfants
+       FROM lignee l JOIN ventes v ON v.id = l.descendant
       GROUP BY l.racine`,
     [projetId],
   );
-  return new Map(rows.map((r) => [r.id, { charge_vendue: r.charge_vendue, marge: r.marge }]));
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        charge_vendue: r.charge_vendue,
+        marge: r.marge,
+        ...(r.des_enfants ? { vendu_des_enfants: true as const } : {}),
+      },
+    ]),
+  );
 }
 
 /** Sommes des assignations d'une activité (D-220 (6), D-323) : charge assignée, réel et reste à faire. */
@@ -110,8 +128,10 @@ export function vueActivite(
   assignees: Map<number, SommesAssignations> = new Map(),
   finances = false,
   notes = true,
+  enveloppes: Map<number, Enveloppe> = new Map(),
 ): Record<string, unknown> {
-  const reste: Record<string, unknown> = { ...a };
+  const enveloppe = enveloppes.get(a.id);
+  const reste: Record<string, unknown> = { ...a, ...(enveloppe ? { enveloppe } : {}) };
   delete reste.charge_vendue;
   if (!notes) delete reste.notes;
   if (!suivi) return reste;

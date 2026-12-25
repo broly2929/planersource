@@ -16,6 +16,7 @@ import { organisationARetablir, retablirOrganisation } from './retablir-organisa
 import type { Langue } from '../langue';
 import { useParametres } from '../parametres';
 import { CouleursRubrique } from './ParametresCouleurs';
+import { IntercoRubrique } from './Interco';
 import { LangueRubrique } from './ParametresLangue';
 import { LibellesRubrique } from './ParametresLibelles';
 import { MSG_FORMAT, MSG_LOURD, Rubrique, texteRefus, type Retour } from './RubriqueParametres';
@@ -569,6 +570,7 @@ export function Parametres() {
             surChangement={surChangement}
             surModifie={surLibelles}
           />
+          <IntercoRubrique />
         </div>
       )}
     </Layout>

@@ -122,26 +122,27 @@ export function TableauFeuille({
             const s = saisie[l.assignation_id];
             if (!s) return null;
             const lecture = lectureSeule || !l.modifiable;
+            const chemin = cheminAAfficher({ id: l.projet_id, nom: l.projet_nom }, l.parents, vus);
+            // D-518 point 7 : la ligne d'une enveloppe tient lieu de ligne grise pour son détail
+            vus.add(`a-${l.activite_id}`);
             return [
-              ...cheminAAfficher({ id: l.projet_id, nom: l.projet_nom }, l.parents, vus).map(
-                (c) => (
-                  <tr
-                    key={c.cle}
-                    data-chemin={c.type}
-                    data-retrait={c.retrait}
-                    className="border-b border-bordure"
+              ...chemin.map((c) => (
+                <tr
+                  key={c.cle}
+                  data-chemin={c.type}
+                  data-retrait={c.retrait}
+                  className="border-b border-bordure"
+                >
+                  <th
+                    scope="row"
+                    colSpan={COLONNES}
+                    style={{ paddingLeft: `${0.5 + c.retrait}rem` }}
+                    className="truncate bg-(--fond-sans-ressource) py-2 pr-2 text-left font-normal text-texte-second"
                   >
-                    <th
-                      scope="row"
-                      colSpan={COLONNES}
-                      style={{ paddingLeft: `${0.5 + c.retrait}rem` }}
-                      className="truncate bg-(--fond-sans-ressource) py-2 pr-2 text-left font-normal text-texte-second"
-                    >
-                      {c.libelle}
-                    </th>
-                  </tr>
-                ),
-              ),
+                    {c.libelle}
+                  </th>
+                </tr>
+              )),
               <tr
                 key={l.assignation_id}
                 data-ligne-assignation={l.assignation_id}
@@ -167,6 +168,19 @@ export function TableauFeuille({
                       </span>
                     )}
                   </div>
+                  {l.part_non_detaillee && (
+                    <span className="-mt-1 block truncate text-petit text-texte-aide">
+                      {t('Part non détaillée')}
+                    </span>
+                  )}
+                  {l.otp_effectif && (
+                    <span
+                      title={l.otp_effectif}
+                      className="-mt-1 block truncate text-petit text-texte-aide"
+                    >
+                      {t('{0} : {1}', libelles.code_imputation, l.otp_effectif)}
+                    </span>
+                  )}
                 </td>
                 <td className="px-2 py-2 text-right align-top leading-8">
                   {formaterJours(l.planifie_semaine)}

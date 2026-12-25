@@ -235,7 +235,7 @@ export async function deplacerVersProjet(
   );
   await recompacter(db, depart, element.parent_id);
   await controlerDestination(db, arrivee, parentId);
-  await controlerDeplacement(db, arrivee, true);
+  await controlerDeplacement(db, arrivee);
   await reporterValidations(db, depart, arrivee, feuilles);
 
   const apres = (await lire(db, element.id))!;

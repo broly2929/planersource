@@ -5,6 +5,7 @@ import { jourDuServeur as jourParDefaut } from '../jour.js';
 import { rattraperApres } from '../planning/imputation-auto.js';
 import { identifiant, idCorps } from '../planning/identifiant.js';
 import {
+  type Absence,
   creerAbsence,
   lireAbsences,
   lireUneAbsence,
@@ -70,6 +71,11 @@ const definis = <T extends object>(o: T) =>
     [K in keyof T]?: Exclude<T[K], undefined>;
   };
 
+/** Motif d'une absence (point 7 bis, D-531, SEC-25) : lu par la personne concernée et par l'administrateur. */
+const litMotif = (user: { id: number; role: string }, ressourceId: number): boolean =>
+  user.role === 'administrateur' || user.id === ressourceId;
+const sansMotif = ({ motif: _motif, ...reste }: Absence): Omit<Absence, 'motif'> => reste;
+
 export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDeps): void {
   const jourDuServeur = aujourdhui ?? (() => jourParDefaut());
   /** D-418 point 37 : après l'écriture, le rattrapage recalcule les jours de la ressource. */
@@ -96,9 +102,7 @@ export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
       ressourceId = user.id;
     }
     const lues = await lireAbsences(pool, { ressourceId, du: q.data.du, au: q.data.au });
-    // D-513 (point 8), SEC-194 : le contrôleur de gestion ne lit pas le motif des absences d'autrui.
-    if (user.role !== 'controleur_gestion') return lues;
-    return lues.map(({ motif, ...a }) => (a.ressource_id === user.id ? { ...a, motif } : a));
+    return lues.map((a) => (litMotif(user, a.ressource_id) ? a : sansMotif(a)));
   });
 
   // Grille mensuelle (point 29) : ressources actives, leurs jours non ouvrés du mois et le droit d'écriture.
@@ -154,7 +158,9 @@ export function absencesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
         );
         if (!r) return reply.code(404).send(absenceIntrouvable);
         await rattraperRessource(r.ressource_id, request.log);
-        return r;
+        // le motif envoyé est connu de qui l'envoie ; sinon il reste masqué
+        const montre = litMotif(request.user!, r.ressource_id) || body.data.motif !== undefined;
+        return montre ? r : sansMotif(r);
       } catch (err) {
         if (err instanceof RefusAbsence) {
           return reply.code(REFUS[err.motif][0]).send(REFUS[err.motif][1]);

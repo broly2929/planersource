@@ -27,6 +27,8 @@ import { elementsRoutes } from './routes/elements.js';
 import { feuillesRoutes } from './routes/feuilles.js';
 import { ganttRoutes } from './routes/gantt.js';
 import { travailRoutes } from './routes/travail.js';
+import { intercoRoutes } from './routes/interco.js';
+import { liensDistantsRoutes } from './routes/liens-distants.js';
 import { historiqueRoutes } from './routes/historique.js';
 import { mesTachesRoutes } from './routes/mes-taches.js';
 import { prioritesRoutes } from './routes/priorites.js';
@@ -46,6 +48,7 @@ import { saisiesRoutes } from './routes/saisies.js';
 import { utilisateursRoutes } from './routes/utilisateurs.js';
 import { entetesSecurite, origineRefusee } from './entetes.js';
 import { lireVersion } from './version.js';
+import type { LecteurInstance } from './interco/client.js';
 import type { LectureProjets } from './planning/liens-externes.js';
 import { CHANGEMENT_MOT_DE_PASSE_REQUIS, doitChangerMotDePasse } from './routes/acces.js';
 
@@ -109,6 +112,8 @@ export interface AppDeps {
    * transaction (`point`) ou dans la transaction juste avant l'écriture (`point-ecriture`). Absent en production.
    */
   entreControleEtEcriture?: (point: PointCourse) => Promise<void>;
+  /** Lecture d'une autre instance (SPEC §14 point 4) : fournie par les tests ; défaut : client HTTPS. */
+  lireInstance?: LecteurInstance;
   /** Destination du journal (SEC-6, D-371) : fournie par les tests qui le capturent ; défaut : sortie standard. */
   fluxJournal?: FluxJournal;
 }
@@ -242,6 +247,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (instance) => exportCoutsRoutes(instance, deps));
   app.register(async (instance) => ressourcePlanningRoutes(instance, deps));
   app.register(async (instance) => referencesRoutes(instance, deps));
+  app.register(async (instance) => liensDistantsRoutes(instance, deps));
+  app.register(async (instance) => intercoRoutes(instance, deps));
   if (deps.dossierWeb) servirWeb(app, deps.dossierWeb, entetes);
   return app;
 }

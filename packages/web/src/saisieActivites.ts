@@ -83,8 +83,14 @@ export function candidatsDependance(
     .map((l) => ({ value: String(l.id), label: libelle(l) }));
 }
 
-/** Champs de planification d'une activité : une activité parente n'en porte aucun (SPEC §6 « Saisie » 3). */
+/**
+ * Champs de planification d'une activité : une activité parente n'en porte aucun (SPEC §6 « Saisie » 3), sauf ses dates
+ * validées en « Charge d'équipe » (enveloppe, D-518).
+ */
 export function champsActivite(mode: string, estParent: boolean): ChampsDuMode & { mode: boolean } {
-  if (estParent) return { mode: false, debut: false, fin: false, duree: false, aideDuree: false };
+  if (estParent) {
+    const equipe = mode === 'EQUIPE';
+    return { mode: false, debut: equipe, fin: equipe, duree: false, aideDuree: false };
+  }
   return { mode: true, ...champsDuMode(mode) };
 }

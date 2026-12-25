@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { transaction } from '../db/transaction.js';
 import { identifiant, refuser, verdictProjet } from '../planning/acces.js';
-import { int4Corps } from '../planning/identifiant.js';
+import { delaiCorps } from '../planning/identifiant.js';
 import {
   creerDependance,
   extremitesOuvertes,
@@ -25,9 +25,9 @@ const creation = z.strictObject({
   predecesseur_id: z.number().int().positive().max(2147483647),
   successeur_id: z.number().int().positive().max(2147483647),
   type: type.default('FD'),
-  delai: int4Corps.default(0),
+  delai: delaiCorps.default(0),
 });
-const modification = z.strictObject({ type, delai: int4Corps }).partial();
+const modification = z.strictObject({ type, delai: delaiCorps }).partial();
 
 const regle = { erreur: 'Règle de planning non respectée' };
 

@@ -461,7 +461,12 @@ describe('Calcul global : jalons flottants d’un projet clos (D-491)', () => {
     ).rows[0]!.d;
 
   /** CG-14, CG-15 (`chaine`) ou CG-17 (`parente`), jusqu'à la clôture de P3 ; `reel` : jours de janvier imputés sur a3. */
-  async function donnees(reel: number[], chaine = false, parente = false) {
+  async function donnees(
+    reel: number[],
+    chaine = false,
+    parente = false,
+    lien: 'FD' | 'DD et FF' | 'vers parente' | 'depuis parente' = 'FD',
+  ) {
     const a = await acteurs(ctx);
     const p1 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
     const p3 = await creerProjet(ctx, a.admin, { chef_id: a.c1.id });
@@ -473,8 +478,15 @@ describe('Calcul global : jalons flottants d’un projet clos (D-491)', () => {
     const x = g1 ? await tache(ctx, a.admin, p1.id, a.bob.id, 2, { parent_id: g1.id }) : null;
     if (g1) await tache(ctx, a.admin, p1.id, a.bob.id, 1, { parent_id: g1.id });
     const b = await tache(ctx, a.admin, p1.id, a.bob.id, 2);
-    const j = await creerJalon(ctx, a.admin, p3.id);
-    await creerDependance(ctx, a.admin, p3.id, a3.activite.id, j.id);
+    const gj = lien === 'vers parente' ? await creerActivite(ctx, a.admin, p3.id) : null;
+    const j = await creerJalon(ctx, a.admin, p3.id, gj ? { parent_id: gj.id } : {});
+    if (lien === 'DD et FF') {
+      await creerDependance(ctx, a.admin, p3.id, a3.activite.id, j.id, { type: 'DD' });
+      await creerDependance(ctx, a.admin, p3.id, g.id, j.id, { type: 'FF', delai: 1 });
+    } else {
+      const avant = lien === 'depuis parente' ? g.id : a3.activite.id;
+      await creerDependance(ctx, a.admin, p3.id, avant, gj?.id ?? j.id);
+    }
     if (g1 && x) {
       const k = await creerJalon(ctx, a.admin, p3.id);
       await creerDependance(ctx, a.admin, p3.id, g1.id, j.id);
@@ -488,8 +500,11 @@ describe('Calcul global : jalons flottants d’un projet clos (D-491)', () => {
     if (j2) await creerDependance(ctx, a.admin, p3.id, j.id, j2.id, { delai: 1 });
     await creerDependance(ctx, a.admin, p1.id, (j2 ?? j).id, b.activite.id);
     expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
-    expect(await dateJalon(j.id)).toBe('2027-01-07');
-    if (!chaine) expect(await travail(ctx, b.assignation.id)).toEqual(plein(8, 11));
+    const tard = lien === 'DD et FF';
+    expect(await dateJalon(j.id)).toBe(tard ? '2027-01-08' : '2027-01-07');
+    if (!chaine) {
+      expect(await travail(ctx, b.assignation.id)).toEqual(tard ? plein(11, 12) : plein(8, 11));
+    }
     if (reel.length > 0) {
       await imputer(ctx, a.alice, D0, [
         {
@@ -499,7 +514,7 @@ describe('Calcul global : jalons flottants d’un projet clos (D-491)', () => {
       ]);
     }
     const api = appel(ctx, a.admin);
-    for (const id of [a3.activite.id, g.id, ...(g2 ? [g2.id] : [])]) {
+    for (const id of [a3.activite.id, g.id, ...(g2 ? [g2.id] : []), ...(gj ? [gj.id] : [])]) {
       expect((await api.patch(`/api/activites/${id}`, { close: true })).statusCode).toBe(200);
     }
     expect((await api.patch(`/api/projets/${p3.id}`, { clos: true })).statusCode).toBe(200);
@@ -558,6 +573,27 @@ describe('Calcul global : jalons flottants d’un projet clos (D-491)', () => {
       fin_planifiee: '2027-01-06',
     });
     expect(await travail(ctx, b.assignation.id)).toEqual(plein(7, 8));
+  });
+
+  it('CGL-24 : CG-18, jalon lié au début et à la fin d’une activité corrigée', async () => {
+    const { a, b, j } = await donnees([4, 5], false, false, 'DD et FF');
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await dateJalon(j.id)).toBe('2027-01-06');
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(7, 8));
+  });
+
+  it('CGL-25 : CG-19, dépendance portée par la parente du jalon', async () => {
+    const { a, b, j } = await donnees([4, 5], false, false, 'vers parente');
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await dateJalon(j.id)).toBe('2027-01-05');
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(6, 7));
+  });
+
+  it('CGL-26 : CG-20, prédécesseur parente d’une activité corrigée', async () => {
+    const { a, b, j } = await donnees([4, 5], false, false, 'depuis parente');
+    expect((await calculer(ctx, a.admin, calcul)).statusCode).toBe(200);
+    expect(await dateJalon(j.id)).toBe('2027-01-05');
+    expect(await travail(ctx, b.assignation.id)).toEqual(plein(6, 7));
   });
 
   it('CGL-23 : longue chaîne de jalons redatée sans débordement de pile', async () => {

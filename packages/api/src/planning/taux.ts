@@ -1,6 +1,6 @@
 import type { Db } from '../db/erreurs.js';
 import { enregistrer } from './historique.js';
-import type { Acteur } from './projets.js';
+import { verrouillerAuteur, type Acteur } from './projets.js';
 import type { PeriodeTaux } from './couts.js';
 
 /** Taux journalier d'une ressource sur une période (SPEC §12.1, D-225). */
@@ -225,6 +225,7 @@ export async function creerTaux(
   utilisateurId: number,
   d: { debut: string; fin: string | null; montant: number },
 ): Promise<Taux | null> {
+  await verrouillerAuteur(db, par); // avant la personne (SEC-172)
   const ressource = await lireRessource(db, utilisateurId, true);
   if (!ressource) return null;
   if (!ressource.est_ressource) throw new RefusTaux('non_ressource');
@@ -246,6 +247,7 @@ export async function modifierTaux(
   id: number,
   champs: Partial<{ debut: string; fin: string | null; montant: number }>,
 ): Promise<Taux | null> {
+  await verrouillerAuteur(db, par);
   const lu = await lireUnTaux(db, id);
   if (!lu) return null;
   await lireRessource(db, lu.utilisateur_id, true);
@@ -265,6 +267,7 @@ export async function modifierTaux(
 
 /** Dans une transaction. Faux si le taux n'existe pas. */
 export async function supprimerTaux(db: Db, par: number, id: number): Promise<boolean> {
+  await verrouillerAuteur(db, par);
   const { rows } = await db.query<Taux>(
     `DELETE FROM taux_journalier WHERE id = $1 RETURNING ${COLONNES}`,
     [id],

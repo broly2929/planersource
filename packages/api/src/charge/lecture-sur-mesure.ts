@@ -11,6 +11,7 @@ import { projetsVisibles, type Acteur } from '../planning/projets.js';
 import { decouperJalons, lireJalonsProjets, type Intervalle } from './jalons-sur-mesure.js';
 import {
   exerciceDe,
+  litNiveaux,
   litSituation,
   parJalons,
   type Activite,
@@ -102,6 +103,7 @@ export async function lireSurMesure(
 ): Promise<{ faits: Fait[]; ref: Referentiel }> {
   const ref: Referentiel = {
     projets: new Map(),
+    niveaux: new Map(),
     activites: new Map(),
     equipes: new Map(),
     postes: new Map(),
@@ -152,11 +154,34 @@ export async function lireSurMesure(
 
   const ids = [...new Set(faits.map((f) => f.projet_id))];
   if (ids.length === 0) return { faits, ref };
-  const { rows: projets } = await db.query<{ id: number; code: string; nom: string }>(
-    'SELECT id, code, nom FROM projet WHERE id = ANY($1::int[])',
+  const { rows: projets } = await db.query<{
+    id: number;
+    code: string;
+    nom: string;
+    parent_id: number | null;
+  }>(
+    litNiveaux(d)
+      ? `WITH RECURSIVE a AS (
+           SELECT id, code, nom, parent_id FROM projet WHERE id = ANY($1::int[])
+           UNION SELECT p.id, p.code, p.nom, p.parent_id FROM projet p JOIN a ON p.id = a.parent_id)
+         SELECT * FROM a`
+      : 'SELECT id, code, nom, parent_id FROM projet WHERE id = ANY($1::int[])',
     [ids],
   );
-  for (const p of projets) ref.projets.set(p.id, p);
+  const parents = new Map(projets.map((p) => [p.id, p.parent_id]));
+  for (const { id, code, nom } of projets) {
+    // un ancêtre que l'utilisateur ne lit pas est sauté (point 3)
+    if (lisibles === null || lisibles.has(id)) ref.projets.set(id, { code, nom });
+  }
+  if (litNiveaux(d)) {
+    for (const id of ids) {
+      const chaine: number[] = [];
+      for (let p: number | null | undefined = id; p != null; p = parents.get(p)) {
+        if (ref.projets.has(p)) chaine.unshift(p);
+      }
+      ref.niveaux.set(id, [chaine[0]!, chaine[1] ?? chaine[0]!]);
+    }
+  }
   const { rows: equipes } = await db.query<{ id: number; nom: string }>(
     'SELECT id, nom FROM equipe',
   );

@@ -11,6 +11,8 @@ import {
   minutesImputationAuto,
   rattraperApres,
 } from './planning/imputation-auto.js';
+import { lireInstance } from './interco/client.js';
+import { demarrerRelecture, relireInstances } from './interco/instances.js';
 import { chargerEnv, ENV_RACINE } from './env.js';
 
 chargerEnv(process.env.ENV_FILE ?? ENV_RACINE);
@@ -43,4 +45,11 @@ await demarrerImputationAuto({
     await rattraperApres(pool, jourDuServeur(), {}, app.log);
   },
 });
+// Relecture de nuit des autres instances (SPEC §14 point 4) ; jamais pendant les tests de bout en bout.
+if (config.nodeEnv !== 'test') {
+  demarrerRelecture(
+    () => relireInstances(pool, config.sessionSecret, new Date(), lireInstance),
+    app.log,
+  );
+}
 await app.listen({ port: config.port, host: '0.0.0.0' });

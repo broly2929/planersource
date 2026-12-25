@@ -277,7 +277,7 @@ test('E2E-95-r2 « Tout déplier » : deux racines et un sous-sous-projet, relib
   expect(await nomsAffiches(page)).toEqual(['Alpha95', 'Beta95']);
 });
 
-test('E2E-96-r2 sous-projet clos d’un projet ouvert : absent au dépliage', async ({
+test('E2E-96-r3 sous-projet clos d’un projet ouvert : absent au dépliage', async ({
   page,
   request,
 }) => {
@@ -293,7 +293,8 @@ test('E2E-96-r2 sous-projet clos d’un projet ouvert : absent au dépliage', as
   await deplier(page, 'Projet96').click();
   await expect(ligne(page, 'Sous ouvert96')).toBeVisible();
   await expect(ligne(page, 'Sous clos96')).toHaveCount(0);
-  expect(await nomsAffiches(page)).toEqual(['Projet96', 'Sous ouvert96']);
+  // Révision -r3 (D-271) : le contenu du projet se charge encore ; on attend la liste au lieu de la lire une fois.
+  await expect.poll(() => nomsAffiches(page)).toEqual(['Projet96', 'Sous ouvert96']);
 });
 
 test('E2E-97-r2 projet vide : « Aucune activité ni jalon. »', async ({ page, request }) => {

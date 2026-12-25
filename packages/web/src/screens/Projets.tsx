@@ -1,3 +1,5 @@
+import { ChampCodeFacultatif, codeSaisi } from '../components/ChampCodeFacultatif';
+import { NOM_MAX } from '../champsActivite';
 import { formaterDate } from '../gantt/libelles';
 import { t } from '../langue';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -163,7 +165,7 @@ function FormulaireProjet({
       await api('/api/projets', {
         method: 'POST',
         body: {
-          code,
+          ...codeSaisi(code),
           nom,
           ...(chef ? { chef_id: Number(chef) } : {}),
           date_debut: debut,
@@ -194,8 +196,14 @@ function FormulaireProjet({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-4">
       {erreur && <Notification type="erreur">{erreur}</Notification>}
-      <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <ChampCodeFacultatif valeur={code} onChange={setCode} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
       <Select
         label={t('Chef de projet')}
         value={chef}

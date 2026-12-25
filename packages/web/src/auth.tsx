@@ -3,10 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import { useMode } from './modeContexte';
 import { api, ApiError, surMotDePasseRequis, type Utilisateur } from './api';
 
 type Etat =
@@ -47,6 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ),
     [],
   );
+
+  // Mode d'affichage du compte (SPEC §8 point 7, D-524) : il remplace celui du navigateur ; sans choix, rien ne change.
+  const { definir } = useMode();
+  const modeCompte = etat.statut === 'connecte' ? (etat.user.mode ?? null) : null;
+  useLayoutEffect(() => {
+    if (modeCompte !== null) definir(modeCompte);
+  }, [modeCompte, definir]);
 
   const changerMotDePasse = useCallback(async (actuel: string, nouveau: string) => {
     await api<void>('/api/auth/mot-de-passe', { method: 'POST', body: { actuel, nouveau } });

@@ -157,6 +157,7 @@ test('E2E-958-r2 : Accueil, leader métier avec peut_ecrire : date client visibl
   await loginAsAdmin(page);
   const avant = await lireGantt();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, 'leader-958@accueil-client.test');
   await ouvrirAccueil(page, 1440, 'jour');
@@ -164,6 +165,7 @@ test('E2E-958-r2 : Accueil, leader métier avec peut_ecrire : date client visibl
   await expect(ecart(page, depasse.id)).toHaveText('+2 j');
   await expect(badgeClient(page, 'Dépassé E2E958')).toHaveCount(1);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   const corps: string[] = [];
   await page.route(new RegExp(`/api/projets/${m.projet.id}/gantt$`), async (route) => {
@@ -190,6 +192,7 @@ test('E2E-958-r2 : Accueil, leader métier avec peut_ecrire : date client visibl
   }
   await page.unroute(new RegExp(`/api/projets/${m.projet.id}/gantt$`));
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   // Rien n'a été écrit par la lecture : l'état relu par l'administrateur est celui d'avant.
   await loginAsAdmin(page);
   expect(await lireGantt()).toBe(avant);

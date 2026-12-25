@@ -6,8 +6,11 @@ import type { Textes } from '../langue/textes.js';
 
 /** Dimensions lues dans la situation datée des personnes (point 13). */
 export const DIMENSIONS_SITUATION = ['statut', 'poste', 'site'] as const;
+/** Projet racine, et projet placé juste sous lui, qui contiennent la charge (point 3, D-527). */
+export const DIMENSIONS_NIVEAU = ['projet-1', 'projet-2'] as const;
 export const DIMENSIONS = [
   'projet',
+  ...DIMENSIONS_NIVEAU,
   'equipe',
   'activite',
   'sous-activite',
@@ -165,6 +168,10 @@ export function definitionValide(x: unknown): Definition | null {
 const deSituation = (d: Dimension): boolean =>
   (DIMENSIONS_SITUATION as readonly Dimension[]).includes(d);
 
+/** Vrai si la définition lit les projets parents (point 3). */
+export const litNiveaux = (d: Definition): boolean =>
+  d.lignes.some((l) => (DIMENSIONS_NIVEAU as readonly Dimension[]).includes(l));
+
 /** Vrai si la définition lit la situation des personnes (point 13). */
 export const litSituation = (d: Definition): boolean => d.lignes.some(deSituation);
 
@@ -237,6 +244,8 @@ export interface Activite {
 
 export interface Referentiel {
   projets: Map<number, { code: string; nom: string }>;
+  /** Projet racine et projet de niveau 2 de chaque projet qui porte une charge ; vide si non demandé (point 3). */
+  niveaux: Map<number, [number, number]>;
   activites: Map<number, Activite>;
   equipes: Map<number, string>;
   /** Écriture retenue de chaque poste et de chaque site, par texte en minuscules (point 13). */
@@ -350,6 +359,8 @@ function lecteurs(ref: Referentiel, lignes: readonly Dimension[]) {
   const avecActivite = lignes.includes('activite');
   const dimensions: Record<Dimension, (f: Fait) => Membre> = {
     projet: (f) => projet(f.projet_id),
+    'projet-1': (f) => projet(ref.niveaux.get(f.projet_id)![0]),
+    'projet-2': (f) => projet(ref.niveaux.get(f.projet_id)![1]),
     equipe: (f) => (f.equipe_id === null ? ABSENT : equipe(f.equipe_id)),
     activite: (f) => enLigne(ref.activites.get(f.element_id)!.racine),
     'sous-activite': (f) =>
@@ -478,6 +489,10 @@ export function titreDimension(d: Dimension, x: Textes, codeImputation: string):
   switch (d) {
     case 'projet':
       return x.t('Projet');
+    case 'projet-1':
+      return x.t('Projet de niveau 1');
+    case 'projet-2':
+      return x.t('Projet de niveau 2');
     case 'equipe':
       return x.t('Équipe');
     case 'activite':

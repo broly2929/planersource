@@ -459,6 +459,17 @@ docker compose exec db psql -U "${POSTGRES_USER:-planersource}" -d "${POSTGRES_D
 - Migration 045, appliquée au démarrage, non destructive : ajout de la colonne `assignation.imputation_auto_mode` (`'taux'` par défaut) ; les assignations déjà en imputation automatique passent en « Taux fixe », sans changement.
 - Rien à changer dans `.env`.
 
+### Notes de mise à jour 1.26.0 (D-516 à D-538, D-539)
+
+- **Sauvegarde à faire avant la mise à jour** (`backup.sh`) : une base migrée n'est plus lue par une version plus ancienne (section 6, « En cas d'échec »).
+- Migrations 056 à 063, appliquées au démarrage, non destructives : contrôles de l'enveloppe et de la vente par branche, mode d'affichage du compte, tables de la connexion entre PlanerSource. Seule la 057 réécrit une valeur, sans effet visible : le mode d'une assignation sans imputation automatique, que l'application ne lit pas. Rien à changer dans `.env`.
+- **Motifs d'absence** (D-531) : les chefs de projet et les leaders ne lisent plus le motif des absences d'autrui, seulement « • ». Seuls la personne et l'administrateur le lisent.
+- **Saisies désormais refusées** : une boucle de dépendances qui passe par une activité parente (D-521, seul le calcul la refusait avant) ; un délai de dépendance hors de -3650 à 3650 jours (D-537) ; du reste à faire sur une activité close (D-532). Ce qui est déjà en base n'est pas modifié ; un délai hors bornes est à corriger à la prochaine saisie.
+- **Charge globale et détail** (D-516 à D-518) : une activité parente en « Charge d'équipe » porte une charge globale ; le détail est planifié d'abord, le « Reste à détailler » ensuite ; un dépassement est signalé, jamais bloqué.
+- **Connexion entre PlanerSource** (D-533 à D-537), dans « Paramètres », administrateur : lire les projets, jalons, dates et charges d'une autre installation, chaque nuit ou par « Actualiser ». Inactive tant que rien n'y est déclaré. L'installation lue doit être en HTTPS avec un certificat valide, et dans cette version. Le jeton est chiffré avec `SESSION_SECRET` : si ce secret change, le ressaisir. Pas encore essayée entre deux installations réelles (docs/recette.md).
+- Pilotage : onglet « Occupation », projets de niveau 1 et 2 dans « Sur mesure » (D-527) ; bilan comparé à la situation en direct (D-522).
+- Une activité vendue peut être détaillée (D-523) ; code de projet facultatif, mode d'affichage suivi d'un poste à l'autre (D-524) ; code d'imputation dans la feuille de temps, et en dernière colonne de l'export des imputations (D-526).
+
 ### Notes de mise à jour 1.25.0, compte de base limité (D-506)
 
 - Mise à jour par la commande habituelle ; rien à changer dans `.env`. Le conteneur `db` n'est pas recréé, aucune donnée n'est modifiée. Sauvegarde recommandée avant (`backup.sh`).
@@ -628,6 +639,8 @@ Mise à jour sans Docker : sauvegarde préalable (section 6 pour le principe, `s
 - **Connexion acceptée puis retour à l'écran de connexion** : `COOKIE_SECURE=1` alors que l'accès se fait en HTTP. Passer par l'adresse HTTPS, ou mettre `COOKIE_SECURE=0`.
 - **Page blanche ou ancienne version après mise à jour** : recharger la page sans cache (Ctrl+Maj+R).
 - **Connexion refusée après plusieurs échecs (429)** : attendre la fin de la fenêtre indiquée. Les compteurs de tentatives de connexion sont gardés en mémoire et remis à zéro au redémarrage de l'application.
+- **Autre PlanerSource « injoignable »** : le serveur doit pouvoir sortir en HTTPS vers elle. Certificat d'une autorité interne : donner le fichier de cette autorité à Node par `NODE_EXTRA_CA_CERTS` (chemin lisible par l'application, puis redémarrage). Derrière un reverse proxy, l'en-tête `Authorization` doit être transmis.
+- **« Jeton à ressaisir »** : `SESSION_SECRET` a changé ; il chiffre les jetons des autres instances. Les saisir de nouveau dans Paramètres.
 
 ## 10. Jeux de démonstration (développement seulement)
 

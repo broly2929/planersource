@@ -27,7 +27,7 @@ export interface AssignationCote {
   charge: number;
 }
 
-/** Un côté de la comparaison : projets dans l'ordre de l'arborescence, éléments, assignations des feuilles. */
+/** Un côté de la comparaison : projets dans l'ordre de l'arborescence, éléments, assignations. */
 export interface Cote {
   projets: ProjetCote[];
   elements: ElementCote[];
@@ -121,7 +121,10 @@ interface Mesure {
   fin: string | null;
 }
 
-/** Charge de chaque élément d'un côté : feuille = somme de ses assignations ; parente = somme de ses feuilles. */
+/**
+ * Charge de chaque élément d'un côté : ses assignations et celles de sa descendance, chacune une fois (seule une enveloppe
+ * en porte au-dessus d'une feuille, D-517).
+ */
 function mesures(cote: Cote): Map<number, Mesure> {
   const enfants = new Map<number, number[]>();
   for (const e of cote.elements) {
@@ -134,29 +137,15 @@ function mesures(cote: Cote): Map<number, Mesure> {
   }
   const parId = new Map(cote.elements.map((e) => [e.element_id, e]));
   const charge = (id: number): number => {
-    const fils = enfants.get(id);
-    if (!fils || fils.length === 0) return assigne.get(id) ?? 0;
-    return fils.filter((f) => parId.get(f)?.type === 'activite').reduce((s, f) => s + charge(f), 0);
+    return (enfants.get(id) ?? [])
+      .filter((f) => parId.get(f)?.type === 'activite')
+      .reduce((s, f) => s + charge(f), assigne.get(id) ?? 0);
   };
   return new Map(
     cote.elements.map((e) => [
       e.element_id,
       { charge: e.type === 'jalon' ? null : charge(e.element_id), fin: e.fin },
     ]),
-  );
-}
-
-/** Feuilles d'un côté : activités sans enfant activité. */
-function feuilles(cote: Cote): Set<number> {
-  const parents = new Set(
-    cote.elements
-      .filter((e) => e.type === 'activite' && e.parent_id !== null)
-      .map((e) => e.parent_id!),
-  );
-  return new Set(
-    cote.elements
-      .filter((e) => e.type === 'activite' && !parents.has(e.element_id))
-      .map((e) => e.element_id),
   );
 }
 
@@ -205,8 +194,6 @@ export function calculerEcarts({
 }): Ecarts {
   const mesRef = mesures(reference);
   const mesAct = mesures(actuel);
-  const feuillesRef = feuilles(reference);
-  const feuillesAct = feuilles(actuel);
   const refParId = new Map(reference.elements.map((e) => [e.element_id, e]));
   const actParId = new Map(actuel.elements.map((e) => [e.element_id, e]));
   const projetsAct = new Set(actuel.projets.map((p) => p.projet_id));
@@ -242,11 +229,12 @@ export function calculerEcarts({
     });
     const dansRef = projetsRef.has(p.projet_id);
     const dansAct = projetsAct.has(p.projet_id);
-    const cote = (c: Cote, mes: Map<number, Mesure>, fs: Set<number>): Mesure => {
+    const cote = (c: Cote, mes: Map<number, Mesure>): Mesure => {
       const siens = c.elements.filter((e) => e.projet_id === p.projet_id);
       return {
+        // racines du projet : chacune somme déjà sa descendance
         charge: siens
-          .filter((e) => fs.has(e.element_id))
+          .filter((e) => e.parent_id === null)
           .reduce((s, e) => s + (mes.get(e.element_id)!.charge ?? 0), 0),
         fin: plusTardive(siens.map((e) => e.fin)),
       };
@@ -257,8 +245,8 @@ export function calculerEcarts({
       nom: p.nom,
       etat: dansRef && dansAct ? 'commune' : dansAct ? 'nouvelle' : 'retiree',
       ...valeurs(
-        dansRef ? cote(reference, mesRef, feuillesRef) : null,
-        dansAct ? cote(actuel, mesAct, feuillesAct) : null,
+        dansRef ? cote(reference, mesRef) : null,
+        dansAct ? cote(actuel, mesAct) : null,
         calendrier,
       ),
       elements,

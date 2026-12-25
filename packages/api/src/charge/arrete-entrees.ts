@@ -3,7 +3,7 @@
  * Module PUR et SANS DÉPENDANCE (comme `tableau.ts`) : importé par l'API (export du tableau de l'arrêté) et par le
  * front (onglet « Arrêtés »). Aucun accès base, réseau, horloge ni DOM.
  */
-import type { EntreeCharge, EntreeCouts } from './tableau.js';
+import type { EntreeCharge, EntreeCouts, VenteBranche } from './tableau.js';
 
 export interface ResumeArrete {
   id: number;
@@ -51,6 +51,8 @@ export interface LectureArrete {
     debut_planifie: string | null;
     fin_planifiee: string | null;
     charge_vendue: number | null;
+    /** Vente de la branche d'une activité vendue et détaillée (D-523) ; absente sinon. */
+    vente_branche?: VenteBranche | undefined;
   }[];
   disponibles: { ressource_id: number; mois: string; disponible: number }[];
   lignes: {

@@ -54,11 +54,11 @@ describe('corrections-1, contraste des couleurs de la grille (point 26)', () => 
     return (haut! + 0.05) / (bas! + 0.05);
   };
 
-  it('COR-8-r1 : chaque couple jeton de fond et texte blanc (texte-inverse, valeur claire) employé par la grille atteint 4,5', () => {
+  it('COR-8-r2 : chaque couple jeton de fond et texte blanc (texte-inverse, valeur claire) employé par la grille atteint 4,5', () => {
     const css = readFileSync(join(SRC, 'index.css'), 'utf8');
     const grille = readFileSync(join(SRC, 'screens/GrilleAbsences.tsx'), 'utf8');
     const jetons = [...grille.matchAll(/bg-([a-z-]+) text-texte-inverse/g)].map((m) => m[1]!);
-    expect([...new Set(jetons)].sort()).toEqual(['accent', 'success', 'warning']);
+    expect([...new Set(jetons)].sort()).toEqual(['accent', 'success', 'texte-aide', 'warning']);
     for (const jeton of new Set(jetons)) {
       const valeur = new RegExp(`--color-${jeton}:\\s*(#[0-9a-fA-F]{6});`).exec(css)?.[1];
       expect(valeur, `jeton ${jeton}`).toBeDefined();

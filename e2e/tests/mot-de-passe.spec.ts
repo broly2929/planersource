@@ -67,6 +67,7 @@ test('E2E-678 : case cochée dans « Modifier <nom> » → page « Changez votre
 
   // Reconnexion : l'ancien mot de passe est refusé, le nouveau accepté.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await seConnecter(page, email, MOT_DE_PASSE);
   await expect(page).toHaveURL(/\/connexion/);
   await expect(page.getByRole('link', { name: 'Accueil', exact: true })).toHaveCount(0);
@@ -128,6 +129,7 @@ test('E2E-679-r1 : « Changer mon mot de passe » depuis la barre latérale : co
   await expect(page.getByText('Mot de passe changé.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await seConnecter(page, email, NOUVEAU);
   await expect(page).toHaveURL('/');
 });

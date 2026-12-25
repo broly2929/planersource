@@ -76,7 +76,7 @@ export const SQL_SEMAINE_VALIDEE = `EXISTS (
 /**
  * Jours à calculer (points 33 et 34, D-419), en CTE : `calc (id, jour, cs)`, charge du jour en centièmes. `$1` : date du
  * jour ; ressource active et jour dans les dates d'affectation au projet seulement (D-419, même règle que le moteur
- * §5.4 : date absente = pas de borne) ; `$2` à `$6` : la portée (assignations, ressources, projets, projets et sous-projets, activités ; null = pas de critère). `aujourdhuiSeul` :
+ * §5.4 : date absente = pas de borne), hors semaine validée pour le projet (SEC-179, D-519) ; `$2` à `$6` : la portée (assignations, ressources, projets, projets et sous-projets, activités ; null = pas de critère). `aujourdhuiSeul` :
  * le seul jour J (s'il est dans la fenêtre) ; sinon les seuls jours sans imputation de l'assignation.
  */
 function sqlCalcul(aujourdhuiSeul: boolean): string {
@@ -115,6 +115,9 @@ function sqlCalcul(aujourdhuiSeul: boolean): string {
          AND extract(isodow FROM d)::smallint = ANY (t.jours_travailles)
          AND NOT EXISTS (SELECT 1 FROM calendrier_ferie cf
                           WHERE cf.calendrier_id = t.calendrier_id AND cf.jour = d::date)
+         AND NOT EXISTS (SELECT 1 FROM feuille_temps f JOIN validation_feuille v ON v.feuille_id = f.id
+                          WHERE f.ressource_id = t.ressource_id AND f.lundi = date_trunc('week', d)::date
+                            AND v.projet_id = t.projet_id)
          ${
            aujourdhuiSeul
              ? ''

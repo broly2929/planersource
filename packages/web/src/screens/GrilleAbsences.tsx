@@ -10,7 +10,9 @@ import {
   casesRessource,
   choixRessource,
   enteteJours,
+  LETTRE_MASQUEE,
   LETTRE_MOTIF,
+  lettreAbsence,
   libelleCase,
   libelleCaseNonModifiable,
   lignesVisibles,
@@ -26,7 +28,7 @@ import {
   type LigneGrille,
 } from '../absences/grille';
 import { formaterJour } from '../dates';
-import { type Absence, type Motif } from '../absences/logique';
+import { type AbsenceLue, type Motif } from '../absences/logique';
 import { useAuth } from '../auth';
 import { Button } from '../components/Button';
 import { Confirmation } from '../components/Confirmation';
@@ -50,6 +52,10 @@ const COULEUR_MOTIF: Record<Motif, string> = {
   formation: 'bg-success text-texte-inverse',
   autre: 'bg-warning text-texte-inverse',
 };
+/** Motif masqué (D-531) : teinte neutre, distincte des trois motifs et des jours non travaillés. */
+const COULEUR_MASQUEE = 'bg-texte-aide text-texte-inverse';
+const couleurAbsence = (a: AbsenceLue): string =>
+  a.motif ? COULEUR_MOTIF[a.motif] : COULEUR_MASQUEE;
 const NOM_MOTIF: Record<Motif, string> = {
   conge: t('Congé'),
   formation: t('Formation'),
@@ -61,7 +67,8 @@ const CASE = 'flex h-8 items-center justify-center text-petit font-semibold';
 const valeurEquipe = (e: FiltreEquipe): string => (e === 'toutes' ? '' : String(e));
 
 type Dialogue =
-  { type: 'creation'; ressource: number; debut?: string } | { type: 'edition'; absence: Absence };
+  | { type: 'creation'; ressource: number; debut?: string }
+  | { type: 'edition'; absence: AbsenceLue };
 
 /** Onglet « Absences » en grille mensuelle (D-280, SPEC §4 points 25 à 29). */
 export function GrilleAbsences() {
@@ -69,6 +76,8 @@ export function GrilleAbsences() {
   const moi = etat.statut === 'connecte' ? Number(etat.user.id) : null;
   // Rôle ressource (D-342 point 4) : sa seule ligne, sans listes « Équipe » ni « Ressource » ; paramètres d'adresse ignorés.
   const seule = etat.statut === 'connecte' && !litProjets(etat.user.role);
+  // Motif des absences d'autrui masqué (D-531) : lu par l'administrateur seulement.
+  const masquee = !seule && etat.statut === 'connecte' && etat.user.role !== 'administrateur';
   const recherche = useSearch();
   const semaine = recherche.get('semaine');
   const analyse = parametresGrille(recherche, moisDe(aujourdhuiLocal()));
@@ -77,9 +86,9 @@ export function GrilleAbsences() {
   const ressourceParam = seule ? null : analyse.ressource;
   const { du, au } = bornesMois(mois);
   const [grille, rechargerGrille] = useListe<LigneGrille[]>(`/api/absences/grille?mois=${mois}`);
-  const [absences, rechargerAbsences] = useListe<Absence[]>(`/api/absences?du=${du}&au=${au}`);
+  const [absences, rechargerAbsences] = useListe<AbsenceLue[]>(`/api/absences?du=${du}&au=${au}`);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
-  const [suppression, setSuppression] = useState<Absence | null>(null);
+  const [suppression, setSuppression] = useState<AbsenceLue | null>(null);
 
   const lignes = grille.statut === 'ok' ? grille.donnees : [];
   const { ressource, corrigee } = choixRessource(lignes, equipe, ressourceParam);
@@ -91,7 +100,7 @@ export function GrilleAbsences() {
   const ecrivables = lignes.filter((l) => l.peut_ecrire);
 
   const parRessource = useMemo(() => {
-    const m = new Map<number, Absence[]>();
+    const m = new Map<number, AbsenceLue[]>();
     if (absences.statut === 'ok')
       for (const a of absences.donnees)
         m.set(a.ressource_id, [...(m.get(a.ressource_id) ?? []), a]);
@@ -205,7 +214,7 @@ export function GrilleAbsences() {
                 onCreer={(r, debut) => setDialogue({ type: 'creation', ressource: r, debut })}
                 onModifier={(absence) => setDialogue({ type: 'edition', absence })}
               />
-              <Legende />
+              <Legende masquee={masquee} />
             </>
           )}
         </div>
@@ -296,9 +305,9 @@ function Tableau({
 }: {
   mois: string;
   lignes: LigneGrille[];
-  parRessource: Map<number, Absence[]>;
+  parRessource: Map<number, AbsenceLue[]>;
   onCreer: (ressource: number, jour: string) => void;
-  onModifier: (absence: Absence) => void;
+  onModifier: (absence: AbsenceLue) => void;
 }) {
   const jours = enteteJours(mois);
   return (
@@ -360,21 +369,21 @@ function Cellule({
   ligne: LigneGrille;
   c: CaseJour;
   onCreer: (ressource: number, jour: string) => void;
-  onModifier: (absence: Absence) => void;
+  onModifier: (absence: AbsenceLue) => void;
 }) {
-  const demis: { absence: Absence; portion: 'matin' | 'apres_midi' }[] = [];
+  const demis: { absence: AbsenceLue; portion: 'matin' | 'apres_midi' }[] = [];
   if (c.matin) demis.push({ absence: c.matin, portion: 'matin' });
   if (c.apresMidi) demis.push({ absence: c.apresMidi, portion: 'apres_midi' });
   const vide = !c.journee && demis.length === 0;
   const elementAbsence = (
-    absence: Absence,
+    absence: AbsenceLue,
     portion: 'journee' | 'matin' | 'apres_midi',
     largeur: string,
   ) => {
     const libelle = ligne.peut_ecrire
       ? libelleCase(ligne.nom, absence, c.jour)
       : libelleCaseNonModifiable(ligne.nom, absence, c.jour);
-    const commun = `${CASE} ${largeur} ${COULEUR_MOTIF[absence.motif]}`;
+    const commun = `${CASE} ${largeur} ${couleurAbsence(absence)}`;
     return ligne.peut_ecrire ? (
       <button
         key={portion}
@@ -385,7 +394,7 @@ function Cellule({
         onClick={() => onModifier(absence)}
         className={`${commun} hover:brightness-90`}
       >
-        {LETTRE_MOTIF[absence.motif]}
+        {lettreAbsence(absence)}
       </button>
     ) : (
       <span
@@ -396,7 +405,7 @@ function Cellule({
         title={libelle}
         className={commun}
       >
-        {LETTRE_MOTIF[absence.motif]}
+        {lettreAbsence(absence)}
       </span>
     );
   };
@@ -424,7 +433,7 @@ function Cellule({
   );
 }
 
-function Legende() {
+function Legende({ masquee }: { masquee: boolean }) {
   const motifs: Motif[] = ['conge', 'formation', 'autre'];
   return (
     <ul
@@ -442,6 +451,17 @@ function Legende() {
           {NOM_MOTIF[m]}
         </li>
       ))}
+      {masquee && (
+        <li className="flex items-center gap-1">
+          <span
+            aria-hidden
+            className={`flex size-6 items-center justify-center rounded-ui text-petit font-semibold ${COULEUR_MASQUEE}`}
+          >
+            {LETTRE_MASQUEE}
+          </span>
+          {t('Absence, motif masqué')}
+        </li>
+      )}
       <li className="flex items-center gap-1">
         <span
           aria-hidden

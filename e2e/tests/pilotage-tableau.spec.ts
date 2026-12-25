@@ -273,6 +273,7 @@ test('E2E-905-r1 : le choix de colonnes est gardé par compte et par regroupemen
   expect((await entetes(page)).slice(0, 2)).toEqual(['Ressource', 'Équipe']);
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await loginAsAdmin(page);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(table(page)).toBeVisible();
@@ -287,6 +288,7 @@ test('E2E-905-r1 : le choix de colonnes est gardé par compte et par regroupemen
 
   // Un autre compte : défaut du regroupement.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, `chef-${s}@tb.test`);
   await page.goto(`${ADRESSE}&affichage=charge&regroupement=projet`);
   await expect(table(page)).toBeVisible();
@@ -367,6 +369,7 @@ test('E2E-907-r2 : anciennes adresses : onglet=couts devient charge + Coût, `vu
   ]);
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, `leader-${s}@tb.test`);
   await page.goto('/pilotage?onglet=couts&debut=2027-01');
   await expect(page).toHaveURL(/affichage=charge&regroupement=ressource$/);

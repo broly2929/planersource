@@ -1,3 +1,4 @@
+import { NOM_MAX } from '../../champsActivite';
 import { t } from '../../langue';
 import { useState } from 'react';
 import { api } from '../../api';
@@ -89,7 +90,13 @@ function Formulaire({
       cible="projet"
     >
       <Field label={t('Code')} required value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
       <ChampDate
         label={p.est_modele ? t('Date de début') : t('Pas avant le')}
         required

@@ -144,4 +144,37 @@ describe('FDUR, dates d’affectation (SPEC §5.6 « FDUR », D-492)', () => {
     pose(s, 1, { 4: 100, 5: 100 });
     expect(s.avertissements).toEqual([{ code: 'reste_non_pose', assignationId: 1, reste: 300 }]);
   });
+
+  it('FDUR-25 : réel le 04/01, D0 05/01, affectation jusqu’au 08/01 : 1 j/jour du 05 au 08/01', () => {
+    const s = calculer(
+      entree({
+        d0: J(5),
+        taches: [FDUR(1, 5, 10, {}, AVEC)],
+        travailReel: reel04,
+        projets: [projet(1, { affectations: [{ ressourceId: ALICE, taux: 10000, fin: J(8) }] })],
+      }),
+    );
+    pose(s, 1, { 5: 100, 6: 100, 7: 100, 8: 100 });
+    dates(s, 1, 4, 8, []);
+    expect(s.avertissements).toEqual([]);
+  });
+
+  it('FDUR-26 : fenêtre calée par un lien FF, affectation jusqu’au 07/01 : 1 j les 06 et 07/01', () => {
+    const s = calculer(
+      entree({
+        taches: [FDUR(1, 2, 3), tache(2, BOB, 5)],
+        dependances: [dep(2, 1, 'FF')],
+        projets: [
+          projet(1, {
+            affectations: [
+              { ressourceId: ALICE, taux: 10000, fin: J(7) },
+              { ressourceId: BOB, taux: 10000 },
+            ],
+          }),
+        ],
+      }),
+    );
+    pose(s, 1, { 6: 100, 7: 100 });
+    expect(s.avertissements).toEqual([]);
+  });
 });

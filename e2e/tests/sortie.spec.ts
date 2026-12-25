@@ -268,6 +268,7 @@ test('E2E-408 : rechargement avec une modification : dialogue beforeunload du na
 
   // Planning manuel.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, m.emailChef);
   await page.goto(URL_PM(m));
   const c = page.getByRole('checkbox', { name: libelleCase(m.nomAlice, 5, 'janvier', 'matin') });

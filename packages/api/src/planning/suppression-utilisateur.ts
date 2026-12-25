@@ -98,7 +98,7 @@ export async function supprimerUtilisateur(
     await db.query(
       `UPDATE utilisateur
           SET supprime_le = now(), actif = false, login = NULL, email = NULL, mot_de_passe_hash = NULL,
-              langue = NULL
+              langue = NULL, mode_affichage = NULL
         WHERE id = $1`,
       [id],
     );

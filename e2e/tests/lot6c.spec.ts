@@ -176,13 +176,16 @@ test('E2E-358-r9 : parcours complet à l’écran (administrateur seul) : charge
   });
 });
 
-test('E2E-359-r1 : dialogue d’activité : champ « Charge vendue (j) » (création, modification), absent pour un parent ; invalide : aria-invalid, message, enregistrement désactivé ; envoyée seulement si changée', async ({
+test('E2E-359-r2 : dialogue d’activité : champ « Charge vendue (j) » (création, modification), absent d’un parent dont le vendu vient de ses sous-activités (D-523) ; invalide : aria-invalid, message, enregistrement désactivé ; envoyée seulement si changée', async ({
   page,
   request,
 }) => {
   const m = await monde3b(request, 'E2E359', []);
   const parent = await activiteAvec(request, m.projet.id, 'Parent 359');
-  await activiteAvec(request, m.projet.id, 'Enfant 359', { parent_id: parent.id });
+  await activiteAvec(request, m.projet.id, 'Enfant 359', {
+    parent_id: parent.id,
+    charge_vendue: 2,
+  });
   const feuille = await activiteAvec(request, m.projet.id, 'Feuille 359', { charge_vendue: 4 });
   const patchs: Record<string, unknown>[] = [];
   page.on('request', (r) => {
@@ -211,7 +214,7 @@ test('E2E-359-r1 : dialogue d’activité : champ « Charge vendue (j) » (créa
   const apresCreation = (await lireElements(page, m.projet.id)).elements;
   expect(apresCreation.find((e) => e.nom === 'Créée 359')).toMatchObject({ charge_vendue: 6.5 });
 
-  // Activité parente : pas de champ.
+  // Vendu porté par la sous-activité : pas de champ.
   await page.getByRole('button', { name: 'Parent 359', exact: true }).click();
   const dialogueParent = page.getByRole('dialog', { name: 'Modifier l’activité' });
   await expect(dialogueParent.getByLabel('Nom', { exact: true })).toHaveValue('Parent 359');
@@ -274,13 +277,12 @@ test('E2E-360 : dialogue de jalon : champ « Date client » (modification), enre
   );
 });
 
-test('E2E-361-r3 : refus : sous-activité sous une activité vendue (écran) et 422 activite_parente (intercepté) : texte exact, dialogue ouvert, rien créé', async ({
+test('E2E-361-r4 : refus : sous-activité vendue sous une activité vendue (D-523) : texte exact, dialogue ouvert, rien créé', async ({
   page,
   request,
 }) => {
   const m = await monde3b(request, 'E2E361', []);
   await activiteAvec(request, m.projet.id, 'Vendue 361', { charge_vendue: 5 });
-  const libre = await activiteAvec(request, m.projet.id, 'Libre 361');
   await connecterAvec(page, m.emailChef);
   await ouvrirPlanning(page, m.projet.id);
   const avant = (await lireElements(page, m.projet.id)).elements.length;
@@ -291,37 +293,16 @@ test('E2E-361-r3 : refus : sous-activité sous une activité vendue (écran) et 
   // la lecture ne fixe pas la référence de la garde (D-188 (10) b).
   await expect(dialogue.getByLabel('Activité parente', { exact: true })).toBeVisible();
   await dialogue.getByLabel('Nom').fill('Enfant refusé');
+  await dialogue.getByLabel('Charge vendue (j)').fill('2');
   await dialogue.getByRole('button', { name: 'Créer' }).click();
   await expect(
     dialogue.getByText(
-      'Cette activité porte une charge vendue : elle ne peut pas recevoir d’enfant.',
+      'Une seule charge vendue par branche : une activité parente ou une sous-activité en porte déjà une.',
     ),
   ).toBeVisible();
   await expect(dialogue).toBeVisible();
   expect((await lireElements(page, m.projet.id)).elements).toHaveLength(avant);
   await fermerEnAbandonnant(page, dialogue);
-
-  await page.route(`**/api/activites/${libre.id}`, (route) =>
-    route.request().method() === 'PATCH'
-      ? route.fulfill({
-          status: 422,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            erreur: 'Règle de planning non respectée',
-            code: 'activite_parente',
-          }),
-        })
-      : route.continue(),
-  );
-  await page.getByRole('button', { name: 'Libre 361', exact: true }).click();
-  const modif = page.getByRole('dialog', { name: 'Modifier l’activité' });
-  await modif.getByRole('tab', { name: 'Charge', exact: true }).click();
-  await modif.getByLabel('Charge vendue (j)').fill('2');
-  await modif.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(
-    modif.getByText('Une activité parente ne porte pas de charge vendue.'),
-  ).toBeVisible();
-  await expect(modif).toBeVisible();
 });
 
 test('E2E-362-r7 : Gantt du projet (administrateur) : colonnes « Vendu » et « Marge » après « Charge », marge négative en couleur flag, « — », parent = somme, jalon vide, région « Totaux du projet »', async ({

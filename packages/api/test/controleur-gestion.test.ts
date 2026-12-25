@@ -488,6 +488,7 @@ describe('Lot controleur-4 : aucune écriture (SPEC §2, D-513 point 6)', () => 
     'POST /api/auth/logout',
     'POST /api/auth/mot-de-passe',
     'PATCH /api/auth/langue',
+    'PATCH /api/auth/mode',
     'POST /api/modeles-vue',
     'PATCH /api/modeles-vue/:id',
     'DELETE /api/modeles-vue/:id',
@@ -510,7 +511,7 @@ describe('Lot controleur-4 : aucune écriture (SPEC §2, D-513 point 6)', () => 
     return [...trouvees];
   }
 
-  it('CTG-26-r2 : chaque route d’écriture, avec de vrais identifiants : refus, base inchangée', async () => {
+  it('CTG-26-r4 : chaque route d’écriture, avec de vrais identifiants : refus, base inchangée', async () => {
     const m = await monde(ctx);
     const cree = async (adresse: string, corpsC: Corps) => {
       const res = await appel(ctx, m.admin).post(adresse, corpsC);
@@ -549,7 +550,20 @@ describe('Lot controleur-4 : aucune écriture (SPEC §2, D-513 point 6)', () => 
       }),
       'champs-libres': await cree('/api/champs-libres', { nom: 'Badge' }),
       arretes: await cree('/api/arretes', { nom: 'Bilan A', date_arrete: '2027-01-15' }),
+      // connexion entre instances (SPEC §14)
+      'jetons-instance': await un(
+        `INSERT INTO jeton_instance (nom, jeton_hash, expire_le) VALUES ('B', repeat('a', 64), '2027-12-31')
+         RETURNING id`,
+      ),
+      'instances-distantes': await un(
+        `INSERT INTO instance_distante (nom, adresse, jeton_chiffre)
+         VALUES ('A', 'https://a.example.test', 'x') RETURNING id`,
+      ),
     };
+    ids['liens-distants'] = await un(
+      `INSERT INTO lien_distant (element_id, nature, instance_id, distant_id)
+       VALUES (${m.fp.id}, 'jalon', ${ids['instances-distantes']!}, 1) RETURNING id`,
+    );
     const corpsDe: Record<string, Corps> = {
       'POST /api/absences': {
         ressource_id: m.alice.id,
@@ -599,7 +613,7 @@ describe('Lot controleur-4 : aucune écriture (SPEC §2, D-513 point 6)', () => 
 describe('Lot controleur-4 : absences et bilans (SPEC §2, D-513 points 1 et 8)', () => {
   const ctx = useTestApp(() => JOUR);
 
-  it('CTG-27 : absences d’autrui sans motif ; les siennes avec ; administrateur et chef : inchangés', async () => {
+  it('CTG-27-r1 : absences d’autrui sans motif ; les siennes avec ; administrateur avec, chef sans (D-531)', async () => {
     const m = await monde(ctx);
     await ctx.pool.query('UPDATE utilisateur SET est_ressource = true WHERE id = $1', [m.k.id]);
     for (const [id, motif] of [
@@ -630,7 +644,8 @@ describe('Lot controleur-4 : absences et bilans (SPEC §2, D-513 points 1 et 8)'
         qui,
         `/api/absences?ressource_id=${m.alice.id}&du=2027-01-01&au=2027-12-31`,
       );
-      expect(autres[0]).toHaveProperty('motif', 'conge');
+      if (qui === m.admin) expect(autres[0]).toHaveProperty('motif', 'conge');
+      else expect(autres[0]).not.toHaveProperty('motif');
     }
   });
 

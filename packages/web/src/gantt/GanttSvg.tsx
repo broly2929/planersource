@@ -39,8 +39,17 @@ import {
 import { verrou } from './verrou';
 import { attributsSansRessource } from './sansRessource';
 import { nomsBornes, titreBarre, traitsBornes } from './bornes';
+import type { Enveloppe } from '../enveloppe';
 import { useCouleursPerso } from '../parametres';
-import { formaterEcartClient, infoClient, libelleInitiales, nomBarre, nomJalon } from './libelles';
+import {
+  avancementPart,
+  formaterEcartClient,
+  infoClient,
+  libelleInitiales,
+  nomBarre,
+  nomJalon,
+  nomPart,
+} from './libelles';
 
 /** Assignation d'une feuille, lue par GET /api/projets/:id/gantt (D-238 (a)). */
 export interface AssignationGantt {
@@ -97,6 +106,8 @@ export interface ElementGantt {
   engagement_depasse?: boolean;
   /** Planning d'une ressource (lot 6e, D-157 (6)) : barre pleine, accent ou grise (ligne masquée). */
   plein?: 'accent' | 'gris';
+  /** Activité parente « Charge d'équipe » dont le détail est pris sur la charge commune (D-517, D-518). */
+  enveloppe?: Enveloppe;
   /** Aucune assignation sur l'activité ni ses sous-activités (D-316) ; jamais pour un jalon. */
   sans_ressource?: boolean;
 }
@@ -119,16 +130,23 @@ export interface SousProjetGantt {
   sans_ressource?: boolean;
 }
 
-/** Ligne du Gantt : élément du projet ou synthèse d'un sous-projet (après les éléments). */
+/**
+ * Ligne du Gantt : élément du projet (`repliee`, posé pour une enveloppe dans le Gantt d'un projet : vrai si elle est
+ * repliée en une seule barre, faux si elle est dépliée), part non détaillée d'une enveloppe dépliée (`element` = l'enveloppe, D-518), ou synthèse d'un sous-projet (après les éléments).
+ */
 export type LigneGantt =
-  | { genre: 'element'; element: ElementGantt }
+  | { genre: 'element'; element: ElementGantt; repliee?: boolean }
+  | { genre: 'part'; element: ElementGantt }
   | { genre: 'sous-projet'; sousProjet: SousProjetGantt };
 
 /** Ligne du diagramme : ligne de Gantt, ou ligne vide (message du tableau, garde l'alignement). */
 export type LigneSvg = LigneGantt | { genre: 'vide'; cle: string };
 
-const cleLigne = (l: LigneSvg) =>
-  l.genre === 'element' ? `e${l.element.id}` : l.genre === 'vide' ? l.cle : `p${l.sousProjet.id}`;
+export const cleLigne = (l: LigneSvg): string => {
+  if (l.genre === 'element') return `e${l.element.id}`;
+  if (l.genre === 'part') return `part-${l.element.id}`;
+  return l.genre === 'vide' ? l.cle : `p${l.sousProjet.id}`;
+};
 
 /** Ligne sans ressource (D-316) : fond de ligne du calendrier ; un jalon n'est jamais sans ressource. */
 const sansRessourceSvg = (l: LigneSvg): boolean =>
@@ -146,7 +164,7 @@ const cleFond = (l: LigneSvg): string =>
     ? `element-${l.element.id}`
     : l.genre === 'sous-projet'
       ? `projet-${l.sousProjet.id}`
-      : l.cle;
+      : cleLigne(l);
 
 /** Hauteur (px) de chacun des deux niveaux d'en-tête. */
 const HAUTEUR_ENTETE = HAUTEUR_LIGNE;
@@ -162,6 +180,10 @@ export function datesLigne(l: LigneSvg): { debut: string; fin: string } | null {
     return d && f ? { debut: d, fin: f } : null;
   }
   const e = l.element;
+  if (l.genre === 'part') {
+    const { debut = null, fin = null } = e.enveloppe ?? {};
+    return debut && fin ? { debut, fin } : null;
+  }
   if (e.type === 'jalon')
     return e.date_planifiee ? { debut: e.date_planifiee, fin: e.date_planifiee } : null;
   return e.debut_planifie && e.fin_planifiee
@@ -234,7 +256,38 @@ function Barre({
   }
 
   const e = ligne.element;
-  const retard = e.drapeaux.includes('retard');
+  if (ligne.genre === 'part') {
+    const { charge_reelle: reel = 0, reste_a_faire: reste = 0 } = e.enveloppe ?? {};
+    const y = centre - HAUTEUR_BARRE / 2;
+    return (
+      <>
+        <rect
+          data-part-element={e.id}
+          data-type="part"
+          data-debut={dates.debut}
+          data-fin={dates.fin}
+          role="img"
+          aria-label={nomBarre(nomPart(e.nom), dates.debut, dates.fin, [])}
+          x={x}
+          y={y}
+          width={largeur}
+          height={HAUTEUR_BARRE}
+          strokeDasharray="4 3"
+          className={`fill-surface ${perso ? 'stroke-barre-gantt' : 'stroke-accent'}`}
+        />
+        <rect
+          aria-hidden
+          x={x}
+          y={y}
+          width={partAvancement(largeur, avancementPart(reel, reste))}
+          height={HAUTEUR_BARRE}
+          className={`${perso ? 'fill-barre-gantt' : 'fill-accent'} pointer-events-none`}
+        />
+      </>
+    );
+  }
+  // D-518 : une enveloppe dépassée se voit sans la colonne « Drapeaux »
+  const retard = e.drapeaux.includes('retard') || e.drapeaux.includes('depassement_enveloppe');
   const attributs = {
     'data-element-id': e.id,
     'data-debut': dates.debut,
@@ -259,7 +312,7 @@ function Barre({
 
   const nom = nomBarre(e.nom, dates.debut, dates.fin, e.drapeaux, bornes);
   const titre = titreBarre(e);
-  if (e.est_parent) {
+  if (e.est_parent && !ligne.repliee) {
     return (
       <rect
         {...attributs}
@@ -1091,19 +1144,23 @@ export function GanttSvg({
 
         {initiales &&
           lignes.map((l, i) => {
-            if (l.genre !== 'element' || l.element.type !== 'activite') return null;
+            if (l.genre !== 'element' && l.genre !== 'part') return null;
             const e = l.element;
+            if (e.type !== 'activite') return null;
+            // D-518 : enveloppe dépliée, pas d'initiales sur sa barre ; elles vont à sa ligne « Part non détaillée »
+            if (l.genre === 'element' && l.repliee === false) return null;
             const texte = libelleInitiales(e.initiales ?? []);
+            const dates = datesLigne(l);
             const x = positionInitiales(
               plage.debut,
-              e.debut_planifie ?? null,
-              e.fin_planifiee ?? null,
+              dates?.debut ?? null,
+              dates?.fin ?? null,
               zoom,
             );
             if (!texte || x === null) return null;
             return (
               <text
-                key={e.id}
+                key={cleLigne(l)}
                 data-initiales-element={e.id}
                 x={x}
                 y={i * HAUTEUR_LIGNE + CENTRE_BARRE}

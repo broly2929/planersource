@@ -223,12 +223,11 @@ describe('Modèles de projet (lot 1b-A)', () => {
     expect(rowCount).toBe(0);
   });
 
-  it('MOD-14 : POST /api/modeles, corps invalide → 400, code déjà utilisé par un projet → 409 ; base inchangée', async () => {
+  it('MOD-14-r1 : POST /api/modeles, corps invalide → 400, code déjà utilisé par un projet → 409 ; base inchangée', async () => {
     const { admin, chef } = await monde(ctx);
     const ordinaire = await creerProjet(ctx, admin, { chef_id: chef.id });
     await refus(ctx, admin, [
       ['POST', '/api/modeles', 400, { code: '', nom: 'X', date_debut: '2027-01-04' }],
-      ['POST', '/api/modeles', 400, { nom: 'X', date_debut: '2027-01-04' }],
       ['POST', '/api/modeles', 400, { code: 'Z', nom: 'X', date_debut: 'demain' }],
       [
         'POST',

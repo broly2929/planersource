@@ -1,3 +1,4 @@
+import { NOM_MAX } from '../champsActivite';
 import { t } from '../langue';
 import { ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -157,7 +158,13 @@ function FormulaireCalendrier({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-4">
       {erreur && <Notification type="erreur">{erreur}</Notification>}
-      <Field label={t('Nom')} required value={nom} onChange={(e) => setNom(e.target.value)} />
+      <Field
+        label={t('Nom')}
+        required
+        maxLength={NOM_MAX}
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+      />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-semibold text-texte-fort">{t('Jours travaillés')}</legend>
         {JOURS.map((libelle, i) => (

@@ -1,5 +1,6 @@
 import { t } from './langue';
 import type { Langue } from './langue';
+import type { ChoixMode } from './mode';
 import { noterVersionServeur } from './version';
 
 export type Role =
@@ -24,6 +25,8 @@ export interface Utilisateur {
   doit_changer_mot_de_passe: boolean;
   /** Langue choisie (compte connecté seulement, D-470) ; null = langue de l'instance. */
   langue?: Langue | null;
+  /** Mode d'affichage choisi (compte connecté seulement, D-524) ; null = choix du navigateur. */
+  mode?: ChoixMode | null;
 }
 
 export const ROLE_LABELS: Record<Role, string> = {

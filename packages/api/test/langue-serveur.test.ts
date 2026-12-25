@@ -302,7 +302,7 @@ describe('Exports du Pilotage et du bilan en anglais (SPEC §8 point 12 e, f)', 
     );
   });
 
-  it('LNG-12 : export des imputations : en-têtes, statuts, « (deleted) »', async () => {
+  it('LNG-12-r1 : export des imputations : en-têtes, statuts, « (deleted) »', async () => {
     const m = await mondeArretes(ctx);
     await supprimer(ctx, m.alice);
     const lire = async () =>
@@ -310,7 +310,7 @@ describe('Exports du Pilotage et du bilan en anglais (SPEC §8 point 12 e, f)', 
     const francais = lignesDe(await lire());
     await parler(ctx, m.adm, 'en');
     const anglais = lignesDe(await lire());
-    expect(anglais[0]).toBe('Resource;Team;Week;Status;Project;Activity;Day;Work');
+    expect(anglais[0]).toBe('Resource;Team;Week;Status;Project;Activity;Day;Work;Charge code');
     expect(anglais.length).toBe(francais.length);
     const STATUTS: Record<string, string> = {
       Brouillon: 'Draft',

@@ -1,8 +1,30 @@
 import type pg from 'pg';
-import type { Db } from './erreurs.js';
+import { estRejouable, type Db } from './erreurs.js';
 
-/** Exécute `fn` dans une transaction (annulée si `fn` échoue). Les fonctions `creerX(db, …)` n'en ouvrent jamais. */
+/** Essais d'une transaction que la base annule pour en laisser passer une autre (SPEC §8, D-519). */
+const ESSAIS_MAX = 3;
+
+/** Lance `essai` ; annulé par la base (40P01, 40001), le relance après une courte pause, trois essais au plus. */
+async function rejouer<T>(essai: () => Promise<T>): Promise<T> {
+  for (let n = 1; ; n += 1) {
+    try {
+      return await essai();
+    } catch (err) {
+      if (n >= ESSAIS_MAX || !estRejouable(err)) throw err;
+      await new Promise((r) => setTimeout(r, 10 + Math.random() * 40));
+    }
+  }
+}
+
+/**
+ * Exécute `fn` dans une transaction (annulée si `fn` échoue). Les fonctions `creerX(db, …)` n'en ouvrent jamais.
+ * `fn` peut être rejouée depuis le début (D-519) : elle n'écrit qu'en base et n'accumule rien hors d'elle.
+ */
 export async function transaction<T>(pool: pg.Pool, fn: (db: Db) => Promise<T>): Promise<T> {
+  return rejouer(() => unEssai(pool, fn));
+}
+
+async function unEssai<T>(pool: pg.Pool, fn: (db: Db) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -73,19 +95,22 @@ export async function transactionSerialisee<T>(
       throw err;
     }
     verrouPris = true;
-    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
-    try {
-      const resultat = await fn(client);
-      await client.query('COMMIT');
-      return resultat;
-    } catch (err) {
+    // rejouée sous le même verrou (SEC-126) : chaque essai prend un nouvel instantané
+    return await rejouer(async () => {
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
       try {
-        await client.query('ROLLBACK');
-      } catch {
-        detruire = true;
+        const resultat = await fn(client);
+        await client.query('COMMIT');
+        return resultat;
+      } catch (err) {
+        try {
+          await client.query('ROLLBACK');
+        } catch {
+          detruire = true;
+        }
+        throw err;
       }
-      throw err;
-    }
+    });
   } finally {
     if (verrouPris && !detruire) {
       try {

@@ -178,36 +178,24 @@ export { verrouillerGraphe } from './verrou-graphe.js';
 /**
  * Déplacement (§3) : aucune borne ne devient un ancêtre ou un descendant de son activité étalée
  * (422 `borne_invalide`) ; puis aucun cycle (§5.2). Sous le verrou du graphe, comme la pose de borne (D-311) :
- * l'appelant le prend avant l'écriture du déplacement, il est repris ici pour tout appelant. `cycleToujours` : cycle
- * cherché même sans borne ni lien vers un autre projet (déplacement entre projets, D-503).
+ * l'appelant le prend avant l'écriture du déplacement, il est repris ici pour tout appelant.
  */
-export async function controlerDeplacement(
-  db: Db,
-  projetId: number,
-  cycleToujours = false,
-): Promise<void> {
+export async function controlerDeplacement(db: Db, projetId: number): Promise<void> {
   await verrouillerGraphe(db);
   const g = await lireGraphe(db, [projetId]);
   if (g.bornes.some(({ borne, activite }) => lies(g, borne, activite))) {
     throw new RefusBorne('borne_invalide');
   }
-  await chercherCycle(db, projetId, cycleToujours || g.bornes.length > 0, g);
+  await chercherCycle(db, projetId, g);
 }
 
 /**
- * Cycle sur le graphe des projets reliés (§3 Cycles, §5.3) : cherché si le projet a une borne ou des liens
- * vers d'autres projets (SEC-35, D-304 : un cycle entre projets peut passer par l'agrégation d'un parent,
- * que le déclencheur `dependance_controles` ne suit pas) ; sinon le déclencheur suffit (SEC-37 : rien
- * d'autre n'est lu).
+ * Cycle sur le graphe des projets reliés (§3 Cycles, §5.3), toujours cherché (D-521) : une boucle peut passer par
+ * l'agrégation d'une activité parente, que le déclencheur `dependance_controles` ne suit pas, même dans un seul projet
+ * sans borne. `dejaLu` : graphe du projet lu par l'appelant sous le verrou.
  */
-async function chercherCycle(
-  db: Db,
-  projetId: number,
-  bornes: boolean,
-  dejaLu?: Graphe,
-): Promise<void> {
+async function chercherCycle(db: Db, projetId: number, dejaLu?: Graphe): Promise<void> {
   const projets = await projetsRelies(db, projetId);
-  if (!bornes && projets.length === 1) return;
   // projet seul : son graphe déjà lu sous le verrou sert tel quel (D-412 (4))
   const g = projets.length === 1 && dejaLu ? dejaLu : await lireGraphe(db, projets);
   if (aUnCycle(g)) throw new RefusBorne('cycle');
@@ -216,19 +204,11 @@ async function chercherCycle(
 /**
  * Cycle formé par les arcs des bornes et les dépendances (§3 (4), §5.2) : arcs borne → activité,
  * prédécesseur → successeur et ses descendants, enfant → parent (un parent dépend de ses descendants).
- * Cherché si le projet a une borne ou des liens vers d'autres projets (`chercherCycle`) ; sinon le
- * déclencheur `dependance_controles` garde seul son contrôle existant.
  */
 export async function controlerCycle(db: Db, projetId: number): Promise<void> {
   // verrou global gardé (SEC-32, D-304 (2)) : le graphe contrôlé traverse les projets (D-303 (1) (c))
   await verrouillerGraphe(db);
-  const { rows } = await db.query<{ b: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM activite a JOIN element e ON e.id = a.id
-                     WHERE e.projet_id = $1
-                       AND (a.borne_apres_id IS NOT NULL OR a.borne_avant_id IS NOT NULL)) AS b`,
-    [projetId],
-  );
-  await chercherCycle(db, projetId, rows[0]?.b === true);
+  await chercherCycle(db, projetId);
 }
 
 /**

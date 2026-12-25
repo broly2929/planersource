@@ -140,4 +140,12 @@ describe('Chemin des parents dans Pilotage (SPEC point 2)', () => {
     const r = cheminsPilotage(visibles, pdp);
     expect(r.filter((e) => 'chemin' in e)).toHaveLength(2);
   });
+  it('IMW-7 : activité parente déjà affichée (enveloppe, D-518) : pas de ligne grise en double', () => {
+    const visibles = [
+      ligne('p1', 'projet', null),
+      ligne('p1/a10', 'activite', 'p1', 10),
+      ligne('p1/a101', 'activite', 'p1', 101),
+    ];
+    expect(cheminsPilotage(visibles, pdp)).toEqual(visibles);
+  });
 });

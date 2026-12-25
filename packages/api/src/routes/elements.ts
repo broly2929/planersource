@@ -23,6 +23,7 @@ import {
   lireActivite,
   lireActivites,
   lireElement,
+  type ElementLu,
   lireJalon,
   lireJalons,
   lirePlanning,
@@ -48,19 +49,17 @@ import { elementsAvecRessource } from '../planning/sans-ressource.js';
 import { lireAssignees, lireVendu, vueActivite, vueJalon } from '../planning/vendu.js';
 import { voitMontants } from '../droits/montants.js';
 import { voitSuivi } from '../droits/roles.js';
+import { lireEnveloppes } from '../planning/enveloppes.js';
 import { avecOtp, lireOtpActivites } from '../planning/otp.js';
 import { otpCorps } from './otp.js';
 import type { AppDeps } from '../app.js';
 import { jourDuServeur as jourParDefaut } from '../jour.js';
 import { rattraperApres } from '../planning/imputation-auto.js';
 import { requireUser } from './acces.js';
+import { dateBornee, nomCorps } from './corps-communs.js';
 import { invalide, traduireErreur } from './erreurs-planning.js';
 
-// date validée bornée au 31/12/2099 (SPEC §3, D-056 R3) : comparaison de chaînes AAAA-MM-JJ
-const date = z.iso
-  .date()
-  .refine((d) => d <= '2099-12-31')
-  .nullable();
+const date = dateBornee.nullable();
 // charge vendue (D-149 (3)) : nombre de 0 à 999999,99 à deux décimales au plus, ou null
 const chargeVendue = z
   .number()
@@ -103,7 +102,7 @@ const position = {
 
 // strictObject : les dates planifiées, les drapeaux et toute clé inconnue sont refusés (400).
 const creationActivite = z.strictObject({
-  nom: z.string().trim().min(1),
+  nom: nomCorps,
   ...position,
   mode: modes.default('ASAP'),
   priorite: z.number().int().min(0).max(1000).default(500),
@@ -119,7 +118,7 @@ const creationActivite = z.strictObject({
 });
 const modificationActivite = z
   .strictObject({
-    nom: z.string().trim().min(1),
+    nom: nomCorps,
     mode: modes,
     priorite: z.number().int().min(0).max(1000),
     debut_valide: date,
@@ -132,10 +131,11 @@ const modificationActivite = z
     notes: notesCorps,
     borne_apres_id: borne,
     borne_avant_id: borne,
+    parent_id: idCorps.nullable(),
   })
   .partial();
 const creationJalon = z.strictObject({
-  nom: z.string().trim().min(1),
+  nom: nomCorps,
   ...position,
   type: z.enum(['flottant', 'fixe']).default('flottant'),
   date_validee: date.default(null),
@@ -143,10 +143,11 @@ const creationJalon = z.strictObject({
 });
 const modificationJalon = z
   .strictObject({
-    nom: z.string().trim().min(1),
+    nom: nomCorps,
     type: z.enum(['flottant', 'fixe']),
     date_validee: date,
     date_client: date,
+    parent_id: idCorps.nullable(),
   })
   .partial();
 const deplacement = z.strictObject({
@@ -158,6 +159,46 @@ const deplacement = z.strictObject({
 /** Corps qui porte la clé `charge_vendue`, quelle que soit sa valeur (D-265 (3) : 403 au leader). */
 const porteChargeVendue = (corps: unknown): boolean =>
   typeof corps === 'object' && corps !== null && 'charge_vendue' in corps;
+
+/**
+ * Nouveau parent envoyé avec les champs (§6 « Saisie des activités » point 1, D-525) : l'élément va en dernier dans la
+ * nouvelle fratrie, avant l'écriture des champs. Verrous dans l'ordre du déplacement : auteur, racines, graphe.
+ * Renvoie vrai si l'élément a changé de parent ; `controlerDeplacement` est alors à faire sur l'état final.
+ */
+async function changerParent(
+  db: Db,
+  par: number,
+  lu: ElementLu,
+  parentId: number | null | undefined,
+): Promise<boolean> {
+  if (parentId === undefined) return false;
+  await verrouillerAuteur(db, par);
+  await verrouillerRacines(db, [lu.projet_id]);
+  await verrouillerGraphe(db);
+  const relu = await lireElement(db, lu.id);
+  if (!relu) throw new RefusDeplacement(404, 'Introuvable');
+  if (relu.projet_id !== lu.projet_id) {
+    throw new RefusDeplacement(409, 'Élément déplacé entre-temps');
+  }
+  if (relu.parent_id === parentId) return false;
+  // vente retirée dans le même envoi : contrôlée par `controlerVente`, après l'écriture des champs (D-528)
+  await db.query('SET CONSTRAINTS element_controle_vendu DEFERRED');
+  await deplacerElement(
+    db,
+    par,
+    relu.id,
+    relu.type,
+    relu.projet_id,
+    relu.parent_id,
+    parentId,
+    undefined,
+  );
+  await controlerDestination(db, relu.projet_id, parentId);
+  return true;
+}
+
+/** Une seule vente par branche, sur l'état final d'un changement de parent (`changerParent`). */
+const controlerVente = (db: Db) => db.query('SET CONSTRAINTS element_controle_vendu IMMEDIATE');
 
 /** Clés de bornes présentes dans le corps (une clé absente n'est pas une valeur). */
 function bornesDuCorps(d: {
@@ -224,6 +265,7 @@ export function elementsRoutes(
     const suivi = voitSuivi(request.user!, acces.peutEcrire);
     const assignees = suivi ? await lireAssignees(pool, acces.projet.id) : undefined;
     const herite = await lireOtpActivites(pool, request.user!, acces.projet.id);
+    const enveloppes = await lireEnveloppes(pool, acces.projet.id, suivi);
     return (await lireActivites(pool, acces.projet.id)).map((a) =>
       avecOtp(
         vueActivite(
@@ -233,6 +275,7 @@ export function elementsRoutes(
           assignees,
           voitMontants(request.user!, acces.peutEcrire),
           voitNotes(request.user!),
+          enveloppes,
         ),
         a.id,
         herite,
@@ -275,6 +318,7 @@ export function elementsRoutes(
             await lireAssignees(db, acces.projet.id),
             finances,
             voitNotes(request.user!),
+            await lireEnveloppes(db, acces.projet.id, true),
           ),
           creee.id,
           await lireOtpActivites(db, request.user!, acces.projet.id),
@@ -295,10 +339,17 @@ export function elementsRoutes(
     if (!finances && porteChargeVendue(request.body)) return refuser(reply, 'interdit');
     const body = modificationActivite.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    const { close, ...champs } = body.data;
+    const { close, parent_id: parentId, ...champs } = body.data;
     const definis = Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined));
     try {
+      let deplacee = false;
       const resultat = await transaction(pool, async (db) => {
+        deplacee = await changerParent(
+          db,
+          request.user!.id,
+          { ...activite, type: 'activite' },
+          parentId,
+        );
         await verrouillerRacines(db, [activite.projet_id]);
         // relecture sous verrou : la fusion part de l'état courant, pas de celui lu hors transaction
         await verrouillerDansProjet(db, 'element', activite);
@@ -339,9 +390,17 @@ export function elementsRoutes(
             }
             // bornes (§3, D-296) : après les 422 existants
             await controlerBornes(db, activite.projet_id, activite.id, fusion.mode, bornes);
+            // D-532 : une activité qui reste close ne reprend pas de charge commune
+            const resteClose = avant.close && close !== false;
+            if (resteClose && (fusion.charge_commune ?? 0) > (avant.charge_commune ?? 0)) {
+              throw new RefusCloture('activite_close');
+            }
           },
         );
-        if (bornePosee(bornes)) await controlerCycle(db, activite.projet_id);
+        if (deplacee) {
+          await controlerVente(db);
+          await controlerDeplacement(db, activite.projet_id);
+        } else if (bornePosee(bornes)) await controlerCycle(db, activite.projet_id);
         return avecOtp(
           vueActivite(
             apres,
@@ -350,6 +409,7 @@ export function elementsRoutes(
             await lireAssignees(db, apres.projet_id),
             finances,
             voitNotes(request.user!),
+            await lireEnveloppes(db, apres.projet_id, true),
           ),
           apres.id,
           await lireOtpActivites(db, request.user!, apres.projet_id),
@@ -358,7 +418,8 @@ export function elementsRoutes(
       // D-421 (point 35) : début, fin, mode ou état modifiés : rattrapage des assignations de l'activité
       if (
         resultat &&
-        (body.data.debut_valide !== undefined ||
+        (deplacee ||
+          body.data.debut_valide !== undefined ||
           body.data.fin_valide !== undefined ||
           body.data.mode !== undefined ||
           close !== undefined)
@@ -493,22 +554,29 @@ export function elementsRoutes(
     if (acces.verdict || !jalon) return refuser(reply, acces.verdict ?? 'introuvable');
     const body = modificationJalon.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    const definis = Object.fromEntries(
-      Object.entries(body.data).filter(([, v]) => v !== undefined),
-    );
+    const { parent_id: parentId, ...champs } = body.data;
+    const definis = Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined));
     try {
       const resultat = await transaction(pool, async (db) => {
+        const deplace = await changerParent(
+          db,
+          request.user!.id,
+          { ...jalon, type: 'jalon' },
+          parentId,
+        );
         // relecture sous verrou : la fusion part de l'état courant
         await verrouillerDansProjet(db, 'element', jalon);
         const courant = await lireJalon(db, jalon.id);
         if (!courant) return null;
         const fusion = { ...courant, ...definis };
-        return modifierJalon(db, request.user!.id, jalon.id, {
+        const apres = await modifierJalon(db, request.user!.id, jalon.id, {
           nom: fusion.nom,
           type: fusion.type,
           date_validee: fusion.date_validee,
           date_client: fusion.date_client,
-        }).then((j) => vueJalon(j, true));
+        });
+        if (deplace) await controlerDeplacement(db, jalon.projet_id);
+        return vueJalon(apres, true);
       });
       return resultat ?? refuser(reply, 'introuvable');
     } catch (err) {

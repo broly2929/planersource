@@ -165,6 +165,7 @@ test('E2E-848 : mention « Dernier calcul » : « Aucun calcul », puis date, he
 
   // L'administrateur calcule depuis l'Accueil : la mention est relue, sur l'Accueil puis sur le Gantt.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await loginAsAdmin(page);
   await page.goto('/?zoom=jour');
   await expect(mention(page)).toHaveText(mentionDe(`Chef deux ${s}`));
@@ -238,6 +239,7 @@ test('E2E-850-r1 : le leader métier et l’administrateur calculent depuis l’
     `a1 ${s}, du 2027/01/04 au 2027/01/05`,
   );
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await loginAsAdmin(page);
   await page.goto('/?zoom=jour');
@@ -245,6 +247,7 @@ test('E2E-850-r1 : le leader métier et l’administrateur calculent depuis l’
   await calculerParEcran(page);
   await expect(mention(page)).toHaveText(mentionDe(NOM_ADMIN));
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
 
   await connecterAvec(page, `alice-${s}@cg.test`);
   await expect(page).toHaveURL(/\/mes-taches$/);

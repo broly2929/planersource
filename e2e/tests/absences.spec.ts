@@ -199,7 +199,7 @@ test('E2E-718-r3 : modifier, supprimer avec confirmation, refus de chevauchement
   expect(await absencesEnBase()).toEqual([]);
 });
 
-test('E2E-719-r1 : chef, formation pour une ressource de son projet ; Accueil, planning d’Alice : jour grisé, barre après le jour (parcours 2)', async ({
+test('E2E-719-r2 : chef, formation pour une ressource de son projet ; Accueil, planning d’Alice : jour grisé, barre après le jour (parcours 2)', async ({
   page,
   request,
 }) => {
@@ -233,7 +233,7 @@ test('E2E-719-r1 : chef, formation pour une ressource de son projet ; Accueil, p
   });
   const jour = cal.locator('[data-absence="2027-01-04"]');
   await expect(jour).toHaveCount(1);
-  await expect(jour).toHaveAttribute('title', 'Absence (Formation)');
+  await expect(jour).toHaveAttribute('title', 'Absence');
   await expect(
     cal.getByRole('img', { name: 'PAB · 1 Analyse, du 2027/01/05 au 2027/01/06', exact: true }),
   ).toHaveCount(1);
@@ -261,6 +261,7 @@ test('E2E-720-r1 : administrateur et leader : toutes les ressources ; administra
   await expect(page.getByRole('tab')).toHaveText(['Feuille de temps', 'Validation', 'Absences']);
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, 'leader@absences.test');
   await ouvrirAbsences(page);
   await expect(page.getByRole('tab')).toHaveText(['Validation', 'Absences']);

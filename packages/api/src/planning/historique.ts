@@ -15,7 +15,10 @@ export type Entite =
   | 'parametres'
   | 'efficacite'
   | 'situation'
-  | 'champ_libre';
+  | 'champ_libre'
+  | 'jeton_instance'
+  | 'instance_distante'
+  | 'lien_distant';
 
 export const ENTITES: readonly Entite[] = [
   'projet',
@@ -33,6 +36,9 @@ export const ENTITES: readonly Entite[] = [
   'efficacite',
   'situation',
   'champ_libre',
+  'jeton_instance',
+  'instance_distante',
+  'lien_distant',
 ];
 
 export type Objet = object;

@@ -77,8 +77,9 @@ export function feuillesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
       if (id === null) return reply.code(404).send(introuvable);
       ressourceId = id;
     }
+    const suivi = { ecrite: false };
     const r = await transaction(pool, (db) =>
-      ecrireFeuille(db, request.user!, semaine, b.data.lignes, jourDuServeur(), ressourceId),
+      ecrireFeuille(db, request.user!, semaine, b.data.lignes, jourDuServeur(), ressourceId, suivi),
     );
     if ('verdict' in r) {
       return r.verdict === 'introuvable'
@@ -86,6 +87,7 @@ export function feuillesRoutes(app: FastifyInstance, { pool, aujourdhui }: AppDe
         : reply.code(403).send({ erreur: 'Interdit' });
     }
     if ('code' in r) return reply.code(422).send(r);
+    if (!suivi.ecrite) return r; // renvoi à l'identique : rien à recalculer (SEC-138, D-519)
     // D-423 point 50 : temps restant de la ressource recalculé sur la semaine enregistrée, puis feuille relue
     const rid = r.feuille.ressource_id;
     const portee = {

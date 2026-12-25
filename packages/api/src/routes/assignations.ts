@@ -18,10 +18,11 @@ import {
 import { assignerEquipe } from '../planning/assignations-equipe.js';
 import { MAX_AFFECTATIONS } from '../planning/affectations.js';
 import { lireElement, MODES_CHARGE_TAUX } from '../planning/elements.js';
+import { RefusCloture, verrouillerRacines } from '../planning/cloture.js';
 import { verrouillerAuteur } from '../planning/projets.js';
 import type { AppDeps } from '../app.js';
 import { requireUser } from './acces.js';
-import { invalide, traduireErreur } from './erreurs-planning.js';
+import { invalide, refusCloture, traduireErreur } from './erreurs-planning.js';
 
 const UTILISATEUR_SUPPRIME = { erreur: 'Utilisateur supprimé', code: 'utilisateur_supprime' };
 
@@ -101,6 +102,14 @@ async function modeDe(db: Db, activiteId: number): Promise<string | null> {
   return rows[0]?.mode ?? null;
 }
 
+/** Activité close (D-532) : son reste à faire n'augmente pas ; relu dans la transaction d'écriture. */
+async function refuserSiClose(db: Db, activiteId: number): Promise<void> {
+  const { rows } = await db.query<{ close: boolean }>('SELECT close FROM activite WHERE id = $1', [
+    activiteId,
+  ]);
+  if (rows[0]?.close) throw new RefusCloture('activite_close');
+}
+
 /**
  * Unicité du temps restant (D-423, point 47), dans la transaction d'écriture : verrou de la ressource (consultatif, clé
  * de la ressource), pris après `verrouillerAuteur` (SEC-131) ; deux écritures pour une même ressource s'exécutent l'une
@@ -163,6 +172,8 @@ export function assignationsRoutes(
     try {
       const r = await transaction(pool, async (db) => {
         await verrouillerAuteur(db, request.user!.id);
+        // SEC-197 : une seule écriture à la fois dans l'arborescence, contrôle « une seule enveloppe par branche »
+        await verrouillerRacines(db, [element.projet_id]);
         // SEC-175 : l'élément tenu, une modification de l'activité attend ; le mode lu reste vrai jusqu'à l'écriture.
         await db.query('SELECT 1 FROM element WHERE id = $1 FOR SHARE', [element.id]);
         const mode = await modeDe(db, element.id);
@@ -170,6 +181,7 @@ export function assignationsRoutes(
         if (body.data.charge_depuis_taux && !MODES_CHARGE_TAUX.includes(mode)) {
           return 'mode_incompatible' as const;
         }
+        if (body.data.charge_assignee > 0) await refuserSiClose(db, element.id);
         return assignerEquipe(db, request.user!.id, {
           activite_id: element.id,
           projet_id: element.projet_id,
@@ -199,25 +211,23 @@ export function assignationsRoutes(
     if (acces.verdict || !element) return refuser(reply, acces.verdict ?? 'introuvable');
     const body = creation.safeParse(request.body);
     if (!body.success) return reply.code(400).send(invalide);
-    const mode = (await modeDe(pool, element.id)) ?? '';
     // D-423 point 45 : temps restant, avec imputation automatique, en REGUL ; charge depuis le taux forcée à faux
     const reste = body.data.imputation_auto_mode === 'reste';
-    if (reste) {
-      if (!(body.data.imputation_auto && mode === 'REGUL')) {
-        return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
+    /** Refus dû au mode de l'activité ; relu dans la transaction (SEC-175, D-519). */
+    const refusMode = async (db: Db) => {
+      const mode = (await modeDe(db, element.id)) ?? '';
+      if (reste) {
+        return body.data.imputation_auto && mode === 'REGUL' ? null : IMPUTATION_AUTO_IMPOSSIBLE;
       }
-      body.data.charge_depuis_taux = false;
-    }
-    if (body.data.charge_depuis_taux && !MODES_CHARGE_TAUX.includes(mode)) {
-      return reply.code(422).send(MODE_INCOMPATIBLE);
-    }
-    if (
-      !reste &&
-      body.data.imputation_auto &&
-      !(body.data.charge_depuis_taux && mode === 'REGUL')
-    ) {
-      return reply.code(422).send(IMPUTATION_AUTO_IMPOSSIBLE);
-    }
+      if (body.data.charge_depuis_taux && !MODES_CHARGE_TAUX.includes(mode)) {
+        return MODE_INCOMPATIBLE;
+      }
+      const autoPossible = body.data.charge_depuis_taux && mode === 'REGUL';
+      return body.data.imputation_auto && !autoPossible ? IMPUTATION_AUTO_IMPOSSIBLE : null;
+    };
+    const refusAvant = await refusMode(pool);
+    if (refusAvant) return reply.code(422).send(refusAvant);
+    if (reste) body.data.charge_depuis_taux = false;
     if (await estSupprime(pool, body.data.ressource_id)) {
       return reply.code(422).send(UTILISATEUR_SUPPRIME);
     }
@@ -227,14 +237,23 @@ export function assignationsRoutes(
       const assignation = await transaction(pool, async (db) => {
         // SEC-55 (D-420) : ressource relue sous verrou dans la transaction (suppression concurrente)
         await verrouillerAuteur(db, request.user!.id);
+        await verrouillerRacines(db, [element.projet_id]); // SEC-197
+        // SEC-175 : l'élément tenu, une modification de l'activité attend ; le mode lu reste vrai jusqu'à l'écriture
+        await db.query('SELECT 1 FROM element WHERE id = $1 FOR SHARE', [element.id]);
+        const refus = await refusMode(db);
+        if (refus) return { refus };
         if (await estSupprime(db, body.data.ressource_id, true)) return null;
         if (reste && (await tempsRestantPris(db, body.data.ressource_id, element.id, null))) {
           return 'temps_restant_unique' as const;
         }
+        if (body.data.charge_assignee > 0) await refuserSiClose(db, element.id);
         await entreControleEtEcriture?.('assignation-creation-ecriture');
         return creerAssignation(db, request.user!.id, element.id, element.projet_id, body.data);
       });
       if (!assignation) return reply.code(422).send(UTILISATEUR_SUPPRIME);
+      if (assignation !== 'temps_restant_unique' && 'refus' in assignation) {
+        return reply.code(422).send(assignation.refus);
+      }
       if (assignation === 'temps_restant_unique') {
         return reply.code(422).send(TEMPS_RESTANT_UNIQUE);
       }
@@ -311,6 +330,11 @@ export function assignationsRoutes(
       if (charge !== undefined && cs(charge) < cs(courante.charge_reelle)) {
         return 'charge_inferieure' as const;
       }
+      const resteVoulu =
+        reste ?? (charge === undefined ? null : (cs(charge) - cs(courante.charge_reelle)) / 100);
+      if (resteVoulu !== null && cs(resteVoulu) > cs(courante.reste_a_faire)) {
+        await refuserSiClose(db, courante.activite_id);
+      }
       return modifierAssignation(db, request.user!.id, assignation.id, {
         taux: body.data.taux ?? courante.taux,
         charge_assignee: charge,
@@ -319,7 +343,11 @@ export function assignationsRoutes(
         imputation_auto: auto,
         imputation_auto_mode: auto ? modeAuto : 'taux',
       });
+    }).catch((err: unknown) => {
+      if (err instanceof RefusCloture) return err;
+      throw err;
     });
+    if (resultat instanceof RefusCloture) return refusCloture(resultat, reply);
     if (resultat === 'invalide') return reply.code(400).send(invalide);
     if (resultat === 'utilisateur_supprime') return reply.code(422).send(UTILISATEUR_SUPPRIME);
     if (resultat === 'mode_incompatible') return reply.code(422).send(MODE_INCOMPATIBLE);

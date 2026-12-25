@@ -138,6 +138,7 @@ test('E2E-435-r1 : option « Choisir… » sélectionnable, présente avant et a
   await expect(listeRessource(page)).toHaveValue(String(m.alice.id));
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
   await connecterAvec(page, EMAIL_ADMIN_RESSOURCE);
   await page.goto(adresseAutrui(S));
   await expect(listeRessource(page)).toHaveValue(String(m.adminRessource.id));
